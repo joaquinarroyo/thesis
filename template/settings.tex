@@ -1,0 +1,30 @@
+% ---------------- Document settings and layout adjustments ----------------
+
+% Headers and footers
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape\nouppercase{\leftmark}}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Chapter/section marks without "Capítulo N." prefix clutter
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection.\ #1}}
+
+% Plain style for chapter-opening pages: solo número arriba a la derecha
+\fancypagestyle{plain}{%
+    \fancyhf{}
+    \fancyhead[R]{\small\thepage}
+    \renewcommand{\headrulewidth}{0pt}
+}
+
+% Page layout settings
+\renewcommand\floatpagefraction{.9}
+\renewcommand\topfraction{.9}
+\renewcommand\bottomfraction{.9}
+\renewcommand\textfraction{.1}
+\setcounter{totalnumber}{50}
+\setcounter{topnumber}{50}
+\setcounter{bottomnumber}{50}
+

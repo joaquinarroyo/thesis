@@ -1,0 +1,39 @@
+El objetivo general de esta tesina es \textbf{comparar de forma sistemática,
+reproducible y sobre un mismo banco de pruebas distintas estrategias de
+concurrencia para el entrenamiento de redes neuronales sobre una única GPU},
+evaluando su impacto en el rendimiento, la utilización del acelerador y el
+consumo energético.
+
+Para alcanzarlo, se plantean los siguientes objetivos específicos:
+
+\begin{itemize}
+    \item Diseñar e implementar un marco de \emph{benchmarking} extensible que
+    desacople las \emph{cargas de trabajo} (ensamble, validación cruzada y
+    optimización de hiperparámetros) de las \emph{estrategias de ejecución},
+    de modo que cualquier carga pueda ejecutarse bajo cualquier estrategia.
+
+    \item Implementar un baseline de ejecución secuencial y tres estrategias
+    de ejecución concurrente: multiprocesamiento con MPS, ejecución
+    distribuida con Ray, y un Modelo Unificado que fusiona múltiples modelos
+    en un único contexto CUDA.
+
+    \item Proponer un estimador de paralelismo que, a partir del perfil
+    empírico de memoria de cada par (modelo, conjunto de datos) y de los
+    recursos disponibles, determine cuántos trabajos y cuántos procesos de
+    carga de datos ejecutar de forma concurrente, contemplando que cada
+    estrategia utiliza este estimador de manera distinta.
+
+    \item Definir un conjunto de experimentos y un esquema uniforme de métricas
+    ---tiempo total, rendimiento (muestras por segundo), utilización de GPU,
+    memoria pico y energía--- que permita comparar las estrategias en igualdad
+    de condiciones.
+
+    \item Reproducir de forma independiente los resultados de UnifiedNN sobre
+    hardware equivalente, evaluar el Modelo Unificado resultante de forma
+    comparativa y analizar mediante una ablación el aporte de sus componentes
+    individuales.
+
+    \item Interpretar los resultados para caracterizar en qué escenarios
+    ---según el tamaño del modelo y el tipo de carga--- conviene cada
+    estrategia, atendiendo al compromiso entre rendimiento y energía.
+\end{itemize}

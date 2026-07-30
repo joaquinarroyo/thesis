@@ -1,0 +1,197 @@
+\label{sec:conclusions:main}
+
+% -----------------------------------------------------------------------
+% Apertura: cierre del arco narrativo
+% -----------------------------------------------------------------------
+Esta tesina abordó el problema de maximizar el aprovechamiento de una única GPU de consumo
+en escenarios donde la carga de trabajo está compuesta por múltiples entrenamientos
+independientes: ensambles, validación cruzada y optimización de hiperparámetros.
+El enfoque adoptado fue diseñar, implementar y comparar cuatro estrategias de ejecución
+---el baseline secuencial (\texttt{seq}), la multiplexación via CUDA MPS (\texttt{mp}), la
+asignación fraccional con Ray (\texttt{ray}) y el Modelo Unificado (\texttt{unifiednn})---
+sobre un banco de 17 experimentos (E01--E17) que cubre modelos desde MLP hasta ResNet-50 y
+Vision Transformers, con y sin compilación estática (\texttt{torch.compile}).
+Los resultados demuestran que la concurrencia en GPU es viable y beneficiosa en la mayoría
+de los escenarios estudiados, pero que la estrategia óptima depende fuertemente del tamaño
+del modelo y del tipo de carga.
+
+% -----------------------------------------------------------------------
+% Hallazgos por tamaño de modelo
+% -----------------------------------------------------------------------
+\textbf{Modelos pequeños.}
+El Modelo Unificado es la estrategia dominante en cargas con modelos ligeros (MLP,
+SimpleCNN, MobileNetV3-Small). En el experimento E06 (ensamble de $K=15$ MLPs) alcanza
+$6.58\times$ de speedup sin compilación y $7.13\times$ con ella, frente a $1.70\times$ de
+MPS y $1.98\times$ de Ray (\S\ref{sec:exp:results}).
+La ventaja proviene de eliminar el overhead de scheduling entre procesos y compartir un único
+DataLoader y contexto CUDA para todos los jobs.
+En validación cruzada con modelos pequeños (E09), MPS y Ray son competitivos sin compilación
+($2.61\times$ y $2.73\times$ respectivamente), pero el Modelo Unificado con
+\texttt{torch.compile} escala a $4.21\times$ al poder optimizar el grafo conjunto de los
+pliegues repetitivos.
+
+\textbf{Modelos medianos.}
+Para ResNet-18, las tres estrategias concurrentes son competitivas entre sí, con MPS
+liderando en la mayoría de los experimentos ($1.4$--$2.0\times$), seguido de cerca por Ray
+($1.4$--$1.6\times$) y el Modelo Unificado ($1.3$--$1.7\times$).
+La diferencia entre estrategias se reduce porque jobs de tamaño medio ya saturan una fracción
+mayor de los streaming multiprocessors individualmente, dejando menos margen para la
+concurrencia.
+
+\textbf{Modelos grandes.}
+MPS es la estrategia más efectiva para ResNet-50 ($1.82\times$--$2.02\times$ en E03, E04 y
+E11).
+El Modelo Unificado rinde por debajo del baseline en E03 ($0.88\times$): con solo $K=2$
+ResNet-50 la memoria combinada presiona la VRAM disponible e introduce \emph{spilling}.
+Este resultado delimita con precisión el dominio de aplicabilidad de cada estrategia.
+
+% -----------------------------------------------------------------------
+% Impacto de torch.compile
+% -----------------------------------------------------------------------
+\textbf{Impacto de \texttt{torch.compile}.}
+La compilación estática mejora el throughput en prácticamente todos los experimentos, pero su
+beneficio relativo varía por estrategia (\S\ref{sec:exp:compile}).
+% Revisar: citar sección exacta de compilación si el número de sección cambia
+Para el Modelo Unificado, \texttt{torch.compile} es especialmente sinérgico porque el
+compilador puede capturar CUDA Graphs sobre el grafo fusionado de múltiples sub-modelos,
+amortizando el overhead de lanzamiento de kernels a escala.
+En HPO, la excepción notable es E15 (MobileNetV3-Small, $K=10$): el Modelo Unificado con
+compilación alcanza $3.22\times$, mientras que sin ella obtiene apenas $1.03$--$1.24\times$,
+lo que ilustra que la homogeneidad arquitectónica de los trials es condición suficiente para
+que la fusión sea eficiente incluso en búsqueda de hiperparámetros.
+
+% -----------------------------------------------------------------------
+% Energía
+% -----------------------------------------------------------------------
+\textbf{Análisis energético.}
+La eficiencia energética (samples/J) no reproduce el mismo ranking que el speedup
+(\S\ref{sec:exp:energy}).
+Para modelos pequeños el Modelo Unificado es también el más eficiente: en E06 consume
+aproximadamente 430--480\,J frente a 1\,538\,J de MPS y 2\,115\,J de Ray.
+Al ejecutar un único contexto CUDA, la GPU opera durante menos tiempo y a mayor utilización
+efectiva, reduciendo el consumo total.
+Para modelos medianos y grandes, las diferencias energéticas entre estrategias son menores,
+con MPS obteniendo eficiencias similares o superiores a Ray.
+Estas observaciones sugieren que la concurrencia, cuando está bien implementada, no implica
+un costo energético adicional sino una mejora simultánea en velocidad y eficiencia.
+
+% -----------------------------------------------------------------------
+% Ablación Modelo Unificado
+% -----------------------------------------------------------------------
+\textbf{Ablación del Modelo Unificado.}
+La ablación presentada en \S\ref{sec:exp:ablation} descompone la contribución de los tres
+mecanismos del Modelo Unificado: \texttt{vmap} (vectorización sobre el batch de sub-modelos),
+CUDA Streams (solapamiento de cómputo entre buckets) y pérdida fusionada con máscara de época.
+% Revisar: agregar números exactos de la ablación si se quiere mayor precisión cuantitativa
+Los resultados muestran que \texttt{vmap} es el componente de mayor impacto en cargas
+homogéneas de modelos pequeños, donde la vectorización elimina el bucle explícito sobre
+sub-modelos y expone paralelismo al compilador.
+La pérdida fusionada con máscara aporta hasta un 20\,\% de mejora adicional en escenarios
+homogéneos pequeños (E06), pero es neutral o marginalmente beneficiosa en arquitecturas
+heterogéneas, confirmando que su utilidad está acotada a cargas con estructura uniforme.
+
+% -----------------------------------------------------------------------
+% Conexión explícita con las contribuciones del §1.1
+% -----------------------------------------------------------------------
+\textbf{Contribuciones alcanzadas.}
+Las cuatro contribuciones enunciadas en \S1.1 fueron concretadas:
+
+\begin{enumerate}
+    \item \emph{Banco de experimentos reproducible.}
+    Se diseñaron y ejecutaron 17 configuraciones (E01--E17) cubriendo ensambles, validación
+    cruzada, HPO y cargas multi-modelo heterogéneas, con modelos desde MLP hasta ResNet-50
+    y Transformers, sobre hardware T4 y L4.
+
+    \item \emph{Primera comparación directa.}
+    Se realizó la primera comparación directa ---bajo condiciones idénticas de hardware y
+    carga--- entre el baseline secuencial, CUDA MPS, Ray y el Modelo Unificado, con y sin
+    compilación estática.
+
+    \item \emph{Reproducción independiente de UnifiedNN.}
+    Se reprodujo de forma independiente el Modelo Unificado propuesto por
+    \cite{unifiednn} sobre hardware equivalente (L4), validando sus speedups reportados y
+    extendiendo la comparación a un benchmark más amplio de cargas.
+
+    \item \emph{Guía de selección de estrategia.}
+    Los resultados permiten caracterizar en qué escenarios ---según tamaño de modelo y tipo
+    de carga--- conviene cada estrategia, atendiendo al compromiso entre rendimiento y
+    eficiencia energética.
+\end{enumerate}
+
+% -----------------------------------------------------------------------
+% Limitaciones
+% -----------------------------------------------------------------------
+\textbf{Limitaciones.}
+Los resultados de esta tesina deben interpretarse en su contexto experimental.
+Cada configuración se ejecutó una única vez por restricciones de tiempo de cómputo, por lo
+que los valores reportados son estimaciones puntuales sin intervalos de confianza.
+El banco de experimentos cubre un rango amplio de cargas, pero permanece en el dominio del
+entrenamiento supervisado estándar: arquitecturas de visión clásicas y datasets de mediana
+escala.
+El escenario es de laboratorio con un único usuario y una única GPU; en producción, la
+presencia de múltiples usuarios concurrentes introduciría contención e interferencia no
+modeladas.
+Finalmente, las conclusiones son directamente aplicables a GPUs NVIDIA con soporte CUDA MPS
+(arquitectura Volta o posterior); la transferibilidad a otras arquitecturas o a GPUs de otros
+fabricantes requiere validación adicional \cite{nvidia_mps}.
+
+% -----------------------------------------------------------------------
+% Cierre
+% -----------------------------------------------------------------------
+El mensaje central de este trabajo es que la concurrencia en GPU no requiere infraestructura
+distribuida: con las estrategias adecuadas ---en particular CUDA MPS para modelos medianos y
+grandes, y el Modelo Unificado para cargas homogéneas de modelos pequeños--- es posible
+obtener reducciones de tiempo de hasta $7\times$ y mejoras equivalentes en eficiencia
+energética sobre una única GPU de consumo, haciendo más accesible el entrenamiento intensivo
+de redes neuronales para equipos con recursos de cómputo acotados.
+
+% -----------------------------------------------------------------------
+
+\section*{Trabajo futuro}
+
+A partir de las limitaciones identificadas durante el desarrollo de esta
+tesina, se proponen las siguientes líneas de trabajo futuro:
+
+\begin{itemize}
+
+    \item \textbf{Offload de pesos a CPU en el Modelo Unificado.}
+    Cuando un sub-modelo termina su entrenamiento, copiar sus pesos a CPU y
+    liberar su porción de VRAM de forma progresiva, tal como hace la
+    implementación original de UnifiedNN. Esto reduciría el pico de VRAM en
+    escenarios heterogéneos donde los sub-modelos finalizan en momentos muy
+    distintos.
+
+    \item \textbf{Implementación de schedulers adicionales.}
+    El paper original ofrece cuatro políticas de planificación entre
+    sub-modelos (FCFS, Prioridad, Shortest Job First y Round Robin). Esta
+    tesina solo implementa Round Robin, que el propio paper reconoce como
+    subóptimo ante gran disparidad de duraciones por época. Incorporar las
+    demás políticas permitiría evaluar su impacto en escenarios heterogéneos.
+
+    \item \textbf{Mejora del estimador de paralelismo.}
+    El estimador actual modela VRAM, CPU y RAM del sistema de forma estática
+    a partir de perfiles empíricos. Una extensión natural sería un estimador
+    dinámico que reajuste el número de jobs paralelos en tiempo de ejecución
+    según la utilización real del dispositivo, adaptándose a variaciones de
+    footprint entre experimentos.
+
+    \item \textbf{Extensión cloud del Modelo Unificado.}
+    Esta tesina evalúa el Modelo Unificado en el escenario para el que fue
+    originalmente diseñado --- cargas homogéneas naturalmente paralelizables
+    sobre una única GPU ---. Una línea de trabajo futuro es adaptar el
+    ejecutor al escenario cloud del paper original: múltiples usuarios
+    enviando modelos y datasets heterogéneos, schedulers dinámicos por
+    prioridad o tamaño de job, y offload progresivo de pesos a CPU al
+    terminar cada sub-modelo. Esto permitiría comparar ambos enfoques en
+    igualdad de condiciones sobre el escenario para el que UnifiedNN fue
+    concebido.
+
+    \item \textbf{Extensión multi-GPU.}
+    El framework está diseñado para una única GPU. Una extensión natural es
+    distribuir los jobs entre múltiples GPUs, ya sea asignando buckets
+    completos a distintos dispositivos o permitiendo que un mismo bucket
+    abarque varias GPUs mediante técnicas de paralelismo de datos o de
+    modelo. Esto abriría la comparación entre estrategias al escenario
+    multi-nodo, más representativo de infraestructuras de producción.
+
+\end{itemize}

@@ -1,0 +1,136 @@
+% ---------------- Packages ----------------
+%\usepackage{hyphenat}
+\PassOptionsToPackage{table}{xcolor}
+
+\usepackage{setspace}
+\setstretch{1.3}
+
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{graphicx}
+% \usepackage[fleqn]{amsmath}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage[
+    colorlinks=true,
+    linkcolor={[rgb]{0.10,0.30,0.70}},
+    citecolor={[rgb]{0.10,0.30,0.70}},
+    urlcolor={[rgb]{0.10,0.30,0.70}},
+    linktoc=page
+]{hyperref}
+% \usepackage{dtsyntax}
+% \usepackage[colorinlistoftodos,prependcaption,textsize=tiny]{todonotes}
+\usepackage[normalem]{ulem}
+\usepackage{pdflscape}
+% amssymb omitted: newtxmath already provides all amssymb symbols
+\usepackage{longtable}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, calc, fit, patterns, shapes.geometric}
+%\usepackage{algorithm}
+
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{fancyhdr}
+
+\usepackage[a4paper,top=2.5cm,bottom=3cm,inner=2.5cm,outer=2.5cm]{geometry}
+
+
+\usepackage{multirow}
+% For \includegraphics with valign
+\usepackage[export]{adjustbox}
+
+\usepackage{tablefootnote}
+
+% M: Tabla en vez de Cuadro
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+
+\usepackage{xargs} % Use more than one optional parameter in a new commands
+
+% Algorithms boxes
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+% For \qtyrange and \hertz
+\usepackage{siunitx}
+\usepackage{textcomp}
+\DeclareSIUnit{\pixel}{px}
+\DeclareSIUnit{\fps}{fps}
+
+\usepackage{subfig}
+% \usepackage{subcaption}
+
+% Tables: cell highlighting + tree connectors for ablation table
+\usepackage{booktabs}
+\usepackage{makecell}
+\definecolor{best}{rgb}{0.82, 0.93, 0.82}
+\newcommand{\tboxh}{0.4em}
+\newcommand{\tboxv}{0.55em}
+\newcommand{\tcorner}{\tikz[baseline=0.1ex]{\draw[line width=0.4pt] (0,1ex+\tboxv) -- (0,0.4ex) -- (\tboxh,0.4ex);}\hspace{0.15em}}
+\newcommand{\ttee}{\tikz[baseline=0.1ex]{\draw[line width=0.4pt] (0,1ex+\tboxv) -- (0,-\tboxv);\draw[line width=0.4pt] (0,0.4ex) -- (\tboxh,0.4ex);}\hspace{0.15em}}
+\newcommand{\tvbar}{\tikz[baseline=0.1ex]{\draw[line width=0.4pt] (0,1ex+\tboxv) -- (0,-\tboxv);}\hspace{0.15em}}
+
+% Code c++
+\usepackage{listings}
+\usepackage{xcolor}
+\renewcommand{\lstlistingname}{Código}
+
+% ---------------- Macros / Custom commands ----------------
+
+% Title page — estilo Valentina Bini con logo arriba
+\newcommand*{\titleGP}{\begingroup
+    \centering
+    \thispagestyle{empty}
+
+    % Logo centrado arriba
+    \includegraphics[width=0.28\textwidth]{img/logo-unr.png}
+
+    \vspace{1.2\baselineskip}
+
+    % Header facultad
+    {\itshape
+        Facultad de Ciencias Exactas, Ingenier\'{i}a y Agrimensura --- UNR\\[0.2\baselineskip]
+        Departamento de Ciencias de la Computaci\'{o}n\par
+    }
+
+    \vspace{1.5\baselineskip}
+
+    % Título entre dobles reglas (gruesa-fina / fina-gruesa)
+    \rule{\textwidth}{1.6pt}\vspace*{-\baselineskip}\vspace*{2pt}
+    \rule{\textwidth}{0.4pt}\\[\baselineskip]
+
+    {\scshape\Large
+        Desarrollo de estrategias para el entrenamiento\\[0.3\baselineskip]
+        paralelo de modelos neuronales en GPUs individuales%
+    }\\[\baselineskip]
+
+    \rule{\textwidth}{0.4pt}\vspace*{-\baselineskip}\vspace{3.2pt}
+    \rule{\textwidth}{1.6pt}
+
+    \vspace{2\baselineskip}
+
+    % Grado
+    {\scshape\large Tesina de Grado}\\[0.4\baselineskip]
+    {\scshape Licenciatura en Ciencias de la Computaci\'{o}n}
+
+    \vspace{2\baselineskip}
+
+    % Autor
+    {\scshape Autor:}\\[0.4\baselineskip]
+    {\large\itshape Arroyo, Joaquin}
+
+    \vspace{1.8\baselineskip}
+
+    % Director
+    {\scshape Director:}\\[0.4\baselineskip]
+    {\large\itshape Dr. Gerard, Matias}
+
+    \vspace{1.8\baselineskip}
+
+    % Codirector
+    {\scshape Codirector:}\\[0.4\baselineskip]
+    {\large\itshape Dr. Vignolo, Leandro}
+
+    \vfill
+
+\endgroup}

@@ -1,0 +1,43 @@
+Una GPU de gama alta representa una inversión considerable, tanto en su costo de
+adquisición como en la energía que consume durante su operación. Maximizar el
+aprovechamiento de este recurso es, por lo tanto, un objetivo de interés
+práctico directo para cualquier grupo de investigación o equipo de desarrollo
+que trabaje con recursos de cómputo acotados.
+
+Las cargas de trabajo compuestas por múltiples entrenamientos independientes
+---ensambles, validación cruzada y optimización de hiperparámetros--- son
+omnipresentes en la práctica del aprendizaje automático y, a la vez,
+particularmente ineficientes cuando se ejecutan de forma secuencial: cada
+trabajo, al no saturar la GPU, deja recursos ociosos que podrían destinarse a
+otro entrenamiento en paralelo. Existen diversos mecanismos para explotar esta
+capacidad remanente, pero elegir entre ellos no es trivial.
+
+Por un lado, cada mecanismo introduce sus propias fuentes de sobrecarga.
+MPS~\cite{nvidia_mps} habilita ejecución concurrente real de kernels
+entre procesos al compartir un único conjunto de recursos de scheduling
+entre todos sus clientes~\cite{nvidia_mps}, pero los procesos clientes
+siguen compitiendo por la memoria de la GPU. Ray Tune~\cite{raytune} añade la flexibilidad
+de un planificador distribuido a costa de la sobrecarga de sus procesos
+de coordinación. Trabajos como HFTA~\cite{hfta} proponen fusionar varios
+modelos en un único contexto para minimizar esa sobrecarga, aunque
+acoplan la implementación de los modelos y restringen la heterogeneidad
+de las cargas. Por otro lado,
+la cantidad de trabajos que caben en paralelo depende de forma no obvia del
+tamaño del modelo, del consumo de memoria por trabajo y de los recursos de CPU
+disponibles para la carga de datos.
+
+A esto se suma una dimensión frecuentemente ignorada en las comparaciones de
+rendimiento: el \emph{consumo energético}. Una estrategia que reduce el tiempo
+total de ejecución no necesariamente reduce la energía consumida, y viceversa.
+En un contexto de creciente atención al costo ambiental del aprendizaje
+automático ---como documenta MLPerf Power~\cite{mlperfpower}---, caracterizar el compromiso entre tiempo, rendimiento y energía se
+vuelve tan relevante como el rendimiento en sí mismo.
+
+Finalmente, la literatura sobre el tema presenta resultados difíciles de
+contrastar: cada técnica suele evaluarse de forma aislada, sobre cargas,
+modelos y hardware distintos, y con frecuencia sin un análisis energético. En
+particular, algunas propuestas de fusión de modelos reportan aceleraciones
+notables cuya reproducción independiente resulta valiosa para validar sus
+alcances y limitaciones. Todo esto motiva la construcción de un marco de
+evaluación común, que permita comparar las distintas estrategias sobre las
+mismas cargas de trabajo, el mismo hardware y bajo las mismas métricas.

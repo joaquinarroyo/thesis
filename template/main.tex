@@ -1,0 +1,90 @@
+\documentclass[a4paper,	11pt]{report}
+
+% Include preambles
+\input{preamble.tex}
+\input{math_preamble.tex}
+
+% Document settings
+\input{settings.tex}
+
+\begin{document}
+
+
+% Title Page
+\titleGP
+\newpage
+\thispagestyle{empty}
+
+% Abstract
+\pdfbookmark[0]{Resumen}{bookmark:resumen}
+\chapter*{Resumen}
+\label{sec:abstract}
+\input{src/abstract.tex}
+
+\chapter*{Agradecimientos}
+\label{sec:acknowledgment}
+\input{src/acknowledgment.tex}
+
+% Table of Contents
+\cleardoublepage
+\phantomsection
+\pdfbookmark[0]{\contentsname}{bookmark:toc}
+\tableofcontents
+
+\part{Contexto}
+
+\chapter{Introducción}
+\label{sec:introduction}
+\input{src/introduction.tex}
+
+\section{Motivación}
+\label{sec:motivation}
+\input{src/motivation.tex}
+
+\section{Objetivo}
+\label{sec:objective}
+\input{src/objective.tex}
+
+\section{Estructura del informe}
+\label{sec:struture}
+\input{src/struture.tex}
+
+\chapter{Trabajos Relacionados}
+\label{sec:related}
+\input{src/related.tex}
+
+\chapter{Preliminares}
+\label{sec:prev_concepts}
+\input{src/prev_concepts.tex}
+
+\part{Contribución}
+
+\chapter{Estrategias de Ejecuci\'{o}n Concurrente}
+\label{sec:method}
+\input{src/method.tex}
+
+\part{Evaluación}
+
+\chapter{Evaluaci\'{o}n Experimental}
+\label{sec:experiments}
+\input{src/experiments.tex}
+
+% Conclusions and Future Work
+\chapter{Conclusiones y Trabajo Futuro}
+\label{sec:conclusions}
+\input{src/conclusions.tex}
+
+\appendix
+\label{sec:appendix}
+\include{src/appendix.tex}
+
+% just to avoid warning "Empty `thebibliography' environment". Remove after adding some citations
+\nocite{*}
+
+% Bibliography
+\bibliographystyle{alpha}
+\begin{small}
+\bibliography{tesina}
+\end{small}
+
+\end{document}

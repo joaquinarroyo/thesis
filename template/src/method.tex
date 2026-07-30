@@ -1,0 +1,996 @@
+Este capítulo describe el framework de \emph{benchmarking} desarrollado para
+comparar estrategias de ejecución concurrente sobre una única GPU. Se
+presentan la organización general del sistema, el baseline secuencial y
+las tres estrategias de ejecución concurrente implementadas, el mecanismo
+de estimación de paralelismo y el esquema de métricas empleado.
+
+% -----------------------------------------------------------------------
+\section{Organización del framework}
+\label{sec:method:arch}
+% -----------------------------------------------------------------------
+
+El framework desacopla dos dimensiones de variabilidad: el \emph{tipo de carga
+de trabajo} y la \emph{estrategia de ejecución}. El tipo de carga determina cómo
+se construye el grupo de jobs a partir de la definición del experimento;
+la estrategia determina cómo se ejecutan esos jobs sobre la GPU. Ambas
+dimensiones son intercambiables: cualquier tipo de carga puede combinarse con
+cualquier estrategia de ejecución.
+
+Los cuatro tipos de carga soportados ---ensamble, validación cruzada, HPO y
+multi-modelo--- se describen en \S\ref{sec:prev:workloads}. Los tres primeros
+son homogéneos (mismo modelo y dataset para todos los jobs); el cuarto,
+heterogéneo, se utiliza en el estudio de ablación del Modelo Unificado
+(E16 y E17), cuyo objetivo es cuantificar las extensiones de ese ejecutor
+sobre la carga de referencia del paper original.
+
+Cada job se especifica por un conjunto fijo de parámetros: modelo, dataset,
+número de épocas, tamaño de minibatch, número de workers del DataLoader y
+semilla de aleatoriedad. El ciclo de entrenamiento registra throughput,
+utilización de GPU y energía consumida al finalizar.
+
+% -----------------------------------------------------------------------
+\section{Ejecución secuencial}
+\label{sec:method:seq}
+% -----------------------------------------------------------------------
+
+La estrategia secuencial constituye la línea de base del estudio. Los jobs
+se ejecutan uno tras otro en el mismo proceso Python, sin ningún mecanismo de
+concurrencia. En cada instante, un único job ocupa la GPU; los demás
+permanecen en cola hasta que el anterior finaliza.
+
+Esta estrategia representa el comportamiento habitual de quien entrena
+múltiples modelos sin adoptar ningún mecanismo de compartición explícito:
+simplemente itera sobre la lista de jobs y llama al ciclo de entrenamiento
+para cada uno. El tiempo total del grupo es la suma de los tiempos
+individuales, y el acelerador queda ocioso durante las transiciones entre
+jobs mientras el framework libera y realoja recursos CUDA.
+
+Su utilidad como baseline reside en que establece el límite inferior de
+rendimiento al que se comparan todas las estrategias concurrentes: cualquier
+speedup reportado en los capítulos siguientes se calcula como
+$T_{\text{seq}} / T_{\text{ejec}}$, donde $T_{\text{seq}}$ es el tiempo
+total de este ejecutor.
+
+\textbf{Interacción con \texttt{torch.compile}.} En la ejecución secuencial,
+cada job compila su modelo de forma independiente al inicio de su
+entrenamiento. El costo de compilación (\emph{warm-up}) se paga una vez por
+job y queda incluido en el tiempo medido. Para entrenamientos de duración
+suficiente, el ahorro por iteración posterior amortiza ese costo; en
+experimentos cortos, la compilación puede aumentar el tiempo total respecto
+de la ejecución sin compilar. Esta interacción se evalúa de forma explícita
+en los experimentos del capítulo siguiente.
+
+% -----------------------------------------------------------------------
+\section{Ejecución con MPS}
+\label{sec:method:mps}
+% -----------------------------------------------------------------------
+
+La estrategia basada en MPS lanza los jobs como procesos Python independientes
+bajo un servidor MPS activo. Gracias a MPS, los kernels CUDA de distintos
+procesos pueden ejecutarse de forma concurrente en los SMs del dispositivo
+(véase \S\ref{sec:prev:mps}), en lugar de multiplexarse temporalmente.
+
+\textbf{Ciclo de vida del servidor MPS.} El servidor MPS se activa antes del
+inicio de cualquier job y permanece activo durante toda la ejecución del
+grupo. Todos los procesos hijos se conectan automáticamente a este servidor
+al inicializar CUDA, compartiendo los recursos de scheduling de la GPU. Al
+finalizar el grupo, el servidor se desactiva y libera el contexto compartido.
+Este ciclo garantiza que la concurrencia de kernels esté disponible desde el
+primer job, sin overhead de activación por job.
+
+\textbf{Pool de slots con ventana deslizante.} El número de procesos activos
+simultáneamente se determina mediante el estimador de paralelismo
+(\S\ref{sec:method:estimator}), que establece un límite $k^*$ en función de
+la VRAM, la CPU y la RAM disponibles. La estrategia mantiene un pool de
+exactamente $k^*$ slots activos: cuando un proceso termina, el siguiente job
+en cola ocupa su slot de inmediato. Este esquema de ventana deslizante evita
+los períodos de inactividad que surgen cuando se esperan a que un lote
+completo de $k^*$ procesos finalice antes de lanzar el siguiente.
+
+\textbf{Memoria bajo MPS.} A diferencia de la ejecución sin MPS, donde cada
+proceso tiene su propio contexto CUDA aislado, bajo MPS los procesos clientes
+comparten un conjunto único de recursos de scheduling pero mantienen espacios
+de memoria VRAM separados. Esto significa que la VRAM total disponible se
+divide entre los procesos activos, y un proceso que excede su cuota puede
+afectar a los demás. El factor de seguridad $\alpha$ del estimador reserva
+margen precisamente para absorber estas variaciones.
+
+\textbf{Partición de SMs por proceso.} La variable de entorno
+\texttt{CUDA\_MPS\_ACTIVE\_THREAD\_PERCENTAGE}~\cite{nvidia_mps} permite
+limitar la fracción máxima de slots de SM que puede ocupar cada cliente
+MPS. Esta implementación no la configura explícitamente, dejando que el
+planificador hardware distribuya los SMs disponibles de forma proporcional
+a la demanda de cada proceso. Esta decisión está justificada porque el
+estimador de paralelismo ya limita el número de procesos concurrentes a
+$k^*$ en función de la VRAM disponible, de modo que la presión sobre los
+SMs queda indirectamente acotada. Una limitación de este esquema es que
+la capacidad de SM no utilizada por un proceso pequeño no se redistribuye
+automáticamente a los demás: si un proceso ocupa solo el 20\% de los SMs
+durante su ejecución, el 80\% restante puede permanecer ocioso en lugar de
+beneficiar a los procesos concurrentes.
+
+\textbf{Recolección de métricas.} Cada proceso hijo registra sus propias
+métricas de entrenamiento (throughput, utilización de GPU, energía) y las
+devuelve al proceso coordinador al finalizar. La monitorización de GPU
+durante la ejecución concurrente se realiza desde el proceso coordinador
+mediante un hilo de fondo que muestrea la interfaz NVML a intervalos
+regulares. Es importante notar que NVML reporta la utilización de GPU como
+una métrica \emph{agregada a nivel de dispositivo} --- la fracción de
+tiempo en que el dispositivo tenía al menos un warp activo, sumando sobre
+todos los clientes MPS ---. No atribuye utilización a procesos individuales,
+razón por la que en los resultados de esta tesina el campo
+\texttt{gpu\_util\_mean} del ejecutor MPS refleja la utilización combinada
+del grupo y no puede desagregarse por job sin instrumentación adicional.
+
+\textbf{Interacción con \texttt{torch.compile}.} Cada proceso hijo compila
+su modelo de forma independiente. El warm-up de compilación se solapa
+temporalmente con el de los otros procesos activos, por lo que su costo se
+amortiza de manera diferente que en la ejecución secuencial: la GPU puede
+estar sirviendo kernels de entrenamiento de otros procesos mientras uno de
+ellos atraviesa la fase de compilación.
+
+\textbf{Ventaja y límites de la estrategia.} MPS beneficia principalmente a
+jobs que, individualmente, no saturan los SMs de la GPU: al ejecutarlos en
+paralelo se eleva la ocupación agregada del acelerador y se reduce el tiempo
+total del grupo. Sin embargo, cuando los jobs son grandes (e.g., ResNet-50),
+cada uno ya ocupa una fracción sustancial de los SMs y la concurrencia
+adicional aporta poco o incluso introduce presión de VRAM que degrada el
+rendimiento. Además, MPS no ofrece aislamiento de fallos entre clientes: un
+error en un proceso puede afectar al resto de los procesos activos bajo el
+mismo servidor. La Figura~\ref{fig:mps-pool} ilustra la diferencia entre el
+esquema de ventana deslizante y un esquema de lote fijo.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+    >=Stealth, font=\normalsize,
+    jb/.style={draw, fill=blue!20,  minimum height=0.65cm, inner sep=5pt, anchor=west},
+    jg/.style={draw, fill=green!22, minimum height=0.65cm, inner sep=5pt, anchor=west},
+    lbl/.style={font=\normalsize, anchor=east},
+    ttl/.style={font=\bfseries\normalsize, anchor=west}
+  ]
+
+  % ===== (a) Lote fijo =====
+  % Bracket ENCIMA del título para evitar solapamiento
+  \draw[<->, blue!55, line width=1pt] (0.8, 6.8) -- (5.2, 6.8);
+  \node[font=\normalsize, blue!65, above] at (3.0, 6.8) {$T_{\text{lote}}$};
+
+  \node[ttl] at (0.8, 6.2)
+    {(a)~Lote fijo ($k^*{=}3$): espera al más lento antes de lanzar el siguiente lote};
+
+  \node[lbl] at (0.7, 5.2) {slot 1};
+  \node[lbl] at (0.7, 4.2) {slot 2};
+  \node[lbl] at (0.7, 3.2) {slot 3};
+
+  % Primera tanda
+  \node[jb, minimum width=1.6cm] at (0.8, 5.2) {Job 1};  % 0.8 → 2.4
+  \node[jb, minimum width=2.4cm] at (0.8, 4.2) {Job 2};  % 0.8 → 3.2 (más lento)
+  \node[jb, minimum width=1.2cm] at (0.8, 3.2) {Job 3};  % 0.8 → 2.0
+
+  % Zonas ociosas (solo relleno gris, sin texto)
+  \fill[gray!25] (2.4, 4.875) rectangle (3.2, 5.525);
+  \draw[gray!50, thin] (2.4, 4.875) rectangle (3.2, 5.525);
+
+  \fill[gray!25] (2.0, 2.875) rectangle (3.2, 3.525);
+  \draw[gray!50, thin] (2.0, 2.875) rectangle (3.2, 3.525);
+
+  % Barrera: línea + etiqueta en el espacio libre entre slot2 y slot3
+  \draw[dashed, red!55, line width=1.2pt] (3.2, 2.85) -- (3.2, 5.65);
+  \node[right, font=\small, red!65] at (3.22, 4.7) {barrera};
+
+  % Segunda tanda
+  \node[jb, minimum width=2.0cm] at (3.2, 5.2) {Job 4};
+  \node[jb, minimum width=1.4cm] at (3.2, 4.2) {Job 5};
+  \node[jb, minimum width=1.8cm] at (3.2, 3.2) {Job 6};
+
+  % Eje tiempo (a)
+  \draw[->] (0.7, 2.75) -- (5.5, 2.75) node[right] {tiempo};
+
+  % ===== (b) Ventana deslizante =====
+  % Suficiente separación entre ejes: (a) en y=2.75, título (b) en y=1.9
+  \node[ttl] at (0.8, 1.9)
+    {(b)~Ventana deslizante ($k^*{=}3$): cada slot se rellena en cuanto termina su job};
+
+  \node[lbl] at (0.7, 1.1) {slot 1};
+  \node[lbl] at (0.7, 0.1) {slot 2};
+  \node[lbl] at (0.7,-0.9) {slot 3};
+
+  % Slot 1: J1(0.8→2.4) + J5(2.4→3.8)
+  \node[jg, minimum width=1.6cm] at (0.8,  1.1) {Job 1};
+  \node[jg, minimum width=1.4cm] at (2.4,  1.1) {Job 5};
+
+  % Slot 2: J2(0.8→3.2) + J6(3.2→4.8)
+  \node[jg, minimum width=2.4cm] at (0.8,  0.1) {Job 2};
+  \node[jg, minimum width=1.6cm] at (3.2,  0.1) {Job 6};
+
+  % Slot 3: J3(0.8→2.0) + J4(2.0→4.0)
+  \node[jg, minimum width=1.2cm] at (0.8, -0.9) {Job 3};
+  \node[jg, minimum width=2.0cm] at (2.0, -0.9) {Job 4};
+
+  % Eje tiempo (b)
+  \draw[->] (0.7, -1.45) -- (5.5, -1.45) node[right] {tiempo};
+
+  % Bracket T_ventana DEBAJO del eje de tiempo (sin interferencia)
+  \draw[<->, green!50!black, line width=1pt] (0.8, -1.95) -- (4.8, -1.95);
+  \node[font=\normalsize, green!50!black, below] at (2.8, -1.95)
+    {$T_{\text{ventana}} < T_{\text{lote}}$};
+
+  \end{tikzpicture}}
+  \caption{Comparación entre lote fijo y ventana deslizante ($k^*{=}3$).
+    En (a), los slots 1 y 3 quedan ociosos (gris) esperando que Job~2
+    (el más lento) termine; la barrera retrasa el inicio de toda la segunda
+    tanda. En (b), cada slot rellena el siguiente job de inmediato,
+    eliminando el tiempo ocioso y reduciendo el tiempo total.}
+  \label{fig:mps-pool}
+\end{figure}
+
+% -----------------------------------------------------------------------
+\section{Ejecución con Ray Tune}
+\label{sec:method:ray}
+% -----------------------------------------------------------------------
+
+La estrategia basada en Ray Tune delega la gestión de la concurrencia en el
+framework de ejecución distribuida Ray~\cite{ray, raytune}. A diferencia de la
+estrategia MPS, donde la concurrencia se controla explícitamente mediante el
+pool de slots, Ray gestiona de forma autónoma cuántos jobs se ejecutan en
+paralelo en función de los recursos declarados por job.
+
+\textbf{Dos modos de operación.} El diseño adopta dos sub-estrategias según
+el tipo de carga, por razones que responden a la naturaleza de cada workload:
+
+\begin{itemize}
+    \item \textbf{Ensamble y validación cruzada}: todos los jobs del grupo
+    son equivalentes en recursos y deben completarse íntegramente ---no tiene
+    sentido eliminar ninguno de forma anticipada---. En este caso se usa un
+    pool de actores: cada actor es un proceso Ray independiente que ejecuta
+    un job de entrenamiento completo, y el pool gestiona su ejecución en
+    paralelo sin intervención de ningún planificador adaptativo.
+
+    \item \textbf{HPO}: el objetivo no es completar todos los trials, sino
+    encontrar la mejor configuración de hiperparámetros con el menor
+    presupuesto posible. Para ello se aprovecha el sistema de trials de Ray
+    Tune, que permite a los planificadores adaptativos (ASHA, HyperBand,
+    Median Stopping) interrumpir trials de bajo rendimiento antes de que
+    agoten sus épocas, concentrando los recursos en los más prometedores.
+\end{itemize}
+
+Esta distinción es importante: usar el planificador de Ray Tune en cargas de
+ensamble o CV sería incorrecto, porque esos planificadores eliminarían jobs
+válidos basándose en métricas intermedias de entrenamiento que en ese
+contexto no tienen valor de selección.
+
+\textbf{Declaración de recursos y concurrencia.} Cada job declara una
+fracción de GPU y un número de núcleos de CPU. Ray utiliza estas
+declaraciones para decidir cuántos jobs pueden coexistir dentro del presupuesto
+de recursos del nodo. El estimador de paralelismo
+(\S\ref{sec:method:estimator}) se ejecuta en dos pasadas para derivar estos
+valores: una primera pasada estima el límite de jobs paralelos descontando
+el overhead del proceso coordinador de Ray, y una segunda ajusta el número
+de workers del DataLoader por job de forma que la concurrencia efectiva
+coincida con la estimada.
+
+\textbf{Lifecycle de un trial en Ray Tune.} Cuando se invoca
+\texttt{tuner.fit()}, Ray Tune genera las configuraciones de
+hiperparámetros a partir del espacio de búsqueda empleando el algoritmo de
+búsqueda especificado (búsqueda aleatoria por defecto). Cada configuración
+se encapsula en un objeto \texttt{Trial} con identificador único,
+especificación de recursos y directorio de checkpoints. Tune instancia un
+actor Ray por trial (un \texttt{Trainable}) en un proceso trabajador
+independiente; la configuración se pasa al actor como diccionario en el
+argumento \texttt{config}. Durante el entrenamiento, el trial llama a
+\texttt{session.report(metrics)} tras cada época, enviando métricas al
+driver de Tune a través de la cola interna del actor. El scheduler lee
+estas métricas y emite una de tres decisiones: \texttt{CONTINUE} (el trial
+prosigue), \texttt{STOP} (el trial se poda, el actor se termina y su
+fracción de GPU se libera al pool de recursos) o \texttt{PAUSE} (el estado
+se guarda en un checkpoint para posible reanudación). Al finalizar,
+\texttt{tuner.fit()} retorna un \texttt{ResultGrid} con los resultados y
+configuraciones de todos los trials.
+
+\textbf{Semántica de los recursos fraccionarios de GPU.} Ray interpreta el
+parámetro \texttt{num\_gpus} de un trial como un \emph{token lógico de
+scheduling}, no como una partición hardware de la VRAM. Declarar
+\texttt{num\_gpus=0.25} indica al scheduler que el trial consume 0.25
+unidades del presupuesto GPU del nodo, permitiendo hasta cuatro trials
+concurrentes sobre una sola GPU desde la perspectiva del planificador.
+Sin embargo, Ray \textbf{no restringe} la VRAM real que cada proceso puede
+alojar: no configura límites de memoria por actor a nivel de driver. El
+estimador de paralelismo cierra este hueco usando perfiles empíricos de
+VRAM por job para derivar el máximo de jobs paralelos admisibles, y
+retro-calcula la fracción \texttt{num\_gpus = 1 / max\_parallel} para que
+el contador del scheduler quede alineado con el límite real de VRAM.
+
+\textbf{Planificadores de HPO.} La estrategia acepta un planificador
+configurable ---FIFO, ASHA, Median Stopping o HyperBand--- cuyo
+comportamiento se describe en \S\ref{sec:prev:hpo}. FIFO sirve como
+referencia no adaptativa; los demás introducen early stopping y pueden
+reducir el tiempo total al evitar ejecutar épocas adicionales en trials que
+ya muestran bajo rendimiento. El planificador se selecciona por experimento;
+para ensamble y CV se usa siempre FIFO, dado que la poda de jobs no aplica.
+
+\textbf{Interacción con \texttt{torch.compile}.} Cada actor o trial compila
+su modelo de forma independiente, al igual que en la estrategia MPS. El
+overhead de compilación queda incluido en el tiempo de cada trial y se
+solapa con el de los demás actores activos en paralelo.
+
+\textbf{Fuentes de overhead de Ray.} A diferencia de MPS, donde el único
+overhead adicional es el servidor MPS y la comunicación entre procesos vía
+cola, Ray introduce un proceso coordinador propio que gestiona el registro de
+actores, el inventario de recursos y la comunicación con el planificador de
+trials. Este overhead puede representar varios cientos de megabytes de RAM y
+algunos núcleos de CPU reservados, que el estimador descuenta al calcular los
+recursos disponibles para los jobs. En cargas de ensamble y CV con pocos jobs,
+el overhead de Ray puede superar su beneficio en comparación con MPS; Ray
+gana terreno cuando la flexibilidad del planificador (early stopping en HPO)
+compensa ese costo.
+
+La Figura~\ref{fig:ray-modes} resume los dos modos de operación de la
+estrategia.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+    >=Stealth, font=\normalsize,
+    job/.style={draw, rounded corners=3pt, minimum width=2.6cm,
+                minimum height=0.9cm, align=center, fill=blue!10},
+    proc/.style={draw, rounded corners=3pt, minimum width=3.2cm,
+                 minimum height=0.9cm, align=center, fill=orange!15},
+    res/.style={draw, rounded corners=3pt, minimum width=2.8cm,
+                minimum height=0.9cm, align=center, fill=green!15},
+    arr/.style={->, >=Stealth, line width=0.9pt}
+  ]
+  % Nodos job/trial con separación 1.5cm entre centros, alto 0.9cm → gap=0.6cm
+  % job: x=0 (width 2.6cm → east 1.3)
+  % pool: x=6.0 (width 3.2cm → west 4.4)  gap job.east→pool.west = 3.1cm ✓
+  % result: x=11.0 (width 2.8cm → west 9.6) gap pool.east→res.west = 2.2cm ✓
+
+  % ---- (a) Ensamble / CV ----
+  \node[font=\bfseries\normalsize] at (5.5, 5.0) {(a)~Ensamble / Validación cruzada};
+
+  \node[job] (j1) at (0, 4.0) {Job 1};
+  \node[job] (j2) at (0, 2.5) {Job 2};
+  \node[font=\normalsize] at (0, 1.75) {$\vdots$};
+  \node[job] (jk) at (0, 1.0) {Job $K$};
+
+  \node[proc] (pool) at (6.0, 2.5) {Actor\\Pool};
+  \node[res]  (r1)  at (11.0, 2.5) {métricas\\completas};
+
+  \draw[arr] (j1.east) -- (j1.east -| pool.west) -- (pool.west);
+  \draw[arr] (j2.east) -- (pool.west);
+  \draw[arr] (jk.east) -- (jk.east -| pool.west) -- (pool.west);
+  \draw[arr] (pool.east) -- (r1.west);
+
+  % divider
+  \draw[dashed, gray!60, line width=0.8pt] (13.5, 5.2) -- (13.5, 0.0);
+
+  % ---- (b) HPO ----
+  % trial: x=15.5 (east 16.8)
+  % tune:  x=21.5 (west 19.9)  gap = 3.1cm ✓
+  % result: x=26.5 (west 25.1) gap = 2.2cm ✓
+  \node[font=\bfseries\normalsize] at (21.0, 5.0) {(b)~HPO};
+
+  \node[job] (t1) at (15.5, 4.0) {Trial 1};
+  \node[job] (t2) at (15.5, 2.5) {Trial 2};
+  \node[font=\normalsize] at (15.5, 1.75) {$\vdots$};
+  \node[job] (tk) at (15.5, 1.0) {Trial $K$};
+
+  \node[proc] (tune) at (21.5, 2.5) {Ray Tune\\+ scheduler};
+  \node[res]  (r2)  at (26.5, 2.5) {mejor\\config};
+
+  \draw[arr] (t1.east) -- (t1.east -| tune.west) -- (tune.west);
+  \draw[arr] (t2.east) -- (tune.west);
+  \draw[arr] (tk.east) -- (tk.east -| tune.west) -- (tune.west);
+  \draw[arr] (tune.east) -- (r2.west);
+
+  % Poda: flecha hacia abajo, bien separada del resto
+  \draw[arr, red!55, dashed] (tune.south) -- ++(0,-1.4)
+    node[below, font=\normalsize, red!65, align=center] {poda\\temprana};
+
+  \end{tikzpicture}}
+  \caption{Dos modos de operación de la estrategia Ray. En (a), todos los
+    jobs se completan íntegramente a través de un pool de actores (sin poda).
+    En (b), Ray Tune activa el planificador configurado (ASHA, HyperBand,
+    Median Stopping o FIFO), que puede interrumpir trials de bajo rendimiento
+    antes de que agoten sus épocas.}
+  \label{fig:ray-modes}
+\end{figure}
+
+% -----------------------------------------------------------------------
+\section{Modelo Unificado}
+\label{sec:method:unified}
+% -----------------------------------------------------------------------
+
+La cuarta estrategia reimplementa el enfoque propuesto por
+UnifiedNN~\cite{unifiednn} y lo extiende con optimizaciones adicionales.
+En lugar de lanzar procesos o actores independientes por job, combina los
+$K$ modelos del grupo en un único contexto CUDA: se eliminan las
+conmutaciones de contexto del driver, el pool de VRAM se comparte sin
+fragmentación por proceso y, cuando los jobs son estructuralmente
+homogéneos, los operadores pueden fusionarse o vectorizarse.
+
+\textbf{El paper original: UnifiedNN (Taki et al., 2024).}
+UnifiedNN~\cite{unifiednn} propone entrenar $K$ redes neuronales de forma
+concurrente en un solo proceso PyTorch, fusionando los sub-modelos en un
+único \emph{modelo híbrido} que comparte contexto CUDA, dataset y allocator
+de memoria GPU. El sistema se descompone en tres componentes: el
+\emph{Model Unifier}, que construye el modelo híbrido concatenando los
+grafos de cómputo de los $K$ sub-modelos (cada uno con su propio
+optimizador y criterion); el \emph{Trainer}, que aplica el scheduler de
+épocas seleccionado; y el \emph{Model Separator}, que al terminar un
+sub-modelo transfiere el modelo híbrido completo a CPU y extrae los pesos
+del sub-modelo finalizado, devolviendo el resultado al usuario mientras el
+resto continúa en GPU.
+
+El beneficio central de la arquitectura híbrida es que el contexto CUDA,
+las bibliotecas cuDNN~\cite{chetlur2014cudnn} y los buffers residentes se
+cargan una sola vez, en lugar de una vez por sub-modelo. El paper reporta
+reducciones de VRAM de hasta un 53\% frente a PyTorch secuencial, y
+speedups de hasta un 81\% para modelos pequeños con scheduling de prioridad
+sobre una NVIDIA RTX~4090 (Ada Lovelace, 24~GB VRAM). Los propios autores
+identifican explícitamente cuatro limitaciones: (i)~el scheduler
+round-robin es \emph{non-preemptive} con granularidad mínima de una época,
+por lo que sub-modelos con épocas muy dispares degradan el tiempo total;
+(ii)~todos los kernels caen en el \emph{default CUDA stream}, serializando
+la ejecución de distintos sub-modelos sin solapamiento real; (iii)~el Model
+Separator copia el modelo híbrido completo a CPU cada vez que un sub-modelo
+termina, introduciendo overhead proporcional a $K$; y (iv)~UnifiedNN asume
+que llegan múltiples solicitudes de entrenamiento simultáneamente y no está
+diseñado para entrenar un único modelo individual. Las cuatro extensiones
+descritas a continuación abordan directamente las limitaciones (i), (ii) y
+(iii).
+
+\textbf{Agrupación por homogeneidad.} Los $K$ jobs se clasifican en
+\emph{buckets} según su homogeneidad estructural: dos jobs pertenecen al
+mismo bucket si comparten modelo, dataset, tamaño de minibatch, tarea y
+configuración del optimizador. Con esta clave, todos los jobs del bucket
+tienen la misma forma de tensores de entrada y salida. Un bucket puede
+contener jobs con distintos hiperparámetros (tasa de aprendizaje, semilla)
+siempre que la forma de los tensores no varíe. En cargas homogéneas
+(ensambles, CV, HPO con misma arquitectura), todos los jobs forman un único
+bucket; en cargas heterogéneas (E16, E17), cada par modelo-dataset forma su
+propio bucket.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    >=Stealth,
+    font=\scriptsize,
+    job/.style={draw, rounded corners=2pt, minimum width=3.1cm, minimum height=0.5cm, fill=blue!10},
+    keynode/.style={draw, dashed, rounded corners=2pt, minimum width=4.2cm, minimum height=0.5cm, fill=gray!12, font=\scriptsize\ttfamily},
+    bucketnode/.style={draw, very thick, rounded corners=4pt, minimum width=2.6cm, minimum height=1.0cm, fill=green!12, align=center},
+    coltitle/.style={font=\bfseries\footnotesize}
+  ]
+    \node[coltitle] at (0,    1.6) {Jobs};
+    \node[coltitle] at (5.6,  1.6) {Clave de homogeneidad};
+    \node[coltitle] at (11.0, 1.6) {Buckets};
+
+    \node[job] (j1) at (0,  0.6) {Job 1: lr=$10^{-4}$, BS=64};
+    \node[job] (j2) at (0,  0.0) {Job 2: lr=$10^{-3}$, BS=64};
+    \node[job] (j3) at (0, -1.0) {Job 3: lr=$10^{-4}$, BS=128};
+    \node[job] (j4) at (0, -1.6) {Job 4: lr=$10^{-3}$, BS=128};
+
+    \node[keynode] (k1) at (5.6,  0.3) {(CIFAR-10, RN18, BS=64, cls)};
+    \node[keynode] (k2) at (5.6, -1.3) {(CIFAR-10, RN18, BS=128, cls)};
+
+    \node[bucketnode] (b1) at (11.0,  0.3) {\textbf{Bucket 0}\\($K{=}2$)};
+    \node[bucketnode] (b2) at (11.0, -1.3) {\textbf{Bucket 1}\\($K{=}2$)};
+
+    \draw[->, gray] (j1.east) -- (k1.west);
+    \draw[->, gray] (j2.east) -- (k1.west);
+    \draw[->, gray] (j3.east) -- (k2.west);
+    \draw[->, gray] (j4.east) -- (k2.west);
+    \draw[->, thick] (k1.east) -- (b1.west);
+    \draw[->, thick] (k2.east) -- (b2.west);
+  \end{tikzpicture}
+  \caption{Formación de buckets: jobs con distintos hiperparámetros pero
+    misma arquitectura y dataset se agrupan en el mismo bucket (ejemplo
+    simplificado de E12).}
+  \label{fig:diag-buckets}
+\end{figure}
+
+\textbf{Extensiones sobre el paper original.} UnifiedNN~\cite{unifiednn}
+entrena los sub-modelos con un scheduler \emph{round-robin} a nivel de época
+y sin streams CUDA explícitos, por lo que los kernels caen en el
+\emph{default stream} y se serializan. Esta implementación agrega cuatro
+extensiones organizadas en dos ramas mutuamente excluyentes.
+
+\textbf{vmap} (intra-bucket). Para $K > 1$ dentro de un bucket,
+los parámetros de los $K$ sub-modelos se apilan y el forward pass se
+despacha en un único kernel batched:
+\begin{equation}
+  \hat{Y} = \operatorname{vmap}(f_\theta)(P,\, B,\, X)
+    \;\in\; \mathbb{R}^{K \times \mathit{BS} \times \cdots}
+\end{equation}
+
+\texttt{torch.func.vmap}~\cite{pytorch_vmap} implementa un
+\emph{vectorizing map}: dada una función pura $f$, \texttt{vmap($f$)}
+devuelve una función que aplica $f$ sobre una dimensión de batch de los
+argumentos, emitiendo un único kernel batched en lugar de $K$ llamadas
+independientes al dispatcher Python. Para aplicar vmap sobre los parámetros
+de $K$ sub-modelos se usa \texttt{functional\_call}: los pesos de los $K$
+modelos se apilan en tensores de forma $(K, \ldots)$ y se invoca el forward
+de una arquitectura de referencia sustituyendo sus pesos en cada llamada
+batched. El resultado es un único dispatch Python que produce
+$\hat{Y} \in \mathbb{R}^{K \times \mathit{BS} \times \cdots}$.
+
+vmap exige que la función transformada sea \emph{pura} (sin efectos
+laterales sobre tensores externos) y que los $K$ sub-modelos tengan la
+\textbf{misma arquitectura}, ya que los parámetros deben apilarse
+dimensionalmente. Esto lo hace inaplicable a workloads heterogéneos (E16,
+E17) donde los sub-modelos tienen arquitecturas distintas; en esos casos la
+implementación descarta la ruta de vmap y realiza $K$ dispatches en modo
+eager. Para $K{=}1$ se utiliza directamente el dispatch eager original.
+La ventaja de vmap es proporcional al overhead de dispatching Python
+relativo al tiempo de cómputo del kernel: modelos pequeños (MLP, SimpleCNN)
+con pasos cortos se benefician más que modelos grandes (ResNet-50) cuyos
+kernels dominan el tiempo.
+
+La Figura~\ref{fig:diag-vmap} ilustra la diferencia entre el enfoque del
+paper y esta implementación.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+    >=Stealth,
+    font=\normalsize,
+    inp/.style={draw, rounded corners=2pt, minimum width=1.6cm, minimum height=0.6cm,
+                fill=blue!10, align=center},
+    op/.style={draw, rounded corners=3pt, minimum width=2.8cm, minimum height=0.65cm,
+               fill=orange!18, align=center},
+    outn/.style={draw, rounded corners=2pt, minimum width=1.6cm, minimum height=0.6cm,
+                 fill=green!15, align=center},
+    vmapn/.style={draw, rounded corners=3pt, minimum width=2.4cm,
+                  fill=orange!18, align=center},
+    paneltitle/.style={font=\bfseries\normalsize}
+  ]
+  % ---- Panel izquierdo: Paper (K dispatches) ----
+  % inp centrados en x=0 (width 1.6cm → east 0.8)
+  % op  centrados en x=4.0 (width 2.8cm → west 2.6)  gap=1.8cm ✓
+  % out centrados en x=8.0 (width 1.6cm → west 7.2)  gap=1.6cm ✓
+
+  \node[paneltitle, align=center] at (4.0, 1.6)
+    {Paper: $K$ llamadas separadas\\($K$ dispatches CUDA)};
+
+  \node[inp] (x1) at (0,  0.7) {$x_1$};
+  \node[inp] (x2) at (0,  0.0) {$x_2$};
+  \node[inp] (x3) at (0, -0.7) {$x_3$};
+
+  \node[op] (f1) at (4.0,  0.7) {$f(\theta_1,\, x_1)$};
+  \node[op] (f2) at (4.0,  0.0) {$f(\theta_2,\, x_2)$};
+  \node[op] (f3) at (4.0, -0.7) {$f(\theta_3,\, x_3)$};
+
+  \node[outn] (y1) at (8.0,  0.7) {$\hat{y}_1$};
+  \node[outn] (y2) at (8.0,  0.0) {$\hat{y}_2$};
+  \node[outn] (y3) at (8.0, -0.7) {$\hat{y}_3$};
+
+  \draw[->] (x1)--(f1);  \draw[->] (f1)--(y1);
+  \draw[->] (x2)--(f2);  \draw[->] (f2)--(y2);
+  \draw[->] (x3)--(f3);  \draw[->] (f3)--(y3);
+
+  % separador
+  \draw[dashed, gray!60, line width=0.8pt] (10.0, 1.8) -- (10.0, -1.5);
+
+  % ---- Panel derecho: Esta impl. (1 dispatch, vmap) ----
+  % inp centrados en x=12.0 (width 3.2cm → east 13.6)  [texto más largo]
+  % vmap centrado en x=17.5 (width 2.4cm, height 2.0cm → west 16.3)  gap=2.7cm ✓
+  % out centrado en x=22.0 (width 3.2cm → west 20.4)   gap=3.1cm ✓  [texto largo]
+
+  \node[paneltitle, align=center] at (17.5, 1.6)
+    {Esta impl.: 1 llamada vectorizada\\(1 kernel batched de tamaño $K$)};
+
+  \node[inp, minimum width=3.2cm] (P) at (12.0,  0.7)
+    {$P\!\in\!\mathbb{R}^{K\times|\theta|}$};
+  \node[inp, minimum width=3.2cm] (B) at (12.0,  0.0) {$B$};
+  \node[inp, minimum width=3.2cm] (X) at (12.0, -0.7)
+    {$X\!\in\!\mathbb{R}^{K\times\mathit{BS}\times\cdots}$};
+
+  \node[vmapn, minimum height=2.0cm] (vmap) at (17.5, 0.0) {vmap($f$)};
+
+  \node[outn, minimum width=3.2cm] (Y) at (22.0, 0.0)
+    {$\hat{Y}\!\in\!\mathbb{R}^{K\times\mathit{BS}\times\cdots}$};
+
+  % Flechas curvas convergentes hacia el centro del lado west de vmap
+  \draw[->] (P.east) to[out=0, in=140] (vmap.west);
+  \draw[->] (B.east) -- (vmap.west);
+  \draw[->] (X.east) to[out=0, in=220] (vmap.west);
+  \draw[->] (vmap.east) -- (Y.west);
+
+  \end{tikzpicture}}
+  \caption{Forward vectorizado intra-bucket: el paper original realiza $K$
+    dispatches CUDA independientes; esta implementación despacha un único
+    kernel batched de tamaño $K$ mediante \texttt{vmap}.}
+  \label{fig:diag-vmap}
+\end{figure}
+
+\textbf{Streams} (inter-bucket, rama streams). En el diseño original de
+Taki et al., todos los kernels de todos los sub-modelos caen en el
+\emph{default CUDA stream}, lo que los serializa completamente: aunque los
+buckets son matemáticamente independientes, la GPU los procesa uno a la
+vez. Esta extensión asigna un \emph{ambient stream} propio~\cite{pytorch_compile}
+a cada bucket, de modo que sus kernels puedan ejecutarse de
+forma concurrente en los SMs de la GPU cuando los recursos lo permiten.
+Un ambient stream en PyTorch es un stream CUDA que se activa para el hilo
+de Python mediante un gestor de contexto; cualquier kernel PyTorch emitido
+dentro de ese contexto se encola en ese stream sin dispatch explícito. Esto
+permite solapamiento real entre buckets independientes, a diferencia del
+round-robin de épocas del paper que logra solo separación temporal, no
+espacial (Figura~\ref{fig:diag-streams}). La extensión streams es
+\textbf{mutuamente excluyente} con compile, por razones que se describen
+en la extensión siguiente. Se complementa con \emph{fused loss}.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+    >=Stealth,
+    font=\scriptsize,
+    kf/.style={draw, fill=blue!22,   minimum height=0.55cm, inner sep=2pt, anchor=west},
+    kb/.style={draw, fill=orange!28, minimum height=0.55cm, inner sep=2pt, anchor=west},
+    ko/.style={draw, fill=green!25,  minimum height=0.55cm, inner sep=2pt, anchor=west},
+    rowlbl/.style={font=\scriptsize, anchor=east},
+    sectitle/.style={font=\bfseries\footnotesize, anchor=west}
+  ]
+    \node[sectitle] at (-2.8, 2.8) {Paper: \emph{default stream} (kernels serializados)};
+    \node[rowlbl]   at (0,    1.2) {stream:};
+
+    \node[kf, minimum width=0.8cm] (s1a) at (0.1, 1.2) {$F_A$};
+    \node[kb, minimum width=1.0cm] (s1b) at ($(s1a.east)$) {$B_A$};
+    \node[ko, minimum width=0.5cm] (s1c) at ($(s1b.east)$) {$O_A$};
+    \node[kf, minimum width=1.1cm] (s1d) at ($(s1c.east)$) {$F_B$};
+    \node[kb, minimum width=1.4cm] (s1e) at ($(s1d.east)$) {$B_B$};
+    \node[ko, minimum width=0.5cm] (s1f) at ($(s1e.east)$) {$O_B$};
+    \node[kf, minimum width=1.0cm] (s1g) at ($(s1f.east)$) {$F_C$};
+    \node[kb, minimum width=1.2cm] (s1h) at ($(s1g.east)$) {$B_C$};
+    \node[ko, minimum width=0.5cm] (s1i) at ($(s1h.east)$) {$O_C$};
+
+    \draw[->] (0, 0.65) -- (10.3, 0.65) node[right]{tiempo};
+
+    \node[sectitle] at (-2.8, 0.0) {Esta impl.: un \emph{ambient stream} por bucket (kernels solapados)};
+    \node[rowlbl]   at (0, -0.8) {stream $A$:};
+    \node[rowlbl]   at (0, -1.4) {stream $B$:};
+    \node[rowlbl]   at (0, -2.0) {stream $C$:};
+
+    \node[kf, minimum width=0.8cm] (a1) at (0.1, -0.8) {$F_A$};
+    \node[kb, minimum width=1.0cm] (a2) at ($(a1.east)$) {$B_A$};
+    \node[ko, minimum width=0.5cm] (a3) at ($(a2.east)$) {$O_A$};
+
+    \node[kf, minimum width=1.1cm] (b1) at (0.3, -1.4) {$F_B$};
+    \node[kb, minimum width=1.4cm] (b2) at ($(b1.east)$) {$B_B$};
+    \node[ko, minimum width=0.5cm] (b3) at ($(b2.east)$) {$O_B$};
+
+    \node[kf, minimum width=1.0cm] (c1) at (0.6, -2.0) {$F_C$};
+    \node[kb, minimum width=1.2cm] (c2) at ($(c1.east)$) {$B_C$};
+    \node[ko, minimum width=0.5cm] (c3) at ($(c2.east)$) {$O_C$};
+
+    \draw[->] (0, -2.55) -- (10.3, -2.55) node[right]{tiempo};
+
+    \draw[thick, |-|] (0.1, 1.85)  -- (s1i.east |- 0,1.85);
+    \node[font=\scriptsize, above] at ($(0.1, 1.85)!0.5!(s1i.east |- 0,1.85)$) {$T_{\text{seq}}$};
+
+    \draw[thick, |-|] (0.1, -2.95) -- (c3.east |- 0,-2.95);
+    \node[font=\scriptsize, below] at ($(0.1, -2.95)!0.5!(c3.east |- 0,-2.95)$) {$T_{\text{ovlp}} < T_{\text{seq}}$};
+
+    \node[kf, minimum width=0.4cm] at (11.5,  1.0) {};
+    \node[font=\scriptsize, anchor=west] at (12.0,  1.0) {Forward};
+    \node[kb, minimum width=0.4cm] at (11.5,  0.4) {};
+    \node[font=\scriptsize, anchor=west] at (12.0,  0.4) {Backward};
+    \node[ko, minimum width=0.4cm] at (11.5, -0.2) {};
+    \node[font=\scriptsize, anchor=west] at (12.0, -0.2) {Optim};
+  \end{tikzpicture}}
+  \caption{Solapamiento inter-bucket mediante \emph{ambient streams}: el paper
+    serializa todos los kernels en el default stream; esta implementación asigna
+    un stream propio a cada bucket, permitiendo ejecución concurrente real en la GPU.}
+  \label{fig:diag-streams}
+\end{figure}
+
+\textbf{Compile} (intra-bucket, rama compile). Se aplica
+\texttt{torch.compile}~\cite{ansel2024pytorch2} sobre cada bucket,
+capturando la secuencia de kernels en un \textbf{CUDA~Graph}~\cite{nvidia_cuda_graphs}.
+En modo eager, cada operación GPU debe ser encolada individualmente por
+el CPU: Python construye el kernel, lo pasa al driver CUDA vía C++, el
+driver lo encola en el stream y la GPU lo ejecuta. Para workloads con
+pasos cortos o muchos kernels pequeños, este overhead de despacho
+CPU-GPU puede representar una fracción significativa del tiempo total.
+Los CUDA Graphs eliminan este overhead mediante una fase de captura:
+durante los primeros pasos de calentamiento, el driver registra la
+secuencia exacta de kernels, sus argumentos y dependencias en un grafo
+estático. En los pasos siguientes, el grafo completo se lanza con una
+sola llamada (\emph{graph replay}), eliminando todos los niveles de
+overhead de Python, C++ y driver CUDA.
+
+Internamente, \texttt{torch.compile} usa TorchDynamo para capturar el
+grafo de cómputo Python, AOTAutograd para trazar las funciones backward
+\emph{ahead-of-time}, y TorchInductor para generar código de kernel
+eficiente. En presencia de formas de tensor estáticas y flujo de control
+estático, TorchInductor emite el grafo capturado como un CUDA Graph,
+habilitando el modo de graph replay a partir del segundo paso. La
+restricción clave es que \textbf{la forma de los tensores debe permanecer
+constante} entre pasos: si algún tensor cambia de forma, el grafo
+capturado invalida y debe recapturarse, anulando el beneficio. La
+extensión fused\_loss (descrita a continuación) garantiza este invariante.
+
+La captura del CUDA Graph opera sobre un stream fijo con dependencias
+estáticas. La asignación dinámica de ambient streams por bucket
+(extensión streams) es incompatible con estas garantías de ordenamiento,
+razón por la que esta implementación trata \textbf{streams y compile como
+mutuamente excluyentes}: con \texttt{compile=True}, el ejecutor omite la
+creación de ambient streams y opera sobre el stream ambiente global. Esta
+es una decisión de diseño del framework ---\texttt{torch.compile} no
+desactiva streams automáticamente---: simplifica la captura del CUDA~Graph
+evitando dependencias de stream no deterministas que forzarían al grafo a
+reejecutarse ante cualquier reordenamiento de kernels entre buckets.
+
+\textbf{Fused loss} (intra-bucket, compatible con ambas ramas).
+Sin esta extensión, el paso de pérdida lanza $K$ llamadas independientes.
+Con \emph{fused loss}, se colapsan en un único kernel con máscara de
+época $m_i \in \{0,1\}$:
+\begin{equation}
+  \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i)
+\end{equation}
+La técnica tiene dos efectos interdependientes: (1)~reduce los dispatches
+Python del paso de pérdida de $K$ a $1$, ahorrando overhead proporcional
+a $K$; y (2)~mantiene la forma del tensor $\mathcal{L} \in
+\mathbb{R}^{K \times \mathit{BS}}$ \textbf{estática} a lo largo de todo
+el entrenamiento, incluso cuando sub-modelos terminan en distintas épocas
+(\emph{freeze-on-finish}): la máscara $m_i = 0$ anula la contribución del
+sub-modelo $i$ sin alterar la forma del tensor. Este invariante de forma
+estática es condición necesaria para la captura de CUDA~Graphs en la rama
+compile --- sin él, la forma del tensor de pérdida cambiaría al ir
+terminando sub-modelos, forzando recapturas continuas del grafo ---,
+por lo que fused loss cierra ambas ramas del ladder.
+
+\noindent\textit{Nota sobre el costo del backward.} Aunque $m_i = 0$
+anula la contribución numérica del sub-modelo $i$ a la pérdida, el paso de
+backward se ejecuta igualmente para sus parámetros, propagando gradientes
+nulos. Este es el costo de mantener la forma del tensor estática: eliminarlo
+requeriría reconstruir dinámicamente el grafo de cómputo, lo que haría
+imposible la captura de CUDA~Graphs. En cargas homogéneas donde los
+sub-modelos convergen en épocas similares, este overhead es pequeño; en
+cargas con gran dispersión de tiempos de convergencia, puede ser
+significativo.
+
+La Figura~\ref{fig:diag-loss} ilustra la operación.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    >=Stealth,
+    font=\scriptsize,
+    inp/.style={draw, rounded corners=2pt, minimum width=2.4cm, minimum height=0.52cm, fill=blue!10},
+    op/.style={draw, rounded corners=3pt, minimum width=1.4cm, minimum height=1.8cm,
+               fill=orange!18, font=\scriptsize\ttfamily, align=center},
+    outn/.style={draw, rounded corners=2pt, minimum width=2.6cm, minimum height=0.52cm, fill=green!15},
+  ]
+    \node[inp] (yhall) at (0,  0.8) {$\hat Y \in \mathbb{R}^{K\times \mathit{BS} \times C}$};
+    \node[inp] (yall)  at (0,  0.1) {$y \in \mathbb{R}^{K\times \mathit{BS}}$};
+    \node[inp] (mall)  at (0, -0.6) {$m \in \{0,1\}^K$};
+
+    \node[op] (lk) at (3.2, 0.1) {fused\\loss};
+
+    \node[outn] (Lours) at (6.0, 0.1) {$\mathcal{L} = \sum_i m_i \mathcal{L}_i$};
+
+    \draw[->] (yhall.east) -- (lk.west |- yhall.east);
+    \draw[->] (yall.east)  -- (lk.west |- yall.east);
+    \draw[->] (mall.east)  -- (lk.west |- mall.east);
+    \draw[->] (lk.east) -- (Lours.west);
+
+    \node[font=\scriptsize\itshape] at (3.2, -1.4)
+      {forma estática $K{\times}\mathit{BS}$ aunque $m_i{=}0$ — compatible con CUDA~Graphs};
+  \end{tikzpicture}
+  \caption{Pérdida fusionada con máscara de época: $m_i = 0$ anula la
+    contribución de sub-modelos ya convergidos sin cambiar la forma del tensor,
+    condición necesaria para la captura de CUDA~Graphs.}
+  \label{fig:diag-loss}
+\end{figure}
+
+\textbf{DataLoader compartido.} Dentro de un bucket, todos los jobs comparten
+el mismo objeto DataLoader cuando sus configuraciones de split coinciden.
+Esto elimina la duplicación de procesos de carga de datos: en lugar de $K$
+DataLoaders corriendo en paralelo ---cada uno con sus propios workers de
+prefetch---, un único DataLoader alimenta a todos los sub-modelos del bucket.
+La reducción en el uso de CPU y RAM del sistema es proporcional a $K$,
+aliviando una de las principales fuentes de presión de recursos en cargas
+con muchos jobs pequeños.
+
+\textbf{Scheduler round-robin a nivel de época.} El scheduler hereda el
+diseño del paper original: los buckets rotan en turnos, y cada bucket
+procesa todas sus iteraciones de una época antes de ceder el turno al
+siguiente. Este esquema es \emph{non-preemptive}: una vez que un bucket
+comienza una época, la completa íntegramente. Cuando los sub-modelos de un
+bucket tienen distinta duración de entrenamiento, los que terminan antes
+dejan de contribuir a la pérdida mediante la máscara $m_i = 0$, pero el
+bucket sigue avanzando hasta que todos sus sub-modelos completan sus épocas.
+A diferencia del paper original, que ofrece cuatro políticas de planificación
+(FCFS, Prioridad, Shortest Job First y Round Robin), esta implementación solo
+contempla round-robin. El propio paper reconoce que este esquema perjudica a
+los sub-modelos cortos cuando existe una gran disparidad en la duración de
+época entre sub-modelos~\cite{unifiednn}; en las cargas homogéneas que abarca
+esta tesina la diferencia es menor, pero queda como limitación en escenarios
+heterogéneos con tiempos de época muy dispares.
+
+\textbf{Gestión de optimizadores.} Cada sub-modelo mantiene su propio
+optimizador con su tasa de aprendizaje y configuración independiente. Al
+finalizar el paso de backward ---ya sea sobre la pérdida fusionada o
+individualmente---, se llama al paso del optimizador de cada sub-modelo
+activo. Esto garantiza que la convergencia de cada sub-modelo sea idéntica a
+la que tendría entrenado de forma aislada, preservando la validez de los
+resultados de entrenamiento.
+
+Según la configuración de compilación, el ejecutor activa automáticamente la
+rama correspondiente: rama streams sin \texttt{torch.compile}, rama compile
+con él. La captura de CUDA~Graphs en la rama compile introduce una fase de
+calentamiento durante las primeras iteraciones, tras la cual cada paso de
+entrenamiento ejecuta el grafo pre-compilado en lugar de despachar kernels
+individualmente. En cargas heterogéneas (E16, E17), vmap no aplica porque
+cada bucket contiene un único job ($K = 1$); la ganancia proviene
+exclusivamente de los streams y la pérdida fusionada.
+
+\textbf{Ventaja y límites de la estrategia.} La principal ventaja del Modelo
+Unificado es la eliminación de toda comunicación entre procesos y la
+compartición directa de la VRAM sin fragmentación: un único contexto CUDA
+gestiona la memoria de todos los sub-modelos, lo que elimina el overhead de
+inicialización por proceso que tienen MPS y Ray. Este beneficio es más
+pronunciado en cargas con muchos jobs pequeños ($K$ grande, modelos ligeros),
+donde el overhead por proceso domina el tiempo total. Por el contrario, en
+cargas con modelos grandes que ya saturan la VRAM individualmente, la
+necesidad de mantener todos los pesos en memoria simultáneamente puede
+superar la VRAM disponible, degradando el rendimiento o impidiendo la
+ejecución. En cargas heterogéneas, vmap no aplica y compile puede introducir
+latencia adicional sin compensación suficiente, por lo que la ganancia
+proviene principalmente de los streams y la pérdida fusionada.
+A diferencia del paper original, que libera progresivamente la VRAM de cada
+sub-modelo al terminar (copiando el híbrido a CPU), esta implementación
+mantiene todos los parámetros en VRAM hasta que el grupo completo finaliza,
+de modo que el pico de VRAM no decrece durante el entrenamiento. Esta
+decisión es coherente con el escenario objetivo: el offload a CPU cobra
+sentido en un contexto cloud donde sub-modelos de distintos usuarios terminan
+en momentos muy dispares y conviene retornar los pesos al cliente cuanto
+antes; en las cargas homogéneas naturalmente paralelizables que abarca esta
+tesina, los sub-modelos terminan aproximadamente al mismo tiempo y la
+diferencia de VRAM pico respecto de la implementación original es marginal.
+
+La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el paper
+original y esta implementación, e identifica con~$(\star)$ las dos
+limitaciones de esta implementación respecto del paper original.
+
+\smallskip
+\noindent\textit{Nota sobre la comparación.} El escenario objetivo de
+UnifiedNN~\cite{unifiednn} son cargas \emph{heterogéneas} en la nube
+(múltiples usuarios enviando arquitecturas y datasets distintos), mientras que
+esta tesina evalúa principalmente cargas \emph{homogéneas} (ensambles,
+validación cruzada, HPO), que el paper original no estudia. Esto hace que la
+comparación directa de speedups sea parcialmente asimétrica: los beneficios de
+vmap, streams y CUDA~Graphs son más pronunciados en cargas homogéneas, mientras
+que el Model Separator del paper cobra más valor en el escenario cloud con
+offloading progresivo de pesos. Esto no invalida la comparación ---UnifiedNN
+también opera sobre cargas homogéneas---, pero conviene tenerlo en cuenta al
+interpretar las diferencias de rendimiento entre ambas implementaciones.
+
+\begin{table}[H]
+\centering
+\small
+\caption{UnifiedNN original~\cite{unifiednn} vs.\ esta implementación. Las filas
+  marcadas con $(\star)$ señalan limitaciones de nuestra implementación respecto
+  del paper.}
+\label{tab:design-vs-paper}
+\begin{tabular}{p{2.8cm} p{5.1cm} p{5.1cm}}
+\toprule
+\textbf{Aspecto}
+  & \textbf{UnifiedNN (Taki et al.\ 2024)}
+  & \textbf{Esta implementación} \\
+\midrule
+Escenario objetivo
+  & Entrenamiento heterogéneo multi-modelo en la nube: múltiples
+    arquitecturas y datasets enviados por distintos usuarios
+  & Cargas homogéneas naturalmente paralelizables (ensambles, validación
+    cruzada, HPO); heterogéneo solo en ablación (E16--E17) \\
+\addlinespace
+Forward multi-modelo
+  & $K$ forwards independientes en serie (sin vectorización)
+  & Forward batched via \texttt{vmap} + \texttt{functional\_call}
+    para $K{>}1$; eager para $K{=}1$ \\
+\addlinespace
+Función de pérdida
+  & $K$ llamadas de pérdida independientes
+  & Kernel fusionado con máscara de época $m_i$: 1 dispatch,
+    forma de tensor estática a lo largo de todo el entrenamiento \\
+\addlinespace
+Paralelismo CUDA
+  & Kernels serializados en el default stream
+  & Rama streams: ambient stream por bucket (solapamiento inter-bucket).
+    Rama compile: CUDA~Graph por bucket (graph replay). Mutuamente
+    excluyentes \\
+\addlinespace
+Opciones de scheduler $(\star)$
+  & FCFS, Prioridad, Shortest Job First y Round Robin.
+    El paper reconoce que Round Robin perjudica modelos cortos ante
+    duraciones dispares~\cite{unifiednn}
+  & Solo Round Robin. FCFS, Prioridad y SJF no están implementados \\
+\addlinespace
+Sub-modelos terminados $(\star)$
+  & Al terminar un sub-modelo, se copia el \emph{modelo híbrido completo}
+    a CPU; el Model Separator extrae los pesos de ese sub-modelo y libera
+    su porción de VRAM
+  & La máscara $m_i{=}0$ anula la contribución al loss y congela los
+    pesos (lr\,=\,0), pero los parámetros \textbf{permanecen en VRAM}
+    hasta que el grupo completo finaliza \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -----------------------------------------------------------------------
+\section{Estimación de paralelismo}
+\label{sec:method:estimator}
+% -----------------------------------------------------------------------
+
+Un componente transversal al framework es el estimador de paralelismo, que
+determina cuántos jobs pueden ejecutarse simultáneamente sin que el sistema
+colapse por exceso de demanda de VRAM o de núcleos de CPU.
+
+El estimador modela tres restricciones independientes:
+
+\begin{enumerate}
+    \item \textbf{Restricción de VRAM}: dado el consumo de memoria de cada
+    job (obtenido de un perfil empírico por combinación modelo-dataset) y la
+    VRAM libre en el dispositivo $V_{\text{libre}}$, el máximo de jobs
+    paralelos por VRAM es
+    $\lfloor V_{\text{libre}} \cdot \alpha / V_{\text{job}} \rfloor$,
+    donde $\alpha < 1$ es un factor de seguridad que reserva margen para
+    el overhead del runtime CUDA.
+
+    \item \textbf{Restricción de CPU}: cada job lanza $w$ procesos worker
+    del DataLoader. El máximo de jobs paralelos por CPU es
+    $\lfloor C_{\text{disponibles}} / w \rfloor$, donde $C_{\text{disponibles}}$
+    es el número de núcleos asignables.
+
+    \item \textbf{Restricción de RAM del sistema}: la RAM requerida por los
+    DataLoaders de los jobs activos no debe superar la memoria del sistema
+    disponible, lo que añade un tercer límite independiente de la VRAM.
+\end{enumerate}
+
+El número efectivo de jobs paralelos es el mínimo de las tres restricciones.
+El estimador itera además sobre todos los valores factibles del número de
+workers $w$ y selecciona la configuración $(k^*, w^*)$ que maximiza primero
+el número de jobs paralelos y luego el número de workers, formalizando el
+compromiso entre paralelismo de modelos y paralelismo de datos.
+
+El perfil de VRAM de cada combinación modelo-dataset se obtiene empíricamente
+entrenando cada combinación con el batch size máximo y registrando el pico de
+VRAM reportado por la interfaz NVML. Estos valores se consultan en tiempo de
+ejecución para cada experimento.
+
+% -----------------------------------------------------------------------
+\section{Métricas de evaluación}
+\label{sec:method:metrics}
+% -----------------------------------------------------------------------
+
+El framework registra métricas en dos granularidades:
+
+\textbf{Nivel de job individual.} Para cada job se registra: tiempo total de
+entrenamiento ($T_{\text{job}}$), muestras procesadas, throughput individual
+(samples/s), utilización media y máxima de GPU, pico de VRAM en MB, energía
+consumida (J) y número de épocas ejecutadas (relevante para HPO con early
+stopping).
+
+\textbf{Nivel de grupo.} Para el grupo completo de jobs se registra: tiempo
+de completitud del grupo ($T_{\text{group}}$, desde el inicio del primer job
+hasta el fin del último), throughput agregado y energía total consumida.
+
+Las métricas primarias de comparación entre estrategias son:
+
+\begin{itemize}
+    \item $T_{\text{group}}$: tiempo de completitud del grupo, medida directa
+    del beneficio en latencia de la concurrencia.
+    \item \emph{Throughput agregado}: muestras por segundo del sistema
+    completo, independientemente de cuántos jobs corren en paralelo.
+    \item \emph{Eficiencia energética}: cociente entre el throughput agregado
+    y la energía consumida (samples/J), que captura el compromiso entre
+    velocidad y costo energético (véase \S\ref{sec:prev:energy}).
+\end{itemize}
+
+Los resultados de cada ejecución se persisten en archivos CSV que acumulan
+todos los experimentos y sirven como fuente única de datos para los análisis
+del capítulo siguiente.

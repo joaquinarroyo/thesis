@@ -1,0 +1,30 @@
+El resto de este informe se organiza de la siguiente manera:
+
+\begin{itemize}
+    \item El \textbf{Capítulo~\ref{sec:related}} (\emph{Trabajos
+    Relacionados}) revisa la literatura sobre mecanismos de compartición de GPU,
+    marcos de ejecución concurrente, optimización de hiperparámetros y análisis
+    energético en aprendizaje automático, situando esta tesina en ese contexto.
+
+    \item El \textbf{Capítulo~\ref{sec:prev_concepts}} (\emph{Preliminares})
+    introduce los fundamentos necesarios para el resto del trabajo:
+    el modelo de ejecución de las GPU y CUDA, la tecnología MPS, el
+    entrenamiento de redes neuronales, los tipos de carga de trabajo,
+    los planificadores de HPO, PyTorch y \texttt{torch.compile}, y la
+    medición de energía.
+
+    \item El \textbf{Capítulo~\ref{sec:method}} (\emph{Estrategias de
+    Ejecución Concurrente}) describe el framework de \emph{benchmarking}
+    desarrollado: su arquitectura, el baseline secuencial y las tres estrategias de ejecución concurrente,
+    el estimador de paralelismo y el esquema de métricas empleado.
+
+    \item El \textbf{Capítulo~\ref{sec:experiments}} (\emph{Evaluación
+    Experimental}) presenta el diseño experimental, el hardware utilizado
+    y los resultados obtenidos, incluyendo la comparación entre estrategias,
+    la reproducción del Modelo Unificado y el análisis del compromiso
+    entre rendimiento y energía.
+
+    \item El \textbf{Capítulo~\ref{sec:conclusions}} (\emph{Conclusiones y
+    Trabajo Futuro}) sintetiza los hallazgos y discute líneas de trabajo
+    futuro.
+\end{itemize}

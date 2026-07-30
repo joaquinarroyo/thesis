@@ -1,0 +1,442 @@
+Este capítulo presenta la evaluación empírica de las tres estrategias de
+ejecución concurrente y el baseline secuencial. Se detalla la configuración del hardware, el diseño
+de los experimentos, los resultados principales de rendimiento y energía,
+y un análisis de ablación sobre los componentes del Modelo Unificado.
+
+% -----------------------------------------------------------------------
+\section{Configuración experimental}
+\label{sec:exp:setup}
+% -----------------------------------------------------------------------
+
+\textbf{Hardware.} Los experimentos E01--E15 se ejecutaron sobre una instancia
+de Google Cloud Platform equipada con una GPU NVIDIA T4 (arquitectura Turing,
+16\,GB GDDR6, 320\,GB/s de ancho de banda de memoria). Los experimentos
+E16--E17, que reproducen las cargas de trabajo del paper
+UnifiedNN~\cite{unifiednn} y requieren más de 16\,GB de VRAM, se ejecutaron
+en una instancia con GPU NVIDIA L4 (arquitectura Ada Lovelace, 24\,GB GDDR6),
+que comparte la misma familia arquitectural que la RTX 4090 utilizada en el
+trabajo original y es el hardware de nube más próximo disponible para
+su reproducción.
+
+\textbf{Software.} Todos los experimentos utilizan PyTorch con soporte CUDA,
+Python~3.10, Ray~2.x para el executor basado en Ray Tune, y NVML
+(\texttt{pynvml}) para la medición de energía. El entorno de software es
+idéntico en todos los experimentos.
+
+\textbf{Protocolo de medición.} Para cada combinación de experimento,
+estrategia y configuración de \texttt{torch.compile} se registran el tiempo
+de completitud del grupo ($T_{\text{group}}$), el throughput agregado, la
+energía total consumida (J) y métricas individuales por job. El
+\emph{speedup} se calcula como $T_{\text{seq}} / T_{\text{ejec}}$.
+La utilización de GPU se obtiene de NVML (\texttt{nvmlDeviceGetUtilizationRates}),
+que reporta el porcentaje del intervalo de muestreo durante el cual al menos
+un kernel estuvo activo en el dispositivo.\footnote{Esta métrica ---comúnmente
+denominada \emph{gpu\_util}--- no equivale a la ocupación de SMs (\emph{SM
+occupancy}): un valor de 80\,\% indica que la GPU estuvo ocupada el 80\,\% del
+tiempo, pero no cuántos SMs operaron en paralelo ni a qué fracción de su
+capacidad de cómputo. Una caracterización completa requeriría contadores de
+hardware de nivel profiler (e.g., \texttt{ncu}), lo que queda fuera del alcance
+de este trabajo.}
+
+% -----------------------------------------------------------------------
+\section{Diseño de experimentos}
+\label{sec:exp:design}
+% -----------------------------------------------------------------------
+
+La Tabla~\ref{tab:experiments} describe los experimentos E01--E15, que
+cubren los tres tipos de carga de trabajo sobre tres categorías de tamaño.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llllrl}
+\hline
+\textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tipo} &
+\textbf{$K$} & \textbf{Tamaño} \\
+\hline
+E01 & ResNet-18        & CIFAR-10      & Ensamble & 3  & Mediano \\
+E02 & ResNet-18        & CIFAR-10      & Ensamble & 7  & Mediano \\
+E03 & ResNet-50        & CIFAR-100     & Ensamble & 2  & Grande  \\
+E04 & ResNet-50        & CIFAR-100     & Ensamble & 5  & Grande  \\
+E05 & MLP              & Cal.~Housing  & Ensamble & 5  & Pequeño \\
+E06 & MLP              & Cal.~Housing  & Ensamble & 15 & Pequeño \\
+\hline
+E07 & MobileNetV3-S    & CIFAR-10      & CV       & 3  & Pequeño \\
+E08 & ResNet-18        & CIFAR-100     & CV       & 3  & Mediano \\
+E09 & MobileNetV3-S    & CIFAR-100     & CV       & 5  & Pequeño \\
+E10 & ResNet-18        & CIFAR-10      & CV       & 5  & Mediano \\
+E11 & ResNet-50        & CIFAR-100     & CV       & 5  & Grande  \\
+\hline
+E12 & ResNet-18        & CIFAR-10      & HPO      & 6  & Mediano \\
+E13 & ResNet-50        & CIFAR-10      & HPO      & 6  & Grande  \\
+E14 & SimpleCNN        & CIFAR-10      & HPO      & 8  & Pequeño \\
+E15 & MobileNetV3-S    & CIFAR-100     & HPO      & 9  & Pequeño \\
+\hline
+\end{tabular}
+\caption{Experimentos E01--E15. $K$: tamaño del comité, número de pliegues
+o número de trials HPO.}
+\label{tab:experiments}
+\end{table}
+
+Los experimentos E16 y E17 reproducen los grupos A y B del paper
+UnifiedNN~\cite{unifiednn} con una carga \emph{multi-modelo heterogénea}: cada
+grupo combina modelos de arquitecturas distintas entrenados sobre datasets
+diferentes, con duraciones de entrenamiento dispares. E16 combina
+LeNet/MNIST, ResNet-18/CIFAR-10 y ResNet-50/CIFAR-100 (20, 100 y 120
+épocas). E17 combina un Transformer/WikiText, XLM-RoBERTa/SST-2 y
+VGG16+CBAM/Imagenette, y requiere la GPU L4 por el alto consumo de VRAM de
+XLM-RoBERTa.
+
+Este tipo de carga es el escenario característico del paper original: modelos
+de propósito general que un investigador o equipo entrena simultáneamente,
+sin compartir arquitectura ni dataset. E16 y E17 forman parte del estudio de
+ablación del Modelo Unificado (§\ref{sec:exp:ablation}): el objetivo es
+cuantificar el aporte de cada extensión (streams, fused loss, compile) sobre
+una carga heterogénea de referencia, reproduciendo los grupos A y B del paper.
+
+% -----------------------------------------------------------------------
+\section{Comparación de estrategias}
+\label{sec:exp:results}
+% -----------------------------------------------------------------------
+
+La Tabla~\ref{tab:base} presenta los resultados completos para E01--E11.
+Las celdas resaltadas indican el mejor ejecutor por experimento y
+configuración de compilación.
+
+\begin{table}[H]
+\caption{Resultados E01--E11: tiempo de grupo, utilización GPU y speedup
+respecto del baseline secuencial, con y sin \texttt{torch.compile}.}
+\label{tab:base}
+\input{src/table_base.tex}
+\end{table}
+
+\textbf{Modelos pequeños.} El Modelo Unificado domina en ensambles con
+modelos ligeros: en E06 (MLP, $K=15$) alcanza $6.58\times$ sin compilación y
+$7.13\times$ con ella, frente a $1.70\times$ de MPS y $1.98\times$ de Ray.
+La ventaja surge porque unificar 15 jobs en un único contexto CUDA elimina el
+overhead de scheduling entre procesos y comparte un único DataLoader. En E05
+($K=5$) el beneficio es similar ($3.46\times$), aunque menos pronunciado.
+
+Para validación cruzada con modelos pequeños (E09, 5 pliegues), MPS y Ray
+obtienen speedups de $2.61\times$ y $2.73\times$ sin compilación,
+mientras el Modelo Unificado alcanza $2.03\times$. Con \texttt{torch.compile},
+sin embargo, el Modelo Unificado escala a $4.21\times$ --- el compilador puede
+optimizar el grafo conjunto de los 5 pliegues repetitivos ---, superando a
+las demás estrategias.
+
+\textbf{Modelos medianos.} Las tres estrategias son competitivas: MPS lidera
+en la mayoría de los experimentos ($1.4$--$2.0\times$), seguido de cerca por
+Ray ($1.4$--$1.6\times$) y el Modelo Unificado ($1.3$--$1.7\times$). La
+diferencia entre estrategias es menor que para modelos pequeños porque los
+jobs ya saturan una fracción mayor de los SMs individualmente.
+
+\textbf{Modelos grandes.} MPS es la estrategia más efectiva ($1.82\times$ en
+E03, $2.02\times$ en E04 y E11). El Modelo Unificado rinde \textit{por debajo
+del baseline secuencial} en E03 ($0.88\times$): con solo $K=2$ ResNet-50, la
+memoria combinada presiona la VRAM disponible e introduce operaciones de
+spilling. Para E04 y E11 ($K=5$) recupera speedups positivos ($1.19\times$ y
+$1.66\times$), aunque inferiores a MPS. Ray obtiene speedups moderados en
+modelos grandes ($1.47$--$1.53\times$ sin compilación) pero mejora con
+compilación en algunos casos (hasta $2.32\times$ en E13, véase \S\ref{sec:exp:hpo}).
+
+La Figura~\ref{fig:speedup_base} resume visualmente los speedups por
+experimento y estrategia.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{img/figs/base_nc_speedup.png}
+    \caption{Speedup respecto del baseline secuencial (sin
+    \texttt{torch.compile}), agrupado por experimento. El Modelo Unificado
+    sobresale en modelos pequeños; MPS domina en grandes.}
+    \label{fig:speedup_base}
+\end{figure}
+
+% -----------------------------------------------------------------------
+\section{Evaluación en HPO}
+\label{sec:exp:hpo}
+% -----------------------------------------------------------------------
+
+La Tabla~\ref{tab:hpo} presenta los resultados para los experimentos de
+optimización de hiperparámetros E12--E15, incluyendo los cuatro
+planificadores de Ray Tune evaluados.
+
+\begin{table}[H]
+\caption{Resultados E12--E15 (HPO): comparación de estrategias y
+planificadores de Ray Tune, con y sin \texttt{torch.compile}.}
+\label{tab:hpo}
+\input{src/table_hpo.tex}
+\end{table}
+
+MPS obtiene los mejores speedups en HPO para modelos pequeños sin compilación
+(E14: $1.45\times$, E15: $2.59\times$). Entre los planificadores de Ray, ASHA
+y HyperBand son los más efectivos: en E13 (grande), ASHA sin compilación
+alcanza $1.92\times$ y HyperBand con compilación llega a $2.32\times$. El
+planificador FIFO es consistentemente el más lento, ya que ejecuta todos los
+trials hasta completar las épocas sin eliminación anticipada.
+
+El Modelo Unificado obtiene speedups bajos en HPO ($1.03\times$--$1.24\times$
+sin compilación), excepto en E15 con \texttt{torch.compile} ($3.22\times$):
+en HPO, cada trial tiene hiperparámetros distintos, lo que limita la
+capacidad de fusión eficiente. El caso E15 con compilación es una excepción
+porque MobileNetV3-S tiene una arquitectura homogénea entre trials ---solo
+varían lr y batch size--- y el compilador puede amortizar el warm-up sobre
+las 10 épocas por trial.
+
+% -----------------------------------------------------------------------
+\section{Análisis energético}
+\label{sec:exp:energy}
+% -----------------------------------------------------------------------
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{img/figs/base_nc_energy_eff.png}
+    \caption{Eficiencia energética (samples/J) por estrategia y experimento
+    (sin \texttt{torch.compile}). Valores más altos indican mayor eficiencia.}
+    \label{fig:energy_eff}
+\end{figure}
+
+La eficiencia energética (samples/J) no sigue el mismo ranking que el
+speedup. La Figura~\ref{fig:energy_eff} muestra que para modelos pequeños
+el Modelo Unificado es también el más eficiente energéticamente: en E06
+consume $\approx 430$--$480$\,J frente a $\approx 1538$\,J de MPS y
+$\approx 2115$\,J de Ray. Al ejecutar un único contexto CUDA, la GPU opera
+durante un tiempo mucho menor y a una carga más sostenida, reduciendo el
+consumo total.
+
+Para modelos grandes, MPS obtiene los mejores speedups pero no
+necesariamente la mayor eficiencia energética: la concurrencia eleva la
+potencia instantánea del dispositivo, de modo que el ahorro de tiempo no
+se traduce en un ahorro proporcional de energía. En E04, la energía total
+de MPS sin compilación ($\approx 61\,921$\,J) es comparable a la del
+baseline escalado, confirmando este compromiso.
+
+La estrategia secuencial opera el acelerador en su punto de menor estrés
+térmico, lo que se refleja en una eficiencia energética frecuentemente
+superior a MPS y Ray para modelos grandes. Esto sugiere que en entornos con
+restricción energética estricta y sin urgencia temporal, la ejecución
+secuencial puede ser preferible a la concurrente.
+
+% -----------------------------------------------------------------------
+\section{Ablación del Modelo Unificado}
+\label{sec:exp:ablation}
+% -----------------------------------------------------------------------
+
+La Tabla~\ref{tab:ablation} detalla el aporte de cada componente del Modelo
+Unificado mediante una ablación incremental. La configuración \emph{Baseline}
+corresponde al Modelo Unificado base sin ninguna optimización adicional.
+Cada fila subsiguiente agrega un componente al anterior, siguiendo una
+estructura de árbol.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  trunk/.style={rectangle, draw=gray!70, fill=gray!12, rounded corners=5pt,
+                minimum width=3.0cm, minimum height=1.8cm, align=center},
+  snode/.style={rectangle, draw=green!55!black, fill=green!10, rounded corners=5pt,
+                minimum width=3.4cm, minimum height=1.8cm, align=center},
+  cnode/.style={rectangle, draw=orange!70!black, fill=orange!10, rounded corners=5pt,
+                minimum width=3.4cm, minimum height=1.8cm, align=center},
+  term/.style={line width=2.2pt},
+  arr/.style={->, >=latex, line width=1.4pt},
+  elabel/.style={font=\small\ttfamily, fill=white, inner sep=2.5pt}
+]
+
+\node[trunk] (base) at (0,0)
+  {\textbf{Baseline}\\[4pt]\scriptsize\textit{sin extensiones}};
+
+\node[trunk] (vmap) at (4.5,0)
+  {\textbf{Vmap}\\[4pt]\scriptsize vmap};
+
+\node[snode] (streams) at (10, 3.2)
+  {\textbf{Streams}\\[4pt]\scriptsize vmap$\,\cdot\,$streams};
+
+\node[snode, term] (sfl) at (17, 3.2)
+  {\textbf{fl}\\[4pt]%
+   \scriptsize vmap$\,\cdot\,$streams$\,\cdot\,$fl};
+
+\node[cnode] (compile) at (10,-3.2)
+  {\textbf{Compile}\\[4pt]\scriptsize vmap$\,\cdot\,$compile};
+
+\node[cnode, term] (dfl) at (17,-3.2)
+  {\textbf{fl}\\[4pt]%
+   \scriptsize vmap$\,\cdot\,$compile$\,\cdot\,$fl};
+
+\draw[arr, gray!60] (base) -- (vmap)
+  node[elabel, above, midway] {+vmap};
+
+\draw[arr, green!55!black] (vmap.north east) -- (streams.west)
+  node[elabel, above, sloped, midway] {+streams};
+\draw[arr, green!55!black] (streams) -- (sfl)
+  node[elabel, above, midway] {+fl};
+
+\draw[arr, orange!70!black] (vmap.south east) -- (compile.west)
+  node[elabel, below, sloped, midway] {+compile};
+\draw[arr, orange!70!black] (compile) -- (dfl)
+  node[elabel, below, midway] {+fl};
+
+\node[green!55!black,  font=\normalsize\bfseries\itshape] at (13.5, 4.6)
+  {Rama streams};
+\node[orange!70!black, font=\normalsize\bfseries\itshape] at (13.5,-4.6)
+  {Rama compile};
+
+\end{tikzpicture}%
+}
+\caption{Configuraciones del estudio de ablación del Modelo Unificado. Las
+  dos ramas son mutuamente excluyentes; \emph{fl} (fused loss) cierra ambas.
+  Borde grueso: configuración terminal de cada rama.}
+\label{fig:ablation-tree}
+\end{figure}
+
+\begin{table}[H]
+\caption{Ablación del Modelo Unificado: speedup relativo a la configuración
+Baseline de cada grupo. \emph{Vmap}: vectorización por lote; \emph{Streams}:
+streams CUDA independientes por modelo; \emph{fl}: pérdida fusionada;
+\emph{Compile}: \texttt{torch.compile}.}
+\label{tab:ablation}
+\input{src/table_ablation.tex}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{img/figs/ablation_speedup.png}
+    \caption{Speedup de cada configuración de ablación relativo al Baseline
+    del Modelo Unificado, por experimento.}
+    \label{fig:ablation}
+\end{figure}
+
+\textbf{Pérdida fusionada (fl).} Su contribución depende fuertemente del
+tamaño del comité. En E06 (MLP, $K=15$), la pérdida fusionada reduce el
+tiempo en aproximadamente un 20\,\% respecto de la configuración sin ella (de
+$21.8$\,s a $13.1$\,s en la rama Vmap$+$Streams): en lugar de 15 llamadas
+a \texttt{backward()}, se ejecuta una sola sobre la pérdida acumulada. En
+E01 ($K=3$), la mejora es marginal (menos del 3\,\%): el ahorro de backward passes
+no compensa el overhead de acumular pérdidas para comités pequeños.
+
+En E16 y E17 (cargas heterogéneas), la pérdida fusionada aporta mejoras
+modestas (aproximadamente un 1\,\% en E16, aproximadamente un 1.5\,\% en E17). El beneficio
+es menor porque los modelos tienen grafos de backward de dimensiones distintas
+y la reducción de llamadas no implica una fusión de kernels tan efectiva.
+
+\textbf{Vmap y Streams.} Para modelos pequeños homogéneos (E06, E01), la
+vectorización por \texttt{vmap} y los streams CUDA independientes contribuyen
+speedups de $1.67\times$ y $1.09\times$ respecto del Baseline,
+respectivamente. Para los experimentos heterogéneos E16 y E17, \texttt{vmap}
+no aporta mejora significativa, mientras que Streams alcanza $1.44\times$ en
+E17 --- permitiendo que modelos de distintas duraciones aprovechen el
+solapamiento de kernels en la GPU.
+
+\textbf{torch.compile.} La compilación introduce ganancias sostenidas cuando
+el entrenamiento es suficientemente largo para amortizar el warm-up. En E15
+(HPO, 10 épocas por trial) el Modelo Unificado compilado alcanza $2.12\times$,
+frente a $1.17\times$ sin compilación. En E16 y E17, compile no aporta mejora
+y en algunos casos incrementa el tiempo total, indicando que la heterogeneidad
+de los modelos dificulta la optimización estática del grafo conjunto.
+
+% -----------------------------------------------------------------------
+\section{Impacto de \texttt{torch.compile}}
+\label{sec:exp:compile}
+% -----------------------------------------------------------------------
+
+El efecto de \texttt{torch.compile} varía de forma notable según la estrategia
+y el tipo de experimento. Para la ejecución secuencial, la compilación aporta
+mejoras consistentes: los kernels generados por TorchInductor evitan copias
+intermedias de memoria y aprovechan instrucciones Tensor Core cuando el tamaño
+del operador lo permite, reduciendo el tiempo de iteración entre un 5 y un 20\,\%
+según el modelo.
+
+Para MPS y Ray, la compilación de cada job individual ofrece ganancias similares
+al caso secuencial, con la diferencia de que el overhead de warm-up se incurre
+una vez por proceso, lo que hace que sus beneficios se amorticen más rápido en
+experimentos con muchos jobs. En E12 (HPO, ResNet-18, $K=6$), Ray con ASHA y
+compilación alcanza $1.74\times$ frente a $1.59\times$ sin ella.
+
+El efecto más pronunciado ---y menos predecible--- aparece en el Modelo
+Unificado. En la rama de compilación (\texttt{vmap~+~compile~+~fl}), el
+compilador traza el grafo del modelo unificado como una unidad y puede aplicar
+fusión de kernels sobre la secuencia completa de operaciones de todos los
+modelos. En cargas homogéneas y de tamaño suficiente, esto produce ganancias
+sustanciales: E15 con Modelo Unificado compilado alcanza $3.22\times$. Sin
+embargo, en cargas heterogéneas (E16, E17) el grafo conjunto tiene formas de
+tensor que varían entre modelos, lo que fuerza recompilaciones frecuentes
+(\emph{graph breaks}) y puede neutralizar o revertir el beneficio de la
+compilación. En E17, la presencia de XLM-RoBERTa ---con atención dinámica
+sobre secuencias de longitud variable--- provoca múltiples recompilaciones
+durante el warm-up.
+
+En conjunto, \texttt{torch.compile} es beneficioso para entrenamientos de
+duración media-alta ($\gtrsim 20$ épocas) con modelos de arquitectura estática,
+e indiferente o perjudicial para entrenamientos cortos o con modelos que
+introducen dinamismo en el grafo.
+
+% -----------------------------------------------------------------------
+\section{Discusión}
+\label{sec:exp:discussion}
+% -----------------------------------------------------------------------
+
+Los resultados de las secciones anteriores permiten articular guías prácticas
+de selección de estrategia en función del tipo de carga y el tamaño del modelo.
+
+\textbf{Modelos pequeños ($K \geq 5$).}
+El Modelo Unificado es la estrategia dominante en ensambles y validación
+cruzada con modelos ligeros. Al ejecutar todos los jobs en un único contexto
+CUDA con un DataLoader compartido, elimina el overhead de scheduling entre
+procesos y maximiza la utilización del acelerador. El speedup escala con $K$:
+en E06 ($K=15$) alcanza $7.13\times$ con compilación, mientras que MPS y Ray
+se mantienen por debajo de $2\times$. La recomendación es clara: para grupos
+numerosos de modelos pequeños, el Modelo Unificado es superior tanto en tiempo
+como en energía.
+
+\textbf{Modelos medianos.}
+Las tres estrategias concurrentes (MPS, Ray y Modelo Unificado) son
+competitivas, con speedups entre $1.3\times$ y $2.0\times$. MPS lidera
+ligeramente en la mayoría de los experimentos por su menor overhead de
+coordinación respecto de Ray, y el Modelo Unificado es comparable.
+La elección entre ellas depende de factores operativos: MPS es más simple de
+configurar (una variable de entorno), Ray requiere gestionar el ciclo de vida
+del clúster, y el Modelo Unificado requiere que los modelos tengan la misma
+arquitectura (para aprovechar \texttt{vmap}).
+
+\textbf{Modelos grandes.}
+MPS es la estrategia más efectiva. El Modelo Unificado puede degradar el
+rendimiento si la memoria combinada de los modelos supera la VRAM disponible
+(E03: $0.88\times$). Ray con planificadores adaptativos (ASHA, HyperBand) es
+la única estrategia que puede superar a MPS en HPO con modelos grandes, gracias
+a la eliminación anticipada de trials lentos.
+
+\textbf{HPO.}
+Para workloads de HPO, los planificadores adaptativos de Ray Tune (ASHA y
+HyperBand) son fundamentales. FIFO es consistentemente el planificador más lento
+porque no elimina trials; la diferencia es más pronunciada cuando los trials
+tienen duraciones heterogéneas. MPS compite con Ray en HPO de modelos pequeños
+pero no puede aprovechar la poda anticipada de trials.
+
+\textbf{Eficiencia energética.}
+El ranking energético diverge del ranking de velocidad en un patrón predecible.
+Para modelos pequeños, el Modelo Unificado es el más eficiente en ambas
+dimensiones: reduce el tiempo y la energía simultáneamente, ya que opera la GPU
+durante un período más corto a carga más sostenida. Para modelos grandes, MPS
+reduce el tiempo pero incrementa la potencia instantánea, de modo que el ahorro
+de energía es proporcional al speedup menos las pérdidas por mayor carga
+térmica. La ejecución secuencial resulta ser la más eficiente energéticamente
+para modelos grandes en algunos experimentos, lo que sugiere que en entornos
+con restricciones de consumo la concurrencia no es siempre la solución óptima.
+
+\textbf{Limitaciones del marco experimental.}
+Los experimentos se realizaron sobre una única GPU sin carga externa de otros
+procesos, lo que representa un escenario de laboratorio ideal. En producción,
+la contención de VRAM y la temperatura de operación pueden degradar el
+rendimiento de estrategias concurrentes de formas no capturadas por este banco
+de experimentos. Adicionalmente, los experimentos de HPO usan espacios de
+búsqueda acotados ($K \leq 9$ trials); para búsquedas a mayor escala, el costo
+de coordinación de Ray Tune se amortiza aún más favorablemente respecto de MPS.
+
+\textbf{Trabajo futuro.}
+Un análisis más profundo de la utilización del acelerador requeriría caracterizar
+la ocupación de SMs mediante contadores de hardware de nivel profiler
+(\texttt{ncu}, \texttt{nsys}), lo que permitiría construir un modelo de
+techo (\emph{roofline}) por tamaño de modelo e identificar el recurso cuello
+de botella (cómputo, ancho de banda de memoria o VRAM) para cada estrategia.
+Asimismo, un barrido de saturación ---ejecutando $N=1, 2, \ldots, N_{\max}$
+jobs concurrentes y midiendo el throughput agregado--- permitiría contrastar
+el límite teórico de paralelismo con los speedups empíricos observados.
