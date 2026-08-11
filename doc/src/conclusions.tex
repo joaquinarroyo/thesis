@@ -240,6 +240,27 @@ tesina, se proponen las siguientes líneas de trabajo futuro:
     ataca la memoria persistente de los sub-modelos ya terminados, esta la
     memoria efímera de los que siguen activos.
 
+    \item \textbf{Selección automática del camino de normalización.}
+    Corregir la actualización de las estadísticas móviles de BatchNorm bajo
+    \texttt{vmap} admite dos implementaciones equivalentes en resultado pero no
+    en costo. Una promueve la entrada a fp32 para que la escritura in-place
+    caiga sobre los buffers reales, y paga más tráfico de memoria en una capa
+    que ya es \emph{memory-bound}. La otra deja al kernel operar en media
+    precisión sin tocar los buffers y los actualiza a mano a partir de los
+    estadísticos que el propio kernel devuelve, a cambio de varios lanzamientos
+    de kernel adicionales por capa y por paso.
+    Cuál conviene no es fijo: depende de la densidad de capas de normalización
+    del modelo ---MobileNetV3 penaliza los lanzamientos extra mucho más que
+    ResNet-50, donde el cómputo por capa los diluye--- y del costo de
+    lanzamiento del hardware, que varía incluso entre instancias del mismo tipo
+    en el mismo proveedor. En las mediciones de esta tesina la diferencia entre
+    ambos caminos osciló entre $-2\,\%$ y $+4\,\%$ según la combinación.
+    Una extensión natural es elegir el camino automáticamente mediante una
+    heurística derivada del modelo y calibrada en el arranque, al estilo del
+    autotuning de cuDNN. Se descartó aquí de forma deliberada: una selección
+    por experimento habría introducido en el Modelo Unificado un mecanismo de
+    ajuste del que las demás estrategias carecen, comprometiendo la comparación.
+
     \item \textbf{Publicación del Modelo Unificado como paquete independiente.}
     La implementación del Modelo Unificado forma parte del código publicado
     junto con esta tesina y puede inspeccionarse allí, pero permanece acoplada
