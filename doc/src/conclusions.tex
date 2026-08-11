@@ -249,17 +249,26 @@ tesina, se proponen las siguientes líneas de trabajo futuro:
     precisión sin tocar los buffers y los actualiza a mano a partir de los
     estadísticos que el propio kernel devuelve, a cambio de varios lanzamientos
     de kernel adicionales por capa y por paso.
-    Cuál conviene no es fijo: depende de la densidad de capas de normalización
-    del modelo ---MobileNetV3 penaliza los lanzamientos extra mucho más que
-    ResNet-50, donde el cómputo por capa los diluye--- y del costo de
-    lanzamiento del hardware, que varía incluso entre instancias del mismo tipo
-    en el mismo proveedor. En las mediciones de esta tesina la diferencia entre
-    ambos caminos osciló entre $-2\,\%$ y $+4\,\%$ según la combinación.
-    Una extensión natural es elegir el camino automáticamente mediante una
-    heurística derivada del modelo y calibrada en el arranque, al estilo del
-    autotuning de cuDNN. Se descartó aquí de forma deliberada: una selección
-    por experimento habría introducido en el Modelo Unificado un mecanismo de
-    ajuste del que las demás estrategias carecen, comprometiendo la comparación.
+    Cuál conviene depende del \textbf{tamaño del bucket}. El sobrecosto de la
+    segunda variante es una cantidad fija de lanzamientos por capa de
+    normalización y por paso, independiente de cuántos sub-modelos contenga el
+    bucket: los buffers apilados tienen forma $(K, C)$ y se actualizan con las
+    mismas invocaciones para $K=2$ que para $K=7$. Ese costo fijo se reparte
+    entre $K$ sub-modelos, de modo que se diluye a medida que el bucket crece.
+    La progresión medida sobre los ensambles de esta tesina lo muestra con
+    claridad: $+16.6\,\%$ con $K{=}2$, $+3.6\,\%$ con $K{=}3$ y $-5.5\,\%$ con
+    $K{=}7$, donde la variante deja de costar y pasa a rendir.
+    La consecuencia práctica es que el sobrecosto se concentra justamente en
+    los buckets pequeños, que es donde el Modelo Unificado ya era más débil.
+    Una extensión natural es seleccionar el camino en función de $K$, que el
+    ejecutor conoce antes de empezar. A diferencia de un ajuste por
+    experimento ---que introduciría en el Modelo Unificado un mecanismo de
+    tuning del que las demás estrategias carecen--- una regla derivada del
+    tamaño del bucket es determinística y previa a la medición, del mismo tipo
+    que la selección de algoritmo que hace cuDNN según las formas de los
+    tensores. Queda pendiente verificar el umbral: la ventaja de la primera
+    variante con $K$ pequeño se infiere del mecanismo y se midió sobre
+    MobileNetV3, pero no sobre los modelos grandes donde más importaría.
 
     \item \textbf{Publicación del Modelo Unificado como paquete independiente.}
     La implementación del Modelo Unificado forma parte del código publicado
