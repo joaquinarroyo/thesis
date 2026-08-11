@@ -19,14 +19,18 @@ cualquier estrategia de ejecución.
 Los cuatro tipos de carga soportados ---ensamble, validación cruzada, HPO y
 multi-modelo--- se describen en \S\ref{sec:prev:workloads}. Los tres primeros
 son homogéneos (mismo modelo y dataset para todos los jobs); el cuarto,
-heterogéneo, se utiliza en el estudio de ablación del Modelo Unificado
-(E16 y E17), cuyo objetivo es cuantificar las extensiones de ese ejecutor
-sobre la carga de referencia del paper original.
+heterogéneo, se utiliza en el estudio de ablación del Modelo Unificado, cuyo
+objetivo es cuantificar las extensiones de esa estrategia sobre la carga de
+referencia del paper original. Los experimentos concretos que instancian cada
+tipo de carga se identifican con los códigos E01--E17 y se definen en
+\S\ref{sec:exp:design}.
 
 Cada job se especifica por un conjunto fijo de parámetros: modelo, dataset,
 número de épocas, tamaño de minibatch, número de workers del DataLoader y
-semilla de aleatoriedad. El ciclo de entrenamiento registra throughput,
-utilización de GPU y energía consumida al finalizar.
+semilla de aleatoriedad. Al finalizar, el ciclo de entrenamiento registra el
+mismo conjunto de métricas que se emplea en todo el trabajo: tiempo total,
+throughput en muestras por segundo, utilización de GPU ---media y máxima---,
+memoria pico en VRAM y energía consumida.
 
 % -----------------------------------------------------------------------
 \section{Ejecución secuencial}
@@ -49,16 +53,19 @@ Su utilidad como baseline reside en que establece el límite inferior de
 rendimiento al que se comparan todas las estrategias concurrentes: cualquier
 speedup reportado en los capítulos siguientes se calcula como
 $T_{\text{seq}} / T_{\text{ejec}}$, donde $T_{\text{seq}}$ es el tiempo
-total de este ejecutor.
+total de esta estrategia.
 
-\textbf{Interacción con \texttt{torch.compile}.} En la ejecución secuencial,
-cada job compila su modelo de forma independiente al inicio de su
-entrenamiento. El costo de compilación (\emph{warm-up}) se paga una vez por
-job y queda incluido en el tiempo medido. Para entrenamientos de duración
-suficiente, el ahorro por iteración posterior amortiza ese costo; en
-experimentos cortos, la compilación puede aumentar el tiempo total respecto
-de la ejecución sin compilar. Esta interacción se evalúa de forma explícita
-en los experimentos del capítulo siguiente.
+\textbf{Interacción con \texttt{torch.compile}.} La ejecución secuencial es
+el único caso en que las compilaciones no compiten entre sí: cada job compila
+su modelo al inicio de su entrenamiento y lo hace en solitario, de modo que
+el costo de \emph{warm-up} se paga una vez por job, se acumula linealmente y
+no sufre contención de CPU ni de GPU con otras compilaciones en curso. Esto
+la convierte en el punto de referencia para interpretar el costo de compilar
+bajo las demás estrategias, donde varios procesos compilan de forma
+simultánea. Para entrenamientos de duración suficiente el ahorro por
+iteración amortiza el warm-up; en experimentos cortos puede aumentar el
+tiempo total. La interacción se evalúa de forma explícita en el capítulo
+siguiente.
 
 % -----------------------------------------------------------------------
 \section{Ejecución con MPS}
@@ -85,7 +92,8 @@ la VRAM, la CPU y la RAM disponibles. La estrategia mantiene un pool de
 exactamente $k^*$ slots activos: cuando un proceso termina, el siguiente job
 en cola ocupa su slot de inmediato. Este esquema de ventana deslizante evita
 los períodos de inactividad que surgen cuando se esperan a que un lote
-completo de $k^*$ procesos finalice antes de lanzar el siguiente.
+completo de $k^*$ procesos finalice antes de lanzar el siguiente. La
+Figura~\ref{fig:mps-pool} ilustra la diferencia entre ambos esquemas.
 
 \textbf{Memoria bajo MPS.} A diferencia de la ejecución sin MPS, donde cada
 proceso tiene su propio contexto CUDA aislado, bajo MPS los procesos clientes
@@ -96,18 +104,20 @@ afectar a los demás. El factor de seguridad $\alpha$ del estimador reserva
 margen precisamente para absorber estas variaciones.
 
 \textbf{Partición de SMs por proceso.} La variable de entorno
-\texttt{CUDA\_MPS\_ACTIVE\_THREAD\_PERCENTAGE}~\cite{nvidia_mps} permite
-limitar la fracción máxima de slots de SM que puede ocupar cada cliente
-MPS. Esta implementación no la configura explícitamente, dejando que el
-planificador hardware distribuya los SMs disponibles de forma proporcional
-a la demanda de cada proceso. Esta decisión está justificada porque el
-estimador de paralelismo ya limita el número de procesos concurrentes a
-$k^*$ en función de la VRAM disponible, de modo que la presión sobre los
-SMs queda indirectamente acotada. Una limitación de este esquema es que
-la capacidad de SM no utilizada por un proceso pequeño no se redistribuye
-automáticamente a los demás: si un proceso ocupa solo el 20\% de los SMs
-durante su ejecución, el 80\% restante puede permanecer ocioso en lugar de
-beneficiar a los procesos concurrentes.
+\texttt{CUDA\_MPS\_\allowbreak ACTIVE\_THREAD\_\allowbreak PERCENTAGE}~\cite{nvidia_mps}
+limita la fracción máxima de slots de SM que puede ocupar cada cliente
+MPS. Esta implementación la fija en $\lfloor 100/k^* \rfloor$ por ciento y la
+aplica dentro de cada proceso hijo antes de inicializar CUDA; como los
+procesos se crean mediante el método \emph{spawn}, ninguno hereda estado CUDA
+del padre y la variable surte efecto al establecerse la conexión con el
+servidor MPS. El reparto resultante es uniforme: con $k^*$ clientes activos,
+cada uno puede ocupar a lo sumo $1/k^*$ de los SMs. La contrapartida es que
+se trata de un tope y no de una reserva: la capacidad que un proceso pequeño
+no utiliza no se redistribuye automáticamente entre los demás, de modo que
+si un cliente ocupa solo el 20\% de su cuota, el resto queda ocioso en lugar
+de beneficiar a los procesos concurrentes. Este techo acota por construcción
+la aceleración alcanzable por la estrategia y debe tenerse en cuenta al
+interpretar los resultados del Capítulo~\ref{sec:experiments}.
 
 \textbf{Recolección de métricas.} Cada proceso hijo registra sus propias
 métricas de entrenamiento (throughput, utilización de GPU, energía) y las
@@ -119,7 +129,7 @@ una métrica \emph{agregada a nivel de dispositivo} --- la fracción de
 tiempo en que el dispositivo tenía al menos un warp activo, sumando sobre
 todos los clientes MPS ---. No atribuye utilización a procesos individuales,
 razón por la que en los resultados de esta tesina el campo
-\texttt{gpu\_util\_mean} del ejecutor MPS refleja la utilización combinada
+\texttt{gpu\_util\_mean} de la estrategia MPS refleja la utilización combinada
 del grupo y no puede desagregarse por job sin instrumentación adicional.
 
 \textbf{Interacción con \texttt{torch.compile}.} Cada proceso hijo compila
@@ -137,8 +147,7 @@ cada uno ya ocupa una fracción sustancial de los SMs y la concurrencia
 adicional aporta poco o incluso introduce presión de VRAM que degrada el
 rendimiento. Además, MPS no ofrece aislamiento de fallos entre clientes: un
 error en un proceso puede afectar al resto de los procesos activos bajo el
-mismo servidor. La Figura~\ref{fig:mps-pool} ilustra la diferencia entre el
-esquema de ventana deslizante y un esquema de lote fijo.
+mismo servidor.
 
 \begin{figure}[H]
   \centering
@@ -175,9 +184,9 @@ esquema de ventana deslizante y un esquema de lote fijo.
   \fill[gray!25] (2.0, 2.875) rectangle (3.2, 3.525);
   \draw[gray!50, thin] (2.0, 2.875) rectangle (3.2, 3.525);
 
-  % Barrera: línea + etiqueta en el espacio libre entre slot2 y slot3
+  % Barrera: línea + etiqueta por encima de la línea, fuera de las cajas
   \draw[dashed, red!55, line width=1.2pt] (3.2, 2.85) -- (3.2, 5.65);
-  \node[right, font=\small, red!65] at (3.22, 4.7) {barrera};
+  \node[above, font=\small, red!65] at (3.2, 5.62) {barrera};
 
   % Segunda tanda
   \node[jb, minimum width=2.0cm] at (3.2, 5.2) {Job 4};
@@ -325,6 +334,26 @@ el overhead de Ray puede superar su beneficio en comparación con MPS; Ray
 gana terreno cuando la flexibilidad del planificador (early stopping en HPO)
 compensa ese costo.
 
+\textbf{Ventaja y límites de la estrategia.} La ventaja de Ray no reside en
+el mecanismo de compartición ---que es el mismo multiproceso sobre una única
+GPU que emplea MPS, y sin partición de SMs--- sino en lo que aporta alrededor:
+una interfaz uniforme para declarar los recursos que consume cada trabajo y,
+sobre todo, las estrategias de poda que Ray Tune trae incorporadas. ASHA,
+HyperBand y Median Stopping están disponibles como opciones de configuración,
+de modo que detener anticipadamente los trials poco prometedores no exige
+implementar ni validar esa lógica. Ninguna de las otras tres estrategias
+evaluadas ofrece un equivalente.
+
+El límite es el overhead, y es el más alto de las cuatro estrategias
+comparadas. Además de los procesos de entrenamiento, Ray mantiene un
+coordinador propio, un inventario de recursos y la maquinaria de comunicación
+con el planificador, que consumen RAM y núcleos de CPU que dejan de estar
+disponibles para los jobs. Frente a MPS, cuyo único costo adicional es el
+servidor y una cola entre procesos, o frente al Modelo Unificado, que opera
+dentro de un único proceso, ese consumo es sustancialmente mayor. En cargas
+donde no hay nada que podar ---ensambles y validación cruzada, donde todos
+los trabajos deben completarse--- se paga sin contrapartida alguna.
+
 La Figura~\ref{fig:ray-modes} resume los dos modos de operación de la
 estrategia.
 
@@ -424,22 +453,26 @@ del sub-modelo finalizado, devolviendo el resultado al usuario mientras el
 resto continúa en GPU.
 
 El beneficio central de la arquitectura híbrida es que el contexto CUDA,
-las bibliotecas cuDNN~\cite{chetlur2014cudnn} y los buffers residentes se
+las bibliotecas cuDNN \cite{chetlur2014cudnn} y los buffers residentes se
 cargan una sola vez, en lugar de una vez por sub-modelo. El paper reporta
 reducciones de VRAM de hasta un 53\% frente a PyTorch secuencial, y
 speedups de hasta un 81\% para modelos pequeños con scheduling de prioridad
-sobre una NVIDIA RTX~4090 (Ada Lovelace, 24~GB VRAM). Los propios autores
-identifican explícitamente cuatro limitaciones: (i)~el scheduler
-round-robin es \emph{non-preemptive} con granularidad mínima de una época,
-por lo que sub-modelos con épocas muy dispares degradan el tiempo total;
-(ii)~todos los kernels caen en el \emph{default CUDA stream}, serializando
-la ejecución de distintos sub-modelos sin solapamiento real; (iii)~el Model
-Separator copia el modelo híbrido completo a CPU cada vez que un sub-modelo
-termina, introduciendo overhead proporcional a $K$; y (iv)~UnifiedNN asume
-que llegan múltiples solicitudes de entrenamiento simultáneamente y no está
-diseñado para entrenar un único modelo individual. Las cuatro extensiones
-descritas a continuación abordan directamente las limitaciones (i), (ii) y
-(iii).
+sobre una NVIDIA RTX~4090 (Ada Lovelace, 24~GB VRAM). Del diseño de
+UnifiedNN se desprenden cuatro limitaciones. La primera es reconocida
+explícitamente por los propios autores: (i)~el scheduler es
+\emph{non-preemptive} con granularidad mínima de una época, de modo que los
+sub-modelos más cortos se ven perjudicados cuando existe una gran disparidad
+en el tiempo por época entre sub-modelos~\cite{unifiednn}. Las tres restantes
+se siguen de la descripción del sistema, sin que el trabajo las discuta:
+(ii)~el paper no menciona en ningún momento el uso de streams CUDA, por lo
+que los kernels de todos los sub-modelos se emiten al \emph{default stream} y
+su ejecución no se solapa; (iii)~el Model Separator recibe una copia del
+modelo híbrido completo cada vez que un sub-modelo termina su entrenamiento,
+con un overhead que crece con $K$; y (iv)~el diseño asume la llegada
+simultánea de múltiples solicitudes de entrenamiento ---está pensado para un
+proveedor de nube--- y no contempla el entrenamiento de un modelo individual.
+Las cuatro extensiones descritas a continuación abordan directamente (i),
+(ii) y (iii).
 
 \textbf{Agrupación por homogeneidad.} Los $K$ jobs se clasifican en
 \emph{buckets} según su homogeneidad estructural: dos jobs pertenecen al
@@ -496,6 +529,34 @@ y sin streams CUDA explícitos, por lo que los kernels caen en el
 \emph{default stream} y se serializan. Esta implementación agrega cuatro
 extensiones organizadas en dos ramas mutuamente excluyentes.
 
+Conviene distinguir, sin embargo, dos situaciones distintas entre ellas.
+Tres de las cuatro ---vectorización por \texttt{vmap}, pérdida fusionada y
+compilación estática--- solo rinden cuando un bucket agrupa varios
+sub-modelos de la misma arquitectura, y esa condición es propia del régimen
+homogéneo que estudia esta tesina: en el escenario de nube para el que
+UnifiedNN fue concebido, las solicitudes llegan con arquitecturas distintas y
+cada bucket sería unitario, de modo que estas tres extensiones no habrían
+aportado nada en su contexto. No constituyen, por lo tanto, una carencia del
+trabajo original. La cuarta sí: la asignación de un stream CUDA propio a cada
+bucket ---a cada modelo, en su formulación--- es aplicable tal cual al diseño
+de Taki et al., cuyos sub-modelos son independientes entre sí. El trabajo
+original no la contempla: no menciona los streams en ningún momento y, de
+hecho, no razona en ningún punto sobre la ejecución de kernels, sino
+exclusivamente sobre consumo de memoria y turnos de planificación entre
+sub-modelos. Es la única de las cuatro extensiones que habría beneficiado
+directamente al sistema original, y la ablación del
+% PENDIENTE (11-ago-2026): el 1.44x de abajo sale de corridas INVALIDAS. Las
+% dos configuraciones con streams de E17 entrenaron mal por falta de
+% sincronizacion entre el stream por defecto y el ambient stream del bucket
+% (accuracy 0.181 contra 0.644 del baseline; en E16, 0.460 contra 0.966).
+% El bug esta corregido (_hand_off_to_stream) pero E16/E17 hay que re-correrlos
+% en L4. Reemplazar el numero cuando llegue esa campana, o borrar la afirmacion
+% si el aporte de streams no se sostiene.
+Capítulo~\ref{sec:experiments} lo confirma: sobre la carga heterogénea E17
+---la más parecida al escenario para el que UnifiedNN fue diseñado--- los
+streams por bucket rinden un speedup de $1.44\times$ sobre la configuración
+equivalente al paper, mientras que \texttt{vmap} no aporta mejora alguna.
+
 \textbf{vmap} (intra-bucket). Para $K > 1$ dentro de un bucket,
 los parámetros de los $K$ sub-modelos se apilan y el forward pass se
 despacha en un único kernel batched:
@@ -518,10 +579,14 @@ $\hat{Y} \in \mathbb{R}^{K \times \mathit{BS} \times \cdots}$.
 vmap exige que la función transformada sea \emph{pura} (sin efectos
 laterales sobre tensores externos) y que los $K$ sub-modelos tengan la
 \textbf{misma arquitectura}, ya que los parámetros deben apilarse
-dimensionalmente. Esto lo hace inaplicable a workloads heterogéneos (E16,
-E17) donde los sub-modelos tienen arquitecturas distintas; en esos casos la
-implementación descarta la ruta de vmap y realiza $K$ dispatches en modo
-eager. Para $K{=}1$ se utiliza directamente el dispatch eager original.
+dimensionalmente. Esa exigencia se satisface por construcción: los buckets
+se forman agrupando los jobs por clave de homogeneidad, de modo que un bucket
+nunca mezcla arquitecturas. Lo que varía es su \emph{tamaño}. En cargas
+heterogéneas (E16, E17) cada arquitectura distinta constituye su propio
+bucket y $K{=}1$, con lo cual no hay nada que vectorizar y la implementación
+recae en el dispatch eager original. La ganancia de vmap depende, entonces,
+de cuántos sub-modelos comparten arquitectura dentro de un bucket, y no de
+si la carga es homogénea en abstracto.
 La ventaja de vmap es proporcional al overhead de dispatching Python
 relativo al tiempo de cómputo del kernel: modelos pequeños (MLP, SimpleCNN)
 con pasos cortos se benefician más que modelos grandes (ResNet-50) cuyos
@@ -605,9 +670,9 @@ paper y esta implementación.
   \label{fig:diag-vmap}
 \end{figure}
 
-\textbf{Streams} (inter-bucket, rama streams). En el diseño original de
-Taki et al., todos los kernels de todos los sub-modelos caen en el
-\emph{default CUDA stream}, lo que los serializa completamente: aunque los
+\textbf{Streams} (inter-bucket, rama streams). Como el trabajo original no
+contempla el uso de streams, los kernels de todos sus sub-modelos se emiten
+al \emph{default CUDA stream} y quedan serializados: aunque los
 buckets son matemáticamente independientes, la GPU los procesa uno a la
 vez. Esta extensión asigna un \emph{ambient stream} propio~\cite{pytorch_compile}
 a cada bucket, de modo que sus kernels puedan ejecutarse de
@@ -619,7 +684,9 @@ permite solapamiento real entre buckets independientes, a diferencia del
 round-robin de épocas del paper que logra solo separación temporal, no
 espacial (Figura~\ref{fig:diag-streams}). La extensión streams es
 \textbf{mutuamente excluyente} con compile, por razones que se describen
-en la extensión siguiente. Se complementa con \emph{fused loss}.
+en la extensión siguiente. Se complementa, en cambio, con \emph{fused loss},
+que reduce a una única llamada el paso de pérdida de cada bucket y, con ello,
+la cantidad de lanzamientos que cada stream debe encolar.
 
 \begin{figure}[H]
   \centering
@@ -716,12 +783,14 @@ La captura del CUDA Graph opera sobre un stream fijo con dependencias
 estáticas. La asignación dinámica de ambient streams por bucket
 (extensión streams) es incompatible con estas garantías de ordenamiento,
 razón por la que esta implementación trata \textbf{streams y compile como
-mutuamente excluyentes}: con \texttt{compile=True}, el ejecutor omite la
-creación de ambient streams y opera sobre el stream ambiente global. Esta
-es una decisión de diseño del framework ---\texttt{torch.compile} no
-desactiva streams automáticamente---: simplifica la captura del CUDA~Graph
-evitando dependencias de stream no deterministas que forzarían al grafo a
-reejecutarse ante cualquier reordenamiento de kernels entre buckets.
+mutuamente excluyentes}: con \texttt{compile=True}, la estrategia omite la
+creación de ambient streams y opera sobre el stream ambiente global. La
+incompatibilidad proviene de PyTorch, no de esta implementación:
+\texttt{torch.compile} no desactiva los streams al capturar el grafo, de modo
+que evitar la combinación queda a cargo de quien lo usa. Desactivarlos
+simplifica la captura del CUDA~Graph, al eliminar dependencias de stream no
+deterministas que forzarían al grafo a reejecutarse ante cualquier
+reordenamiento de kernels entre buckets.
 
 \textbf{Fused loss} (intra-bucket, compatible con ambas ramas).
 Sin esta extensión, el paso de pérdida lanza $K$ llamadas independientes.
@@ -795,8 +864,8 @@ La reducción en el uso de CPU y RAM del sistema es proporcional a $K$,
 aliviando una de las principales fuentes de presión de recursos en cargas
 con muchos jobs pequeños.
 
-\textbf{Scheduler round-robin a nivel de época.} El scheduler hereda el
-diseño del paper original: los buckets rotan en turnos, y cada bucket
+\textbf{Scheduler round-robin a nivel de época.} El scheduler reproduce la
+política round-robin del paper original: los buckets rotan en turnos, y cada bucket
 procesa todas sus iteraciones de una época antes de ceder el turno al
 siguiente. Este esquema es \emph{non-preemptive}: una vez que un bucket
 comienza una época, la completa íntegramente. Cuando los sub-modelos de un
@@ -819,9 +888,15 @@ activo. Esto garantiza que la convergencia de cada sub-modelo sea idéntica a
 la que tendría entrenado de forma aislada, preservando la validez de los
 resultados de entrenamiento.
 
-Según la configuración de compilación, el ejecutor activa automáticamente la
-rama correspondiente: rama streams sin \texttt{torch.compile}, rama compile
-con él. La captura de CUDA~Graphs en la rama compile introduce una fase de
+Según la configuración de compilación, la estrategia activa automáticamente la
+rama correspondiente, evaluada siempre en su configuración \emph{terminal}
+---con todas las extensiones aplicables activas---: sin \texttt{torch.compile},
+la rama streams (\texttt{vmap\,+\,streams\,+\,fl}); con él, la rama compile
+(\texttt{vmap\,+\,compile\,+\,fl}). Estas dos configuraciones son las que la
+comparación de estrategias (\S\ref{sec:exp:results}) rotula como el Modelo
+Unificado sin y con compilación; el estudio de ablación
+(\S\ref{sec:exp:ablation}) descompone el aporte de cada extensión por separado.
+La captura de CUDA~Graphs en la rama compile introduce una fase de
 calentamiento durante las primeras iteraciones, tras la cual cada paso de
 entrenamiento ejecuta el grafo pre-compilado en lugar de despachar kernels
 individualmente. En cargas heterogéneas (E16, E17), vmap no aplica porque

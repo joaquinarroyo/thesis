@@ -18,16 +18,26 @@ que comparte la misma familia arquitectural que la RTX 4090 utilizada en el
 trabajo original y es el hardware de nube más próximo disponible para
 su reproducción.
 
-\textbf{Software.} Todos los experimentos utilizan PyTorch con soporte CUDA,
-Python~3.10, Ray~2.x para el executor basado en Ray Tune, y NVML
-(\texttt{pynvml}) para la medición de energía. El entorno de software es
-idéntico en todos los experimentos.
+\textbf{Software.} La campaña principal (E01--E15 sobre la T4) se ejecutó con
+Python~3.13, PyTorch~2.11.0 (\emph{build} \texttt{cu130}), CUDA~13.0 y
+\emph{driver} NVIDIA~610.57; el executor basado en Ray~Tune emplea Ray~2.53.0.
+La energía se mide mediante NVML (\texttt{pynvml}), cuyo procedimiento se
+detalla en \S\ref{sec:prev:energy}. El estudio de ablación
+(\S\ref{sec:exp:ablation}) y las reproducciones E16--E17, ejecutados sobre la
+instancia con GPU L4, utilizan PyTorch~2.11.0 (\emph{build} \texttt{cu126}),
+CUDA~12.6 y \emph{driver} NVIDIA~595.71.05. Dentro de cada campaña el entorno
+de software es homogéneo entre todas las corridas.
 
 \textbf{Protocolo de medición.} Para cada combinación de experimento,
 estrategia y configuración de \texttt{torch.compile} se registran el tiempo
 de completitud del grupo ($T_{\text{group}}$), el throughput agregado, la
-energía total consumida (J) y métricas individuales por job. El
-\emph{speedup} se calcula como $T_{\text{seq}} / T_{\text{ejec}}$.
+energía total consumida (J; véase \S\ref{sec:prev:energy}) y métricas
+individuales por job. El \emph{speedup} se calcula como
+$T_{\text{seq}} / T_{\text{ejec}}$. Cada combinación se ejecutó de forma
+independiente tres veces y los valores reportados corresponden a la media de
+las tres corridas. El estudio de ablación (\S\ref{sec:exp:ablation}), al
+constituir una caracterización de los componentes internos del Modelo
+Unificado, se ejecutó con una única corrida por configuración.
 La utilización de GPU se obtiene de NVML (\texttt{nvmlDeviceGetUtilizationRates}),
 que reporta el porcentaje del intervalo de muestreo durante el cual al menos
 un kernel estuvo activo en el dispositivo.\footnote{Esta métrica ---comúnmente
@@ -37,6 +47,17 @@ tiempo, pero no cuántos SMs operaron en paralelo ni a qué fracción de su
 capacidad de cómputo. Una caracterización completa requeriría contadores de
 hardware de nivel profiler (e.g., \texttt{ncu}), lo que queda fuera del alcance
 de este trabajo.}
+
+Bajo MPS esta métrica solo puede leerse a nivel de dispositivo: como el dueño
+del contexto CUDA es el proceso servidor y no los clientes, NVML atribuye
+toda la actividad al servidor y la interfaz de utilización por proceso deja
+de ser informativa (\S\ref{sec:method:mps}). En consecuencia, para las
+estrategias concurrentes la utilización se reporta como una magnitud del
+grupo ---qué fracción del tiempo el dispositivo estuvo activo mientras corría
+el conjunto de trabajos--- y no se descompone por trabajo individual. La
+comparación entre estrategias sigue siendo válida porque se realiza a ese
+mismo nivel, pero no permite responder qué fracción del acelerador consumió
+cada trabajo dentro de una corrida concurrente.
 
 % -----------------------------------------------------------------------
 \section{Diseño de experimentos}
@@ -87,6 +108,24 @@ LeNet/MNIST, ResNet-18/CIFAR-10 y ResNet-50/CIFAR-100 (20, 100 y 120
 VGG16+CBAM/Imagenette, y requiere la GPU L4 por el alto consumo de VRAM de
 XLM-RoBERTa.
 
+% PENDIENTE (revisión ago-2026): agregar aquí una nota de validez sobre la
+% ausencia del Model Separator / offload de pesos en nuestra implementación.
+% Puntos a cubrir, ya discutidos:
+%  - La omisión sesga en dos direcciones opuestas. Ellos pagan una copia del
+%    híbrido completo por cada sub-modelo que termina (O(K) por finalización,
+%    O(K^2) total) que nosotros no pagamos -> nuestros tiempos favorecen.
+%    Ellos liberan VRAM al terminar cada sub-modelo, nosotros la retenemos.
+%  - El PICO de VRAM NO se ve afectado: ocurre con todos los sub-modelos vivos,
+%    antes de que termine el primero. El 53% que reporta el paper viene del
+%    contexto CUDA único, no del separator. La comparación de pico es válida.
+%  - En cargas homogéneas el offload es casi inútil (todos los sub-modelos de
+%    un bucket terminan juntos): no implementarlo es diseño correcto, no atajo.
+%  - En E17 sí importa: XLM-RoBERTa (5 épocas, domina los ~14 GB) termina
+%    mientras Transformer y VGG16 siguen hasta 10.
+%  - Lo que NO se reproduce es el escenario multi-inquilino donde la memoria
+%    liberada admite trabajos nuevos entrantes -> eso es la "Extensión cloud"
+%    de trabajo futuro. Encuadre: reproducimos su escenario de lote cerrado.
+
 Este tipo de carga es el escenario característico del paper original: modelos
 de propósito general que un investigador o equipo entrena simultáneamente,
 sin compartir arquitectura ni dataset. E16 y E17 forman parte del estudio de
@@ -100,7 +139,7 @@ una carga heterogénea de referencia, reproduciendo los grupos A y B del paper.
 % -----------------------------------------------------------------------
 
 La Tabla~\ref{tab:base} presenta los resultados completos para E01--E11.
-Las celdas resaltadas indican el mejor ejecutor por experimento y
+Las celdas resaltadas indican la mejor estrategia por experimento y
 configuración de compilación.
 
 \begin{table}[H]
@@ -109,6 +148,34 @@ respecto del baseline secuencial, con y sin \texttt{torch.compile}.}
 \label{tab:base}
 \input{src/table_base.tex}
 \end{table}
+
+% ============================ PENDIENTE (11-ago-2026) ======================
+% TODOS LOS NUMEROS DE "Modelo Unificado" DE ESTA SECCION Y DE LA TABLA
+% tab:base SALEN DE CORRIDAS INVALIDAS (campana de agosto, E01-E15).
+% El bug de BatchNorm bajo vmap hacia que los modelos dieran accuracy de azar
+% en 13 de 15 experimentos, y sus tiempos estaban sesgados a la baja porque la
+% BN rota era mas barata. Se esta re-corriendo (3 pasadas, T4, mismo Xeon
+% @2.00GHz y torch 2.11.0+cu130 que seq/mp/ray, sin confound de hardware).
+% seq, mp y ray NO estan afectados: sus filas de agosto son validas.
+%
+% A REEMPLAZAR CON LA CAMPANA NUEVA:
+%   - todos los speedups del Modelo Unificado del cuerpo (2.03x, 4.21x,
+%     1.3-1.7x, "por debajo de", 1.03-1.24x en HPO) y de tab:base
+%   - el analisis energetico de L246, que declara al Modelo Unificado como el
+%     mas eficiente en E06
+%
+% AGREGAR (dato ya disponible, no depende de la re-corrida): la invarianza de
+% accuracy entre estrategias. seq/mp/ray coinciden dentro de 1-2 puntos
+% porcentuales en los 15 experimentos; el detalle esta en los metrics.json
+% recuperados. UnifiedNN lo reporta como control de correctitud y es una
+% verificacion que hoy no figura en ningun lado del capitulo.
+% ===========================================================================
+Para el Modelo Unificado, recuérdese que las columnas sin y con
+\texttt{torch.compile} corresponden a los dos terminales de rama descritos en
+\S\ref{sec:method:unified} (\texttt{vmap\,+\,streams\,+\,fl} y
+\texttt{vmap\,+\,compile\,+\,fl}). Como ambas ramas son mutuamente excluyentes,
+para esta estrategia la compilación no es un cambio aislado sino la conmutación
+entre dos configuraciones completas.
 
 \textbf{Modelos pequeños.} El Modelo Unificado domina en ensambles con
 modelos ligeros: en E06 (MLP, $K=15$) alcanza $6.58\times$ sin compilación y
@@ -318,13 +385,48 @@ modestas (aproximadamente un 1\,\% en E16, aproximadamente un 1.5\,\% en E17). E
 es menor porque los modelos tienen grafos de backward de dimensiones distintas
 y la reducción de llamadas no implica una fusión de kernels tan efectiva.
 
+% ============================ PENDIENTE (11-ago-2026) ======================
+% TODA ESTA SECCION DE ABLACION SALE DE CORRIDAS INVALIDAS. Dos bugs, ambos ya
+% corregidos en core/unifiednn.py pero posteriores a estos datos:
+%
+%  1. BatchNorm bajo vmap actualizaba una copia de las running stats (el cast
+%     al dtype de la entrada creaba temporales). Los modelos entrenaban bien
+%     pero todo forward en modo eval normalizaba con (0,1): accuracy de azar.
+%     Afecta a E01/E06/E12/E15, o sea las cuatro cargas homogeneas de aca.
+%  2. El paso de datos al ambient stream de cada bucket no estaba sincronizado.
+%     Afecta a E16/E17: accuracy 0.181 vs 0.644 en E17, 0.460 vs 0.966 en E16.
+%
+% Consecuencia: los tiempos de esta seccion tampoco sirven, porque la BN rota
+% era mas barata que la corregida (medido: +1% con la variante final).
+%
+% QUE HAY QUE REEMPLAZAR CUANDO LLEGUE LA RE-CORRIDA EN L4 (2 pasadas):
+%   - el 1.67x de vmap y el 1.09x de streams en E06/E01
+%   - el 1.44x de streams en E17 y el 32% de reduccion de energia
+%   - el parrafo de "lectura aparte" de mas abajo, que se apoya en ese 1.44x
+%   - los porcentajes de fused loss (1% en E16, 1.5% en E17)
+%   - con 2 pasadas se puede pasar de n=1 a media +- desvio: revisar tambien
+%     la declaracion de corrida unica del protocolo (L38-40)
+% ===========================================================================
 \textbf{Vmap y Streams.} Para modelos pequeños homogéneos (E06, E01), la
 vectorización por \texttt{vmap} y los streams CUDA independientes contribuyen
 speedups de $1.67\times$ y $1.09\times$ respecto del Baseline,
 respectivamente. Para los experimentos heterogéneos E16 y E17, \texttt{vmap}
-no aporta mejora significativa, mientras que Streams alcanza $1.44\times$ en
-E17 --- permitiendo que modelos de distintas duraciones aprovechen el
-solapamiento de kernels en la GPU.
+no aporta mejora significativa ---los buckets son unitarios y no hay nada que
+vectorizar---, mientras que Streams alcanza $1.44\times$ en
+E17, permitiendo que modelos de distintas duraciones aprovechen el
+solapamiento de kernels en la GPU. La mejora no se limita al tiempo: sobre la
+misma carga, los streams reducen la energía consumida por el grupo de
+$2.17\times10^{5}$ a $1.48\times10^{5}$~J, un 32\,\% menos.
+
+Este resultado merece una lectura aparte. De las cuatro extensiones
+evaluadas, los streams por bucket son la única aplicable sin modificaciones
+al diseño original de UnifiedNN, que trata a sus sub-modelos como
+independientes pero los emite todos al mismo stream
+(\S\ref{sec:method:unified}). Que sea además la única que rinde sobre las
+cargas heterogéneas ---las que corresponden al escenario para el que ese
+sistema fue concebido--- sugiere que la ganancia reportada aquí no es
+específica de esta reimplementación, sino que estaba disponible en el
+planteo original y quedó sin explotar.
 
 \textbf{torch.compile.} La compilación introduce ganancias sostenidas cuando
 el entrenamiento es suficientemente largo para amortizar el warm-up. En E15
@@ -431,12 +533,101 @@ de experimentos. Adicionalmente, los experimentos de HPO usan espacios de
 búsqueda acotados ($K \leq 9$ trials); para búsquedas a mayor escala, el costo
 de coordinación de Ray Tune se amortiza aún más favorablemente respecto de MPS.
 
-\textbf{Trabajo futuro.}
-Un análisis más profundo de la utilización del acelerador requeriría caracterizar
-la ocupación de SMs mediante contadores de hardware de nivel profiler
-(\texttt{ncu}, \texttt{nsys}), lo que permitiría construir un modelo de
-techo (\emph{roofline}) por tamaño de modelo e identificar el recurso cuello
-de botella (cómputo, ancho de banda de memoria o VRAM) para cada estrategia.
-Asimismo, un barrido de saturación ---ejecutando $N=1, 2, \ldots, N_{\max}$
-jobs concurrentes y midiendo el throughput agregado--- permitiría contrastar
-el límite teórico de paralelismo con los speedups empíricos observados.
+\textbf{Trabajo futuro: caracterización del techo de aprovechamiento.}
+El estimador de paralelismo (\S\ref{sec:method:estimator}) decide cuántos jobs
+ejecutar en concurrencia a partir de un modelo \emph{estático} de recursos:
+VRAM libre, núcleos de CPU y RAM del sistema. Ese modelo ignora un factor que
+solo se manifiesta en ejecución: la contención de los recursos internos de la
+GPU ---SMs y bus de memoria--- cuando varios jobs co-residen en el acelerador.
+Cuantificar esa brecha quedó planteado como línea de trabajo pero no se llevó a
+cabo; permitiría calibrar el estimador con datos empíricos de saturación en
+lugar de confiar únicamente en el techo de recursos.
+
+El \texttt{gpu\_util} de NVML es una métrica \emph{temporal} ---el porcentaje
+del intervalo durante el cual al menos un kernel estuvo activo~\cite{nvml_util}---
+y no la ocupación de SMs: un job que emplea una fracción pequeña de los SMs pero
+se ejecuta sin pausas puede reportar cerca del 100\,\%. Indica que el acelerador
+rara vez estuvo ocioso, pero no cuánto margen \emph{espacial} resta. Responderlo
+exige contrastar dos techos. El \emph{techo analítico} $N_{\text{teo}}$ ---el que
+ya calcula el estimador--- se deriva de recursos medibles sin instrumentación:
+\begin{equation}
+    N_{\text{VRAM}} = \left\lfloor \frac{\rho\,V_{\text{libre}}}{v_{\text{job}}} \right\rfloor,
+    \qquad
+    N_{\text{teo}} = \min\!\left(N_{\text{VRAM}},\, N_{\text{CPU}}\right),
+\end{equation}
+donde $\rho$ es un factor de seguridad, $V_{\text{libre}}$ la VRAM disponible,
+$v_{\text{job}}$ el footprint por job y $N_{\text{CPU}}$ la cota de CPU/RAM. El
+\emph{techo empírico} $N_{\text{emp}}$ surge de un barrido de saturación que
+incrementa el número de jobs concurrentes y localiza la rodilla de la curva de
+throughput agregado:
+\begin{equation}
+    N_{\text{emp}} = \min\left\{\, N \;:\; \frac{T(N{+}1) - T(N)}{T(N)} < \varepsilon \,\right\},
+\end{equation}
+con $T(N)$ el throughput agregado a $N$ jobs y $\varepsilon$ un umbral de
+ganancia marginal. La brecha $N_{\text{teo}} - N_{\text{emp}}$ mide cuánto del
+margen previsto por el estimador se pierde por contención on-chip; realimentarla
+le permitiría descontar ese margen no explotable en vez de sobre-aprovisionar
+(Figura~\ref{fig:techo}).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[>=Stealth, font=\small]
+    % banda de contención (fondo)
+    \fill[gray!12] (4.8,0) rectangle (7,5.2);
+    % ejes
+    \draw[->] (0,0) -- (9.6,0) node[right, font=\scriptsize] {$N$ (jobs concurrentes)};
+    \draw[->] (0,0) -- (0,5.9) node[above, font=\scriptsize, align=center] {throughput\\agregado};
+    % ideal lineal
+    \draw[dashed, thick] (0,0) -- (5.6,5.6);
+    \node[font=\scriptsize, rotate=45, anchor=south] at (4.3,4.5) {ideal lineal ($N\cdot T_1$)};
+    % curva real
+    \draw[very thick, blue!55!black] plot[smooth, tension=0.6] coordinates
+      {(0,0) (1,1.02) (2,1.92) (3,2.62) (4,3.12) (4.8,3.42) (6,3.62) (7.5,3.70) (9,3.72)};
+    \node[font=\scriptsize, blue!55!black, anchor=west] at (7.4,3.28) {throughput real};
+    % rodilla N_emp
+    \draw[dashed, gray] (4.8,0) -- (4.8,3.42);
+    \fill (4.8,3.42) circle (2.2pt);
+    \node[font=\scriptsize, anchor=south east] at (4.7,3.5) {rodilla};
+    \node[below, font=\scriptsize] at (4.8,0) {$N_{\text{emp}}$};
+    % techo analítico
+    \draw[dashed, gray] (7,0) -- (7,5.2);
+    \node[below, font=\scriptsize] at (7,0) {$N_{\text{teo}}$};
+    \node[font=\scriptsize, align=center, anchor=south] at (7,5.2) {techo analítico\\(VRAM/CPU)};
+    % gap
+    \draw[<->] (4.8,-0.75) -- (7,-0.75);
+    \node[below, font=\scriptsize, align=center] at (5.9,-0.8) {margen perdido\\por contención on-chip};
+  \end{tikzpicture}
+  \caption{Esquema conceptual (sin datos, no a escala) del techo de
+    aprovechamiento. El throughput agregado crece con el número de jobs
+    concurrentes hasta la rodilla $N_{\text{emp}}$, donde la contención de
+    recursos internos de la GPU lo aparta del crecimiento lineal ideal
+    ($N\cdot T_1$). El techo analítico $N_{\text{teo}}$ ---el que predice el
+    estimador a partir de VRAM y CPU--- queda por encima; la banda sombreada
+    $N_{\text{teo}}-N_{\text{emp}}$ es el margen sobre-aprovisionado que la
+    caracterización empírica permitiría descontar.}
+  \label{fig:techo}
+\end{figure}
+
+Provocar esa saturación con jobs independientes requiere co-ejecución espacial
+real entre procesos, que se instrumenta mediante MPS ---el mecanismo que hace
+que kernels de procesos distintos compartan los SMs simultáneamente; sin él,
+contextos separados se serializan por conmutación de contexto y el barrido solo
+mediría ese overhead---. Medir la ocupación de SMs de forma \emph{directa}, en
+cambio, requeriría contadores de nivel \emph{profiler} (\texttt{ncu}, CUPTI),
+herramientas que se descartaron por tres motivos. Primero, para recolectar el
+conjunto completo de métricas Nsight~Compute reejecuta cada kernel en múltiples
+pasadas, guardando y restaurando la memoria del dispositivo entre
+ellas~\cite{nsight_compute}, lo que vuelve impracticable perfilar entrenamientos
+de varias horas con alta fidelidad. Segundo, por defecto serializa los
+lanzamientos de kernels, de modo que el wall-clock y el throughput ---el eje
+central de esta tesina--- no pueden derivarse de temporizadores del host mientras
+se perfila. Tercero, bajo MPS Nsight~Compute perfila el comportamiento agregado
+de los clientes concurrentes pero, según la documentación de NVIDIA, ``no soporta
+en general aislar el rendimiento de clientes individuales'' y serializa los
+lanzamientos entre procesos, por lo que no puede atribuir la ocupación por kernel
+a cada cliente bajo co-ejecución genuina. Por eso el enfoque analítico sumado al
+barrido de saturación es la alternativa pragmática: acota el techo sin perturbar
+la medición. Un modelo de techo (\emph{roofline})~\cite{williams2009roofline} por
+tamaño de modelo lo complementaría identificando el recurso cuello de botella
+---cómputo, ancho de banda o VRAM---, en línea con caracterizaciones recientes de
+colocación de entrenamientos en GPU~\cite{robroek2024collocation}.

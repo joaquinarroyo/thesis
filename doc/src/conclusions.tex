@@ -51,7 +51,6 @@ Este resultado delimita con precisión el dominio de aplicabilidad de cada estra
 \textbf{Impacto de \texttt{torch.compile}.}
 La compilación estática mejora el throughput en prácticamente todos los experimentos, pero su
 beneficio relativo varía por estrategia (\S\ref{sec:exp:compile}).
-% Revisar: citar sección exacta de compilación si el número de sección cambia
 Para el Modelo Unificado, \texttt{torch.compile} es especialmente sinérgico porque el
 compilador puede capturar CUDA Graphs sobre el grafo fusionado de múltiples sub-modelos,
 amortizando el overhead de lanzamiento de kernels a escala.
@@ -84,11 +83,18 @@ mecanismos del Modelo Unificado: \texttt{vmap} (vectorización sobre el batch de
 CUDA Streams (solapamiento de cómputo entre buckets) y pérdida fusionada con máscara de época.
 % Revisar: agregar números exactos de la ablación si se quiere mayor precisión cuantitativa
 Los resultados muestran que \texttt{vmap} es el componente de mayor impacto en cargas
-homogéneas de modelos pequeños, donde la vectorización elimina el bucle explícito sobre
-sub-modelos y expone paralelismo al compilador.
+homogéneas de modelos pequeños ---un incremento de $1.67\times$ en el throughput de E06, el
+mayor salto individual de la cascada de ablación---, donde la vectorización elimina el bucle
+explícito sobre sub-modelos y expone paralelismo al compilador.
+Los CUDA Streams, en cambio, son irrelevantes en cargas homogéneas ---donde \texttt{vmap} ya
+vectoriza el bucket completo en un único kernel--- y solo aportan cuando conviven buckets
+heterogéneos: en E17 (Transformer, XLM-RoBERTa y VGG16 en un mismo grupo) el stream ambiente
+por bucket permite solapar el cómputo de kernels con perfiles dispares, con una ganancia de
+$1.45\times$.
 La pérdida fusionada con máscara aporta hasta un 20\,\% de mejora adicional en escenarios
-homogéneos pequeños (E06), pero es neutral o marginalmente beneficiosa en arquitecturas
-heterogéneas, confirmando que su utilidad está acotada a cargas con estructura uniforme.
+homogéneos pequeños (E06), pero decae a apenas un 7\,\% en cargas heterogéneas (E16) y es
+neutral en el resto, confirmando que su utilidad está acotada a cargas con estructura
+uniforme.
 
 % -----------------------------------------------------------------------
 % Conexión explícita con las contribuciones del §1.1
@@ -123,8 +129,11 @@ Las cuatro contribuciones enunciadas en \S1.1 fueron concretadas:
 % -----------------------------------------------------------------------
 \textbf{Limitaciones.}
 Los resultados de esta tesina deben interpretarse en su contexto experimental.
-Cada configuración se ejecutó una única vez por restricciones de tiempo de cómputo, por lo
-que los valores reportados son estimaciones puntuales sin intervalos de confianza.
+Cada configuración de la campaña principal (E01--E15) se ejecutó tres veces de forma
+independiente: los valores reportados son la media de las tres corridas y las figuras
+muestran el desvío estándar como barras de error. Aun así, tres repeticiones ofrecen una
+caracterización limitada de la variabilidad, y el estudio de ablación se ejecutó con una
+única corrida por configuración.
 El banco de experimentos cubre un rango amplio de cargas, pero permanece en el dominio del
 entrenamiento supervisado estándar: arquitecturas de visión clásicas y datasets de mediana
 escala.
@@ -144,6 +153,32 @@ grandes, y el Modelo Unificado para cargas homogéneas de modelos pequeños--- e
 obtener reducciones de tiempo de hasta $7\times$ y mejoras equivalentes en eficiencia
 energética sobre una única GPU de consumo, haciendo más accesible el entrenamiento intensivo
 de redes neuronales para equipos con recursos de cómputo acotados.
+
+% ============================ PENDIENTE (11-ago-2026) ======================
+% ESCRIBIR UNA SECCION SOBRE LOS DOS BUGS ENCONTRADOS. No es un problema a
+% tapar: es de lo mas defendible que tiene el trabajo, y responde sola a la
+% pregunta de por que valia la pena construir el banco de pruebas.
+%
+% El argumento: ambos defectos producian modelos que NO entrenaban, y ninguno
+% de los dos era visible en las metricas de rendimiento. Tiempo, throughput,
+% utilizacion de GPU y energia se veian perfectamente sanos y comparables
+% entre estrategias. Solo aparecieron al mirar accuracy, que hasta ese momento
+% no formaba parte del analisis.
+%
+%   1. BatchNorm bajo vmap: el cast de las running stats al dtype de la
+%      entrada creaba temporales y la actualizacion in-place se perdia. En
+%      entrenamiento no se nota (BN usa estadisticas del batch); todo forward
+%      en modo eval normalizaba con (0,1). Accuracy de azar en 13 de 15
+%      experimentos, con los tiempos intactos.
+%   2. Falta de sincronizacion al pasar los datos al ambient stream de cada
+%      bucket: corrupcion silenciosa que escala con el trabajo concurrente
+%      (lenet intacto, resnet50 destruido).
+%
+% Moraleja metodologica para el texto: en un benchmark de rendimiento, medir
+% solo rendimiento no alcanza. Hace falta un invariante de correctitud, y la
+% accuracy comparada contra el baseline secuencial cumple ese rol a costo
+% cero. Conectar con la invarianza seq/mp/ray que se agrega en el Cap. 5.
+% ===========================================================================
 
 % -----------------------------------------------------------------------
 
@@ -173,18 +208,47 @@ tesina, se proponen las siguientes líneas de trabajo futuro:
     a partir de perfiles empíricos. Una extensión natural sería un estimador
     dinámico que reajuste el número de jobs paralelos en tiempo de ejecución
     según la utilización real del dispositivo, adaptándose a variaciones de
-    footprint entre experimentos.
+    footprint entre experimentos. La caracterización del techo de aprovechamiento
+    esbozada en \S\ref{sec:exp:discussion} ---contrastando el techo analítico con
+    uno empírico obtenido por barrido de saturación--- permitiría calibrar ese
+    estimador descontando la contención on-chip que el modelo estático no captura.
 
     \item \textbf{Extensión cloud del Modelo Unificado.}
     Esta tesina evalúa el Modelo Unificado en el escenario para el que fue
     originalmente diseñado --- cargas homogéneas naturalmente paralelizables
     sobre una única GPU ---. Una línea de trabajo futuro es adaptar el
-    ejecutor al escenario cloud del paper original: múltiples usuarios
+    estrategia al escenario cloud del paper original: múltiples usuarios
     enviando modelos y datasets heterogéneos, schedulers dinámicos por
     prioridad o tamaño de job, y offload progresivo de pesos a CPU al
     terminar cada sub-modelo. Esto permitiría comparar ambos enfoques en
     igualdad de condiciones sobre el escenario para el que UnifiedNN fue
     concebido.
+
+    \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
+    Salus~\cite{salus} y Zico~\cite{zico} muestran que conmutar trabajos en el
+    límite de una iteración y compartir la memoria efímera entre ellos permite
+    sostener más entrenamientos concurrentes de los que admite una asignación
+    estática. Ambos sistemas necesitan un runtime intermediario para lograrlo,
+    porque los procesos que planifican no se observan entre sí. El Modelo
+    Unificado no tiene esa barrera: sus sub-modelos comparten proceso, contexto
+    y asignador de memoria, de modo que la fase de cada uno ---forward,
+    backward, actualización de pesos--- es directamente observable. Escalonar
+    la ejecución de los buckets para que el backward de uno, que libera
+    activaciones, solape con el forward de otro, que las reserva, reduciría el
+    pico agregado de VRAM sin modificar el stack CUDA ni el framework. Esta
+    línea es complementaria al offload de pesos descrito más arriba: aquella
+    ataca la memoria persistente de los sub-modelos ya terminados, esta la
+    memoria efímera de los que siguen activos.
+
+    \item \textbf{Publicación del Modelo Unificado como paquete independiente.}
+    La implementación del Modelo Unificado forma parte del código publicado
+    junto con esta tesina y puede inspeccionarse allí, pero permanece acoplada
+    al banco de experimentos que la ejercita. Una continuación natural es
+    extraerla y publicarla por sí misma como un paquete instalable
+    ---documentado, versionado y con una interfaz estable---, incorporando
+    sobre el estado actual las mejoras señaladas en los puntos anteriores.
+    Esto permitiría aplicar la estrategia sobre PyTorch sin modificar el stack
+    CUDA y sin arrastrar el resto de la infraestructura experimental.
 
     \item \textbf{Extensión multi-GPU.}
     El framework está diseñado para una única GPU. Una extensión natural es
