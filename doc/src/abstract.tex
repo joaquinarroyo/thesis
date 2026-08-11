@@ -1,22 +1,22 @@
-Las cargas de trabajo más comunes en la experimentación con aprendizaje
-automático ---ensambles, validación cruzada y optimización de
-hiperparámetros--- consisten en múltiples entrenamientos independientes
+Buena parte de las cargas de trabajo habituales en la experimentación con
+aprendizaje automático consisten en múltiples entrenamientos independientes
 que individualmente no saturan una GPU moderna, dejando recursos de
 cómputo y memoria ociosos cuando se ejecutan de forma secuencial.
 Esta tesina estudia de manera sistemática y reproducible tres estrategias
 de ejecución concurrente sobre una única GPU ---multiprocesamiento con CUDA
-MPS, ejecución distribuida con Ray Tune y un Modelo Unificado que fusiona
-múltiples modelos en un único contexto CUDA--- evaluadas contra un baseline
-de ejecución secuencial, compartiendo memoria intermedia y operaciones de
-cómputo entre entrenamientos concurrentes.
+MPS, orquestación de procesos concurrentes con Ray y un Modelo Unificado
+que fusiona múltiples modelos en un único contexto CUDA, compartiendo
+memoria intermedia y operaciones de cómputo entre los entrenamientos---,
+evaluadas contra un baseline de ejecución secuencial.
 
 Para ello se diseñó e implementó un marco de \emph{benchmarking} que
 desacopla las cargas de trabajo de las estrategias de ejecución y las
 evalúa sobre un conjunto de experimentos que abarca modelos de distintos
-tamaños y los tres tipos de carga mencionados, ejecutados sobre GPUs
+tamaños y tres tipos de carga ---ensambles, validación cruzada y
+optimización de hiperparámetros---, ejecutados sobre GPUs
 NVIDIA de la familia Turing y Ada Lovelace en infraestructura de nube.
-Las métricas relevadas son: tiempo total de ejecución, rendimiento
-agregado (muestras por segundo), utilización de GPU, memoria pico en
+Las métricas relevadas son: \emph{throughput} agregado (muestras por
+segundo), tiempo total de ejecución, utilización de GPU, memoria pico en
 VRAM y energía consumida.
 
 Los resultados muestran que MPS reduce sustancialmente el tiempo total
@@ -34,6 +34,7 @@ minimizar la energía no siempre coinciden, y que el punto óptimo depende
 del tamaño del modelo y del tipo de carga.
 
 \medskip
-\noindent\textbf{Palabras clave:} GPU, concurrencia, entrenamiento de redes
-neuronales, MPS, Ray Tune, Modelo Unificado, torch.compile, ensambles,
-validación cruzada, optimización de hiperparámetros, eficiencia energética.
+\noindent\textbf{Palabras clave:} GPU, concurrencia, compartición de GPU,
+entrenamiento de redes neuronales, CUDA MPS, Ray, fusión de modelos,
+compilación de modelos, ensambles, validación cruzada, optimización de
+hiperparámetros, eficiencia energética.

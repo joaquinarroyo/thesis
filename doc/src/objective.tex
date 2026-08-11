@@ -2,7 +2,10 @@ El objetivo general de esta tesina es \textbf{comparar de forma sistemática,
 reproducible y sobre un mismo banco de pruebas distintas estrategias de
 concurrencia para el entrenamiento de redes neuronales sobre una única GPU},
 evaluando su impacto en el rendimiento, la utilización del acelerador y el
-consumo energético.
+consumo energético. Una de esas estrategias, el \emph{Modelo Unificado}, no
+está disponible como implementación pública y debe además desarrollarse: su
+construcción, su evaluación frente al resto y el análisis de sus componentes
+forman parte del objetivo en igual medida que la comparación.
 
 Para alcanzarlo, se plantean los siguientes objetivos específicos:
 
@@ -28,10 +31,12 @@ Para alcanzarlo, se plantean los siguientes objetivos específicos:
     memoria pico y energía--- que permita comparar las estrategias en igualdad
     de condiciones.
 
-    \item Reproducir de forma independiente los resultados de UnifiedNN sobre
-    hardware equivalente, evaluar el Modelo Unificado resultante de forma
-    comparativa y analizar mediante una ablación el aporte de sus componentes
-    individuales.
+    \item Desarrollar el \emph{Modelo Unificado} a partir del enfoque descrito
+    por UnifiedNN~\cite{unifiednn} ---cuyo código no fue publicado---,
+    reproducir de forma independiente los resultados reportados por sus autores
+    sobre hardware equivalente, evaluarlo de forma comparativa frente al resto
+    de las estrategias y analizar mediante una ablación el aporte de sus
+    componentes individuales.
 
     \item Interpretar los resultados para caracterizar en qué escenarios
     ---según el tamaño del modelo y el tipo de carga--- conviene cada

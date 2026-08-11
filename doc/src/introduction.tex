@@ -5,9 +5,14 @@ masivamente paralela permite ejecutar de forma eficiente las operaciones de
 convierte en un recurso tan valioso como costoso, ya sea por su precio de
 adquisición o por el consumo energético asociado a su operación.
 
-Buena parte del trabajo experimental en aprendizaje automático, sin embargo, no
-consiste en entrenar un único modelo grande, sino en entrenar \emph{muchos}
-modelos pequeños o medianos de manera independiente. Los \emph{ensambles}
+Aun cuando la atención se concentra hoy en modelos de gran escala entrenados
+sobre clusters con cientos de aceleradores, buena parte del trabajo
+experimental cotidiano ocurre en el régimen opuesto: muchos entrenamientos
+pequeños o medianos, independientes entre sí, sobre un único dispositivo. Un
+relevamiento reciente de la telemetría del supercomputador Perlmutter (NERSC)
+sobre un mes de operación muestra que el 80\,\% de los trabajos que usan GPU
+solicita un único nodo y que el 78\,\% se completa en menos de una
+hora~\cite{sencan2025gpuutil}. Los \emph{ensambles}
 combinan varias redes para mejorar la robustez de las predicciones~\cite{deepensembles}; la
 validación cruzada (\emph{cross-validation}) reentrena el mismo modelo sobre
 distintas particiones de los datos para estimar su capacidad de
@@ -16,9 +21,13 @@ optimization}, HPO) explora un espacio de configuraciones lanzando decenas o
 cientos de entrenamientos~\cite{asha}. En todos estos casos, cada trabajo individual rara
 vez es lo suficientemente grande como para saturar por sí solo una GPU moderna.
 
-La consecuencia es una \emph{subutilización} del acelerador: cuando estos
-trabajos se ejecutan uno tras otro de forma secuencial, la GPU permanece buena
-parte del tiempo con recursos de cómputo y memoria ociosos. Frente a esto,
+La consecuencia es una \emph{subutilización} del acelerador, particularmente
+visible en la memoria: en el mismo relevamiento, la utilización media de VRAM
+es del 29\,\% y apenas el 16\,\% de los trabajos supera el 75\,\% de su
+capacidad~\cite{sencan2025gpuutil}. Ese margen ---sumado a los períodos de
+inactividad que deja cada trabajo mientras espera datos o sincroniza--- queda
+desaprovechado cuando los entrenamientos se ejecutan uno tras otro de forma
+secuencial. Frente a esto,
 distintos mecanismos permiten \emph{compartir} una única GPU entre varios
 entrenamientos concurrentes, con el objetivo de aumentar el rendimiento
 agregado y amortizar mejor el costo del hardware. Estos mecanismos van desde la
@@ -44,9 +53,11 @@ carga más comunes ---ensambles, validación cruzada y HPO--- con modelos de
 tres rangos de tamaño (pequeño, mediano y grande) sobre GPU NVIDIA T4 y L4.
 Cuatro estrategias se comparan bajo condiciones estrictamente controladas:
 la ejecución \emph{secuencial} como baseline, el servicio
-\emph{Multi-Process Service} (MPS) de NVIDIA, el framework de ejecución
-distribuida \emph{Ray Tune}, y una reimplementación del \emph{Modelo
-Unificado} propuesto por Taki et al.~\cite{unifiednn}. Cada estrategia se
+\emph{Multi-Process Service} (MPS) de NVIDIA, la orquestación de procesos
+concurrentes con \emph{Ray}, y una implementación propia del enfoque de
+UnifiedNN~\cite{unifiednn} ---a la que llamamos \emph{Modelo Unificado}---,
+desarrollada desde cero dado que sus autores no publicaron el código
+original. Cada estrategia se
 evalúa con y sin compilación estática (\texttt{torch.compile}), y los
 resultados se analizan en términos de tiempo de ejecución, throughput,
 utilización de GPU y eficiencia energética.
@@ -54,20 +65,31 @@ utilización de GPU y eficiencia energética.
 Las contribuciones principales de esta tesina son:
 
 \begin{enumerate}
-    \item Un banco de experimentos reproducible de 17 configuraciones
-    (E01--E17) que cubre ensambles, validación cruzada, HPO y cargas
-    multi-modelo heterogéneas, con modelos desde MLP hasta ResNet-50 y
-    Transformers.
-    \item La primera comparación directa, hasta donde sabemos, bajo
-    condiciones controladas de hardware y carga, entre MPS, Ray Tune y
-    Modelo Unificado ---con y sin \texttt{torch.compile}--- sobre el mismo
-    conjunto de experimentos.
-    \item Un análisis energético (muestras/J) que muestra que el ranking por
-    velocidad y el ranking por eficiencia energética divergen: la estrategia
-    más rápida no es necesariamente la más eficiente energéticamente,
-    en particular para modelos grandes.
-    \item Un análisis de ablación del Modelo Unificado que cuantifica el
-    aporte individual de vectorización por \texttt{vmap}, streams CUDA
-    independientes, pérdida fusionada y compilación estática sobre cargas
-    homogéneas y heterogéneas.
+    \item La primera comparación directa, hasta donde sabemos, entre
+    multiprocesamiento con MPS, orquestación de procesos con Ray y fusión de
+    modelos en un único contexto CUDA, evaluada contra un baseline secuencial
+    sobre las mismas cargas, el mismo hardware y el mismo esquema de métricas,
+    y con y sin compilación estática (\texttt{torch.compile}) ---una
+    interacción que ningún trabajo previo estudia.
+
+    \item La caracterización del compromiso entre tiempo y energía: el ranking
+    de estrategias por velocidad y el ranking por eficiencia energética
+    (muestras/J) divergen, de modo que la estrategia más rápida no es
+    necesariamente la más eficiente, en particular para modelos grandes.
+
+    \item La evaluación independiente del enfoque de UnifiedNN sobre hardware
+    equivalente al del trabajo original, contrastando los resultados obtenidos
+    con los reportados por Taki et al.\ y con las estrategias basadas en
+    procesos.
+
+    \item La extensión del Modelo Unificado a cargas homogéneas ---ensambles y
+    validación cruzada---, no contempladas en el trabajo original, junto con
+    una ablación que cuantifica el aporte individual de sus componentes:
+    vectorización por \texttt{vmap}, streams CUDA independientes, pérdida
+    fusionada y compilación estática.
 \end{enumerate}
+
+El código del marco de \emph{benchmarking}, las definiciones de los
+experimentos y la implementación del Modelo Unificado están disponibles en
+\url{https://github.com/joaquinarroyo/Tesina}, junto con los resultados en
+crudo de todas las corridas analizadas en el Capítulo~\ref{sec:experiments}.
