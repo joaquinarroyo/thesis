@@ -250,6 +250,102 @@ varían lr y batch size--- y el compilador puede amortizar el warm-up sobre
 las 10 épocas por trial.
 
 % -----------------------------------------------------------------------
+\section{Invariancia de la calidad del entrenamiento}
+\label{sec:exp:quality}
+% -----------------------------------------------------------------------
+
+Las secciones anteriores cuantifican cuánto se acelera el entrenamiento al
+ejecutar varios modelos de forma concurrente. Queda por responder si esa
+aceleración cuesta algo en lo que los modelos efectivamente aprenden. La
+pregunta no es retórica: compartir la GPU altera el orden de las operaciones,
+la planificación de los \emph{kernels} y, en el caso del Modelo Unificado, la
+propia forma en que se calculan las actualizaciones de los parámetros.
+
+Comparar accuracies absolutas entre experimentos no sirve para responderla,
+porque sus escalas van de $0{,}13$ en E11 a $0{,}77$ en E06 y una diferencia
+de un punto resulta invisible. La Figura~\ref{fig:quality_acc} grafica en
+cambio la diferencia contra la ejecución secuencial, sobre una banda que
+representa cuánto varía el propio \emph{baseline} entre repeticiones de la
+misma configuración. El criterio que habilita esa construcción es más exigente
+que la mera cercanía de los valores: una estrategia no degrada el
+entrenamiento si su diferencia contra el \emph{baseline} es menor que la que
+el \emph{baseline} muestra consigo mismo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{img/figs/quality_accuracy.png}
+    \caption{Diferencia de accuracy contra la ejecución secuencial, en puntos
+    porcentuales. La banda gris abarca $\pm 2$ desviaciones estándar de las
+    tres repeticiones del \emph{baseline} en cada experimento; una barra
+    dentro de ella no se distingue del ruido propio de la medición. El
+    asterisco marca las que la superan. En HPO se compara el mejor
+    \emph{trial} y en ensamble y validación cruzada la media de los miembros.}
+    \label{fig:quality_acc}
+\end{figure}
+
+Tres decisiones de medición condicionan la lectura de la figura y conviene
+explicitarlas. En HPO la métrica es el \textbf{mejor \emph{trial}}, porque el
+resultado de una búsqueda es la configuración que encuentra y no el promedio
+de las que descarta; en ensamble y validación cruzada, en cambio, todos los
+miembros integran el resultado y la métrica es su media. Ray aparece aquí
+únicamente con el planificador FIFO, que es el único de los cuatro que entrena
+todas las configuraciones hasta el final, igual que las demás estrategias:
+compararse contra un planificador que poda sería comparar cantidades de
+trabajo distintas, y ese compromiso se analiza por separado en
+\S\ref{sec:exp:hpo}. Por último, la banda se construye con $n=3$, de modo que
+la desviación estimada es gruesa; funciona como referencia de magnitud y no
+como una prueba de hipótesis.
+
+De las 39 comparaciones ---trece experimentos por tres estrategias---
+\textbf{34 caen dentro de la banda}. Las cinco restantes se concentran en dos
+experimentos: en E01, MPS y Ray pierden $1{,}9$ y $1{,}3$ puntos frente a una
+banda de $\pm 0{,}77$; en E14, las tres estrategias pierden entre $0{,}7$ y
+$1{,}4$ puntos frente a una banda de $\pm 0{,}57$. Son justamente los dos
+experimentos donde el \emph{baseline} resulta más estable, y por eso donde una
+diferencia pequeña alcanza a ser medible. No disponemos de una explicación
+mecanística para ellas; su magnitud es de uno a dos puntos y su signo es
+siempre negativo, lo que sugiere un efecto sistemático leve antes que ruido
+residual.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{img/figs/quality_loss.png}
+    \caption{Cambio relativo de la pérdida de validación contra la ejecución
+    secuencial. Se grafica en términos relativos porque la pérdida absoluta va
+    de $\approx 0{,}3$ en E05 a $\approx 2{,}5$ en E03, donde hay cien clases.}
+    \label{fig:quality_loss}
+\end{figure}
+
+La pérdida, en la Figura~\ref{fig:quality_loss}, ofrece una verificación
+independiente y más sensible. La accuracy es una medida discreta: sólo se
+mueve cuando una predicción cambia de lado, de modo que una diferencia
+pequeña en las probabilidades puede no alterarla. La pérdida sí la registra.
+Esa sensibilidad se manifiesta en los resultados: la pérdida señala siete
+celdas fuera de banda frente a las cinco de la accuracy, incluyendo las cinco
+anteriores y agregando MPS en E03 y el Modelo Unificado en E07. Que el
+conjunto sea un superconjunto y no un conjunto distinto respalda la
+consistencia de ambas mediciones.
+
+La evidencia más contundente proviene de los dos experimentos de regresión,
+que quedan fuera de las figuras porque su métrica es el $R^2$ y no una tasa de
+acierto. En E05 y E06 el entrenamiento resulta determinista bit a bit: la
+ejecución secuencial, MPS y Ray devuelven \emph{el mismo} $R^2$ hasta el
+décimo decimal ---$0{,}7731181989$ en E05 para las tres---, con idénticos
+mínimo y máximo entre miembros y la misma pérdida. No se trata de una
+diferencia pequeña sino de su ausencia: las tres estrategias producen
+literalmente los mismos pesos. El Modelo Unificado se aparta de ese valor en
+$0{,}08$ puntos porcentuales, y el motivo es identificable: la vectorización
+mediante \texttt{vmap} agrupa los $K$ sub-modelos en operaciones por lotes y
+altera el orden de las reducciones, de modo que la suma en punto flotante no
+asocia igual. Es el mismo cómputo con otro orden de sumas.
+
+En conjunto, los resultados sostienen que las tres estrategias de concurrencia
+preservan la calidad del entrenamiento. Las excepciones son escasas, acotadas
+a uno o dos puntos porcentuales, y se concentran en los experimentos con menor
+varianza de referencia, donde el instrumento tiene resolución suficiente para
+detectarlas.
+
+% -----------------------------------------------------------------------
 \section{Análisis energético}
 \label{sec:exp:energy}
 % -----------------------------------------------------------------------
