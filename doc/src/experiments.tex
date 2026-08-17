@@ -24,9 +24,11 @@ Python~3.13, PyTorch~2.11.0 (\emph{build} \texttt{cu130}), CUDA~13.0 y
 La energía se mide mediante NVML (\texttt{pynvml}), cuyo procedimiento se
 detalla en \S\ref{sec:prev:energy}. El estudio de ablación
 (\S\ref{sec:exp:ablation}) y las reproducciones E16--E17, ejecutados sobre la
-instancia con GPU L4, utilizan PyTorch~2.11.0 (\emph{build} \texttt{cu126}),
-CUDA~12.6 y \emph{driver} NVIDIA~595.71.05. Dentro de cada campaña el entorno
-de software es homogéneo entre todas las corridas.
+instancia con GPU L4, utilizan la misma versión de PyTorch~2.11.0
+(\emph{build} \texttt{cu130}), CUDA~13.0 y \emph{driver} NVIDIA~610.57 que la
+campaña principal. Dentro de cada campaña el entorno de software es homogéneo
+entre todas las corridas, y entre ambas la única diferencia es el modelo de
+GPU.
 
 \textbf{Protocolo de medición.} Para cada combinación de experimento,
 estrategia y configuración de \texttt{torch.compile} se registran el tiempo
@@ -35,9 +37,12 @@ energía total consumida (J; véase \S\ref{sec:prev:energy}) y métricas
 individuales por job. El \emph{speedup} se calcula como
 $T_{\text{seq}} / T_{\text{ejec}}$. Cada combinación se ejecutó de forma
 independiente tres veces y los valores reportados corresponden a la media de
-las tres corridas. El estudio de ablación (\S\ref{sec:exp:ablation}), al
-constituir una caracterización de los componentes internos del Modelo
-Unificado, se ejecutó con una única corrida por configuración.
+las tres corridas. El estudio de ablación (\S\ref{sec:exp:ablation}) se ejecutó
+con dos corridas por configuración. Ese número menor responde a su costo ---la
+barrida completa supera las trece horas de GPU por pasada--- y condiciona lo
+que puede afirmarse: con $n=2$ las diferencias de pocos puntos porcentuales
+entre configuraciones no se distinguen de la variabilidad entre corridas, y
+así se las trata en el análisis.
 La utilización de GPU se obtiene de NVML (\texttt{nvmlDeviceGetUtilizationRates}),
 que reporta el porcentaje del intervalo de muestreo durante el cual al menos
 un kernel estuvo activo en el dispositivo.\footnote{Esta métrica ---comúnmente
@@ -211,7 +216,7 @@ experimento y estrategia.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/base_nc_speedup.png}
+    \includegraphics[width=\textwidth]{img/figs/base_nocompile/speedup.png}
     \caption{Speedup respecto del baseline secuencial (sin
     \texttt{torch.compile}), agrupado por experimento. El Modelo Unificado
     sobresale en modelos pequeños; MPS domina en grandes.}
@@ -352,7 +357,7 @@ detectarlas.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/base_nc_energy_eff.png}
+    \includegraphics[width=\textwidth]{img/figs/base_nocompile/energy_efficiency.png}
     \caption{Eficiencia energética (samples/J) por estrategia y experimento
     (sin \texttt{torch.compile}). Valores más altos indican mayor eficiencia.}
     \label{fig:energy_eff}
@@ -462,7 +467,7 @@ streams CUDA independientes por modelo; \emph{fl}: pérdida fusionada;
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/ablation_speedup.png}
+    \includegraphics[width=\textwidth]{img/figs/ablation/ablation_speedup.png}
     \caption{Speedup de cada configuración de ablación relativo al Baseline
     del Modelo Unificado, por experimento.}
     \label{fig:ablation}
