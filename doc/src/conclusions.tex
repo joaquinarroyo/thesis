@@ -203,6 +203,21 @@ tesina, se proponen las siguientes líneas de trabajo futuro:
     subóptimo ante gran disparidad de duraciones por época. Incorporar las
     demás políticas permitiría evaluar su impacto en escenarios heterogéneos.
 
+    \item \textbf{Poda de configuraciones en optimización de hiperparámetros.}
+    Es la carencia que la evaluación deja más expuesta. Ray gana los cuatro
+    experimentos de HPO, y no por ejecutar más rápido sino por
+    \emph{ejecutar menos}: sus planificadores descartan tempranamente las
+    configuraciones que no prometen. La comparación dentro del propio Ray lo
+    aísla ---en E12, ASHA tarda 134 s contra 190 s de
+    FIFO---, de modo que la poda aporta más que toda la diferencia entre
+    estrategias de concurrencia. Incorporarla al Modelo Unificado es
+    ortogonal a la fusión y ambas se componen: el enmascarado por época que
+    ya congela sub-modelos terminados sirve, sin modificaciones, para dar de
+    baja una configuración en el paso que decida el planificador, y el bucket
+    continúa vectorizado con las que siguen vivas. La ganancia esperable es
+    multiplicativa antes que aditiva, porque la fusión operaría sobre las
+    configuraciones que sobreviven a la poda.
+
     \item \textbf{Mejora del estimador de paralelismo.}
     El estimador actual modela VRAM, CPU y RAM del sistema de forma estática
     a partir de perfiles empíricos. Una extensión natural sería un estimador
@@ -256,7 +271,7 @@ tesina, se proponen las siguientes líneas de trabajo futuro:
     mismas invocaciones para $K=2$ que para $K=7$. Ese costo fijo se reparte
     entre $K$ sub-modelos, de modo que se diluye a medida que el bucket crece.
     La progresión medida sobre los ensambles de esta tesina lo muestra con
-    claridad: $+16.6\,\%$ con $K{=}2$, $+3.6\,\%$ con $K{=}3$ y $-5.5\,\%$ con
+    claridad: $+16.6$\,\% con $K{=}2$, $+3.6$\,\% con $K{=}3$ y $-5.5$\,\% con
     $K{=}7$, donde la variante deja de costar y pasa a rendir.
     La consecuencia práctica es que el sobrecosto se concentra justamente en
     los buckets pequeños, que es donde el Modelo Unificado ya era más débil.
