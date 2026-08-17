@@ -12,7 +12,7 @@ y un análisis de ablación sobre los componentes del Modelo Unificado.
 de Google Cloud Platform equipada con una GPU NVIDIA T4 (arquitectura Turing,
 16\,GB GDDR6, 320\,GB/s de ancho de banda de memoria). Los experimentos
 E16--E17, que reproducen las cargas de trabajo del paper
-UnifiedNN~\cite{unifiednn} y requieren más de 16\,GB de VRAM, se ejecutaron
+UnifiedNN~\cite{unifiednn}, se ejecutaron
 en una instancia con GPU NVIDIA L4 (arquitectura Ada Lovelace, 24\,GB GDDR6),
 que comparte la misma familia arquitectural que la RTX 4090 utilizada en el
 trabajo original y es el hardware de nube más próximo disponible para
@@ -111,26 +111,49 @@ grupo combina modelos de arquitecturas distintas entrenados sobre datasets
 diferentes, con duraciones de entrenamiento dispares. E16 combina
 LeNet/MNIST, ResNet-18/CIFAR-10 y ResNet-50/CIFAR-100 (20, 100 y 120
 épocas). E17 combina un Transformer/WikiText, XLM-RoBERTa/SST-2 y
-VGG16+CBAM/Imagenette, y requiere la GPU L4 por el alto consumo de VRAM de
-XLM-RoBERTa.
+VGG16+CBAM/Imagenette, y es el que exige la GPU L4: el pico medido del grupo
+es de $\approx 13.9$\,GB ---VGG16+CBAM y XLM-RoBERTa aportan
+$\approx 5.3$ y $\approx 4.6$\,GB según los perfiles empíricos del
+registro--- y no deja margen utilizable sobre los 15.4\,GB direccionables de
+la T4. E16, en cambio, tiene un pico de $\approx 1.6$\,GB y se ejecuta en la
+misma instancia por consistencia con el resto del estudio de ablación, no por
+necesidad.
 
-% PENDIENTE (revisión ago-2026): agregar aquí una nota de validez sobre la
-% ausencia del Model Separator / offload de pesos en nuestra implementación.
-% Puntos a cubrir, ya discutidos:
-%  - La omisión sesga en dos direcciones opuestas. Ellos pagan una copia del
-%    híbrido completo por cada sub-modelo que termina (O(K) por finalización,
-%    O(K^2) total) que nosotros no pagamos -> nuestros tiempos favorecen.
-%    Ellos liberan VRAM al terminar cada sub-modelo, nosotros la retenemos.
-%  - El PICO de VRAM NO se ve afectado: ocurre con todos los sub-modelos vivos,
-%    antes de que termine el primero. El 53% que reporta el paper viene del
-%    contexto CUDA único, no del separator. La comparación de pico es válida.
-%  - En cargas homogéneas el offload es casi inútil (todos los sub-modelos de
-%    un bucket terminan juntos): no implementarlo es diseño correcto, no atajo.
-%  - En E17 sí importa: XLM-RoBERTa (5 épocas, domina los ~14 GB) termina
-%    mientras Transformer y VGG16 siguen hasta 10.
-%  - Lo que NO se reproduce es el escenario multi-inquilino donde la memoria
-%    liberada admite trabajos nuevos entrantes -> eso es la "Extensión cloud"
-%    de trabajo futuro. Encuadre: reproducimos su escenario de lote cerrado.
+\textbf{Alcance de la reproducción.} Los autores de UnifiedNN no publicaron el
+código de su sistema, de modo que E16 y E17 se apoyan en una reimplementación
+propia a partir de la descripción del artículo
+(\S\ref{sec:method:unified}). Corresponde entonces explicitar en qué se aparta
+de aquel diseño, porque cualquier diferencia observada podría ser atribuible a
+esta implementación y no al enfoque.
+
+La divergencia relevante es el \emph{Model Separator}: al terminar un
+sub-modelo, el sistema original copia sus pesos a memoria de CPU y libera la
+VRAM correspondiente. Esta implementación no lo incorpora
+(Tabla~\ref{tab:design-vs-paper}), y la omisión sesga las mediciones en dos
+direcciones opuestas. A favor de estos resultados, no se paga el costo de esa
+transferencia, que el diseño original incurre una vez por cada sub-modelo que
+finaliza. En contra, la memoria de los sub-modelos terminados se retiene hasta
+el final del grupo, de modo que el consumo \emph{sostenido} sobre el tramo
+final es mayor que el que tendría el sistema original.
+
+Lo que la omisión no altera es la métrica que se compara. El pico de VRAM se
+alcanza con todos los sub-modelos residentes, es decir antes de que termine el
+primero y antes de que el separador pueda liberar nada; la reducción de
+memoria que reporta el trabajo original proviene del contexto CUDA único, no
+del separador. Por eso las comparaciones de pico de \S\ref{sec:exp:vram} son
+válidas, mientras que las de memoria sostenida no se reportan.
+
+En las cargas homogéneas que domina esta tesina la omisión es además de poca
+consecuencia, porque todos los sub-modelos de un grupo terminan
+aproximadamente a la vez y no hay memoria que liberar anticipadamente. Donde
+sí importa es en E17: XLM-RoBERTa entrena 5 épocas contra las 10 de los otros
+dos, de modo que libera antes que nadie, y son $\approx 4.6$ de los
+$\approx 13.9$\,GB del grupo los que quedan retenidos sin uso durante la
+segunda mitad de la corrida. Y lo que definitivamente queda fuera del alcance
+es el escenario
+multi-inquilino para el que el separador fue concebido, donde la memoria
+liberada permite admitir trabajos nuevos: aquí se reproduce el caso de lote
+cerrado, con el conjunto de trabajos fijado de antemano.
 
 Este tipo de carga es el escenario característico del paper original: modelos
 de propósito general que un investigador o equipo entrena simultáneamente,
