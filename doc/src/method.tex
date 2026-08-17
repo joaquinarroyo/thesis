@@ -545,17 +545,11 @@ hecho, no razona en ningún punto sobre la ejecución de kernels, sino
 exclusivamente sobre consumo de memoria y turnos de planificación entre
 sub-modelos. Es la única de las cuatro extensiones que habría beneficiado
 directamente al sistema original, y la ablación del
-% PENDIENTE (11-ago-2026): el 1.44x de abajo sale de corridas INVALIDAS. Las
-% dos configuraciones con streams de E17 entrenaron mal por falta de
-% sincronizacion entre el stream por defecto y el ambient stream del bucket
-% (accuracy 0.181 contra 0.644 del baseline; en E16, 0.460 contra 0.966).
-% El bug esta corregido (_hand_off_to_stream) pero E16/E17 hay que re-correrlos
-% en L4. Reemplazar el numero cuando llegue esa campana, o borrar la afirmacion
-% si el aporte de streams no se sostiene.
 Capítulo~\ref{sec:experiments} lo confirma: sobre la carga heterogénea E17
 ---la más parecida al escenario para el que UnifiedNN fue diseñado--- los
-streams por bucket rinden un speedup de $1.44\times$ sobre la configuración
-equivalente al paper, mientras que \texttt{vmap} no aporta mejora alguna.
+streams por bucket rinden un speedup de $1.47\times$ sobre la configuración
+equivalente al paper, con un 33\,\% menos de energía, mientras que
+\texttt{vmap} no aporta mejora alguna.
 
 \textbf{vmap} (intra-bucket). Para $K > 1$ dentro de un bucket,
 los parámetros de los $K$ sub-modelos se apilan y el forward pass se
