@@ -122,30 +122,30 @@ Baseline en E15.
 % Conexión explícita con las contribuciones del §1.1
 % -----------------------------------------------------------------------
 \textbf{Contribuciones alcanzadas.}
-Las cuatro contribuciones enunciadas en \S1.1 fueron concretadas:
+Las tres contribuciones enunciadas en \S1.1 fueron concretadas:
 
 \begin{enumerate}
-    \item \emph{Banco de experimentos reproducible.}
-    Se diseñaron y ejecutaron 17 configuraciones (E01--E17) cubriendo ensambles, validación
-    cruzada, HPO y cargas multi-modelo heterogéneas, con modelos desde MLP hasta ResNet-50
-    y Transformers, sobre hardware T4 y L4.
+    \item \emph{Marco de \emph{benchmarking} reutilizable.}
+    Se diseñó e implementó un banco que desacopla cargas de estrategias, con un estimador de
+    paralelismo que decide la concurrencia admisible a partir de perfiles empíricos, y sobre
+    él se ejecutaron 17 configuraciones (E01--E17) que cubren ensambles, validación cruzada,
+    HPO y cargas multi-modelo heterogéneas, con modelos desde un MLP hasta ResNet-50, VGG16 y
+    Transformers, sobre hardware T4 y L4.
 
     \item \emph{Primera comparación directa.}
-    Se realizó la primera comparación directa ---bajo condiciones idénticas de hardware y
-    carga--- entre el baseline secuencial, CUDA MPS, Ray y el Modelo Unificado, con y sin
-    compilación estática.
+    Se comparó, bajo condiciones idénticas de hardware y carga, el baseline secuencial contra
+    CUDA MPS, Ray y el Modelo Unificado, con y sin compilación estática, sobre tiempo,
+    energía, memoria y utilización, verificando además que ninguna estrategia degrade la
+    calidad del entrenamiento. De ahí se desprende la guía de selección por tamaño de modelo
+    y tipo de carga, y el hallazgo de que el efecto de la compilación depende de la
+    estrategia y no del modelo.
 
-    \item \emph{Reproducción independiente de UnifiedNN.}
-    Se implementó de forma independiente el Modelo Unificado propuesto por
-    \cite{unifiednn} ---cuyos autores no publicaron código--- y se lo evaluó sobre sus
-    propias cargas de referencia (grupos A y B, aquí E16 y E17) en hardware equivalente
-    (L4), extendiendo además la comparación a un benchmark mucho más amplio de cargas
-    homogéneas que el trabajo original no considera.
-
-    \item \emph{Guía de selección de estrategia.}
-    Los resultados permiten caracterizar en qué escenarios ---según tamaño de modelo y tipo
-    de carga--- conviene cada estrategia, atendiendo al compromiso entre rendimiento y
-    eficiencia energética.
+    \item \emph{Implementación independiente del Modelo Unificado.}
+    Se implementó desde cero el enfoque propuesto por \cite{unifiednn} ---cuyos autores no
+    publicaron código---, se lo evaluó sobre sus propias cargas de referencia (grupos A y B,
+    aquí E16 y E17) en hardware equivalente, se lo extendió a las cargas homogéneas que el
+    trabajo original no considera y se cuantificó por ablación el aporte de cada componente,
+    identificando en los streams por sub-modelo una mejora aplicable al diseño original.
 \end{enumerate}
 
 % -----------------------------------------------------------------------
