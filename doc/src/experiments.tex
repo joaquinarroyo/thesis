@@ -602,7 +602,11 @@ $\approx 2815$\,MB para los 15 MLP, mientras el Modelo Unificado usa
 $\approx 624$\,MB, apenas un 4\,\% por encima de los $\approx 600$\,MB que
 consume un único modelo en la ejecución secuencial. Entrenar quince modelos
 pequeños a la vez le cuesta, en memoria, prácticamente lo mismo que entrenar
-uno.
+uno. Es el resultado más contundente del Modelo Unificado en cualquier
+dimensión, y a diferencia de su ventaja en tiempo ---que se desvanece cuando
+$K$ es chico--- se sostiene en los quince experimentos: es el más económico de
+los tres en todos, sin excepción. Qué habilita esa holgura se retoma en la
+síntesis de \S\ref{sec:exp:discussion}.
 
 \begin{figure}[H]
     \centering
@@ -704,6 +708,13 @@ general. La lectura correcta de estas figuras es como diagnóstico de
 \emph{ociosidad}, no como medida de aprovechamiento: indican cuándo queda
 margen temporal por explotar, sin decir cuánto del acelerador se está usando
 en cada instante (\S\ref{sec:exp:setup}).
+
+Leída así, la baja utilización del Modelo Unificado deja de ser un defecto y
+pasa a ser el otro lado de la misma moneda que su bajo consumo de memoria:
+termina antes dejando el dispositivo ocioso, en vez de mantenerlo ocupado más
+tiempo. La \S\ref{sec:exp:discussion} cruza ambas dimensiones y argumenta que
+son las dos que determinan cuánto trabajo adicional admite el mismo
+acelerador.
 
 % -----------------------------------------------------------------------
 \section{Ablación del Modelo Unificado}
@@ -937,8 +948,106 @@ por su cuenta.
 \label{sec:exp:discussion}
 % -----------------------------------------------------------------------
 
-Los resultados de las secciones anteriores permiten articular guías prácticas
-de selección de estrategia en función del tipo de carga y el tamaño del modelo.
+Las secciones anteriores analizaron una dimensión por vez. Esta las cruza,
+porque la elección de estrategia no se hace sobre una sola y porque el
+resultado más interesante de la evaluación aparece únicamente al mirarlas
+juntas.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+& \textbf{Speedup} & \textbf{Energía} & \textbf{VRAM} &
+\textbf{Utiliz.} & \textbf{$\Delta$ accuracy} \\
+& \small(mediana) & \small(rel.) & \small(rel.) & \small(\%) & \small(pp) \\
+\midrule
+MPS             & \textbf{1.56} & \textbf{0.64} & 2.10 & 74.8 & $+0.02$ \\
+                & \scriptsize 1.31--2.48 & & \scriptsize 1.35--4.73 & & \\
+\addlinespace[2pt]
+Ray             & 1.42 & 0.76 & 2.25 & 89.7 & $+0.04$ \\
+                & \scriptsize 1.22--2.46 & & \scriptsize 1.57--4.69 & & \\
+\addlinespace[2pt]
+Modelo Unif.    & 1.23 & 0.83 & \textbf{1.20} & \textbf{56.1} & $-0.52$ \\
+                & \scriptsize 0.70--5.78 & & \scriptsize 0.76--1.83 & & \\
+\bottomrule
+\end{tabular}
+\caption{Síntesis por estrategia sobre E01--E15, sin \texttt{torch.compile} y
+con Ray bajo FIFO. Mediana entre experimentos, y debajo el rango donde resulta
+informativo. Energía y VRAM se expresan relativas al baseline secuencial, de
+modo que un valor menor que 1 indica menos consumo que ejecutar los trabajos
+de a uno. En negrita, el mejor valor de cada columna; para VRAM y utilización
+el mejor es el menor, por las razones que se explican abajo. La columna de
+accuracy no se destaca porque las tres diferencias caen dentro de la
+dispersión del propio baseline entre corridas (\S\ref{sec:exp:quality}): en
+calidad las tres estrategias son indistinguibles.}
+\label{tab:integral}
+\end{table}
+
+Leída fila por fila, la Tabla~\ref{tab:integral} favorece a MPS: gana la
+mediana de tiempo y la de energía sin costo en calidad. Ray no lidera
+ninguna columna, aunque esta síntesis lo penaliza por construcción al fijarlo
+en FIFO ---su ventaja real está en la poda, que es una dimensión que esta
+tabla no puede representar porque cambia el trabajo realizado---. Y el Modelo
+Unificado queda tercero en tiempo y en energía.
+
+Leída por columnas, sin embargo, dice algo distinto. La primera observación es
+la \emph{dispersión}: el rango del Modelo Unificado va de $0.70$ a $5.78$,
+mientras MPS y Ray se mueven entre $1.2$ y $2.5$. No es una estrategia peor,
+es una estrategia con un dominio de aplicabilidad mucho más marcado: es la
+única capaz de perder contra el baseline y la única capaz de superarlo por un
+factor de casi seis. La mediana, que resume bien a las otras dos, es
+precisamente el estadístico que peor la describe.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{img/figs/base_nocompile/energy_vs_vram.png}
+    \caption{Costo en memoria frente a costo en energía, ambos relativos al
+    baseline secuencial de cada experimento (sin \texttt{torch.compile}). Solo
+    se nombran los puntos que se apartan del cúmulo central. El Modelo
+    Unificado se ordena sobre la vertical $x\approx1$; MPS y Ray se despliegan
+    hacia la derecha.}
+    \label{fig:energy_vs_vram}
+\end{figure}
+
+La segunda observación es la que motiva esta sección, y aparece en las dos
+columnas que suelen leerse como secundarias. Las únicas dos dimensiones donde
+el Modelo Unificado gana ---memoria y utilización--- son exactamente las dos
+que determinan \emph{cuánto más} entra en el mismo acelerador. En memoria
+apenas multiplica por $1.20$ la huella del baseline, contra $2.10$ de MPS y
+$2.25$ de Ray, y la Figura~\ref{fig:energy_vs_vram} muestra que esa
+concentración sobre $x\approx1$ es sistemática y no un promedio afortunado. En
+utilización deja el dispositivo libre el 44\,\% del tiempo, contra el 25\,\%
+de MPS y el 10\,\% de Ray.
+
+Las dos cosas apuntan en la misma dirección. En E06, donde el grupo completo
+de quince MLP le cuesta $\approx 624$\,MB, la aritmética sobre los picos
+medidos indica que entrarían veinticuatro grupos como ese en los 15.4\,GB de
+la T4, contra cinco con MPS o con Ray. Es una proyección y no una medición
+---la contención de SM y de ancho de banda reduciría esa cifra, y
+caracterizarla es justamente el trabajo futuro que plantea el
+Capítulo~\ref{sec:conclusions}---, pero el orden de magnitud de la diferencia
+no depende de esa corrección. Dicho de otro modo: MPS y Ray usan mejor la GPU
+que tienen, y el Modelo Unificado deja lugar para una GPU más grande de la que
+necesita. En un escenario de un solo grupo por vez, que es el que mide esta
+tesina, esa holgura no se cobra; en uno donde llegan trabajos de forma
+continua, es la diferencia entre admitirlos y rechazarlos.
+
+\textbf{Dimensiones que la tabla no captura.} Tres consideraciones prácticas
+no son cuantificables aquí pero pesan en la decisión. La primera es el costo
+de adopción: MPS se activa con una variable de entorno y no requiere tocar el
+código de entrenamiento, Ray exige gestionar el ciclo de vida de un clúster y
+adaptar el código a su API de actores, y el Modelo Unificado requiere lo más
+invasivo de todo, que es reescribir el bucle de entrenamiento. La segunda es
+la disponibilidad: MPS depende de una GPU NVIDIA de arquitectura Volta o
+posterior y del demonio correspondiente, Ray es una dependencia de espacio de
+usuario que corre en cualquier parte, y el Modelo Unificado, tal como se lo
+evalúa aquí, no existe como biblioteca ---vive dentro de este banco de
+experimentos, y extraerlo es una de las líneas de trabajo futuro---. La
+tercera es lo que cada una regala: Ray trae los planificadores con poda sin
+costo de implementación, y esa es la razón por la que gana los cuatro
+experimentos de HPO pese a no liderar ninguna columna de la
+Tabla~\ref{tab:integral}.
 
 \textbf{Modelos pequeños con $K$ grande.}
 El Modelo Unificado es la estrategia dominante en ensambles y validación
