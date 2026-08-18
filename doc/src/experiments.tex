@@ -679,14 +679,20 @@ mayor cuanto más pequeño es el modelo.
 \end{figure}
 
 Pero la advertencia es igual de clara, y aparece al ordenar las estrategias
-por utilización en lugar de por tiempo. En E06 Ray sostiene un 50.8\,\% de
-utilización y el Modelo Unificado apenas un 10.8\,\%, y sin embargo el
-segundo es tres veces más rápido que el primero ($5.78\times$ contra
-$1.81\times$). La métrica cuenta el tiempo en que hay \emph{algún} kernel
-activo, no el trabajo útil realizado: Ray mantiene el dispositivo ocupado en
-buena medida con el sobrecosto de coordinar seis procesos, mientras que el
-Modelo Unificado despacha el mismo trabajo en menos kernels y termina antes
-dejando la GPU ociosa el resto del intervalo.
+por utilización en lugar de por tiempo. En E11 ---cinco pliegues de
+ResNet-50, la carga más pesada del banco--- Ray es el que más ocupa el
+dispositivo, con un 99.1\,\%, y es a la vez el más lento de los tres
+($1.45\times$ contra $1.79\times$ de MPS). El Modelo Unificado lo supera
+ocupando un 65.2\,\%. Si la utilización midiera aprovechamiento, el orden
+tendría que ser el inverso.
+
+El caso extremo es E06: allí Ray sostiene un 50.8\,\% de utilización y el
+Modelo Unificado apenas un 10.8\,\%, y sin embargo el segundo es tres veces
+más rápido ($5.78\times$ contra $1.81\times$). La métrica cuenta el tiempo en
+que hay \emph{algún} kernel activo, no el trabajo útil realizado: Ray mantiene
+el dispositivo ocupado en buena medida con el sobrecosto de coordinar quince
+procesos, mientras que el Modelo Unificado despacha el mismo trabajo en menos
+kernels y termina antes, dejando la GPU ociosa el resto del intervalo.
 
 \begin{figure}[!ht]
     \centering
@@ -713,8 +719,11 @@ flechas se dirigen hacia abajo y a la derecha ---menos tiempo, más
 utilización---, pero hay excepciones en las dos direcciones. En E09 el Modelo
 Unificado se mueve hacia abajo y a la \emph{izquierda}: recorta el tiempo un
 40\,\% mientras su utilización baja del 37.2\,\% al 35.4\,\%. Lo mismo ocurre
-en E08, E12, E13 y E14. Una métrica que empeora cuando el resultado mejora no
-sirve para ordenar estrategias.
+en E08, E12, E13 y E14. Es decir que el tiempo y la utilización pueden moverse
+en sentidos opuestos: la estrategia que mejora el resultado es a veces la que
+menos ocupa el dispositivo. Por eso la utilización no puede usarse como
+sustituto del tiempo para ordenar estrategias ---no es que sea una mala
+medición, es que mide otra cosa---.
 
 El mismo contraste aparece en HPO (Figura~\ref{fig:gpu_util_hpo}): en E15 Ray
 sostiene un 95.3\,\% de utilización contra el 40.8\,\% de MPS y, con el mismo
@@ -962,9 +971,8 @@ secuencias de longitud variable--- provoca recompilaciones durante el
 
 El contraste se lee en los dos paneles de la Figura~\ref{fig:speedup_base}: al
 pasar de (a) a (b) el Modelo Unificado mejora su posición relativa en casi
-todos los experimentos, mientras MPS y Ray la empeoran. Es la única estrategia
-que compila un grafo único para los $K$ sub-modelos en lugar de uno por
-proceso. El mismo par se repite para HPO en la Figura~\ref{fig:speedup_hpo},
+todos los experimentos, mientras MPS y Ray la empeoran. El mismo par se repite
+para HPO en la Figura~\ref{fig:speedup_hpo},
 para la eficiencia energética en las Figuras~\ref{fig:energy_eff}
 y~\ref{fig:energy_eff_hpo}, y para memoria y utilización en las
 Figuras~\ref{fig:vram_peak} a~\ref{fig:gpu_util_hpo}.
@@ -1084,19 +1092,23 @@ disponer de permisos para hacerlo, algo que en un clúster compartido no
 siempre está a mano. Ray requiere instalar el framework, gestionar el ciclo
 de vida del clúster y reescribir el código de entrenamiento contra su API de
 actores. El Modelo Unificado, en cambio, no depende de ninguna
-infraestructura fuera de PyTorch: una vez extraído como biblioteca ---que es
-la línea de trabajo futuro que lo vuelve utilizable, porque hoy vive dentro
-de este banco de experimentos--- consistiría en declarar los modelos a
-entrenar y dejar que la biblioteca los agrupe, sobre código PyTorch corriente.
-Ese es el argumento de adopción que sostiene el enfoque, y es independiente de
-su rendimiento.
+infraestructura fuera de PyTorch: extraído como biblioteca, su uso consistiría
+en declarar los modelos a entrenar y dejar que ella los agrupe, sobre código
+PyTorch corriente. Esa extracción es una de las líneas de trabajo futuro
+(Capítulo~\ref{sec:conclusions}), y hasta que ocurra el enfoque exige escribir
+el bucle de entrenamiento contra él. El argumento de adopción es sólido pero
+todavía potencial, y es independiente de su rendimiento.
 
 La segunda es lo que cada una regala. Ray trae los planificadores con poda sin
 costo de implementación, y esa es la razón por la que gana los cuatro
 experimentos de HPO pese a no liderar ninguna columna de la
-Tabla~\ref{tab:integral}. MPS regala transparencia total: no hay que tocar
-una línea del código de entrenamiento. El Modelo Unificado no regala nada
-todavía, y esa es hoy su principal desventaja práctica.
+Tabla~\ref{tab:integral}. MPS no exige modificar el código de entrenamiento: quien ya lanza varios
+trabajos en paralelo activa el servicio y sus procesos pasan a ser clientes
+sin cambiar una línea. Lo que sí exige es disponer de esa forma de lanzarlos y
+de permisos para levantar el \emph{daemon}. El Modelo Unificado es el
+inverso: no depende de infraestructura externa, pero requiere que el bucle de
+entrenamiento esté escrito contra él, y mientras no exista como biblioteca esa
+es su principal barrera de adopción.
 
 La tercera es el aislamiento ante fallos, donde el orden se invierte respecto
 del resto de la sección. Ray es el único que aísla: cada trial vive en su

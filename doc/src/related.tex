@@ -202,9 +202,12 @@ intermedios. Ninguno de los dos resuelve el problema de ejecutar varios
 entrenamientos independientes sobre un mismo acelerador, de modo que la
 evaluación no se confronta con MPS ni con los marcos de orquestación de
 trabajos de uso corriente. Segundo, los experimentos se
-limitan a cargas heterogéneas; no se evalúa el comportamiento sobre ensambles
-o validación cruzada (workloads homogéneos), que son igualmente comunes en la
-práctica. Tercero, el scheduler incorporado en UnifiedNN es no-preemptivo: una
+limitan a cargas heterogéneas. No es un defecto sino una consecuencia del
+escenario que el trabajo se propone ---un proveedor de nube que recibe
+solicitudes de usuarios distintos---, pero deja sin explorar los ensambles y
+la validación cruzada, igualmente comunes en la práctica y donde la fusión
+tiene mucho más margen porque los sub-modelos comparten arquitectura. Esa
+brecha es la que motiva la extensión evaluada en esta tesina. Tercero, el scheduler incorporado en UnifiedNN es no-preemptivo: una
 vez que el grafo de cómputo conjunto comienza su forward pass, los modelos no
 pueden reasignarse a distintos streams. A esto se suma que los autores no
 publicaron el código, de modo que el enfoque no puede verificarse ni reutilizarse
