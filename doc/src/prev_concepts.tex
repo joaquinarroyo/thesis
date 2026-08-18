@@ -21,23 +21,6 @@ capacidad de cómputo masivamente paralela, especialmente adecuada para las
 operaciones de álgebra lineal densa que dominan el entrenamiento de redes
 neuronales.
 
-\textbf{Jerarquía de memoria.} La GPU dispone de una memoria compartida por SM
-(\emph{shared memory}) de baja latencia para datos temporales dentro de un
-bloque, una caché L2 compartida entre todos los SMs, y la memoria principal
-(\emph{VRAM}) de mayor latencia y mayor capacidad: 16~GB en la T4 y 24~GB en
-la L4 empleadas en esta tesina. Los parámetros del modelo, los gradientes y
-los tensores de activación residen en VRAM; la presión sobre este recurso es
-el principal factor que limita el número de jobs que pueden coexistir.
-
-\textbf{Warp y divergencia.} Un warp es el conjunto mínimo de 32 hilos que
-la GPU planifica como unidad. Cuando los hilos de un warp toman caminos
-distintos en una bifurcación condicional (\emph{branch divergence}), la GPU
-serializa ambas ramas y desactiva los hilos inactivos con máscaras de
-predicado, reduciendo la eficiencia de ejecución. En redes neuronales, la
-regularidad de las operaciones matriciales minimiza este fenómeno; las
-penalizaciones por divergencia aparecen principalmente en operaciones de
-masking dinámico (e.g., dropout, atención sparse).
-
 \textbf{Ocupación de SM vs.\ utilización reportada por NVML.}
 La \emph{ocupación} de un SM mide la proporción de warps activos respecto
 del máximo teórico del dispositivo ---un indicador de cuán bien el
@@ -162,13 +145,9 @@ es la única alternativa de compartición a nivel de driver disponible.
 \label{sec:prev:training}
 % -----------------------------------------------------------------------
 
-El entrenamiento de una red neuronal consiste en ajustar iterativamente sus
-parámetros para minimizar una función de pérdida $\mathcal{L}$ sobre un
-conjunto de datos mediante iteraciones de \emph{minibatches} de $b$ muestras.
-Las operaciones dominantes ---multiplicaciones matriciales y convoluciones---
-se mapean eficientemente a las unidades de cómputo de la GPU; el tiempo por
-época depende del tamaño del modelo, del tamaño del minibatch y de la
-velocidad de transferencia de datos desde CPU a GPU.
+De los aspectos del entrenamiento, el que gobierna cuántos trabajos caben
+simultáneamente en una GPU es la huella de memoria, que conviene desglosar
+porque va bastante más allá del tamaño del modelo.
 
 \textbf{Huella de memoria.} El costo en VRAM de un job de entrenamiento va
 más allá del tamaño de los parámetros del modelo. Para un modelo con $P$
@@ -270,21 +249,6 @@ serie sobre ese proceso, lo que permite mantener estado entre llamadas.
 Actores distintos ejecutan en paralelo; métodos sobre el mismo actor
 ejecutan secuencialmente y comparten estado sin necesidad de bloqueos
 explícitos.
-
-\textbf{Object store distribuido.} Ray mantiene un almacén de objetos en
-memoria compartida por nodo, basado en Apache Arrow/Plasma. Los objetos
-retornados por tasks y actores se serializan con Arrow y residen en memoria
-compartida; otros procesos del mismo nodo los leen mediante
-\emph{memory-mapping} de cero copias. Solo cuando un objeto debe
-transferirse a otro nodo se incurre en serialización de red. El driver
-recupera resultados llamando a \texttt{ray.get(ref)}, que bloquea hasta
-que el objeto está disponible.
-
-\textbf{Global Control Store y planificador.} El componente GCS corre en el
-nodo cabecera y mantiene el inventario de recursos de cada nodo, el registro
-de actores y el directorio de objetos. El planificador consulta el GCS para
-colocar tasks y actores en el nodo que satisfaga los requisitos de recursos
-declarados.
 
 \textbf{Asignación fraccional de GPU.} Ray gestiona la GPU como un recurso
 declarativo: un actor puede indicar que requiere una fracción del dispositivo

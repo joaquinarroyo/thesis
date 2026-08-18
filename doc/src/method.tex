@@ -299,18 +299,14 @@ GPU al pool--- o se pausa guardando un checkpoint. Esa decisión por época es
 el mecanismo sobre el que operan los planificadores con poda, y es lo que
 distingue a Ray de las otras estrategias evaluadas.
 
-\textbf{Semántica de los recursos fraccionarios de GPU.} Ray interpreta el
-parámetro \texttt{num\_gpus} de un trial como un \emph{token lógico de
-scheduling}, no como una partición hardware de la VRAM. Declarar
-\texttt{num\_gpus=0.25} indica al scheduler que el trial consume 0.25
-unidades del presupuesto GPU del nodo, permitiendo hasta cuatro trials
-concurrentes sobre una sola GPU desde la perspectiva del planificador.
-Sin embargo, Ray \textbf{no restringe} la VRAM real que cada proceso puede
-alojar: no configura límites de memoria por actor a nivel de driver. El
-estimador de paralelismo cierra este hueco usando perfiles empíricos de
-VRAM por job para derivar el máximo de jobs paralelos admisibles, y
-retro-calcula la fracción \texttt{num\_gpus = 1 / max\_parallel} para que
-el contador del scheduler quede alineado con el límite real de VRAM.
+\textbf{Alineación de la fracción declarada con la VRAM real.} Como
+\texttt{num\_gpus} es un token lógico de planificación y no una cuota de
+memoria (\S\ref{sec:prev:ray}), nada impide declarar más trabajos
+concurrentes de los que la VRAM admite. El estimador de paralelismo cierra
+ese hueco en sentido inverso: deriva el máximo de trabajos admisibles a
+partir de los perfiles empíricos y retro-calcula
+\texttt{num\_gpus = 1 / max\_parallel}, de modo que el contador del
+planificador quede alineado con el límite real de memoria.
 
 \textbf{Planificadores de HPO.} La estrategia acepta un planificador
 configurable ---FIFO, ASHA, Median Stopping o HyperBand--- cuyo
@@ -603,16 +599,12 @@ despacha en un único kernel batched:
     \;\in\; \mathbb{R}^{K \times \mathit{BS} \times \cdots}
 \end{equation}
 
-\texttt{torch.func.vmap}~\cite{pytorch_vmap} implementa un
-\emph{vectorizing map}: dada una función pura $f$, \texttt{vmap($f$)}
-devuelve una función que aplica $f$ sobre una dimensión de batch de los
-argumentos, emitiendo un único kernel batched en lugar de $K$ llamadas
-independientes al dispatcher Python. Para aplicar vmap sobre los parámetros
-de $K$ sub-modelos se usa \texttt{functional\_call}: los pesos de los $K$
-modelos se apilan en tensores de forma $(K, \ldots)$ y se invoca el forward
-de una arquitectura de referencia sustituyendo sus pesos en cada llamada
-batched. El resultado es un único dispatch Python que produce
-$\hat{Y} \in \mathbb{R}^{K \times \mathit{BS} \times \cdots}$.
+Los pesos de los $K$ sub-modelos del bucket se apilan en tensores de forma
+$(K, \ldots)$ y se invoca el forward de una arquitectura de referencia
+sustituyéndolos mediante \texttt{functional\_call}
+(\S\ref{sec:prev:pytorch}). El resultado es un único dispatch Python que
+produce $\hat{Y} \in \mathbb{R}^{K \times \mathit{BS} \times \cdots}$ en
+lugar de $K$ llamadas independientes.
 
 vmap exige que la función transformada sea \emph{pura} (sin efectos
 laterales sobre tensores externos) y que los $K$ sub-modelos tengan la
