@@ -160,6 +160,16 @@ caracterización limitada de la variabilidad, y el estudio de ablación ---cuyo 
 las trece horas de GPU por pasada--- se ejecutó con dos corridas por configuración, de modo
 que allí las diferencias de pocos puntos porcentuales no se distinguen del ruido entre
 corridas.
+Una segunda salvedad afecta específicamente a MPS: los procesos cliente se
+ejecutan con un tope de $\lfloor 100/k^* \rfloor$ por ciento de los
+\emph{streaming multiprocessors}, en lugar de la configuración por omisión, que
+no impone ninguno. El tope hace explícito el nivel de concurrencia, pero no
+redistribuye la capacidad no utilizada y se vuelve estrecho cuando $k^*$ crece.
+Como la configuración sin tope no se midió, los resultados de MPS deben
+interpretarse como una cota inferior en los experimentos de mayor concurrencia.
+Contrastar ambas configuraciones es una verificación de bajo costo que queda
+pendiente.
+
 El banco de experimentos cubre un rango amplio de cargas, pero permanece en el dominio del
 entrenamiento supervisado estándar: arquitecturas de visión clásicas y datasets de mediana
 escala.

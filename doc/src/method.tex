@@ -107,18 +107,31 @@ margen precisamente para absorber estas variaciones.
 \texttt{CUDA\_\allowbreak MPS\_\allowbreak ACTIVE\_\allowbreak THREAD\_\allowbreak
 PERCENTAGE} \cite{nvidia_mps}
 limita la fracción máxima de slots de SM que puede ocupar cada cliente
-MPS. Esta implementación la fija en $\lfloor 100/k^* \rfloor$ por ciento y la
-aplica dentro de cada proceso hijo antes de inicializar CUDA; como los
+MPS. Por omisión NVIDIA no impone ningún tope y cada cliente puede solicitar
+la totalidad de los SMs, que el planificador reparte de forma dinámica. Esta
+implementación fija en cambio un tope de $\lfloor 100/k^* \rfloor$ por ciento
+y lo aplica dentro de cada proceso hijo antes de inicializar CUDA; como los
 procesos se crean mediante el método \emph{spawn}, ninguno hereda estado CUDA
 del padre y la variable surte efecto al establecerse la conexión con el
-servidor MPS. El reparto resultante es uniforme: con $k^*$ clientes activos,
-cada uno puede ocupar a lo sumo $1/k^*$ de los SMs. La contrapartida es que
-se trata de un tope y no de una reserva: la capacidad que un proceso pequeño
-no utiliza no se redistribuye automáticamente entre los demás, de modo que
-si un cliente ocupa solo el 20\% de su cuota, el resto queda ocioso en lugar
-de beneficiar a los procesos concurrentes. Este techo acota por construcción
-la aceleración alcanzable por la estrategia y debe tenerse en cuenta al
-interpretar los resultados del Capítulo~\ref{sec:experiments}.
+servidor MPS.
+
+La razón de fijarlo es hacer explícito y uniforme el nivel de concurrencia,
+en línea con el criterio del estimador de paralelismo, que razona en términos
+de $k^*$ ranuras equivalentes (\S\ref{sec:method:estimator}): con el tope,
+ningún cliente puede monopolizar los SMs y estirar el tiempo de completitud
+del grupo, que se mide por el último trabajo en terminar.
+
+Esa decisión tiene un costo que conviene declarar. Se trata de un tope y no de
+una reserva: la capacidad que un proceso pequeño no utiliza no se redistribuye
+entre los demás, de modo que queda ociosa en lugar de beneficiar a los
+procesos concurrentes. Y el tope se vuelve estrecho a medida que crece $k^*$:
+con tres clientes cada uno dispone del 33\,\% de los SMs, pero con los quince
+de E06 dispone apenas del 6\,\%. No es posible determinar con las métricas
+relevadas si ese límite llega a ser restrictivo ---la utilización que reporta
+NVML es temporal y no mide ocupación de SMs (\S\ref{sec:exp:setup})--- y la
+configuración por omisión no se midió, de modo que los resultados de MPS deben
+leerse como una cota inferior de lo que la estrategia podría alcanzar sin
+tope, especialmente en los experimentos de mayor concurrencia.
 
 \textbf{Recolección de métricas.} Cada proceso hijo registra sus propias
 métricas de entrenamiento (throughput, utilización de GPU, energía) y las

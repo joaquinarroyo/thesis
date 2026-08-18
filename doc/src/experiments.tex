@@ -1067,7 +1067,7 @@ necesita. En un escenario de un solo grupo por vez, que es el que mide esta
 tesina, esa holgura no se cobra; en uno donde llegan trabajos de forma
 continua, es la diferencia entre admitirlos y rechazarlos.
 
-\textbf{Dimensiones que la tabla no captura.} Dos consideraciones prácticas
+\textbf{Dimensiones que la tabla no captura.} Tres consideraciones prácticas
 no son cuantificables aquí pero pesan en la decisión, y conviene plantearlas
 desde el punto de vista de quien va a usar la herramienta y no de quien la
 implementó.
@@ -1092,6 +1092,18 @@ experimentos de HPO pese a no liderar ninguna columna de la
 Tabla~\ref{tab:integral}. MPS regala transparencia total: no hay que tocar
 una línea del código de entrenamiento. El Modelo Unificado no regala nada
 todavía, y esa es hoy su principal desventaja práctica.
+
+La tercera es el aislamiento ante fallos, donde el orden se invierte respecto
+del resto de la sección. Ray es el único que aísla: cada trial vive en su
+propio actor supervisado, de modo que un error irrecuperable en uno se reporta
+como trial fallido y los demás continúan. Bajo MPS todos los clientes
+comparten un mismo contexto de cómputo, así que un acceso a memoria inválido o
+un \emph{timeout} de kernel en cualquiera puede terminar forzosamente a todos.
+Y el Modelo Unificado es el más expuesto por construcción: al correr los $K$
+sub-modelos en un único proceso, cualquier fallo fatal se lleva el grupo
+entero. Es una fragilidad tolerable en el escenario supervisado que mide esta
+tesina ---una corrida que aborta se relanza--- pero es un argumento de peso en
+contra de las dos primeras en entornos desatendidos o de larga duración.
 
 \textbf{Modelos pequeños con $K$ grande.}
 El Modelo Unificado es la estrategia dominante en ensambles y validación
