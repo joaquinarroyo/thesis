@@ -12,8 +12,9 @@ y un análisis de ablación sobre los componentes del Modelo Unificado.
 de Google Cloud Platform equipada con una GPU NVIDIA T4 (arquitectura Turing,
 16\,GB GDDR6, 320\,GB/s de ancho de banda de memoria). Los experimentos
 E16--E17, que reproducen las cargas de trabajo del paper
-UnifiedNN~\cite{unifiednn}, se ejecutaron
-en una instancia con GPU NVIDIA L4 (arquitectura Ada Lovelace, 24\,GB GDDR6),
+UnifiedNN~\cite{unifiednn}, junto con el estudio de ablación ---que además de
+E16 y E17 repite sobre esa misma instancia los experimentos E01, E06, E12 y
+E15--- se ejecutaron en una instancia con GPU NVIDIA L4 (arquitectura Ada Lovelace, 24\,GB GDDR6),
 que comparte la misma familia arquitectural que la RTX 4090 utilizada en el
 trabajo original y es el hardware de nube más próximo disponible para
 su reproducción.
@@ -407,11 +408,8 @@ el \emph{baseline} muestra consigo mismo.
     \centering
     \includegraphics[width=\textwidth]{img/figs/quality_accuracy.png}
     \caption{Diferencia de accuracy contra la ejecución secuencial, en puntos
-    porcentuales. La banda gris abarca $\pm 2$ desviaciones estándar de las
-    tres repeticiones del \emph{baseline} en cada experimento; una barra
-    dentro de ella no se distingue del ruido propio de la medición. El
-    asterisco marca las que la superan. En HPO se compara el mejor
-    \emph{trial} y en ensamble y validación cruzada la media de los miembros.}
+    porcentuales. La banda gris abarca $\pm 2$ desviaciones estándar del
+    \emph{baseline}; el asterisco marca las barras que la superan.}
     \label{fig:quality_acc}
 \end{figure}
 
@@ -477,24 +475,15 @@ mediante \texttt{vmap} agrupa los $K$ sub-modelos en operaciones por lotes y
 altera el orden de las reducciones, de modo que la suma en punto flotante no
 asocia igual. Es el mismo cómputo con otro orden de sumas.
 
-Que esa igualdad exacta aparezca solo aquí no responde a que la tarea sea más
-fácil, sino a la numérica de la carga. E05 y E06 entrenan un MLP en precisión
-simple: el paso hacia atrás es una cadena de multiplicaciones de matrices
-densas cuyo orden de reducción queda fijado por las dimensiones, y repetir la
-corrida reproduce el resultado bit a bit ---la desviación del baseline entre
-las tres pasadas es exactamente cero---. Los demás experimentos entrenan redes
-convolucionales con precisión mixta y con \texttt{cudnn.benchmark} activo, que
-selecciona el algoritmo de convolución midiendo alternativas en tiempo de
-ejecución; varios de esos algoritmos acumulan gradientes con operaciones
-atómicas, cuyo orden depende de cómo se planifiquen los bloques. A eso se suma
-el escalado dinámico de pérdida de la precisión mixta, cuya trayectoria
-depende de cuándo ocurre el primer desborde. Ninguna de esas fuentes de
-variación es un defecto ---son las opciones que hacen rápido al entrenamiento
-convolucional--- pero implican que ni siquiera la ejecución secuencial se
-reproduce a sí misma: su desviación entre corridas va de $0{,}11$ a
-$2{,}39$ puntos porcentuales según el experimento. Por eso el par de regresión
-funciona como el control más limpio del conjunto: es el único donde cualquier
-diferencia es atribuible a la estrategia y a nada más.
+Que la igualdad exacta aparezca solo aquí no responde a que la tarea sea más
+fácil sino a la numérica de la carga: E05 y E06 entrenan un MLP en precisión
+simple, cuyo orden de reducción es fijo. Los demás usan precisión mixta y
+\texttt{cudnn.benchmark}, que elige el algoritmo de convolución midiendo en
+tiempo de ejecución y acumula gradientes con operaciones atómicas. Por eso ni
+la propia ejecución secuencial se reproduce a sí misma en esos experimentos
+---su desviación entre corridas va de $0{,}11$ a $2{,}39$ puntos---, y por eso
+el par de regresión funciona como el control más limpio del conjunto: es el
+único donde cualquier diferencia es atribuible a la estrategia y a nada más.
 
 En conjunto, los resultados sostienen que las tres estrategias de concurrencia
 preservan la calidad del entrenamiento. Las excepciones son escasas, acotadas
@@ -1013,11 +1002,9 @@ Modelo Unif.    & 1.23 & 0.83 & \textbf{1.20} & \textbf{56.1} & $-0.05$ \\
 \bottomrule
 \end{tabular}
 \caption{Síntesis por estrategia sobre E01--E15, sin \texttt{torch.compile} y
-con Ray bajo FIFO. Mediana entre experimentos y, debajo, el rango. Energía y
-VRAM son relativas al baseline: menos de 1 es menos consumo que ejecutar los
-trabajos de a uno. En negrita el mejor valor de cada columna. La accuracy no
-destaca a ninguna: las tres caen dentro de la dispersión del propio baseline
-entre corridas (\S\ref{sec:exp:quality}).}
+con Ray bajo FIFO. Mediana y, debajo, el rango. Energía y VRAM son relativas
+al baseline. En negrita el mejor valor de cada columna; la accuracy no destaca
+a ninguna porque las tres caen dentro del ruido del baseline.}
 \label{tab:integral}
 \end{table}
 
@@ -1049,10 +1036,9 @@ fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=0.92\textwidth]{img/figs/base_nocompile/energy_vs_vram.png}
-    \caption{Costo en memoria frente a costo en energía, ambos relativos al
-    baseline secuencial de cada experimento (sin \texttt{torch.compile}). Solo
-    se nombran los puntos que se apartan del cúmulo central. El Modelo
-    Unificado se ordena sobre la vertical $x\approx1$; MPS y Ray se despliegan
+    \caption{Costo en memoria frente a costo en energía, relativos al baseline
+    de cada experimento. Solo se nombran los puntos que se apartan del cúmulo:
+    el Modelo Unificado se ordena sobre $x\approx1$ y MPS y Ray se despliegan
     hacia la derecha.}
     \label{fig:energy_vs_vram}
 \end{figure}

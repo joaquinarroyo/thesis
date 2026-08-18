@@ -9,7 +9,7 @@ Aun cuando la atención se concentra hoy en modelos de gran escala entrenados
 sobre clusters con cientos de aceleradores, buena parte del trabajo
 experimental cotidiano ocurre en el régimen opuesto: muchos entrenamientos
 pequeños o medianos, independientes entre sí, sobre un único dispositivo. Un
-relevamiento reciente de la telemetría del supercomputador Perlmutter (NERSC)
+relevamiento de 2025 sobre la telemetría del supercomputador Perlmutter (NERSC)
 sobre un mes de operación muestra que el 80\,\% de los trabajos que usan GPU
 solicita un único nodo y que el 78\,\% se completa en menos de una
 hora~\cite{sencan2025gpuutil}. Los \emph{ensambles}
@@ -37,8 +37,9 @@ multiplexación temporal por defecto del planificador de la GPU, pasando por
 tecnologías como \emph{Multi-Process Service} (MPS) de
 NVIDIA~\cite{nvidia_mps} o marcos de cómputo distribuido como Ray
 Tune~\cite{raytune}, hasta esquemas que fusionan varios modelos dentro
-de un mismo contexto de ejecución ---como HFTA~\cite{hfta}--- para
-compartir el kernel de cómputo entre entrenamientos concurrentes.
+de un mismo contexto de ejecución ---como HFTA~\cite{hfta} o
+UnifiedNN~\cite{unifiednn}--- para compartir el kernel de cómputo entre
+entrenamientos concurrentes.
 
 Cada una de estas estrategias plantea un compromiso distinto entre rendimiento,
 consumo de memoria, complejidad de implementación y consumo energético. No
@@ -84,8 +85,8 @@ Las contribuciones principales de esta tesina son:
     con los reportados por Taki et al.\ y con las estrategias basadas en
     procesos.
 
-    \item La extensión del Modelo Unificado a cargas homogéneas ---ensambles y
-    validación cruzada---, no contempladas en el trabajo original, junto con
+    \item La extensión del Modelo Unificado a cargas homogéneas, no
+    contempladas en el trabajo original, junto con
     una ablación que cuantifica el aporte individual de sus componentes:
     vectorización por \texttt{vmap}, streams CUDA independientes, pérdida
     fusionada y compilación estática.

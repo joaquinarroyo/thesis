@@ -67,6 +67,11 @@ continua.
 \label{sec:related:scheduling}
 % -----------------------------------------------------------------------
 
+Los sistemas de esta familia deciden \emph{cuándo} y \emph{con cuánta
+memoria} corre cada entrenamiento. Ray Tune~\cite{raytune} pertenece también a
+ella, pero se trata en detalle en el Capítulo~\ref{sec:method} porque es una
+de las estrategias evaluadas y no un trabajo con el que se contrasta.
+
 Salus~\cite{salus} introduce dos primitivas de compartición fina para
 aplicaciones de aprendizaje profundo: \emph{fast job switching}, que permite
 conmutar entre jobs al nivel de iteración de entrenamiento, y \emph{memory
@@ -78,7 +83,9 @@ lo que le permite implementar políticas de scheduling flexibles
 modificaciones al hardware. En workloads mixtos, Salus reporta mejoras de entre
 $2\times$ y $7\times$ en tiempo de completitud de jobs y una utilización de GPU
 sostenida por encima del 80\,\% frente al 30\,\% de la ejecución exclusiva.
-Ambas primitivas requieren un runtime intermediario precisamente porque los
+Ambas primitivas requieren un runtime intermediario ---una capa que se
+interpone entre el framework y el driver, y que asume ella misma la gestión de
+la memoria y el despacho del cómputo--- precisamente porque los
 procesos no se observan entre sí; dentro de un único contexto compartido, como
 el del Modelo Unificado, la información que Salus debe reconstruir está
 disponible de forma directa (\S\ref{sec:prev:fusion}).

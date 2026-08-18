@@ -104,7 +104,8 @@ afectar a los demás. El factor de seguridad $\alpha$ del estimador reserva
 margen precisamente para absorber estas variaciones.
 
 \textbf{Partición de SMs por proceso.} La variable de entorno
-\texttt{CUDA\_MPS\_\allowbreak ACTIVE\_THREAD\_\allowbreak PERCENTAGE}~\cite{nvidia_mps}
+\texttt{CUDA\_\allowbreak MPS\_\allowbreak ACTIVE\_\allowbreak THREAD\_\allowbreak
+PERCENTAGE} \cite{nvidia_mps}
 limita la fracción máxima de slots de SM que puede ocupar cada cliente
 MPS. Esta implementación la fija en $\lfloor 100/k^* \rfloor$ por ciento y la
 aplica dentro de cada proceso hijo antes de inicializar CUDA; como los
@@ -149,7 +150,7 @@ rendimiento. Además, MPS no ofrece aislamiento de fallos entre clientes: un
 error en un proceso puede afectar al resto de los procesos activos bajo el
 mismo servidor.
 
-\begin{figure}[H]
+\begin{figure}[!ht]
   \centering
   \resizebox{\linewidth}{!}{%
   \begin{tikzpicture}[
@@ -226,11 +227,9 @@ mismo servidor.
     {$T_{\text{ventana}} < T_{\text{lote}}$};
 
   \end{tikzpicture}}
-  \caption{Comparación entre lote fijo y ventana deslizante ($k^*{=}3$).
-    En (a), los slots 1 y 3 quedan ociosos (gris) esperando que Job~2
-    (el más lento) termine; la barrera retrasa el inicio de toda la segunda
-    tanda. En (b), cada slot rellena el siguiente job de inmediato,
-    eliminando el tiempo ocioso y reduciendo el tiempo total.}
+  \caption{Lote fijo frente a ventana deslizante ($k^*{=}3$). En (a) la
+    barrera deja slots ociosos esperando al job más lento; en (b) cada slot
+    toma el siguiente job de inmediato.}
   \label{fig:mps-pool}
 \end{figure}
 
@@ -279,23 +278,13 @@ el overhead del proceso coordinador de Ray, y una segunda ajusta el número
 de workers del DataLoader por job de forma que la concurrencia efectiva
 coincida con la estimada.
 
-\textbf{Lifecycle de un trial en Ray Tune.} Cuando se invoca
-\texttt{tuner.fit()}, Ray Tune genera las configuraciones de
-hiperparámetros a partir del espacio de búsqueda empleando el algoritmo de
-búsqueda especificado (búsqueda aleatoria por defecto). Cada configuración
-se encapsula en un objeto \texttt{Trial} con identificador único,
-especificación de recursos y directorio de checkpoints. Tune instancia un
-actor Ray por trial (un \texttt{Trainable}) en un proceso trabajador
-independiente; la configuración se pasa al actor como diccionario en el
-argumento \texttt{config}. Durante el entrenamiento, el trial llama a
-\texttt{session.report(metrics)} tras cada época, enviando métricas al
-driver de Tune a través de la cola interna del actor. El scheduler lee
-estas métricas y emite una de tres decisiones: \texttt{CONTINUE} (el trial
-prosigue), \texttt{STOP} (el trial se poda, el actor se termina y su
-fracción de GPU se libera al pool de recursos) o \texttt{PAUSE} (el estado
-se guarda en un checkpoint para posible reanudación). Al finalizar,
-\texttt{tuner.fit()} retorna un \texttt{ResultGrid} con los resultados y
-configuraciones de todos los trials.
+\textbf{Ciclo de vida de un trial.} Ray Tune genera las configuraciones a
+partir del espacio de búsqueda y lanza cada una como un trial en su propio
+proceso trabajador. Al terminar cada época el trial reporta sus métricas al
+planificador, que decide si continúa, se detiene ---liberando su fracción de
+GPU al pool--- o se pausa guardando un checkpoint. Esa decisión por época es
+el mecanismo sobre el que operan los planificadores con poda, y es lo que
+distingue a Ray de las otras estrategias evaluadas.
 
 \textbf{Semántica de los recursos fraccionarios de GPU.} Ray interpreta el
 parámetro \texttt{num\_gpus} de un trial como un \emph{token lógico de
@@ -357,7 +346,7 @@ los trabajos deben completarse--- se paga sin contrapartida alguna.
 La Figura~\ref{fig:ray-modes} resume los dos modos de operación de la
 estrategia.
 
-\begin{figure}[H]
+\begin{figure}[!ht]
   \centering
   \resizebox{\linewidth}{!}{%
   \begin{tikzpicture}[
@@ -386,9 +375,9 @@ estrategia.
   \node[proc] (pool) at (6.0, 2.5) {Actor\\Pool};
   \node[res]  (r1)  at (11.0, 2.5) {métricas\\completas};
 
-  \draw[arr] (j1.east) -- (j1.east -| pool.west) -- (pool.west);
+  \draw[arr] (j1.east) to[out=0, in=180] (pool.west);
   \draw[arr] (j2.east) -- (pool.west);
-  \draw[arr] (jk.east) -- (jk.east -| pool.west) -- (pool.west);
+  \draw[arr] (jk.east) to[out=0, in=180] (pool.west);
   \draw[arr] (pool.east) -- (r1.west);
 
   % divider
@@ -408,9 +397,9 @@ estrategia.
   \node[proc] (tune) at (21.5, 2.5) {Ray Tune\\+ scheduler};
   \node[res]  (r2)  at (26.5, 2.5) {mejor\\config};
 
-  \draw[arr] (t1.east) -- (t1.east -| tune.west) -- (tune.west);
+  \draw[arr] (t1.east) to[out=0, in=180] (tune.west);
   \draw[arr] (t2.east) -- (tune.west);
-  \draw[arr] (tk.east) -- (tk.east -| tune.west) -- (tune.west);
+  \draw[arr] (tk.east) to[out=0, in=180] (tune.west);
   \draw[arr] (tune.east) -- (r2.west);
 
   % Poda: flecha hacia abajo, bien separada del resto
@@ -474,6 +463,12 @@ proveedor de nube--- y no contempla el entrenamiento de un modelo individual.
 Las cuatro extensiones descritas a continuación abordan directamente (i),
 (ii) y (iii).
 
+A partir de aquí el capítulo deja de describir el trabajo original y pasa a la
+implementación propia. Se presenta primero el mecanismo que la organiza ---la
+agrupación de trabajos en \emph{buckets}---, luego las cuatro extensiones que
+operan sobre esos buckets, y por último los componentes auxiliares que
+completan la estrategia.
+
 \textbf{Agrupación por homogeneidad.} Los $K$ jobs se clasifican en
 \emph{buckets} según su homogeneidad estructural: dos jobs pertenecen al
 mismo bucket si comparten modelo, dataset, tamaño de minibatch, tarea y
@@ -485,15 +480,16 @@ siempre que la forma de los tensores no varíe. En cargas homogéneas
 bucket; en cargas heterogéneas (E16, E17), cada par modelo-dataset forma su
 propio bucket.
 
-\begin{figure}[H]
+\begin{figure}[!ht]
   \centering
   \begin{tikzpicture}[
     >=Stealth,
     font=\scriptsize,
     job/.style={draw, rounded corners=2pt, minimum width=3.1cm, minimum height=0.5cm, fill=blue!10},
     keynode/.style={draw, dashed, rounded corners=2pt, minimum width=4.2cm, minimum height=0.5cm, fill=gray!12, font=\scriptsize\ttfamily},
-    bucketnode/.style={draw, very thick, rounded corners=4pt, minimum width=2.6cm, minimum height=1.0cm, fill=green!12, align=center},
-    coltitle/.style={font=\bfseries\footnotesize}
+    bucketnode/.style={draw, semithick, rounded corners=4pt, minimum width=2.6cm, minimum height=1.0cm, fill=green!12, align=center},
+    coltitle/.style={font=\bfseries\footnotesize},
+    arrfig/.style={->, >=Stealth, gray!70, line width=0.8pt}
   ]
     \node[coltitle] at (0,    1.6) {Jobs};
     \node[coltitle] at (5.6,  1.6) {Clave de homogeneidad};
@@ -510,12 +506,12 @@ propio bucket.
     \node[bucketnode] (b1) at (11.0,  0.3) {\textbf{Bucket 0}\\($K{=}2$)};
     \node[bucketnode] (b2) at (11.0, -1.3) {\textbf{Bucket 1}\\($K{=}2$)};
 
-    \draw[->, gray] (j1.east) -- (k1.west);
-    \draw[->, gray] (j2.east) -- (k1.west);
-    \draw[->, gray] (j3.east) -- (k2.west);
-    \draw[->, gray] (j4.east) -- (k2.west);
-    \draw[->, thick] (k1.east) -- (b1.west);
-    \draw[->, thick] (k2.east) -- (b2.west);
+    \draw[arrfig] (j1.east) to[out=0, in=180] (k1.west);
+    \draw[arrfig] (j2.east) to[out=0, in=180] (k1.west);
+    \draw[arrfig] (j3.east) to[out=0, in=180] (k2.west);
+    \draw[arrfig] (j4.east) to[out=0, in=180] (k2.west);
+    \draw[arrfig] (k1.east) to[out=0, in=180] (b1.west);
+    \draw[arrfig] (k2.east) to[out=0, in=180] (b2.west);
   \end{tikzpicture}
   \caption{Formación de buckets: jobs con distintos hiperparámetros pero
     misma arquitectura y dataset se agrupan en el mismo bucket (ejemplo
@@ -526,30 +522,14 @@ propio bucket.
 \textbf{Extensiones sobre el paper original.} UnifiedNN~\cite{unifiednn}
 entrena los sub-modelos con un scheduler \emph{round-robin} a nivel de época
 y sin streams CUDA explícitos, por lo que los kernels caen en el
-\emph{default stream} y se serializan. Esta implementación agrega cuatro
-extensiones organizadas en dos ramas mutuamente excluyentes.
-
-Conviene distinguir, sin embargo, dos situaciones distintas entre ellas.
-Tres de las cuatro ---vectorización por \texttt{vmap}, pérdida fusionada y
-compilación estática--- solo rinden cuando un bucket agrupa varios
-sub-modelos de la misma arquitectura, y esa condición es propia del régimen
-homogéneo que estudia esta tesina: en el escenario de nube para el que
-UnifiedNN fue concebido, las solicitudes llegan con arquitecturas distintas y
-cada bucket sería unitario, de modo que estas tres extensiones no habrían
-aportado nada en su contexto. No constituyen, por lo tanto, una carencia del
-trabajo original. La cuarta sí: la asignación de un stream CUDA propio a cada
-bucket ---a cada modelo, en su formulación--- es aplicable tal cual al diseño
-de Taki et al., cuyos sub-modelos son independientes entre sí. El trabajo
-original no la contempla: no menciona los streams en ningún momento y, de
-hecho, no razona en ningún punto sobre la ejecución de kernels, sino
-exclusivamente sobre consumo de memoria y turnos de planificación entre
-sub-modelos. Es la única de las cuatro extensiones que habría beneficiado
-directamente al sistema original, y la ablación del
-Capítulo~\ref{sec:experiments} lo confirma: sobre la carga heterogénea E17
----la más parecida al escenario para el que UnifiedNN fue diseñado--- los
-streams por bucket rinden un speedup de $1.47\times$ sobre la configuración
-equivalente al paper, con un 33\,\% menos de energía, mientras que
-\texttt{vmap} no aporta mejora alguna.
+\emph{default stream} y se serializan. Esta implementación agrega cuatro extensiones. Dos de ellas
+---la vectorización por \texttt{vmap} y la pérdida fusionada--- se aplican
+siempre; las otras dos no pueden coexistir, por lo que definen dos
+configuraciones alternativas a las que este trabajo llama \emph{rama streams}
+y \emph{rama compile} y que se contrastan en la ablación
+(\S\ref{sec:exp:ablation}). El motivo de la exclusión se explica más
+adelante: la captura de CUDA~Graphs no tolera la asignación dinámica de
+streams.
 
 \textbf{vmap} (intra-bucket). Para $K > 1$ dentro de un bucket,
 los parámetros de los $K$ sub-modelos se apilan y el forward pass se
@@ -589,7 +569,7 @@ kernels dominan el tiempo.
 La Figura~\ref{fig:diag-vmap} ilustra la diferencia entre el enfoque del
 paper y esta implementación.
 
-\begin{figure}[H]
+\begin{figure}[!ht]
   \centering
   \resizebox{\linewidth}{!}{%
   \begin{tikzpicture}[
@@ -682,7 +662,7 @@ en la extensión siguiente. Se complementa, en cambio, con \emph{fused loss},
 que reduce a una única llamada el paso de pérdida de cada bucket y, con ello,
 la cantidad de lanzamientos que cada stream debe encolar.
 
-\begin{figure}[H]
+\begin{figure}[!ht]
   \centering
   \resizebox{\linewidth}{!}{%
   \begin{tikzpicture}[
@@ -771,7 +751,7 @@ habilitando el modo de graph replay a partir del segundo paso. La
 restricción clave es que \textbf{la forma de los tensores debe permanecer
 constante} entre pasos: si algún tensor cambia de forma, el grafo
 capturado invalida y debe recapturarse, anulando el beneficio. La
-extensión fused\_loss (descrita a continuación) garantiza este invariante.
+\emph{pérdida fusionada} (descrita a continuación) garantiza este invariante.
 
 La captura del CUDA Graph opera sobre un stream fijo con dependencias
 estáticas. La asignación dinámica de ambient streams por bucket
@@ -779,9 +759,9 @@ estáticas. La asignación dinámica de ambient streams por bucket
 razón por la que esta implementación trata \textbf{streams y compile como
 mutuamente excluyentes}: con \texttt{compile=True}, la estrategia omite la
 creación de ambient streams y opera sobre el stream ambiente global. La
-incompatibilidad proviene de PyTorch, no de esta implementación:
-\texttt{torch.compile} no desactiva los streams al capturar el grafo, de modo
-que evitar la combinación queda a cargo de quien lo usa. Desactivarlos
+incompatibilidad proviene de PyTorch~\cite{cuda_graphs}, no de esta
+implementación: \texttt{torch.compile} no desactiva los streams al capturar el
+grafo, de modo que evitar la combinación queda a cargo de quien lo usa. Desactivarlos
 simplifica la captura del CUDA~Graph, al eliminar dependencias de stream no
 deterministas que forzarían al grafo a reejecutarse ante cualquier
 reordenamiento de kernels entre buckets.
@@ -817,7 +797,7 @@ significativo.
 
 La Figura~\ref{fig:diag-loss} ilustra la operación.
 
-\begin{figure}[H]
+\begin{figure}[!ht]
   \centering
   \begin{tikzpicture}[
     >=Stealth,
@@ -848,6 +828,29 @@ La Figura~\ref{fig:diag-loss} ilustra la operación.
     condición necesaria para la captura de CUDA~Graphs.}
   \label{fig:diag-loss}
 \end{figure}
+
+\textbf{Cuáles de estas extensiones habrían servido al trabajo original.}
+Descritas las cuatro, conviene distinguir dos situaciones entre ellas.
+Tres de las cuatro ---vectorización por \texttt{vmap}, pérdida fusionada y
+compilación estática--- solo rinden cuando un bucket agrupa varios
+sub-modelos de la misma arquitectura, y esa condición es propia del régimen
+homogéneo que estudia esta tesina: en el escenario de nube para el que
+UnifiedNN fue concebido, las solicitudes llegan con arquitecturas distintas y
+cada bucket sería unitario, de modo que estas tres extensiones no habrían
+aportado nada en su contexto. No constituyen, por lo tanto, una carencia del
+trabajo original. La cuarta sí: la asignación de un stream CUDA propio a cada
+bucket ---a cada modelo, en su formulación--- es aplicable tal cual al diseño
+de Taki et al., cuyos sub-modelos son independientes entre sí. El trabajo
+original no la contempla: no menciona los streams en ningún momento y, de
+hecho, no razona en ningún punto sobre la ejecución de kernels, sino
+exclusivamente sobre consumo de memoria y turnos de planificación entre
+sub-modelos. Es la única de las cuatro extensiones que habría beneficiado
+directamente al sistema original, y la ablación del
+Capítulo~\ref{sec:experiments} lo confirma: sobre la carga heterogénea E17
+---la más parecida al escenario para el que UnifiedNN fue diseñado--- los
+streams por bucket rinden un speedup de $1.47\times$ sobre la configuración
+equivalente al paper, con un 33\,\% menos de energía, mientras que
+\texttt{vmap} no aporta mejora alguna.
 
 \textbf{DataLoader compartido.} Dentro de un bucket, todos los jobs comparten
 el mismo objeto DataLoader cuando sus configuraciones de split coinciden.
