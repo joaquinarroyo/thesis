@@ -1041,12 +1041,21 @@ El framework registra métricas en dos granularidades:
 \textbf{Nivel de job individual.} Para cada job se registra: tiempo total de
 entrenamiento ($T_{\text{job}}$), muestras procesadas, throughput individual
 (samples/s), utilización media y máxima de GPU, pico de VRAM en MB, energía
-consumida (J) y número de épocas ejecutadas (relevante para HPO con early
-stopping).
+consumida (J), número de épocas ejecutadas y si el entrenamiento terminó por
+early stopping (ambos relevantes en HPO). Se registran además las métricas de
+calidad del modelo entrenado ---accuracy y pérdida finales, sobre el conjunto
+de entrenamiento y sobre el de validación---, que son las que permiten
+verificar que la concurrencia no degrada lo que el modelo aprende
+(\S\ref{sec:exp:quality}).
 
 \textbf{Nivel de grupo.} Para el grupo completo de jobs se registra: tiempo
 de completitud del grupo ($T_{\text{group}}$, desde el inicio del primer job
-hasta el fin del último), throughput agregado y energía total consumida.
+hasta el fin del último), throughput agregado, energía total consumida,
+utilización media y máxima de GPU, pico de VRAM del dispositivo y el grado de
+concurrencia efectivamente alcanzado ($\mathit{max\_parallel}$ y número de
+\emph{workers} del DataLoader). Las tres últimas solo son interpretables a
+nivel de grupo: bajo MPS la utilización y la memoria se atribuyen al proceso
+servidor y no a los clientes (\S\ref{sec:method:mps}).
 
 Las métricas primarias de comparación entre estrategias son:
 

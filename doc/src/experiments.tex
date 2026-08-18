@@ -70,8 +70,9 @@ cada trabajo dentro de una corrida concurrente.
 \label{sec:exp:design}
 % -----------------------------------------------------------------------
 
-La Tabla~\ref{tab:experiments} describe los experimentos E01--E15, que
-cubren los tres tipos de carga de trabajo sobre tres categorías de tamaño.
+La Tabla~\ref{tab:experiments} describe el banco completo. Los quince primeros
+cubren los tres tipos de carga de trabajo sobre tres categorías de tamaño; los
+dos últimos reproducen las cargas heterogéneas del trabajo de referencia.
 
 \begin{table}[H]
 \centering
@@ -99,19 +100,46 @@ E13 & ResNet-50        & CIFAR-10      & HPO      & 6  & Grande  \\
 E14 & SimpleCNN        & CIFAR-10      & HPO      & 8  & Pequeño \\
 E15 & MobileNetV3-S    & CIFAR-100     & HPO      & 9  & Pequeño \\
 \hline
+\multirow{3}{*}{E16}
+    & LeNet (20)         & MNIST      & \multirow{3}{*}{Multi-modelo}
+    & \multirow{3}{*}{3} & \multirow{3}{*}{Heterog.} \\
+    & ResNet-18 (100)    & CIFAR-10   & & & \\
+    & ResNet-50 (120)    & CIFAR-100  & & & \\
+\hline
+\multirow{3}{*}{E17}
+    & Transformer (10)   & WikiText   & \multirow{3}{*}{Multi-modelo}
+    & \multirow{3}{*}{3} & \multirow{3}{*}{Heterog.} \\
+    & XLM-RoBERTa (5)    & SST-2      & & & \\
+    & VGG16+CBAM (10)    & Imagenette & & & \\
+\hline
 \end{tabular}
-\caption{Experimentos E01--E15. $K$: tamaño del comité, número de pliegues
-o número de trials HPO.}
+\caption{Experimentos E01--E17. $K$: tamaño del comité, número de pliegues o
+número de trials HPO; en E16--E17, número de modelos del grupo. Para estos
+dos, el paréntesis indica las épocas asignadas a cada modelo.}
 \label{tab:experiments}
 \end{table}
 
-Los experimentos E16 y E17 reproducen los grupos A y B del paper
-UnifiedNN~\cite{unifiednn} con una carga \emph{multi-modelo heterogénea}: cada
-grupo combina modelos de arquitecturas distintas entrenados sobre datasets
-diferentes, con duraciones de entrenamiento dispares. E16 combina
-LeNet/MNIST, ResNet-18/CIFAR-10 y ResNet-50/CIFAR-100 (20, 100 y 120
-épocas). E17 combina un Transformer/WikiText, XLM-RoBERTa/SST-2 y
-VGG16+CBAM/Imagenette, y es el que exige la GPU L4: el pico medido del grupo
+\textbf{Criterio de selección.} Los quince primeros experimentos barren las
+tres cargas de trabajo contra las tres categorías de tamaño, variando $K$
+dentro de cada combinación para poder separar el efecto del tamaño del modelo
+del efecto de la cantidad de trabajos. Varios pares comparten modelo y dataset
+y difieren solo en $K$ ---E05/E06, E01/E02, E03/E04, E08/E10--- porque es la
+única forma de aislar cómo escala cada estrategia con el número de trabajos
+concurrentes sin que cambie nada más.
+
+\textbf{Los dos experimentos traídos del paper.} E16 y E17 no siguen ese
+criterio: son los grupos A y B de UnifiedNN~\cite{unifiednn}, reproducidos con
+sus modelos, datasets y presupuestos de épocas originales. Se incluyen porque
+son el único punto de contacto directo con el trabajo que esta tesina toma
+como referencia, y porque aportan el régimen que los quince anteriores no
+cubren: cargas \emph{multi-modelo heterogéneas}, donde cada trabajo del grupo
+tiene arquitectura, dataset y duración distintos. Por eso no participan de la
+comparación entre estrategias ---no hay un baseline secuencial equivalente
+para ellos--- sino únicamente del estudio de ablación
+(\S\ref{sec:exp:ablation}), donde sirven para medir qué aporta cada extensión
+del Modelo Unificado sobre el escenario para el que su diseño fue concebido.
+
+De los dos, E17 es el que exige la GPU L4: el pico medido del grupo
 es de $\approx 13.9$\,GB ---VGG16+CBAM y XLM-RoBERTa aportan
 $\approx 5.3$ y $\approx 4.6$\,GB según los perfiles empíricos del
 registro--- y no deja margen utilizable sobre los 15.4\,GB direccionables de
@@ -155,13 +183,6 @@ multi-inquilino para el que el separador fue concebido, donde la memoria
 liberada permite admitir trabajos nuevos: aquí se reproduce el caso de lote
 cerrado, con el conjunto de trabajos fijado de antemano.
 
-Este tipo de carga es el escenario característico del paper original: modelos
-de propósito general que un investigador o equipo entrena simultáneamente,
-sin compartir arquitectura ni dataset. E16 y E17 forman parte del estudio de
-ablación del Modelo Unificado (§\ref{sec:exp:ablation}): el objetivo es
-cuantificar el aporte de cada extensión (streams, fused loss, compile) sobre
-una carga heterogénea de referencia, reproduciendo los grupos A y B del paper.
-
 % -----------------------------------------------------------------------
 \section{Comparación de estrategias}
 \label{sec:exp:results}
@@ -171,7 +192,7 @@ La Tabla~\ref{tab:base} presenta los resultados completos para E01--E11.
 Las celdas resaltadas indican la mejor estrategia por experimento y
 configuración de compilación.
 
-\begin{table}[H]
+\begin{table}[p]
 \caption{Resultados E01--E11: tiempo de grupo, utilización GPU y speedup
 respecto del baseline secuencial, con y sin \texttt{torch.compile}.}
 \label{tab:base}
@@ -189,7 +210,10 @@ entre dos configuraciones completas.
 modelos ligeros: en E06 (MLP, $K=15$) alcanza $5.78\times$ sin compilación y
 $6.89\times$ con ella, frente a $1.75\times$ de MPS y $1.81\times$ de Ray.
 La ventaja surge porque unificar 15 jobs en un único contexto CUDA elimina el
-overhead de scheduling entre procesos y comparte un único DataLoader. En E05
+overhead de scheduling entre procesos y, en un ensamble, permite alimentar a
+los quince sub-modelos con un solo DataLoader: todos consumen exactamente la
+misma partición. Esa economía no está disponible en validación cruzada, donde
+cada pliegue tiene su propia partición y necesita su propio cargador. En E05
 el beneficio es del mismo signo pero menor ---$2.43\times$ sin compilación y
 $3.42\times$ con ella---, y la diferencia entre ambos experimentos es
 instructiva: son el mismo modelo sobre el mismo dataset, y lo único que cambia
@@ -228,10 +252,11 @@ experimento y estrategia.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/base_nocompile/speedup.png}
-    \caption{Speedup respecto del baseline secuencial (sin
-    \texttt{torch.compile}), agrupado por experimento. El Modelo Unificado
-    sobresale en modelos pequeños; MPS domina en grandes.}
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/base_nocompile/speedup.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/base_compile/speedup.png}}
+    \caption{Speedup respecto del baseline secuencial, agrupado por experimento. Cada panel compara contra el baseline en su misma configuración, de modo que ambos son comparables entre sí. Sin compilación MPS domina salvo en los ensambles de modelos pequeños; con ella el Modelo Unificado pasa a liderar casi todos.}
     \label{fig:speedup_base}
 \end{figure}
 
@@ -244,7 +269,7 @@ La Tabla~\ref{tab:hpo} presenta los resultados para los experimentos de
 optimización de hiperparámetros E12--E15, incluyendo los cuatro
 planificadores de Ray Tune evaluados.
 
-\begin{table}[H]
+\begin{table}[p]
 \caption{Resultados E12--E15 (HPO): comparación de estrategias y
 planificadores de Ray Tune, con y sin \texttt{torch.compile}.}
 \label{tab:hpo}
@@ -277,22 +302,62 @@ configuración.
 Conviene señalar que esta comparación no es del todo simétrica. Las
 configuraciones de Ray que ganan son las que podan, de modo que hacen menos
 trabajo que las demás estrategias, mientras que MPS, el Modelo Unificado y el
-propio FIFO entrenan todas las configuraciones hasta el final. Qué cuesta esa
-poda en calidad se analiza en \S\ref{sec:exp:quality}, donde la comparación se
-restringe a FIFO precisamente para que todas las estrategias hagan el mismo
-trabajo. La conclusión que se sostiene es que la poda es la palanca más
-efectiva en HPO, y que su incorporación al Modelo Unificado ---donde el
-enmascarado por época ya provee el mecanismo--- es la extensión de mayor
-retorno esperable.
+propio FIFO entrenan todas las configuraciones hasta el final. Por eso el
+análisis de calidad de \S\ref{sec:exp:quality} restringe Ray a FIFO: allí la
+pregunta es si la concurrencia degrada el entrenamiento, y para responderla
+todas las estrategias tienen que hacer el mismo trabajo.
+
+La pregunta complementaria ---qué cuesta la poda--- se responde comparando los
+planificadores de Ray entre sí, que es la única comparación donde todo lo
+demás se mantiene fijo. Tomando la mejor configuración hallada, que es el
+resultado que le importa a quien corre una búsqueda, el costo depende del
+tamaño del espacio:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Exp.} & \textbf{FIFO} & \textbf{ASHA} & \textbf{HyperBand} &
+\textbf{Median} \\
+\midrule
+E12 ($K=6$) & 65.3 & $-4.0$ & $-4.5$ & $-0.3$ \\
+E13 ($K=6$) & 52.4 & $-3.1$ & $-6.9$ & $-1.1$ \\
+E14 ($K=8$) & 63.5 & $-0.1$ & $-0.3$ & $+0.3$ \\
+E15 ($K=9$) & 23.4 & $+0.1$ & $-1.4$ & $+0.1$ \\
+\bottomrule
+\end{tabular}
+\caption{Costo de la poda en calidad. Accuracy de validación de la mejor
+configuración hallada, sin \texttt{torch.compile}: valor absoluto (\%) para
+FIFO y diferencia en puntos porcentuales contra FIFO para los demás
+planificadores. Media de tres corridas; la dispersión de FIFO entre corridas
+va de 0.2 a 0.7\,pp.}
+\label{tab:pruning-cost}
+\end{table}
+
+En E14 y E15 la poda es gratuita: las diferencias no superan la dispersión
+entre corridas del propio FIFO. En E12 y E13, en cambio, cuesta entre 3 y 7
+puntos porcentuales, muy por encima de esa dispersión. Lo que separa a ambos
+grupos es el tamaño del espacio de búsqueda: con seis configuraciones,
+descartar temprano las que van peor en las primeras épocas elimina a la que
+habría ganado al final; con ocho o nueve queda redundancia suficiente para
+absorber ese error. Median stopping, que en la práctica casi no poda, no paga
+ese costo pero tampoco obtiene la ganancia de tiempo.
+
+La conclusión que se sostiene es que la poda es la palanca más efectiva en
+HPO, pero que su ventaja en tiempo se compra con calidad cuando el espacio de
+búsqueda es chico. Su incorporación al Modelo Unificado ---donde el
+enmascarado por época ya provee el mecanismo--- sigue siendo la extensión de
+mayor retorno esperable, y el umbral de $K$ a partir del cual la poda deja de
+ser gratuita es un parámetro que esa extensión debería exponer.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/speedup.png}
-    \caption{Speedup en los experimentos de HPO (sin \texttt{torch.compile}).
-    Ray aparece con sus cuatro planificadores: la diferencia entre FIFO, que
-    entrena todas las configuraciones, y ASHA o HyperBand, que descartan las
-    que no prometen, mide lo que aporta la poda con independencia de la
-    estrategia de concurrencia.}
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/speedup.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/hpo_compile/speedup.png}}
+    \caption{Speedup en los experimentos de HPO. Ray aparece con sus cuatro planificadores: la diferencia entre FIFO, que entrena todas las configuraciones, y ASHA o HyperBand, que descartan las que no prometen, mide lo que aporta la poda con independencia de la estrategia de concurrencia.}
     \label{fig:speedup_hpo}
 \end{figure}
 
@@ -386,6 +451,25 @@ mediante \texttt{vmap} agrupa los $K$ sub-modelos en operaciones por lotes y
 altera el orden de las reducciones, de modo que la suma en punto flotante no
 asocia igual. Es el mismo cómputo con otro orden de sumas.
 
+Que esa igualdad exacta aparezca solo aquí no responde a que la tarea sea más
+fácil, sino a la numérica de la carga. E05 y E06 entrenan un MLP en precisión
+simple: el paso hacia atrás es una cadena de multiplicaciones de matrices
+densas cuyo orden de reducción queda fijado por las dimensiones, y repetir la
+corrida reproduce el resultado bit a bit ---la desviación del baseline entre
+las tres pasadas es exactamente cero---. Los demás experimentos entrenan redes
+convolucionales con precisión mixta y con \texttt{cudnn.benchmark} activo, que
+selecciona el algoritmo de convolución midiendo alternativas en tiempo de
+ejecución; varios de esos algoritmos acumulan gradientes con operaciones
+atómicas, cuyo orden depende de cómo se planifiquen los bloques. A eso se suma
+el escalado dinámico de pérdida de la precisión mixta, cuya trayectoria
+depende de cuándo ocurre el primer desborde. Ninguna de esas fuentes de
+variación es un defecto ---son las opciones que hacen rápido al entrenamiento
+convolucional--- pero implican que ni siquiera la ejecución secuencial se
+reproduce a sí misma: su desviación entre corridas va de $0{,}11$ a
+$2{,}39$ puntos porcentuales según el experimento. Por eso el par de regresión
+funciona como el control más limpio del conjunto: es el único donde cualquier
+diferencia es atribuible a la estrategia y a nada más.
+
 En conjunto, los resultados sostienen que las tres estrategias de concurrencia
 preservan la calidad del entrenamiento. Las excepciones son escasas, acotadas
 a uno o dos puntos porcentuales, y se concentran en los experimentos con menor
@@ -399,9 +483,11 @@ detectarlas.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/base_nocompile/energy_efficiency.png}
-    \caption{Eficiencia energética (samples/J) por estrategia y experimento
-    (sin \texttt{torch.compile}). Valores más altos indican mayor eficiencia.}
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/base_nocompile/energy_efficiency.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/base_compile/energy_efficiency.png}}
+    \caption{Eficiencia energética (samples/J) por estrategia y experimento. Valores más altos indican mayor eficiencia.}
     \label{fig:energy_eff}
 \end{figure}
 
@@ -440,10 +526,11 @@ realizarlo con menos energía.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/energy_efficiency.png}
-    \caption{Eficiencia energética (samples/J) en los experimentos de HPO
-    (sin \texttt{torch.compile}). Al normalizar por muestra procesada, la poda
-    de configuraciones deja de contar como ahorro.}
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/energy_efficiency.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/hpo_compile/energy_efficiency.png}}
+    \caption{Eficiencia energética (samples/J) en los experimentos de HPO. Al normalizar por muestra procesada, la poda de configuraciones deja de contar como ahorro.}
     \label{fig:energy_eff_hpo}
 \end{figure}
 
@@ -477,15 +564,26 @@ ejecución secuencial paga en tiempo lo que ahorra en potencia.
 
 El pico de VRAM es la métrica que decide si un grupo de trabajos \emph{entra}
 en el acelerador, y por eso conviene leerla aparte del tiempo: una estrategia
-que no entra no tiene speedup que reportar. La ejecución secuencial marca
-necesariamente el piso, porque nunca hay más de un modelo residente.
+que no entra no tiene speedup que reportar.
+
+Cabe esperar que la ejecución secuencial marque el piso, porque nunca hay más
+de un modelo residente, y así ocurre en 86 de las 90 combinaciones medidas.
+Las cuatro excepciones ---el Modelo Unificado en E03 y E05, y MPS en E03 con
+compilación--- son un artefacto del asignador de memoria y conviene aclararlo
+antes de leer la figura. El ejecutor secuencial recorre los $K$ trabajos
+dentro de un mismo proceso, de modo que la reserva del \emph{caching
+allocator} de PyTorch se arrastra de un trabajo al siguiente: lo que se mide
+como pico del baseline no es la huella de un modelo aislado sino la marca de
+agua del proceso completo. Es una cota conservadora, no un error, pero explica
+que una estrategia concurrente pueda quedar marginalmente por debajo.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/base_nocompile/vram_peak.png}
-    \caption{Memoria pico en VRAM por estrategia y experimento (sin
-    \texttt{torch.compile}). Valores más bajos indican menor presión sobre el
-    acelerador.}
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/base_nocompile/vram_peak.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/base_compile/vram_peak.png}}
+    \caption{Memoria pico en VRAM por estrategia y experimento. Valores más bajos indican menor presión sobre el acelerador.}
     \label{fig:vram_peak}
 \end{figure}
 
@@ -508,9 +606,11 @@ uno.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/vram_peak.png}
-    \caption{Memoria pico en VRAM en los experimentos de HPO (sin
-    \texttt{torch.compile}).}
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/vram_peak.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/hpo_compile/vram_peak.png}}
+    \caption{Memoria pico en VRAM en los experimentos de HPO.}
     \label{fig:vram_peak_hpo}
 \end{figure}
 
@@ -534,8 +634,9 @@ es el costo fijo de la vectorización repartido entre solo dos sub-modelos.
 \label{sec:exp:util}
 % -----------------------------------------------------------------------
 
-La utilización temporal que reporta NVML confirma la premisa de esta tesina y
-al mismo tiempo advierte contra usarla como métrica de rendimiento.
+La utilización temporal que reporta NVML~\cite{nvml_util} confirma la premisa
+de esta tesina y al mismo tiempo advierte contra usarla como métrica de
+rendimiento.
 
 La confirma en el baseline: entrenando un modelo por vez, la GPU está activa
 apenas el 9\,\% del tiempo en E05 y E06 (MLP), un 25\,\% en E07 y entre el
@@ -545,10 +646,11 @@ mayor cuanto más pequeño es el modelo.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/base_nocompile/gpu_util.png}
-    \caption{Utilización media de GPU por estrategia y experimento (sin
-    \texttt{torch.compile}), medida a nivel de grupo. Para \texttt{seq} se
-    reporta el promedio de las lecturas por trabajo.}
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/base_nocompile/gpu_util.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/base_compile/gpu_util.png}}
+    \caption{Utilización media de GPU por estrategia y experimento, medida a nivel de grupo. Para \texttt{seq} se reporta el promedio de las lecturas por trabajo.}
     \label{fig:gpu_util}
 \end{figure}
 
@@ -587,9 +689,11 @@ $2.44\times$).
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/gpu_util.png}
-    \caption{Utilización media de GPU en los experimentos de HPO (sin
-    \texttt{torch.compile}).}
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/gpu_util.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{img/figs/hpo_compile/gpu_util.png}}
+    \caption{Utilización media de GPU en los experimentos de HPO.}
     \label{fig:gpu_util_hpo}
 \end{figure}
 
@@ -673,7 +777,7 @@ estructura de árbol.
 \label{fig:ablation-tree}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[p]
 \caption{Ablación del Modelo Unificado: speedup relativo a la configuración
 Baseline de cada grupo. \emph{Vmap}: vectorización por lote; \emph{Streams}:
 streams CUDA independientes por modelo; \emph{fl}: pérdida fusionada;
@@ -708,6 +812,20 @@ costo es fijo por llamada y del orden de decenas de microsegundos, de modo que
 se vuelve despreciable frente a pasos de entrenamiento que duran milisegundos.
 La conclusión que se sostiene es que la pérdida fusionada no perjudica y
 simplifica el paso de la pérdida, pero no es una optimización de rendimiento.
+
+Conviene no confundirla con el mecanismo que sí es indispensable, y que no es
+una extensión sino parte del diseño base: la \textbf{máscara de época}. Los
+$K$ sub-modelos de un grupo iteran siempre, incluso los que ya agotaron su
+presupuesto de épocas, y la máscara anula su contribución a la pérdida y
+congela su tasa de aprendizaje en cero. Gracias a eso la forma de los tensores
+despachados no cambia en ninguna iteración del entrenamiento, que es
+exactamente la condición que necesita la captura del CUDA Graph: si el grupo
+se encogiera al terminar cada sub-modelo, el grafo se invalidaría y habría que
+recapturarlo. La ablación lo confirma por separado, porque la máscara está
+presente en las dos ramas: con la pérdida fusionada desactivada, la
+compilación sigue rindiendo $2.25\times$ en E15. La forma estática es lo que
+habilita compilar; la fusión de la pérdida es solo la manera más natural de
+escribirla.
 
 \textbf{Vmap.} Su aporte depende del tamaño del grupo, y el contraste entre
 E06 y E01 lo aísla con nitidez porque ambos son homogéneos y solo difieren en
@@ -799,22 +917,20 @@ E17, además, la presencia de XLM-RoBERTa ---con atención dinámica sobre
 secuencias de longitud variable--- provoca recompilaciones durante el
 \emph{warm-up}.
 
+El contraste se lee en los dos paneles de la Figura~\ref{fig:speedup_base}: al
+pasar de (a) a (b) el Modelo Unificado mejora su posición relativa en casi
+todos los experimentos, mientras MPS y Ray la empeoran. Es la única estrategia
+que compila un grafo único para los $K$ sub-modelos en lugar de uno por
+proceso. El mismo par se repite para HPO en la Figura~\ref{fig:speedup_hpo},
+para la eficiencia energética en las Figuras~\ref{fig:energy_eff}
+y~\ref{fig:energy_eff_hpo}, y para memoria y utilización en las
+Figuras~\ref{fig:vram_peak} a~\ref{fig:gpu_util_hpo}.
+
 En conjunto, \texttt{torch.compile} conviene cuando el entrenamiento es
 suficientemente largo para amortizar la compilación y cuando esa compilación
 puede compartirse entre varios modelos; es indiferente o perjudicial en
 entrenamientos cortos, y lo es especialmente cuando cada trabajo debe compilar
 por su cuenta.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{img/figs/base_compile/speedup.png}
-    \caption{Speedup respecto del baseline secuencial \emph{con}
-    \texttt{torch.compile}. Comparada con la Figura~\ref{fig:speedup_base},
-    el Modelo Unificado mejora su posición relativa en casi todos los
-    experimentos: es la única estrategia que compila un grafo único para los
-    $K$ sub-modelos en lugar de uno por proceso.}
-    \label{fig:speedup_base_compile}
-\end{figure}
 
 % -----------------------------------------------------------------------
 \section{Discusión}
@@ -888,102 +1004,3 @@ rendimiento de estrategias concurrentes de formas no capturadas por este banco
 de experimentos. Adicionalmente, los experimentos de HPO usan espacios de
 búsqueda acotados ($K \leq 9$ trials); para búsquedas a mayor escala, el costo
 de coordinación de Ray Tune se amortiza aún más favorablemente respecto de MPS.
-
-\textbf{Trabajo futuro: caracterización del techo de aprovechamiento.}
-El estimador de paralelismo (\S\ref{sec:method:estimator}) decide cuántos jobs
-ejecutar en concurrencia a partir de un modelo \emph{estático} de recursos:
-VRAM libre, núcleos de CPU y RAM del sistema. Ese modelo ignora un factor que
-solo se manifiesta en ejecución: la contención de los recursos internos de la
-GPU ---SMs y bus de memoria--- cuando varios jobs co-residen en el acelerador.
-Cuantificar esa brecha quedó planteado como línea de trabajo pero no se llevó a
-cabo; permitiría calibrar el estimador con datos empíricos de saturación en
-lugar de confiar únicamente en el techo de recursos.
-
-El \texttt{gpu\_util} de NVML es una métrica \emph{temporal} ---el porcentaje
-del intervalo durante el cual al menos un kernel estuvo activo~\cite{nvml_util}---
-y no la ocupación de SMs: un job que emplea una fracción pequeña de los SMs pero
-se ejecuta sin pausas puede reportar cerca del 100\,\%. Indica que el acelerador
-rara vez estuvo ocioso, pero no cuánto margen \emph{espacial} resta. Responderlo
-exige contrastar dos techos. El \emph{techo analítico} $N_{\text{teo}}$ ---el que
-ya calcula el estimador--- se deriva de recursos medibles sin instrumentación:
-\begin{equation}
-    N_{\text{VRAM}} = \left\lfloor \frac{\rho\,V_{\text{libre}}}{v_{\text{job}}} \right\rfloor,
-    \qquad
-    N_{\text{teo}} = \min\!\left(N_{\text{VRAM}},\, N_{\text{CPU}}\right),
-\end{equation}
-donde $\rho$ es un factor de seguridad, $V_{\text{libre}}$ la VRAM disponible,
-$v_{\text{job}}$ el footprint por job y $N_{\text{CPU}}$ la cota de CPU/RAM. El
-\emph{techo empírico} $N_{\text{emp}}$ surge de un barrido de saturación que
-incrementa el número de jobs concurrentes y localiza la rodilla de la curva de
-throughput agregado:
-\begin{equation}
-    N_{\text{emp}} = \min\left\{\, N \;:\; \frac{T(N{+}1) - T(N)}{T(N)} < \varepsilon \,\right\},
-\end{equation}
-con $T(N)$ el throughput agregado a $N$ jobs y $\varepsilon$ un umbral de
-ganancia marginal. La brecha $N_{\text{teo}} - N_{\text{emp}}$ mide cuánto del
-margen previsto por el estimador se pierde por contención on-chip; realimentarla
-le permitiría descontar ese margen no explotable en vez de sobre-aprovisionar
-(Figura~\ref{fig:techo}).
-
-\begin{figure}[H]
-  \centering
-  \begin{tikzpicture}[>=Stealth, font=\small]
-    % banda de contención (fondo)
-    \fill[gray!12] (4.8,0) rectangle (7,5.2);
-    % ejes
-    \draw[->] (0,0) -- (9.6,0) node[right, font=\scriptsize] {$N$ (jobs concurrentes)};
-    \draw[->] (0,0) -- (0,5.9) node[above, font=\scriptsize, align=center] {throughput\\agregado};
-    % ideal lineal
-    \draw[dashed, thick] (0,0) -- (5.6,5.6);
-    \node[font=\scriptsize, rotate=45, anchor=south] at (4.3,4.5) {ideal lineal ($N\cdot T_1$)};
-    % curva real
-    \draw[very thick, blue!55!black] plot[smooth, tension=0.6] coordinates
-      {(0,0) (1,1.02) (2,1.92) (3,2.62) (4,3.12) (4.8,3.42) (6,3.62) (7.5,3.70) (9,3.72)};
-    \node[font=\scriptsize, blue!55!black, anchor=west] at (7.4,3.28) {throughput real};
-    % rodilla N_emp
-    \draw[dashed, gray] (4.8,0) -- (4.8,3.42);
-    \fill (4.8,3.42) circle (2.2pt);
-    \node[font=\scriptsize, anchor=south east] at (4.7,3.5) {rodilla};
-    \node[below, font=\scriptsize] at (4.8,0) {$N_{\text{emp}}$};
-    % techo analítico
-    \draw[dashed, gray] (7,0) -- (7,5.2);
-    \node[below, font=\scriptsize] at (7,0) {$N_{\text{teo}}$};
-    \node[font=\scriptsize, align=center, anchor=south] at (7,5.2) {techo analítico\\(VRAM/CPU)};
-    % gap
-    \draw[<->] (4.8,-0.75) -- (7,-0.75);
-    \node[below, font=\scriptsize, align=center] at (5.9,-0.8) {margen perdido\\por contención on-chip};
-  \end{tikzpicture}
-  \caption{Esquema conceptual (sin datos, no a escala) del techo de
-    aprovechamiento. El throughput agregado crece con el número de jobs
-    concurrentes hasta la rodilla $N_{\text{emp}}$, donde la contención de
-    recursos internos de la GPU lo aparta del crecimiento lineal ideal
-    ($N\cdot T_1$). El techo analítico $N_{\text{teo}}$ ---el que predice el
-    estimador a partir de VRAM y CPU--- queda por encima; la banda sombreada
-    $N_{\text{teo}}-N_{\text{emp}}$ es el margen sobre-aprovisionado que la
-    caracterización empírica permitiría descontar.}
-  \label{fig:techo}
-\end{figure}
-
-Provocar esa saturación con jobs independientes requiere co-ejecución espacial
-real entre procesos, que se instrumenta mediante MPS ---el mecanismo que hace
-que kernels de procesos distintos compartan los SMs simultáneamente; sin él,
-contextos separados se serializan por conmutación de contexto y el barrido solo
-mediría ese overhead---. Medir la ocupación de SMs de forma \emph{directa}, en
-cambio, requeriría contadores de nivel \emph{profiler} (\texttt{ncu}, CUPTI),
-herramientas que se descartaron por tres motivos. Primero, para recolectar el
-conjunto completo de métricas Nsight~Compute reejecuta cada kernel en múltiples
-pasadas, guardando y restaurando la memoria del dispositivo entre
-ellas~\cite{nsight_compute}, lo que vuelve impracticable perfilar entrenamientos
-de varias horas con alta fidelidad. Segundo, por defecto serializa los
-lanzamientos de kernels, de modo que el wall-clock y el throughput ---el eje
-central de esta tesina--- no pueden derivarse de temporizadores del host mientras
-se perfila. Tercero, bajo MPS Nsight~Compute perfila el comportamiento agregado
-de los clientes concurrentes pero, según la documentación de NVIDIA, ``no soporta
-en general aislar el rendimiento de clientes individuales'' y serializa los
-lanzamientos entre procesos, por lo que no puede atribuir la ocupación por kernel
-a cada cliente bajo co-ejecución genuina. Por eso el enfoque analítico sumado al
-barrido de saturación es la alternativa pragmática: acota el techo sin perturbar
-la medición. Un modelo de techo (\emph{roofline})~\cite{williams2009roofline} por
-tamaño de modelo lo complementaría identificando el recurso cuello de botella
----cómputo, ancho de banda o VRAM---, en línea con caracterizaciones recientes de
-colocación de entrenamientos en GPU~\cite{robroek2024collocation}.
