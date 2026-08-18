@@ -438,14 +438,34 @@ UnifiedNN~\cite{unifiednn} y lo extiende con optimizaciones adicionales.
 En lugar de lanzar procesos o actores independientes por job, combina los
 $K$ modelos del grupo en un único contexto CUDA: se eliminan las
 conmutaciones de contexto del driver, el pool de VRAM se comparte sin
-fragmentación por proceso y, cuando los jobs son estructuralmente
-homogéneos, los operadores pueden fusionarse o vectorizarse.
+fragmentación por proceso y, cuando los jobs son estructuralmente homogéneos,
+los $K$ operadores equivalentes se despachan como un único operador por lotes.
+
+Ese último punto persigue el mismo objetivo que la fusión horizontal de
+HFTA~\cite{hfta} ---convertir $N$ operadores idénticos en uno solo, más ancho
+y mejor aprovechado---, pero por un camino distinto y con dos consecuencias.
+HFTA lo consigue reemplazando cada capa por una versión fusionada de su propia
+biblioteca, lo que obliga a portar la definición del modelo; aquí se consigue
+con \texttt{vmap} sobre parámetros apilados, que opera sobre un
+\texttt{nn.Module} sin modificar. Y HFTA fusiona un conjunto de trabajos
+idénticos o no fusiona nada, mientras que el esquema de \emph{buckets}
+descrito más abajo admite conjuntos parcialmente homogéneos: los grupos con
+varios sub-modelos se vectorizan y los que quedan solos se solapan por
+streams.
 
 \textbf{El paper original: UnifiedNN (Taki et al., 2024).}
 UnifiedNN~\cite{unifiednn} propone entrenar $K$ redes neuronales de forma
 concurrente en un solo proceso PyTorch, fusionando los sub-modelos en un
 único \emph{modelo híbrido} que comparte contexto CUDA, dataset y allocator
-de memoria GPU. El sistema se descompone en tres componentes: el
+de memoria GPU. Conviene fijar desde el principio el escenario para el que fue
+concebido, porque condiciona todo su diseño: un \emph{proveedor de nube} que
+recibe solicitudes de entrenamiento de usuarios distintos, cada una con su
+arquitectura, su dataset y sus hiperparámetros, y que las agrupa para
+amortizar el costo del acelerador. De ahí se siguen sus tres decisiones
+características ---la elección de scheduler queda en manos del proveedor, cada
+sub-modelo se devuelve a su usuario apenas termina, y no se contempla el
+entrenamiento de un modelo individual---, y de ahí también que sus cargas de
+referencia sean heterogéneas. El sistema se descompone en tres componentes: el
 \emph{Model Unifier}, que construye el modelo híbrido concatenando los
 grafos de cómputo de los $K$ sub-modelos (cada uno con su propio
 optimizador y criterion); el \emph{Trainer}, que aplica el scheduler de

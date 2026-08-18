@@ -321,13 +321,18 @@ de uno de nueve; con compilación el efecto se atenúa y alcanza $2.32\times$,
 porque el compilador amortiza el \emph{warm-up} sobre las diez épocas de cada
 configuración.
 
-Conviene señalar que esta comparación no es del todo simétrica. Las
-configuraciones de Ray que ganan son las que podan, de modo que hacen menos
-trabajo que las demás estrategias, mientras que MPS, el Modelo Unificado y el
-propio FIFO entrenan todas las configuraciones hasta el final. Por eso el
-análisis de calidad de \S\ref{sec:exp:quality} restringe Ray a FIFO: allí la
-pregunta es si la concurrencia degrada el entrenamiento, y para responderla
-todas las estrategias tienen que hacer el mismo trabajo.
+Conviene precisar en qué sentido vale esta comparación. Las configuraciones
+de Ray que ganan son las que podan, de modo que hacen menos trabajo que las
+demás estrategias, mientras que MPS, el Modelo Unificado y el propio FIFO
+entrenan todas las configuraciones hasta el final. Eso no la invalida: los
+planificadores son parte de Ray y están disponibles sin costo de
+implementación para quien lo elija, de modo que comparar Ray con ASHA contra
+MPS es comparar las herramientas tal como se usan. Lo que sí exige es separar
+dos preguntas. Cuál conviene para resolver una búsqueda de hiperparámetros se
+responde con la comparación completa, y ahí Ray gana. Si la concurrencia
+degrada el entrenamiento se responde con todas las estrategias haciendo el
+mismo trabajo, y por eso el análisis de calidad de \S\ref{sec:exp:quality}
+restringe Ray a FIFO.
 
 La pregunta complementaria ---qué cuesta la poda--- se responde comparando los
 planificadores de Ray entre sí, que es la única comparación donde todo lo
