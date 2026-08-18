@@ -39,6 +39,9 @@
 \renewcommand{\floatpagefraction}{0.72}
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{4}
+% Impide que un flotante se desborde hacia la sección siguiente: sin esto,
+% seis figuras del capítulo 5 se imprimían bajo un título que no era el suyo.
+\usepackage[section]{placeins}
 \usepackage{placeins}
 \usepackage{fancyhdr}
 

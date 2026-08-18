@@ -212,8 +212,15 @@ $6.89\times$ con ella, frente a $1.75\times$ de MPS y $1.81\times$ de Ray.
 La ventaja surge porque unificar 15 jobs en un único contexto CUDA elimina el
 overhead de scheduling entre procesos y, en un ensamble, permite alimentar a
 los quince sub-modelos con un solo DataLoader: todos consumen exactamente la
-misma partición. Esa economía no está disponible en validación cruzada, donde
-cada pliegue tiene su propia partición y necesita su propio cargador. En E05
+misma partición. Compartirlo no es una optimización que MPS o Ray hayan
+omitido, sino algo que su arquitectura vuelve imposible: cada trabajo vive en
+un proceso distinto, con su propio espacio de direcciones, de modo que cada
+uno construye su DataLoader, levanta sus procesos de carga y mantiene su
+propia copia del batch en memoria de la GPU. Es el mismo motivo por el que
+multiplican el pico de VRAM (\S\ref{sec:exp:vram}). Dentro del Modelo
+Unificado la economía tampoco es universal: en validación cruzada cada
+pliegue tiene su propia partición y necesita su propio cargador, y solo se
+comparte cuando los sub-modelos consumen los mismos datos. En E05
 el beneficio es del mismo signo pero menor ---$2.43\times$ sin compilación y
 $3.42\times$ con ella---, y la diferencia entre ambos experimentos es
 instructiva: son el mismo modelo sobre el mismo dataset, y lo único que cambia
@@ -250,13 +257,14 @@ moderados en modelos grandes ($1.41$--$1.48\times$ sin compilación).
 La Figura~\ref{fig:speedup_base} resume visualmente los speedups por
 experimento y estrategia.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/base_nocompile/speedup.png}}\\
+        \includegraphics[width=0.82\textwidth]{img/figs/base_nocompile/speedup.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/base_compile/speedup.png}}
-    \caption{Speedup respecto del baseline secuencial, agrupado por experimento. Cada panel compara contra el baseline en su misma configuración, de modo que ambos son comparables entre sí. Sin compilación MPS domina salvo en los ensambles de modelos pequeños; con ella el Modelo Unificado pasa a liderar casi todos.}
+        \includegraphics[width=0.82\textwidth]{img/figs/base_compile/speedup.png}}
+    \caption{Speedup respecto del baseline secuencial. Cada panel compara
+    contra el baseline en su misma configuración.}
     \label{fig:speedup_base}
 \end{figure}
 
@@ -327,11 +335,9 @@ E14 ($K=8$) & 63.5 & $-0.1$ & $-0.3$ & $+0.3$ \\
 E15 ($K=9$) & 23.4 & $+0.1$ & $-1.4$ & $+0.1$ \\
 \bottomrule
 \end{tabular}
-\caption{Costo de la poda en calidad. Accuracy de validación de la mejor
-configuración hallada, sin \texttt{torch.compile}: valor absoluto (\%) para
-FIFO y diferencia en puntos porcentuales contra FIFO para los demás
-planificadores. Media de tres corridas; la dispersión de FIFO entre corridas
-va de 0.2 a 0.7\,pp.}
+\caption{Costo de la poda en calidad: accuracy de la mejor configuración
+hallada. Absoluta (\%) para FIFO, y en puntos porcentuales contra FIFO para
+el resto. Sin \texttt{torch.compile}, media de tres corridas.}
 \label{tab:pruning-cost}
 \end{table}
 
@@ -351,13 +357,14 @@ enmascarado por época ya provee el mecanismo--- sigue siendo la extensión de
 mayor retorno esperable, y el umbral de $K$ a partir del cual la poda deja de
 ser gratuita es un parámetro que esa extensión debería exponer.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/speedup.png}}\\
+        \includegraphics[width=0.82\textwidth]{img/figs/hpo_nocompile/speedup.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/hpo_compile/speedup.png}}
-    \caption{Speedup en los experimentos de HPO. Ray aparece con sus cuatro planificadores: la diferencia entre FIFO, que entrena todas las configuraciones, y ASHA o HyperBand, que descartan las que no prometen, mide lo que aporta la poda con independencia de la estrategia de concurrencia.}
+        \includegraphics[width=0.82\textwidth]{img/figs/hpo_compile/speedup.png}}
+    \caption{Speedup en los experimentos de HPO. Ray aparece con sus cuatro
+    planificadores; la distancia entre FIFO y ASHA mide lo que aporta la poda.}
     \label{fig:speedup_hpo}
 \end{figure}
 
@@ -383,7 +390,7 @@ que la mera cercanía de los valores: una estrategia no degrada el
 entrenamiento si su diferencia contra el \emph{baseline} es menor que la que
 el \emph{baseline} muestra consigo mismo.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{img/figs/quality_accuracy.png}
     \caption{Diferencia de accuracy contra la ejecución secuencial, en puntos
@@ -419,7 +426,7 @@ mecanística para ellas; su magnitud es de uno a dos puntos y su signo es
 siempre negativo, lo que sugiere un efecto sistemático leve antes que ruido
 residual.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{img/figs/quality_loss.png}
     \caption{Cambio relativo de la pérdida de validación contra la ejecución
@@ -442,8 +449,8 @@ La evidencia más contundente proviene de los dos experimentos de regresión,
 que quedan fuera de las figuras porque su métrica es el $R^2$ y no una tasa de
 acierto. En E05 y E06 el entrenamiento resulta determinista bit a bit: la
 ejecución secuencial, MPS y Ray devuelven \emph{el mismo} $R^2$ hasta el
-décimo decimal ---$0{,}7731181989$ en E05 para las tres---, con idénticos
-mínimo y máximo entre miembros y la misma pérdida. No se trata de una
+décimo decimal, con idénticos mínimo y máximo entre miembros y la misma
+pérdida. No se trata de una
 diferencia pequeña sino de su ausencia: las tres estrategias producen
 literalmente los mismos pesos. El Modelo Unificado se aparta de ese valor en
 $0{,}08$ puntos porcentuales, y el motivo es identificable: la vectorización
@@ -481,12 +488,12 @@ detectarlas.
 \label{sec:exp:energy}
 % -----------------------------------------------------------------------
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/base_nocompile/energy_efficiency.png}}\\
+        \includegraphics[width=0.82\textwidth]{img/figs/base_nocompile/energy_efficiency.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/base_compile/energy_efficiency.png}}
+        \includegraphics[width=0.82\textwidth]{img/figs/base_compile/energy_efficiency.png}}
     \caption{Eficiencia energética (samples/J) por estrategia y experimento. Valores más altos indican mayor eficiencia.}
     \label{fig:energy_eff}
 \end{figure}
@@ -524,12 +531,12 @@ $\approx 10\,417$\,J de MPS), pero entrena 800\,000 muestras contra el
 1\,200\,000 de las demás: el ahorro proviene de descartar trabajo, no de
 realizarlo con menos energía.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/energy_efficiency.png}}\\
+        \includegraphics[width=0.82\textwidth]{img/figs/hpo_nocompile/energy_efficiency.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/hpo_compile/energy_efficiency.png}}
+        \includegraphics[width=0.82\textwidth]{img/figs/hpo_compile/energy_efficiency.png}}
     \caption{Eficiencia energética (samples/J) en los experimentos de HPO. Al normalizar por muestra procesada, la poda de configuraciones deja de contar como ahorro.}
     \label{fig:energy_eff_hpo}
 \end{figure}
@@ -577,12 +584,12 @@ como pico del baseline no es la huella de un modelo aislado sino la marca de
 agua del proceso completo. Es una cota conservadora, no un error, pero explica
 que una estrategia concurrente pueda quedar marginalmente por debajo.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/base_nocompile/vram_peak.png}}\\
+        \includegraphics[width=0.82\textwidth]{img/figs/base_nocompile/vram_peak.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/base_compile/vram_peak.png}}
+        \includegraphics[width=0.82\textwidth]{img/figs/base_compile/vram_peak.png}}
     \caption{Memoria pico en VRAM por estrategia y experimento. Valores más bajos indican menor presión sobre el acelerador.}
     \label{fig:vram_peak}
 \end{figure}
@@ -608,12 +615,12 @@ $K$ es chico--- se sostiene en los quince experimentos: es el más económico de
 los tres en todos, sin excepción. Qué habilita esa holgura se retoma en la
 síntesis de \S\ref{sec:exp:discussion}.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/vram_peak.png}}\\
+        \includegraphics[width=0.82\textwidth]{img/figs/hpo_nocompile/vram_peak.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/hpo_compile/vram_peak.png}}
+        \includegraphics[width=0.82\textwidth]{img/figs/hpo_compile/vram_peak.png}}
     \caption{Memoria pico en VRAM en los experimentos de HPO.}
     \label{fig:vram_peak_hpo}
 \end{figure}
@@ -648,12 +655,12 @@ apenas el 9\,\% del tiempo en E05 y E06 (MLP), un 25\,\% en E07 y entre el
 ocioso que motiva la concurrencia, y explica por qué el margen de mejora es
 mayor cuanto más pequeño es el modelo.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/base_nocompile/gpu_util.png}}\\
+        \includegraphics[width=0.82\textwidth]{img/figs/base_nocompile/gpu_util.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/base_compile/gpu_util.png}}
+        \includegraphics[width=0.82\textwidth]{img/figs/base_compile/gpu_util.png}}
     \caption{Utilización media de GPU por estrategia y experimento, medida a nivel de grupo. Para \texttt{seq} se reporta el promedio de las lecturas por trabajo.}
     \label{fig:gpu_util}
 \end{figure}
@@ -668,15 +675,25 @@ buena medida con el sobrecosto de coordinar seis procesos, mientras que el
 Modelo Unificado despacha el mismo trabajo en menos kernels y termina antes
 dejando la GPU ociosa el resto del intervalo.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{img/figs/base_nocompile/scatter_util_vs_time.png}
-    \caption{Utilización media de GPU frente a tiempo total, un punto por
-    par (experimento, estrategia); las flechas parten del baseline secuencial.
-    Si la utilización midiera aprovechamiento, todas las flechas apuntarían
-    hacia abajo y a la derecha.}
+    \caption{Tiempo frente a ocupación temporal de la GPU, un punto por par
+    (experimento, estrategia); las flechas parten del baseline secuencial. El
+    eje vertical es el objetivo; el horizontal, cuánto costó en ocupación
+    alcanzarlo.}
     \label{fig:scatter_util}
 \end{figure}
+
+Conviene entonces fijar qué se busca en cada eje, porque la respuesta no es
+simétrica. \textbf{El objetivo es el eje vertical}: terminar antes. La
+utilización no es un objetivo, es el precio en ocupación que se pagó por ese
+resultado, y por lo tanto \emph{a igual tiempo, menos utilización es mejor},
+no peor. Subirla solo tiene mérito cuando compra tiempo ---que es el caso del
+baseline, cuya GPU ociosa el 90\,\% del tiempo en E06 es precisamente el
+desperdicio que motiva toda esta tesina---. Cuando no lo compra, como en Ray
+sobre E06, la utilización alta no indica aprovechamiento sino sobrecosto: el
+dispositivo está ocupado coordinando procesos.
 
 La Figura~\ref{fig:scatter_util} lo muestra de forma directa. Casi todas las
 flechas se dirigen hacia abajo y a la derecha ---menos tiempo, más
@@ -691,12 +708,12 @@ sostiene un 95.3\,\% de utilización contra el 40.8\,\% de MPS y, con el mismo
 planificador FIFO que el resto, es más lento ($2.31\times$ contra
 $2.44\times$).
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/gpu_util.png}}\\
+        \includegraphics[width=0.82\textwidth]{img/figs/hpo_nocompile/gpu_util.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{img/figs/hpo_compile/gpu_util.png}}
+        \includegraphics[width=0.82\textwidth]{img/figs/hpo_compile/gpu_util.png}}
     \caption{Utilización media de GPU en los experimentos de HPO.}
     \label{fig:gpu_util_hpo}
 \end{figure}
@@ -709,12 +726,13 @@ general. La lectura correcta de estas figuras es como diagnóstico de
 margen temporal por explotar, sin decir cuánto del acelerador se está usando
 en cada instante (\S\ref{sec:exp:setup}).
 
-Leída así, la baja utilización del Modelo Unificado deja de ser un defecto y
-pasa a ser el otro lado de la misma moneda que su bajo consumo de memoria:
-termina antes dejando el dispositivo ocioso, en vez de mantenerlo ocupado más
-tiempo. La \S\ref{sec:exp:discussion} cruza ambas dimensiones y argumenta que
-son las dos que determinan cuánto trabajo adicional admite el mismo
-acelerador.
+Con ese criterio, la baja utilización del Modelo Unificado deja de ser un
+defecto: en E06 y E09 llega abajo ---el objetivo--- sin necesitar la derecha,
+que es la mejor de las dos formas de llegar. Es el otro lado de la misma
+moneda que su bajo consumo de memoria: termina antes dejando el dispositivo
+ocioso, en vez de mantenerlo ocupado más tiempo. La
+\S\ref{sec:exp:discussion} cruza ambas dimensiones y argumenta que son las dos
+que determinan cuánto trabajo adicional admite el mismo acelerador.
 
 % -----------------------------------------------------------------------
 \section{Ablación del Modelo Unificado}
@@ -727,7 +745,7 @@ corresponde al Modelo Unificado base sin ninguna optimización adicional.
 Cada fila subsiguiente agrega un componente al anterior, siguiendo una
 estructura de árbol.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
 \centering
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
@@ -797,7 +815,7 @@ streams CUDA independientes por modelo; \emph{fl}: pérdida fusionada;
 \input{src/table_ablation.tex}
 \end{table}
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{img/figs/ablation/ablation_speedup.png}
     \caption{Speedup de cada configuración de ablación relativo al Baseline
@@ -976,15 +994,11 @@ Modelo Unif.    & 1.23 & 0.83 & \textbf{1.20} & \textbf{56.1} & $-0.05$ \\
 \bottomrule
 \end{tabular}
 \caption{Síntesis por estrategia sobre E01--E15, sin \texttt{torch.compile} y
-con Ray bajo FIFO. Mediana entre experimentos, y debajo el rango donde resulta
-informativo. Energía y VRAM se expresan relativas al baseline secuencial, de
-modo que un valor menor que 1 indica menos consumo que ejecutar los trabajos
-de a uno. En negrita, el mejor valor de cada columna; para VRAM y utilización
-el mejor es el menor, por las razones que se explican abajo. La accuracy se
-mide sobre el mejor trial en HPO y sobre el promedio de los jobs en el resto,
-como en \S\ref{sec:exp:quality}; no se destaca ninguna estrategia porque las
-tres diferencias caen holgadamente dentro de la dispersión del propio baseline
-entre corridas, que va de 0.28 a 3.34\,pp según el experimento.}
+con Ray bajo FIFO. Mediana entre experimentos y, debajo, el rango. Energía y
+VRAM son relativas al baseline: menos de 1 es menos consumo que ejecutar los
+trabajos de a uno. En negrita el mejor valor de cada columna. La accuracy no
+destaca a ninguna: las tres caen dentro de la dispersión del propio baseline
+entre corridas (\S\ref{sec:exp:quality}).}
 \label{tab:integral}
 \end{table}
 
@@ -1007,12 +1021,13 @@ La columna de energía repite el patrón y conviene señalarlo porque invita a
 una lectura equivocada. Con una mediana de $0.83$ el Modelo Unificado parece
 la peor de las tres, y sin embargo es el único que baja de $0.20$: en E06
 consume el 16\,\% de la energía del baseline y en E05 el 41\,\%, mientras MPS
-nunca baja del 56\,\% en ningún experimento. Lo que ocurre es que también es
-el único que sube por encima de 1, en E03. Su rango de energía, de $0.16$ a
-$1.41$, es más ancho que el de MPS y Ray juntos. Donde la fusión aplica, el
-ahorro no tiene competencia; donde no aplica, cuesta.
+nunca baja del 56\,\% en ningún experimento. Lo que ocurre es que también
+supera al baseline en E03, con $1.41$; Ray hace lo propio en E14, con $1.21$,
+pero el sobrecosto del Modelo Unificado es el mayor de los dos. Su rango de
+energía, de $0.16$ a $1.41$, es más ancho que el de MPS y Ray juntos. Donde la
+fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \includegraphics[width=0.92\textwidth]{img/figs/base_nocompile/energy_vs_vram.png}
     \caption{Costo en memoria frente a costo en energía, ambos relativos al
@@ -1046,21 +1061,30 @@ necesita. En un escenario de un solo grupo por vez, que es el que mide esta
 tesina, esa holgura no se cobra; en uno donde llegan trabajos de forma
 continua, es la diferencia entre admitirlos y rechazarlos.
 
-\textbf{Dimensiones que la tabla no captura.} Tres consideraciones prácticas
-no son cuantificables aquí pero pesan en la decisión. La primera es el costo
-de adopción: MPS se activa con una variable de entorno y no requiere tocar el
-código de entrenamiento, Ray exige gestionar el ciclo de vida de un clúster y
-adaptar el código a su API de actores, y el Modelo Unificado requiere lo más
-invasivo de todo, que es reescribir el bucle de entrenamiento. La segunda es
-la disponibilidad: MPS depende de una GPU NVIDIA de arquitectura Volta o
-posterior y del demonio correspondiente, Ray es una dependencia de espacio de
-usuario que corre en cualquier parte, y el Modelo Unificado, tal como se lo
-evalúa aquí, no existe como biblioteca ---vive dentro de este banco de
-experimentos, y extraerlo es una de las líneas de trabajo futuro---. La
-tercera es lo que cada una regala: Ray trae los planificadores con poda sin
+\textbf{Dimensiones que la tabla no captura.} Dos consideraciones prácticas
+no son cuantificables aquí pero pesan en la decisión, y conviene plantearlas
+desde el punto de vista de quien va a usar la herramienta y no de quien la
+implementó.
+
+La primera es qué le exige cada estrategia al usuario. MPS requiere una GPU
+NVIDIA de arquitectura Volta o posterior, levantar el demonio del servidor y
+disponer de permisos para hacerlo, algo que en un clúster compartido no
+siempre está a mano. Ray requiere instalar el framework, gestionar el ciclo
+de vida del clúster y reescribir el código de entrenamiento contra su API de
+actores. El Modelo Unificado, en cambio, no depende de ninguna
+infraestructura fuera de PyTorch: una vez extraído como biblioteca ---que es
+la línea de trabajo futuro que lo vuelve utilizable, porque hoy vive dentro
+de este banco de experimentos--- consistiría en declarar los modelos a
+entrenar y dejar que la biblioteca los agrupe, sobre código PyTorch corriente.
+Ese es el argumento de adopción que sostiene el enfoque, y es independiente de
+su rendimiento.
+
+La segunda es lo que cada una regala. Ray trae los planificadores con poda sin
 costo de implementación, y esa es la razón por la que gana los cuatro
 experimentos de HPO pese a no liderar ninguna columna de la
-Tabla~\ref{tab:integral}.
+Tabla~\ref{tab:integral}. MPS regala transparencia total: no hay que tocar
+una línea del código de entrenamiento. El Modelo Unificado no regala nada
+todavía, y esa es hoy su principal desventaja práctica.
 
 \textbf{Modelos pequeños con $K$ grande.}
 El Modelo Unificado es la estrategia dominante en ensambles y validación
