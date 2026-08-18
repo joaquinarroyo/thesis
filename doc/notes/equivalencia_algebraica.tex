@@ -575,6 +575,141 @@ Congelamiento con optimizador con estado
 \end{table}
 
 % =====================================================================
+\section{La condición de pureza: alcance verificado}
+\label{sec:pureza}
+% =====================================================================
+
+La Sección~\ref{sec:bn} trata BatchNorm como un caso puntual. Conviene decir de
+qué es caso, porque la condición que viola no es exclusiva suya y porque el
+tratamiento que recibió en esta implementación es deliberadamente acotado:
+resuelve lo que las cargas medidas necesitan, no el problema general.
+
+El enunciado operativo es que \code{vmap} ejecuta la función transformada
+\textbf{una sola vez}, sobre tensores que ocultan la dimensión $K$. No hay $K$
+ejecuciones: hay una ejecución sobre tensores batcheados. De ahí se deduce todo
+lo demás, incluida la exigencia de que el estado que un módulo conserve viva en
+tensores apilados sobre $K$ ---que es exactamente lo que provee
+\code{stack\_module\_state}---, y no en variables de Python ni en buffers
+compartidos.
+
+Las familias que violan la condición se ordenan mejor por síntoma que por tipo
+de capa, porque lo que decide cuánto cuesta cada una es si avisa o no:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{6.2cm} p{7.8cm}}
+\toprule
+\textbf{Construcción} & \textbf{Síntoma} \\
+\midrule
+Control de flujo dependiente de datos; \code{.item()}; formas dinámicas
+(\code{nonzero}, \code{masked\_select}); argumento \code{out=}
+  & Excepción. El costo es de desarrollo, no de validez. \\
+\addlinespace[3pt]
+Efectos laterales a nivel Python (contadores, acumuladores, asignación a
+atributos) dentro del forward
+  & \textbf{Silencioso}: ocurren una vez y no $K$ veces. \\
+\addlinespace[3pt]
+Escritura in place sobre un buffer apilado que el kernel copia antes de
+escribir (por normalización de dtype o de layout)
+  & \textbf{Silencioso}: la escritura cae en el temporal y el buffer queda
+    congelado. Es el caso de la Sección~\ref{sec:bn}. \\
+\addlinespace[3pt]
+Aleatoriedad
+  & Contrato explícito. El modo por defecto es una excepción; el modo
+    \code{"same"} comparte la extracción entre los $K$ sub-modelos, lo que
+    entrena sin quejarse pero correlaciona a los miembros de un ensamble. \\
+\addlinespace[3pt]
+Operadores sin \emph{batching rule}
+  & \textbf{Correcto pero degradado}: la biblioteca recae en un bucle de $K$
+    iteraciones sobre las rebanadas, es decir, en el bucle que \code{vmap}
+    venía a eliminar. Avisa con una advertencia de rendimiento, una vez por
+    sitio de llamada. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Alcance en esta tesina.} La ruta vectorizada se activa únicamente
+para buckets con $K>1$. Enumerando los buckets que produce
+\code{group\_by\_homogeneity} sobre los jobs de cada experimento:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{2.4cm} p{4.4cm} p{7.2cm}}
+\toprule
+\textbf{Experimentos} & \textbf{Buckets ($K$)} & \textbf{Ruta} \\
+\midrule
+E01--E11 & un bucket, $K$ de 2 a 15 & vectorizada \\
+E12--E15 & 2 o 3 buckets (el barrido de \code{batch\_size} los parte), $K$ de 3 a 4
+         & vectorizada \\
+E16--E17 & tres buckets de $K{=}1$ & eager; \code{vmap} no interviene \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Los modelos que efectivamente llegan a la ruta vectorizada son cinco:
+\code{mlp} y \code{simplecnn}, que no declaran ningún buffer ni capa de
+normalización y por lo tanto son puros por construcción; \code{resnet18} y
+\code{resnet50}, cuyos $60$ y $159$ buffers pertenecen exclusivamente a capas
+BatchNorm; y \code{mobilenet\_v3\_small}, con $102$ buffers de BatchNorm más
+una capa de dropout. Ninguno tiene parámetros atados, capas de atención,
+\code{InstanceNorm}, \code{GroupNorm} ni embeddings con renormalización.
+
+Dos mecanismos cubren entonces la totalidad de lo medido: la sustitución
+recursiva de las capas de normalización descrita en la Sección~\ref{sec:bn}
+---tras la cual no queda ninguna capa de normalización sin tratar en ninguno de
+los cinco modelos--- y la elección explícita del modo de aleatoriedad
+\code{"different"}, del que depende el dropout de \code{mobilenet\_v3\_small}
+en E07, E09 y E15: con el modo por defecto esos experimentos levantarían una
+excepción.
+
+\paragraph{Por qué se resolvió así.} El tratamiento es puntual por decisión, no
+por omisión. El objetivo de la implementación es medir el enfoque unificado
+sobre un conjunto cerrado y conocido de cargas, no ofrecer un backend de
+propósito general; en ese marco, cubrir exactamente las construcciones que las
+cargas contienen ---y verificar que no quede ninguna afuera, como se acaba de
+hacer--- es suficiente para que las mediciones sean válidas, y es
+sustancialmente más barato y más auditable que un mecanismo genérico. La
+contrapartida honesta es que el resultado no es transportable: agregar al
+registro un modelo con capas de atención, con pesos atados o con estado que se
+mute dentro del forward exigiría repetir este análisis, y nada en el código lo
+advertiría automáticamente.
+
+\paragraph{Trabajo futuro.} De lo anterior se desprende una sola línea con
+sustancia, y conviene decir también cuál no lo es.
+
+La línea con sustancia es la última fila de la tabla. Las operaciones de
+atención no tienen \emph{batching rule}, de modo que un bucket de modelos
+basados en atención con $K>1$ recaería en el bucle por rebanadas y
+\code{vmap} no aportaría nada, \emph{con independencia} de que el bucket sea o
+no unitario. Como la atención ya es paralela en la dimensión de batch, el
+camino no pasa por escribir una regla en la biblioteca sino por plegar $K$ a
+mano dentro de esa dimensión para $q$, $k$ y $v$; el contraste que lo decide es
+un bucket de \emph{transformers} con $K>1$, vectorizado contra eager, antes y
+después del plegado. Esto extendería el Modelo Unificado a la familia de cargas
+que más ha crecido desde el trabajo de Taki et al., que es donde la técnica
+tendría hoy más valor.
+
+\begin{remark}[Verificación pendiente]
+La caída al bucle por rebanadas para las operaciones de atención se observó
+sobre CPU. En CUDA el despacho va a operadores distintos, que podrían tener
+regla propia. La afirmación anterior debe confirmarse sobre la GPU antes de
+sostenerse en el texto definitivo.
+\end{remark}
+
+Lo que \emph{no} conviene proponer como trabajo futuro es un mecanismo genérico
+que detecte la incompatibilidad y desactive \code{vmap} automáticamente. Suena
+a la generalización correcta y no lo es: la clase de fallas que importa es
+silenciosa, y un oráculo que compare la salida vectorizada contra la eager no
+habría detectado el caso de la Sección~\ref{sec:bn} ---las salidas del forward
+coincidían, lo que estaba mal era estado que sólo se manifiesta en evaluación---
+además de tener que fijar una tolerancia bajo precisión mixta, donde
+diferencias relativas del orden de $10^{-2}$ entre ambos caminos son esperables
+y no indican error. La formulación defendible es la inversa y mucho más
+acotada: verificar, como contrato del registro de modelos, que todo buffer con
+estado se mueva tras un paso de entrenamiento, que es una propiedad puntual y
+decidible.
+
+% =====================================================================
 \section{Qué no vale la pena demostrar}
 % =====================================================================
 

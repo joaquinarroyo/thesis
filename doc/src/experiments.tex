@@ -250,7 +250,7 @@ moderados en modelos grandes ($1.41$--$1.48\times$ sin compilación).
 La Figura~\ref{fig:speedup_base} resume visualmente los speedups por
 experimento y estrategia.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{img/figs/base_nocompile/speedup.png}}\\
@@ -269,7 +269,7 @@ La Tabla~\ref{tab:hpo} presenta los resultados para los experimentos de
 optimización de hiperparámetros E12--E15, incluyendo los cuatro
 planificadores de Ray Tune evaluados.
 
-\begin{table}[p]
+\begin{table}[!tp]
 \caption{Resultados E12--E15 (HPO): comparación de estrategias y
 planificadores de Ray Tune, con y sin \texttt{torch.compile}.}
 \label{tab:hpo}
@@ -351,7 +351,7 @@ enmascarado por época ya provee el mecanismo--- sigue siendo la extensión de
 mayor retorno esperable, y el umbral de $K$ a partir del cual la poda deja de
 ser gratuita es un parámetro que esa extensión debería exponer.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/speedup.png}}\\
@@ -383,7 +383,7 @@ que la mera cercanía de los valores: una estrategia no degrada el
 entrenamiento si su diferencia contra el \emph{baseline} es menor que la que
 el \emph{baseline} muestra consigo mismo.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{img/figs/quality_accuracy.png}
     \caption{Diferencia de accuracy contra la ejecución secuencial, en puntos
@@ -419,7 +419,7 @@ mecanística para ellas; su magnitud es de uno a dos puntos y su signo es
 siempre negativo, lo que sugiere un efecto sistemático leve antes que ruido
 residual.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{img/figs/quality_loss.png}
     \caption{Cambio relativo de la pérdida de validación contra la ejecución
@@ -481,7 +481,7 @@ detectarlas.
 \label{sec:exp:energy}
 % -----------------------------------------------------------------------
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{img/figs/base_nocompile/energy_efficiency.png}}\\
@@ -524,7 +524,7 @@ $\approx 10\,417$\,J de MPS), pero entrena 800\,000 muestras contra el
 1\,200\,000 de las demás: el ahorro proviene de descartar trabajo, no de
 realizarlo con menos energía.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/energy_efficiency.png}}\\
@@ -577,7 +577,7 @@ como pico del baseline no es la huella de un modelo aislado sino la marca de
 agua del proceso completo. Es una cota conservadora, no un error, pero explica
 que una estrategia concurrente pueda quedar marginalmente por debajo.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{img/figs/base_nocompile/vram_peak.png}}\\
@@ -608,7 +608,7 @@ $K$ es chico--- se sostiene en los quince experimentos: es el más económico de
 los tres en todos, sin excepción. Qué habilita esa holgura se retoma en la
 síntesis de \S\ref{sec:exp:discussion}.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/vram_peak.png}}\\
@@ -648,7 +648,7 @@ apenas el 9\,\% del tiempo en E05 y E06 (MLP), un 25\,\% en E07 y entre el
 ocioso que motiva la concurrencia, y explica por qué el margen de mejora es
 mayor cuanto más pequeño es el modelo.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{img/figs/base_nocompile/gpu_util.png}}\\
@@ -668,7 +668,7 @@ buena medida con el sobrecosto de coordinar seis procesos, mientras que el
 Modelo Unificado despacha el mismo trabajo en menos kernels y termina antes
 dejando la GPU ociosa el resto del intervalo.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{img/figs/base_nocompile/scatter_util_vs_time.png}
     \caption{Utilización media de GPU frente a tiempo total, un punto por
@@ -691,7 +691,7 @@ sostiene un 95.3\,\% de utilización contra el 40.8\,\% de MPS y, con el mismo
 planificador FIFO que el resto, es más lento ($2.31\times$ contra
 $2.44\times$).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{img/figs/hpo_nocompile/gpu_util.png}}\\
@@ -727,7 +727,7 @@ corresponde al Modelo Unificado base sin ninguna optimización adicional.
 Cada fila subsiguiente agrega un componente al anterior, siguiendo una
 estructura de árbol.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
@@ -788,7 +788,7 @@ estructura de árbol.
 \label{fig:ablation-tree}
 \end{figure}
 
-\begin{table}[p]
+\begin{table}[!tp]
 \caption{Ablación del Modelo Unificado: speedup relativo a la configuración
 Baseline de cada grupo. \emph{Vmap}: vectorización por lote; \emph{Streams}:
 streams CUDA independientes por modelo; \emph{fl}: pérdida fusionada;
@@ -797,7 +797,7 @@ streams CUDA independientes por modelo; \emph{fl}: pérdida fusionada;
 \input{src/table_ablation.tex}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{img/figs/ablation/ablation_speedup.png}
     \caption{Speedup de cada configuración de ablación relativo al Baseline
@@ -1012,7 +1012,7 @@ el único que sube por encima de 1, en E03. Su rango de energía, de $0.16$ a
 $1.41$, es más ancho que el de MPS y Ray juntos. Donde la fusión aplica, el
 ahorro no tiene competencia; donde no aplica, cuesta.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{img/figs/base_nocompile/energy_vs_vram.png}
     \caption{Costo en memoria frente a costo en energía, ambos relativos al

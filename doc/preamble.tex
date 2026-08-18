@@ -30,6 +30,15 @@
 %\usepackage{algorithm}
 
 \usepackage{float}
+% Float placement. LaTeX's defaults reserve so much of each page for text that
+% a table taller than ~half a page is deferred, and with the paired figures the
+% queue backed up far enough to push two tables 20+ pages past their section.
+\renewcommand{\topfraction}{0.87}
+\renewcommand{\bottomfraction}{0.70}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.72}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
 \usepackage{placeins}
 \usepackage{fancyhdr}
 
