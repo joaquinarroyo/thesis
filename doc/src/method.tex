@@ -728,30 +728,21 @@ la cantidad de lanzamientos que cada stream debe encolar.
 \end{figure}
 
 \textbf{Compile} (intra-bucket, rama compile). Se aplica
-\texttt{torch.compile}~\cite{ansel2024pytorch2} sobre cada bucket,
-capturando la secuencia de kernels en un \textbf{CUDA~Graph}~\cite{nvidia_cuda_graphs}.
-En modo eager, cada operación GPU debe ser encolada individualmente por
-el CPU: Python construye el kernel, lo pasa al driver CUDA vía C++, el
-driver lo encola en el stream y la GPU lo ejecuta. Para workloads con
-pasos cortos o muchos kernels pequeños, este overhead de despacho
-CPU-GPU puede representar una fracción significativa del tiempo total.
-Los CUDA Graphs eliminan este overhead mediante una fase de captura:
-durante los primeros pasos de calentamiento, el driver registra la
-secuencia exacta de kernels, sus argumentos y dependencias en un grafo
-estático. En los pasos siguientes, el grafo completo se lanza con una
-sola llamada (\emph{graph replay}), eliminando todos los niveles de
-overhead de Python, C++ y driver CUDA.
+\texttt{torch.compile}~\cite{ansel2024pytorch2} sobre el forward de cada
+bucket, lo que permite a TorchInductor emitir el grafo como un
+CUDA~Graph~\cite{nvidia_cuda_graphs} y pasar a modo \emph{graph replay} a
+partir del segundo paso; el mecanismo y su requisito de formas estáticas se
+describen en \S\ref{sec:prev:pytorch}.
 
-Internamente, \texttt{torch.compile} usa TorchDynamo para capturar el
-grafo de cómputo Python, AOTAutograd para trazar las funciones backward
-\emph{ahead-of-time}, y TorchInductor para generar código de kernel
-eficiente. En presencia de formas de tensor estáticas y flujo de control
-estático, TorchInductor emite el grafo capturado como un CUDA Graph,
-habilitando el modo de graph replay a partir del segundo paso. La
-restricción clave es que \textbf{la forma de los tensores debe permanecer
-constante} entre pasos: si algún tensor cambia de forma, el grafo
-capturado invalida y debe recapturarse, anulando el beneficio. La
-\emph{pérdida fusionada} (descrita a continuación) garantiza este invariante.
+La compilación se aplica por bucket y no al grupo completo porque el bucket es
+el mayor conjunto que comparte flujo de datos: entre buckets no hay tensores
+en común que el compilador pueda fusionar, de modo que un grafo por grupo
+contendría exactamente los mismos kernels con más formas que trazar. Hacia
+abajo, en cambio, el contraste sí importa: MPS y Ray compilan un grafo por
+proceso y pagan el \emph{warm-up} $K$ veces, mientras que aquí se paga una
+sola vez y cubre los $K$ sub-modelos del bucket. Esa diferencia es la que
+explica el comportamiento de la compilación en los resultados
+(\S\ref{sec:exp:compile}).
 
 La captura del CUDA Graph opera sobre un stream fijo con dependencias
 estáticas. La asignación dinámica de ambient streams por bucket
@@ -768,33 +759,15 @@ reordenamiento de kernels entre buckets.
 
 \textbf{Fused loss} (intra-bucket, compatible con ambas ramas).
 Sin esta extensión, el paso de pérdida lanza $K$ llamadas independientes.
-Con \emph{fused loss}, se colapsan en un único kernel con máscara de
-época $m_i \in \{0,1\}$:
+Con \emph{fused loss} se colapsan en un único kernel, que aplica también la
+máscara de época $m_i \in \{0,1\}$ descrita más abajo:
 \begin{equation}
   \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i)
 \end{equation}
-La técnica tiene dos efectos interdependientes: (1)~reduce los dispatches
-Python del paso de pérdida de $K$ a $1$, ahorrando overhead proporcional
-a $K$; y (2)~mantiene la forma del tensor $\mathcal{L} \in
-\mathbb{R}^{K \times \mathit{BS}}$ \textbf{estática} a lo largo de todo
-el entrenamiento, incluso cuando sub-modelos terminan en distintas épocas
-(\emph{freeze-on-finish}): la máscara $m_i = 0$ anula la contribución del
-sub-modelo $i$ sin alterar la forma del tensor. Este invariante de forma
-estática es condición necesaria para la captura de CUDA~Graphs en la rama
-compile --- sin él, la forma del tensor de pérdida cambiaría al ir
-terminando sub-modelos, forzando recapturas continuas del grafo ---,
-por lo que fused loss cierra ambas ramas del ladder.
-
-\noindent\textit{Nota sobre el costo del backward.} Aunque $m_i = 0$
-anula la contribución numérica del sub-modelo $i$ a la pérdida, el paso de
-backward se ejecuta igualmente para sus parámetros, propagando gradientes
-nulos. Este es el costo de mantener la forma del tensor estática: eliminarlo
-requeriría reconstruir dinámicamente el grafo de cómputo, lo que haría
-imposible la captura de CUDA~Graphs. En cargas homogéneas donde los
-sub-modelos convergen en épocas similares, este overhead es pequeño; en
-cargas con gran dispersión de tiempos de convergencia, puede ser
-significativo.
-
+Su único efecto es reducir de $K$ a $1$ los despachos del paso de pérdida,
+ahorrando un overhead proporcional a $K$. No interviene en la forma de los
+tensores: la máscara se aplica igual cuando la extensión está desactivada, en
+cuyo caso el enmascarado ocurre dentro de cada una de las $K$ llamadas.
 La Figura~\ref{fig:diag-loss} ilustra la operación.
 
 \begin{figure}[!ht]
@@ -823,11 +796,39 @@ La Figura~\ref{fig:diag-loss} ilustra la operación.
     \node[font=\scriptsize\itshape] at (3.2, -1.4)
       {forma estática $K{\times}\mathit{BS}$ aunque $m_i{=}0$ — compatible con CUDA~Graphs};
   \end{tikzpicture}
-  \caption{Pérdida fusionada con máscara de época: $m_i = 0$ anula la
-    contribución de sub-modelos ya convergidos sin cambiar la forma del tensor,
-    condición necesaria para la captura de CUDA~Graphs.}
+  \caption{Pérdida fusionada: las $K$ pérdidas se calculan en un único kernel.
+    La máscara $m_i$ ---que es independiente de esta extensión--- anula la
+    contribución de los sub-modelos ya terminados sin alterar la forma del
+    tensor.}
   \label{fig:diag-loss}
 \end{figure}
+
+\textbf{Máscara de época.} A diferencia de las cuatro anteriores, la máscara
+no es una extensión que pueda activarse o desactivarse: es parte del diseño
+base y se sigue de una decisión de la clave de bucketing. Como \texttt{epochs}
+queda deliberadamente fuera de esa clave ---incluirlo fragmentaría en buckets
+unitarios cualquier búsqueda que barra el número de épocas, que es donde la
+fusión más rinde---, dos trabajos con la misma arquitectura y distinto
+presupuesto de épocas comparten bucket. Cuando uno agota el suyo, la máscara
+$m_i = 0$ anula su contribución a la pérdida y su tasa de aprendizaje se
+congela, mientras el sub-modelo sigue consumiendo lotes para que la forma del
+tensor despachado no cambie.
+
+Esa forma constante es lo que hace posible la captura de CUDA~Graphs en la
+rama compile: si el grupo se encogiera al terminar cada sub-modelo, el grafo
+se invalidaría y habría que recapturarlo en cada finalización, anulando el
+beneficio. La máscara es, en ese sentido, un mecanismo de corrección que
+además preserva la condición que la compilación necesita, y opera dentro del
+bucket porque el bucket es la unidad sobre la que se apilan los parámetros, se
+construye el optimizador y se compila el forward.
+
+Mantener esa forma tiene un costo: aunque $m_i = 0$ anula la contribución del
+sub-modelo $i$ a la pérdida, su paso de backward se ejecuta igualmente y
+propaga gradientes nulos. Eliminarlo exigiría reconstruir el grafo de cómputo
+en cada finalización, que es justamente lo que impediría capturar el
+CUDA~Graph. El costo es proporcional a la dispersión de los tiempos de
+convergencia dentro del bucket, y nulo cuando todos sus sub-modelos comparten
+presupuesto de épocas.
 
 \textbf{Cuáles de estas extensiones habrían servido al trabajo original.}
 Descritas las cuatro, conviene distinguir dos situaciones entre ellas.
