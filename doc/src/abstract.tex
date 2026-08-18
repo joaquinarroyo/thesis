@@ -15,9 +15,10 @@ evalúa sobre un conjunto de experimentos que abarca modelos de distintos
 tamaños y tres tipos de carga ---ensambles, validación cruzada y
 optimización de hiperparámetros---, ejecutados sobre GPUs
 NVIDIA de la familia Turing y Ada Lovelace en infraestructura de nube.
-Las métricas relevadas son: \emph{throughput} agregado (muestras por
-segundo), tiempo total de ejecución, utilización de GPU, memoria pico en
-VRAM y energía consumida.
+Las métricas relevadas son: tiempo total de ejecución, \emph{throughput}
+agregado (muestras por segundo), energía consumida, memoria pico en VRAM,
+utilización de GPU y, para verificar que la concurrencia no degrada lo que el
+modelo aprende, la accuracy y la pérdida de validación de cada entrenamiento.
 
 Los resultados muestran que ninguna estrategia domina, y que la elección
 depende del tamaño del modelo y del tipo de carga. MPS es la más robusta

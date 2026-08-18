@@ -46,13 +46,19 @@ entre configuraciones no se distinguen de la variabilidad entre corridas, y
 así se las trata en el análisis.
 La utilización de GPU se obtiene de NVML (\texttt{nvmlDeviceGetUtilizationRates}),
 que reporta el porcentaje del intervalo de muestreo durante el cual al menos
-un kernel estuvo activo en el dispositivo.\footnote{Esta métrica ---comúnmente
-denominada \emph{gpu\_util}--- no equivale a la ocupación de SMs (\emph{SM
-occupancy}): un valor de 80\,\% indica que la GPU estuvo ocupada el 80\,\% del
-tiempo, pero no cuántos SMs operaron en paralelo ni a qué fracción de su
-capacidad de cómputo. Una caracterización completa requeriría contadores de
-hardware de nivel profiler (e.g., \texttt{ncu}), lo que queda fuera del alcance
-de este trabajo.}
+un kernel estuvo activo en el dispositivo.
+
+Conviene detenerse en qué mide esa cifra, porque su nombre invita a leerla como
+lo que no es. La utilización que reporta NVML es \emph{temporal} y no equivale
+a la ocupación de los SMs: un valor del 80\,\% indica que la GPU estuvo ocupada
+el 80\,\% del tiempo, pero no cuántos multiprocesadores trabajaron en paralelo
+ni a qué fracción de su capacidad. Un trabajo que usa una porción pequeña del
+acelerador sin pausas puede reportar cerca del 100\,\%. Medir la ocupación
+espacial requeriría contadores de nivel \emph{profiler} (\texttt{ncu}, CUPTI),
+que serializan los lanzamientos de kernels y por lo tanto impiden medir el
+tiempo de pared, que es el eje central de este trabajo. La consecuencia
+práctica se desarrolla en \S\ref{sec:exp:util}: la métrica sirve para
+diagnosticar ociosidad, no para ordenar estrategias.
 
 Bajo MPS esta métrica solo puede leerse a nivel de dispositivo: como el dueño
 del contexto CUDA es el proceso servidor y no los clientes, NVML atribuye
@@ -212,11 +218,14 @@ $6.89\times$ con ella, frente a $1.75\times$ de MPS y $1.81\times$ de Ray.
 La ventaja surge porque unificar 15 jobs en un único contexto CUDA elimina el
 overhead de scheduling entre procesos y, en un ensamble, permite alimentar a
 los quince sub-modelos con un solo DataLoader: todos consumen exactamente la
-misma partición. Compartirlo no es una optimización que MPS o Ray hayan
-omitido, sino algo que su arquitectura vuelve imposible: cada trabajo vive en
-un proceso distinto, con su propio espacio de direcciones, de modo que cada
-uno construye su DataLoader, levanta sus procesos de carga y mantiene su
-propia copia del batch en memoria de la GPU. Es el mismo motivo por el que
+misma partición. Compartirlo entre trabajos \emph{simultáneos} no es una optimización que MPS
+o Ray hayan omitido, sino algo que su arquitectura impide: cada trabajo vive
+en un proceso distinto, con su propio espacio de direcciones, de modo que cada
+uno levanta sus procesos de carga y mantiene su propia copia del batch en
+memoria de la GPU. Lo que sí hacen es reutilizarlos entre trabajos sucesivos
+---el ejecutor basado en Ray mantiene una caché de cargadores dentro de cada
+actor--- pero eso ahorra el costo de reconstruirlos, no las copias
+concurrentes. Es el mismo motivo por el que
 multiplican el pico de VRAM (\S\ref{sec:exp:vram}). Dentro del Modelo
 Unificado la economía tampoco es universal: en validación cruzada cada
 pliegue tiene su propia partición y necesita su propio cargador, y solo se
@@ -241,7 +250,11 @@ $1.31$--$1.70\times$, seguido de Ray con $1.23$--$1.42\times$ y del Modelo
 Unificado con $1.04$--$1.53\times$. La diferencia entre estrategias es menor
 que para modelos pequeños porque los jobs ya saturan una fracción mayor de los
 SMs individualmente. Con \texttt{torch.compile} el orden se invierte y el
-Modelo Unificado pasa a liderar los cuatro ($1.34$--$1.95\times$): compilar un
+Modelo Unificado pasa a liderar los cuatro ($1.34$--$1.95\times$). Conviene notar que ese descenso del
+speedup no significa que compilar perjudique: en E10 y E11 el tiempo absoluto
+mejora con compilación para \emph{las cuatro} estrategias ---en E11, MPS pasa
+de 1063 a 891 segundos--- y lo que baja es el cociente, porque el baseline
+también acelera. Lo mismo ocurre en E04 y E13. Compilar un
 único grafo que cubre los $K$ sub-modelos amortiza el \emph{warm-up} una sola
 vez, mientras que MPS y Ray lo pagan en cada proceso.
 
@@ -411,20 +424,23 @@ miembros integran el resultado y la métrica es su media. Ray aparece aquí
 todas las configuraciones hasta el final, igual que las demás estrategias:
 compararse contra un planificador que poda sería comparar cantidades de
 trabajo distintas, y ese compromiso se analiza por separado en
-\S\ref{sec:exp:hpo}. Por último, la banda se construye con $n=3$, de modo que
-la desviación estimada es gruesa; funciona como referencia de magnitud y no
-como una prueba de hipótesis.
+\S\ref{sec:exp:hpo}. Por último, con tres corridas la desviación estimada es
+gruesa: la banda funciona como referencia de magnitud y no como prueba de
+hipótesis.
 
 De las 39 comparaciones ---trece experimentos por tres estrategias---
 \textbf{34 caen dentro de la banda}. Las cinco restantes se concentran en dos
 experimentos: en E01, MPS y Ray pierden $1{,}9$ y $1{,}3$ puntos frente a una
 banda de $\pm 0{,}77$; en E14, las tres estrategias pierden entre $0{,}7$ y
 $1{,}4$ puntos frente a una banda de $\pm 0{,}57$. Son justamente los dos
-experimentos donde el \emph{baseline} resulta más estable, y por eso donde una
-diferencia pequeña alcanza a ser medible. No disponemos de una explicación
-mecanística para ellas; su magnitud es de uno a dos puntos y su signo es
-siempre negativo, lo que sugiere un efecto sistemático leve antes que ruido
-residual.
+experimentos donde el \emph{baseline} resulta más estable ---sus bandas son
+las dos más angostas del conjunto, contra valores de hasta $\pm 6{,}7$ en el
+resto---, y por eso donde una diferencia pequeña alcanza a ser medible. Que
+las cinco celdas se concentren donde la banda es más angosta, y no repartidas
+entre los trece experimentos, indica que lo que cambia no es el efecto sino la
+capacidad de detectarlo. En E14 lo refuerza el hecho de que las tres
+estrategias se desvían por igual, entre $0{,}7$ y $1{,}4$ puntos: si el
+apartamiento dependiera de la estrategia no habría razón para que coincidieran.
 
 \begin{figure}[!ht]
     \centering
@@ -435,15 +451,18 @@ residual.
     \label{fig:quality_loss}
 \end{figure}
 
-La pérdida, en la Figura~\ref{fig:quality_loss}, ofrece una verificación
-independiente y más sensible. La accuracy es una medida discreta: sólo se
-mueve cuando una predicción cambia de lado, de modo que una diferencia
-pequeña en las probabilidades puede no alterarla. La pérdida sí la registra.
-Esa sensibilidad se manifiesta en los resultados: la pérdida señala siete
-celdas fuera de banda frente a las cinco de la accuracy, incluyendo las cinco
-anteriores y agregando MPS en E03 y el Modelo Unificado en E07. Que el
-conjunto sea un superconjunto y no un conjunto distinto respalda la
-consistencia de ambas mediciones.
+La pérdida de la Figura~\ref{fig:quality_loss} sirve para controlar ese
+resultado con una métrica más sensible. La accuracy es discreta: solo cambia
+cuando una predicción cruza el umbral de decisión, de modo que un corrimiento
+en las probabilidades puede dejarla intacta. La pérdida lo registra siempre.
+Si la concurrencia estuviera degradando el entrenamiento de un modo que la
+accuracy no alcanza a ver, es en la pérdida donde debería aparecer.
+
+No aparece. La pérdida marca siete celdas fuera de banda contra las cinco de
+la accuracy, y las siete incluyen a esas cinco: agrega MPS en E03 y el Modelo
+Unificado en E07. Es decir que la métrica más sensible encuentra lo mismo, más
+dos casos igualmente aislados, y no un patrón que la accuracy estuviera
+ocultando.
 
 La evidencia más contundente proviene de los dos experimentos de regresión,
 que quedan fuera de las figuras porque su métrica es el $R^2$ y no una tasa de

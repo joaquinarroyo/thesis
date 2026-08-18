@@ -13,7 +13,9 @@ relevamiento reciente de la telemetría del supercomputador Perlmutter (NERSC)
 sobre un mes de operación muestra que el 80\,\% de los trabajos que usan GPU
 solicita un único nodo y que el 78\,\% se completa en menos de una
 hora~\cite{sencan2025gpuutil}. Los \emph{ensambles}
-combinan varias redes para mejorar la robustez de las predicciones~\cite{deepensembles}; la
+combinan varias redes ---entrenadas sobre los mismos datos pero con distinta
+inicialización aleatoria, que es la variante que se evalúa aquí--- para
+mejorar la robustez de las predicciones~\cite{deepensembles}; la
 validación cruzada (\emph{cross-validation}) reentrena el mismo modelo sobre
 distintas particiones de los datos para estimar su capacidad de
 generalización; y la optimización de hiperparámetros (\emph{hyperparameter
@@ -88,8 +90,3 @@ Las contribuciones principales de esta tesina son:
     vectorización por \texttt{vmap}, streams CUDA independientes, pérdida
     fusionada y compilación estática.
 \end{enumerate}
-
-El código del marco de \emph{benchmarking}, las definiciones de los
-experimentos y la implementación del Modelo Unificado están disponibles en
-\url{https://github.com/joaquinarroyo/Tesina}, junto con los resultados en
-crudo de todas las corridas analizadas en el Capítulo~\ref{sec:experiments}.

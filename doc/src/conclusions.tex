@@ -6,9 +6,9 @@
 Esta tesina abordó el problema de maximizar el aprovechamiento de una única GPU de consumo
 en escenarios donde la carga de trabajo está compuesta por múltiples entrenamientos
 independientes: ensambles, validación cruzada y optimización de hiperparámetros.
-El enfoque adoptado fue diseñar, implementar y comparar cuatro estrategias de ejecución
----el baseline secuencial (\texttt{seq}), la multiplexación via CUDA MPS (\texttt{mp}), la
-asignación fraccional con Ray (\texttt{ray}) y el Modelo Unificado (\texttt{unifiednn})---
+El enfoque adoptado fue diseñar, implementar y comparar tres estrategias de ejecución
+concurrente ---la multiplexación mediante CUDA MPS, la asignación fraccional con Ray y el
+Modelo Unificado--- contra un baseline de ejecución secuencial,
 sobre un banco de 17 experimentos (E01--E17) que cubre modelos desde un MLP hasta ResNet-50,
 VGG16 y Transformers, con y sin compilación estática (\texttt{torch.compile}).
 Los resultados demuestran que la concurrencia en GPU es viable y beneficiosa en la mayoría

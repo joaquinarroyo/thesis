@@ -344,8 +344,8 @@ de modo que detener anticipadamente los trials poco prometedores no exige
 implementar ni validar esa lógica. Ninguna de las otras tres estrategias
 evaluadas ofrece un equivalente.
 
-El límite es el overhead, y es el más alto de las cuatro estrategias
-comparadas. Además de los procesos de entrenamiento, Ray mantiene un
+El límite es el overhead, y es el más alto de las tres estrategias
+concurrentes. Además de los procesos de entrenamiento, Ray mantiene un
 coordinador propio, un inventario de recursos y la maquinaria de comunicación
 con el planificador, que consumen RAM y núcleos de CPU que dejan de estar
 disponibles para los jobs. Frente a MPS, cuyo único costo adicional es el
@@ -431,7 +431,7 @@ estrategia.
 \label{sec:method:unified}
 % -----------------------------------------------------------------------
 
-La cuarta estrategia reimplementa el enfoque propuesto por
+La tercera estrategia concurrente reimplementa el enfoque propuesto por
 UnifiedNN~\cite{unifiednn} y lo extiende con optimizaciones adicionales.
 En lugar de lanzar procesos o actores independientes por job, combina los
 $K$ modelos del grupo en un único contexto CUDA: se eliminan las
@@ -925,25 +925,10 @@ La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el paper
 original y esta implementación, e identifica con~$(\star)$ las dos
 limitaciones de esta implementación respecto del paper original.
 
-\smallskip
-\noindent\textit{Nota sobre la comparación.} El escenario objetivo de
-UnifiedNN~\cite{unifiednn} son cargas \emph{heterogéneas} en la nube
-(múltiples usuarios enviando arquitecturas y datasets distintos), mientras que
-esta tesina evalúa principalmente cargas \emph{homogéneas} (ensambles,
-validación cruzada, HPO), que el paper original no estudia. Esto hace que la
-comparación directa de speedups sea parcialmente asimétrica: los beneficios de
-vmap, streams y CUDA~Graphs son más pronunciados en cargas homogéneas, mientras
-que el Model Separator del paper cobra más valor en el escenario cloud con
-offloading progresivo de pesos. Esto no invalida la comparación ---UnifiedNN
-también opera sobre cargas homogéneas---, pero conviene tenerlo en cuenta al
-interpretar las diferencias de rendimiento entre ambas implementaciones.
-
 \begin{table}[H]
 \centering
 \small
-\caption{UnifiedNN original~\cite{unifiednn} vs.\ esta implementación. Las filas
-  marcadas con $(\star)$ señalan limitaciones de nuestra implementación respecto
-  del paper.}
+\caption{UnifiedNN original~\cite{unifiednn} frente a esta implementación.}
 \label{tab:design-vs-paper}
 \begin{tabular}{p{2.8cm} p{5.1cm} p{5.1cm}}
 \toprule
@@ -1069,6 +1054,3 @@ Las métricas primarias de comparación entre estrategias son:
     velocidad y costo energético (véase \S\ref{sec:prev:energy}).
 \end{itemize}
 
-Los resultados de cada ejecución se persisten en archivos CSV que acumulan
-todos los experimentos y sirven como fuente única de datos para los análisis
-del capítulo siguiente.
