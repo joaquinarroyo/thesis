@@ -301,7 +301,7 @@ que el consumo total de VRAM exceda la capacidad disponible
 
 \textbf{Despliegue en nodo único.} Cuando se llama a \texttt{ray.init()}
 sin dirección de clúster, Ray inicia un clúster de un solo nodo: GCS,
-almacén Plasma, \emph{raylet} (demonio de planificación local) y panel de
+almacén Plasma, \emph{raylet} (\emph{daemon} de planificación local) y panel de
 control corren en la misma máquina. Este despliegue introduce un overhead
 de entre 200 y 400~MB de RAM y varios procesos de fondo, que el estimador
 de paralelismo de esta tesina descuenta al calcular los recursos disponibles
