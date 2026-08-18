@@ -962,14 +962,17 @@ juntas.
 \textbf{Utiliz.} & \textbf{$\Delta$ accuracy} \\
 & \small(mediana) & \small(rel.) & \small(rel.) & \small(\%) & \small(pp) \\
 \midrule
-MPS             & \textbf{1.56} & \textbf{0.64} & 2.10 & 74.8 & $+0.02$ \\
-                & \scriptsize 1.31--2.48 & & \scriptsize 1.35--4.73 & & \\
+MPS             & \textbf{1.56} & \textbf{0.64} & 2.10 & 74.8 & $+0.00$ \\
+                & \scriptsize 1.31--2.48 & \scriptsize 0.56--0.85
+                & \scriptsize 1.35--4.73 & & \\
 \addlinespace[2pt]
-Ray             & 1.42 & 0.76 & 2.25 & 89.7 & $+0.04$ \\
-                & \scriptsize 1.22--2.46 & & \scriptsize 1.57--4.69 & & \\
+Ray             & 1.42 & 0.76 & 2.25 & 89.7 & $+0.00$ \\
+                & \scriptsize 1.22--2.46 & \scriptsize 0.67--1.21
+                & \scriptsize 1.57--4.69 & & \\
 \addlinespace[2pt]
-Modelo Unif.    & 1.23 & 0.83 & \textbf{1.20} & \textbf{56.1} & $-0.52$ \\
-                & \scriptsize 0.70--5.78 & & \scriptsize 0.76--1.83 & & \\
+Modelo Unif.    & 1.23 & 0.83 & \textbf{1.20} & \textbf{56.1} & $-0.05$ \\
+                & \scriptsize 0.70--5.78 & \scriptsize 0.16--1.41
+                & \scriptsize 0.76--1.83 & & \\
 \bottomrule
 \end{tabular}
 \caption{Síntesis por estrategia sobre E01--E15, sin \texttt{torch.compile} y
@@ -977,10 +980,11 @@ con Ray bajo FIFO. Mediana entre experimentos, y debajo el rango donde resulta
 informativo. Energía y VRAM se expresan relativas al baseline secuencial, de
 modo que un valor menor que 1 indica menos consumo que ejecutar los trabajos
 de a uno. En negrita, el mejor valor de cada columna; para VRAM y utilización
-el mejor es el menor, por las razones que se explican abajo. La columna de
-accuracy no se destaca porque las tres diferencias caen dentro de la
-dispersión del propio baseline entre corridas (\S\ref{sec:exp:quality}): en
-calidad las tres estrategias son indistinguibles.}
+el mejor es el menor, por las razones que se explican abajo. La accuracy se
+mide sobre el mejor trial en HPO y sobre el promedio de los jobs en el resto,
+como en \S\ref{sec:exp:quality}; no se destaca ninguna estrategia porque las
+tres diferencias caen holgadamente dentro de la dispersión del propio baseline
+entre corridas, que va de 0.28 a 3.34\,pp según el experimento.}
 \label{tab:integral}
 \end{table}
 
@@ -992,12 +996,21 @@ tabla no puede representar porque cambia el trabajo realizado---. Y el Modelo
 Unificado queda tercero en tiempo y en energía.
 
 Leída por columnas, sin embargo, dice algo distinto. La primera observación es
-la \emph{dispersión}: el rango del Modelo Unificado va de $0.70$ a $5.78$,
+la \emph{dispersión}: el speedup del Modelo Unificado va de $0.70$ a $5.78$,
 mientras MPS y Ray se mueven entre $1.2$ y $2.5$. No es una estrategia peor,
 es una estrategia con un dominio de aplicabilidad mucho más marcado: es la
 única capaz de perder contra el baseline y la única capaz de superarlo por un
 factor de casi seis. La mediana, que resume bien a las otras dos, es
 precisamente el estadístico que peor la describe.
+
+La columna de energía repite el patrón y conviene señalarlo porque invita a
+una lectura equivocada. Con una mediana de $0.83$ el Modelo Unificado parece
+la peor de las tres, y sin embargo es el único que baja de $0.20$: en E06
+consume el 16\,\% de la energía del baseline y en E05 el 41\,\%, mientras MPS
+nunca baja del 56\,\% en ningún experimento. Lo que ocurre es que también es
+el único que sube por encima de 1, en E03. Su rango de energía, de $0.16$ a
+$1.41$, es más ancho que el de MPS y Ray juntos. Donde la fusión aplica, el
+ahorro no tiene competencia; donde no aplica, cuesta.
 
 \begin{figure}[H]
     \centering
