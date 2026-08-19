@@ -1177,12 +1177,3 @@ mayor consumo en 25 de las 30 combinaciones medidas: las excepciones no
 corresponden a los modelos grandes como categoría sino a las configuraciones
 cuyo speedup es escaso o nulo ---el Modelo Unificado en E03 y Ray en E14---,
 que sostienen mayor potencia sin acortar proporcionalmente el tiempo.
-
-\textbf{Limitaciones del marco experimental.}
-Los experimentos se realizaron sobre una única GPU sin carga externa de otros
-procesos, lo que representa un escenario de laboratorio ideal. En producción,
-la contención de VRAM y la temperatura de operación pueden degradar el
-rendimiento de estrategias concurrentes de formas no capturadas por este banco
-de experimentos. Adicionalmente, los experimentos de HPO usan espacios de
-búsqueda acotados ($K \leq 9$ trials); para búsquedas a mayor escala, el costo
-de coordinación de Ray Tune se amortiza aún más favorablemente respecto de MPS.

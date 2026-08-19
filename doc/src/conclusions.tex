@@ -18,109 +18,47 @@ del modelo y del tipo de carga.
 % -----------------------------------------------------------------------
 % Hallazgos por tamaño de modelo
 % -----------------------------------------------------------------------
-\textbf{Modelos pequeños.}
-El Modelo Unificado es la estrategia dominante en cargas con modelos ligeros (MLP,
-SimpleCNN, MobileNetV3-Small). En el experimento E06 (ensamble de $K=15$ MLPs) alcanza
-$5.78\times$ de speedup sin compilación y $6.89\times$ con ella, frente a $1.75\times$ de
-MPS y $1.81\times$ de Ray (\S\ref{sec:exp:results}).
-La ventaja proviene de eliminar el overhead de scheduling entre procesos y compartir un único
-DataLoader y contexto CUDA para todos los jobs.
-La comparación con E05 ---mismo modelo y dataset, $K=5$ en lugar de 15--- acota la condición:
-allí el speedup baja a $2.43\times$, de modo que el rendimiento de la fusión crece con el
-número de sub-modelos entre los que se reparte el costo fijo por paso.
-En validación cruzada con modelos pequeños (E09), MPS y Ray son los más rápidos sin
-compilación ($2.48\times$ y $2.46\times$), pero el Modelo Unificado con
-\texttt{torch.compile} escala a $3.22\times$ al poder optimizar el grafo conjunto de los
-pliegues repetitivos.
+\textbf{Qué estrategia conviene, y por qué la pregunta no tiene una sola
+respuesta.} El resultado que atraviesa toda la evaluación es que ninguna
+estrategia domina, y que la elección depende de tres cosas: el tamaño de los
+modelos, cuántos son y si se compila. MPS resulta la opción más robusta
+---gana la mediana de tiempo y la de energía, y es la que menos varía entre
+experimentos---, Ray gana los cuatro experimentos de búsqueda de
+hiperparámetros por una razón ajena a la concurrencia, que es podar
+configuraciones que no prometen, y el Modelo Unificado es el de mayor
+dispersión: pierde contra la ejecución secuencial cuando agrupa dos
+ResNet-50 y la supera por casi seis veces cuando agrupa quince MLP. Esa
+dispersión no es un defecto de la estrategia sino la expresión de su
+condición de uso: la fusión reparte un costo fijo por paso entre los
+sub-modelos del grupo, de modo que rinde en proporción a cuántos haya y a lo
+liviano que sea cada uno (\S\ref{sec:exp:discussion}).
 
-\textbf{Modelos medianos.}
-Para ResNet-18 ninguna estrategia domina. Sin compilación MPS lidera con
-$1.31$--$1.70\times$, seguido de Ray con $1.23$--$1.42\times$ y del Modelo Unificado con
-$1.04$--$1.53\times$; con compilación el orden se invierte y el Modelo Unificado pasa a
-liderar los cuatro experimentos.
-La diferencia entre estrategias se reduce porque jobs de tamaño medio ya saturan una fracción
-mayor de los streaming multiprocessors individualmente, dejando menos margen para la
-concurrencia.
+\textbf{Lo que no se ve mirando solo el tiempo.} Tres observaciones
+independientes apuntan en la misma dirección y son, quizá, el aporte más
+transferible del trabajo. La primera es que el ranking por velocidad y el
+ranking por energía no coinciden: la ejecución secuencial es la de mayor
+consumo en 25 de las 30 combinaciones medidas, de modo que reducir la
+concurrencia no ahorra energía ---el consumo es potencia por tiempo, y el
+baseline paga en tiempo lo que ahorra en potencia---. La segunda es que la
+utilización de GPU que reportan las herramientas habituales no sirve para
+ordenar estrategias: en la carga más pesada del banco, la que más ocupa el
+dispositivo es la más lenta. Y la tercera es que la compilación estática no
+es una mejora uniforme sino que interactúa con la estrategia, encareciendo el
+tiempo en las basadas en procesos ---que pagan el \emph{warm-up} una vez por
+proceso--- y siendo neutral en la que compila un único grafo para todo el
+grupo.
 
-\textbf{Modelos grandes.}
-MPS es la estrategia más efectiva para ResNet-50 ($1.56\times$ en E03, $1.68\times$ en E04 y
-$1.79\times$ en E11).
-El Modelo Unificado rinde por debajo del baseline en E03 ($0.70\times$): con solo $K=2$
-ResNet-50 no hay entre qué repartir el costo fijo de la vectorización, y agrupar dos modelos
-grandes cuesta más de lo que ahorra. Es el único caso de toda la evaluación en que una
-estrategia concurrente resulta más lenta que la ejecución secuencial, y también el único en
-que consume más energía que ella.
-Este resultado delimita con precisión el dominio de aplicabilidad de cada estrategia.
+\textbf{Dónde queda el Modelo Unificado.} Leídas por columnas y no por filas,
+las mediciones muestran que la fusión no compite en el mismo eje que las
+demás. Es la única estrategia que no multiplica la huella de memoria y la
+única que deja el acelerador mayormente libre mientras acorta el tiempo, que
+son precisamente las dos dimensiones que determinan cuánto trabajo adicional
+admite el mismo dispositivo. En el escenario que mide esta tesina ---un grupo
+de trabajos por vez--- esa holgura no se cobra. En uno donde los trabajos
+llegan de forma continua, es la diferencia entre admitirlos y rechazarlos. A
+cambio, es la más frágil ante fallos, la que exige más del código de quien la
+adopta y la única que puede resultar más lenta que no hacer nada.
 
-% -----------------------------------------------------------------------
-% Impacto de torch.compile
-% -----------------------------------------------------------------------
-\textbf{Impacto de \texttt{torch.compile}.}
-El efecto de la compilación estática depende mucho más de la estrategia de concurrencia que
-del modelo (\S\ref{sec:exp:compile}).
-Tomando la mediana sobre E01--E15, compilar \emph{encarece} el tiempo total en todas las
-estrategias basadas en procesos ---un 24.9\,\% en MPS, un 21.6\,\% en Ray y un 7.7\,\% en la
-ejecución secuencial--- y resulta prácticamente neutral en el Modelo Unificado (0.3\,\%).
-La razón es estructural: el costo de \texttt{torch.compile} es un \emph{warm-up} que en MPS y
-Ray se paga una vez por proceso, mientras que \texttt{vmap} fusiona los $K$ sub-modelos en un
-único grafo y lo compila una sola vez. La ventaja del Modelo Unificado no está en compilar
-mejor sino en compilar menos veces, y por eso crece con $K$ y con la duración del
-entrenamiento: en E15 (MobileNetV3-Small, $K=9$) pasa de $1.23\times$ sin compilación a
-$2.32\times$ con ella, y en E09 de $1.67\times$ a $3.22\times$.
-La consecuencia práctica invierte el orden de las estrategias: sin compilación el Modelo
-Unificado gana solo 2 de los 15 experimentos ---MPS gana 9 y Ray los 4 de HPO--- y con
-compilación gana 10.
-
-% -----------------------------------------------------------------------
-% Energía
-% -----------------------------------------------------------------------
-\textbf{Análisis energético.}
-La eficiencia energética (samples/J) no reproduce el mismo ranking que el speedup
-(\S\ref{sec:exp:energy}).
-Para modelos pequeños el Modelo Unificado es también el más eficiente: en E06 consume
-$\approx 403$\,J frente a $\approx 1\,559$\,J de MPS y $\approx 1\,941$\,J de Ray, sobre un
-baseline de $\approx 2\,463$\,J.
-Al ejecutar un único contexto CUDA, la GPU opera durante mucho menos tiempo y a una carga más
-sostenida, reduciendo el consumo total.
-Para modelos grandes la relación se debilita: el ahorro de tiempo no se traduce en un ahorro
-proporcional de energía, porque la concurrencia eleva la potencia instantánea del
-dispositivo.
-Aun así, la ejecución secuencial resulta la de mayor consumo en 25 de las 30 combinaciones de
-experimento y compilación: reducir la concurrencia no ahorra energía por sí mismo, porque el
-consumo es el producto entre potencia y tiempo y el baseline paga en tiempo lo que ahorra en
-potencia.
-La excepción más clara vuelve a ser el Modelo Unificado en E03, que consume un 40\,\%
-\emph{más} de energía que el baseline, coherente con ser también la única configuración más
-lenta que la ejecución secuencial.
-
-% -----------------------------------------------------------------------
-% Ablación Modelo Unificado
-% -----------------------------------------------------------------------
-\textbf{Ablación del Modelo Unificado.}
-La ablación presentada en \S\ref{sec:exp:ablation} descompone la contribución de los tres
-mecanismos del Modelo Unificado: \texttt{vmap} (vectorización sobre el batch de sub-modelos),
-CUDA Streams (solapamiento de cómputo entre buckets) y pérdida fusionada con máscara de época.
-Ninguno de los tres es universalmente beneficioso, y la condición que gobierna a cada uno es
-distinta.
-El aporte de \texttt{vmap} depende del tamaño del grupo: rinde $1.58\times$ en E06 ($K=15$)
-pero \emph{cuesta} un 10\,\% en E01 ($K=3$), porque agrupar sub-modelos añade un costo fijo
-por paso que solo se amortiza cuando hay suficientes entre los cuales repartirlo.
-Los CUDA Streams son irrelevantes en cargas homogéneas ---donde \texttt{vmap} ya vectoriza el
-grupo completo--- y aportan en un único experimento, E17 (Transformer, XLM-RoBERTa y VGG16 en
-un mismo grupo), con $1.47\times$ y un 33\,\% menos de energía. El contraste con E16, también
-heterogéneo pero sin ganancia, acota la condición: hace falta que la GPU esté ocupada la
-mayor parte del tiempo y que cada kernel por separado no la llene.
-La pérdida fusionada, en cambio, \emph{no tiene efecto medible} en ninguna configuración
-(entre $-1.3$ y $+2.6$\,\% en cinco de los seis experimentos, dentro de la variabilidad
-entre corridas): la ganancia que
-buscaba era de \emph{dispatch}, del orden de decenas de microsegundos por paso, despreciable
-frente a pasos que duran milisegundos.
-La extensión más rentable resultó ser \texttt{torch.compile}, con $2.25\times$ sobre el
-Baseline en E15.
-
-% -----------------------------------------------------------------------
-% Conexión explícita con las contribuciones del §1.1
-% -----------------------------------------------------------------------
 \textbf{Contribuciones alcanzadas.}
 Las tres contribuciones enunciadas en \S1.1 fueron concretadas:
 
@@ -169,6 +107,13 @@ Como la configuración sin tope no se midió, los resultados de MPS deben
 interpretarse como una cota inferior en los experimentos de mayor concurrencia.
 Contrastar ambas configuraciones es una verificación de bajo costo que queda
 pendiente.
+
+Los experimentos se realizaron además sobre una GPU sin carga externa de otros procesos, lo
+que representa un escenario de laboratorio: en producción, la contención de memoria y la
+temperatura de operación pueden degradar el rendimiento de las estrategias concurrentes de
+formas que este banco no captura. Los experimentos de HPO usan espacios de búsqueda acotados
+($K \leq 9$ configuraciones); en búsquedas mayores el costo de coordinación de Ray se
+amortizaría más favorablemente frente a MPS.
 
 El banco de experimentos cubre un rango amplio de cargas, pero permanece en el dominio del
 entrenamiento supervisado estándar: arquitecturas de visión clásicas y datasets de mediana
