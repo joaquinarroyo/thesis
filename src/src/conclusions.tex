@@ -143,9 +143,7 @@ de redes neuronales para equipos con recursos de cómputo acotados.
 A partir de las limitaciones identificadas durante el desarrollo de esta
 tesina, se proponen las siguientes líneas de trabajo futuro:
 
-\begin{itemize}
-
-    \item \textbf{Offload de pesos a CPU en el Modelo Unificado.}
+\begin{itemize}    \item \textbf{Offload de pesos a CPU en el Modelo Unificado.}
     Cuando un sub-modelo termina su entrenamiento, copiar sus pesos a CPU y
     liberar su porción de VRAM de forma progresiva, tal como hace la
     implementación original de UnifiedNN. Esto reduciría el pico de VRAM en
@@ -200,22 +198,6 @@ tesina, se proponen las siguientes líneas de trabajo futuro:
     igualdad de condiciones sobre el escenario para el que UnifiedNN fue
     concebido.
 
-    \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
-    Salus~\cite{salus} y Zico~\cite{zico} muestran que conmutar trabajos en el
-    límite de una iteración y compartir la memoria efímera entre ellos permite
-    sostener más entrenamientos concurrentes de los que admite una asignación
-    estática. Ambos sistemas necesitan un runtime intermediario para lograrlo,
-    porque los procesos que planifican no se observan entre sí. El Modelo
-    Unificado no tiene esa barrera: sus sub-modelos comparten proceso, contexto
-    y asignador de memoria, de modo que la fase de cada uno ---forward,
-    backward, actualización de pesos--- es directamente observable. Escalonar
-    la ejecución de los buckets para que el backward de uno, que libera
-    activaciones, solape con el forward de otro, que las reserva, reduciría el
-    pico agregado de VRAM sin modificar el stack CUDA ni el framework. Esta
-    línea es complementaria al offload de pesos descrito más arriba: aquella
-    ataca la memoria persistente de los sub-modelos ya terminados, esta la
-    memoria efímera de los que siguen activos.
-
     \item \textbf{Verificación automática de la vectorización por bucket.}
     La condición que \texttt{vmap} impone sobre el código transformado
     (\S\ref{sec:method:unified}) se resolvió aquí de forma acotada, cubriendo
@@ -242,6 +224,22 @@ tesina, se proponen las siguientes líneas de trabajo futuro:
     pequeño, cabe esperar un umbral por debajo del cual la caída a eager sea
     prácticamente gratuita; determinarlo indicaría a partir de qué punto vale
     la pena especializar una capa nueva.
+
+    \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
+    Salus~\cite{salus} y Zico~\cite{zico} muestran que conmutar trabajos en el
+    límite de una iteración y compartir la memoria efímera entre ellos permite
+    sostener más entrenamientos concurrentes de los que admite una asignación
+    estática. Ambos sistemas necesitan un runtime intermediario para lograrlo,
+    porque los procesos que planifican no se observan entre sí. El Modelo
+    Unificado no tiene esa barrera: sus sub-modelos comparten proceso, contexto
+    y asignador de memoria, de modo que la fase de cada uno ---forward,
+    backward, actualización de pesos--- es directamente observable. Escalonar
+    la ejecución de los buckets para que el backward de uno, que libera
+    activaciones, solape con el forward de otro, que las reserva, reduciría el
+    pico agregado de VRAM sin modificar el stack CUDA ni el framework. Esta
+    línea es complementaria al offload de pesos descrito más arriba: aquella
+    ataca la memoria persistente de los sub-modelos ya terminados, esta la
+    memoria efímera de los que siguen activos.
 
     \item \textbf{Extensión multi-GPU.}
     El framework está diseñado para una única GPU. Una extensión natural es
