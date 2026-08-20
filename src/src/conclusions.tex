@@ -218,55 +218,30 @@ tesina, se proponen las siguientes líneas de trabajo futuro:
 
     \item \textbf{Verificación automática de la vectorización por bucket.}
     La condición que \texttt{vmap} impone sobre el código transformado
-    (\S\ref{sec:method:unified}) se resolvió aquí de forma acotada: se
-    identificaron las capas con estado de los cinco modelos evaluados y se las
-    sustituyó por versiones cuya escritura no puede desviarse a un tensor
-    temporal. El alcance es suficiente para las cargas medidas y no es
-    transportable: incorporar un modelo con otras capas con estado exigiría
-    repetir el análisis, y nada lo advertiría automáticamente.
+    (\S\ref{sec:method:unified}) se resolvió aquí de forma acotada, cubriendo
+    las capas con estado de los cinco modelos evaluados. Incorporar un modelo
+    con otras capas con estado exigiría repetir ese análisis, y nada lo
+    advertiría automáticamente.
 
-    La línea de trabajo que se desprende no es un analizador estático de
-    pureza. El problema tiene tratamiento propio ---Infer, por ejemplo, incluye
-    un verificador inter-procedural que determina qué funciones están libres de
-    efectos y qué variables modifica cada una~\cite{infer_purity}---, pero las
-    herramientas disponibles apuntan a lenguajes estáticos y el dinamismo de
-    Python las vuelve difíciles de trasladar. Con todo, la objeción de fondo es
-    otra: incluso un analizador perfecto miraría el lugar equivocado, porque el
-    código fuente de la capa \emph{es} impuro y eso ya se sabe, mientras que lo
-    que puede fallar ---que la regla de
-    batching interponga una copia--- ocurre por debajo del nivel que el
-    análisis estático observa. La verificación tiene que ser dinámica, y
-    admite una formulación barata: al construir un bucket, ejecutar un paso de
-    entrenamiento por la ruta vectorizada y otro por la ruta eager sobre un
-    sub-modelo, y contrastar qué buffers cambió cada uno. Toda divergencia se
-    corrige o se declara; si no puede resolverse, ese bucket cae a la ruta
-    eager sin afectar a los demás. Un filtro estático previo abarata el
-    procedimiento sin decidir nada: un módulo que no declara buffers no tiene
-    estado que perder y no necesita verificación.
+    La línea que se desprende no es un analizador estático de pureza. Aunque
+    existen herramientas que lo implementan para otros
+    lenguajes~\cite{infer_purity}, incluso una perfecta miraría el lugar
+    equivocado: que la capa sea impura ya se sabe, y lo que puede fallar ---que
+    la regla de batching interponga una copia--- ocurre por debajo del nivel
+    que el análisis estático observa. La verificación tiene que ser dinámica, y
+    admite una formulación barata: al construir un bucket, contrastar qué
+    buffers modifica un paso por la ruta vectorizada contra uno por la ruta
+    eager, y caer a esta última cuando difieran. Un filtro previo la abarata
+    sin decidir nada, ya que un módulo sin buffers no tiene estado que perder.
 
-    Esa verificación no reemplaza al tratamiento por capa sino que lo
-    complementa, y de ahí surge la comparación que decidiría cuándo vale la
-    pena cada uno. Especializar una capa tiene un costo de desarrollo y un
-    sobrecosto en ejecución ---lanzamientos de kernel adicionales por capa y
-    por paso, una cantidad fija que se reparte entre los $K$ sub-modelos del
-    bucket y se diluye a medida que este crece---, mientras que confiar en la
-    verificación cuesta un paso de entrenamiento y, cuando detecta, la pérdida
-    completa de la vectorización para ese bucket. Como la fusión rinde poco con
-    $K$ pequeño y mucho con $K$ grande, cabe esperar que exista un umbral por
-    debajo del cual la caída a eager sea prácticamente gratuita. Determinarlo
-    ---contrastando ambos caminos contra la ejecución eager en función de $K$ y
-    del tamaño del modelo--- indicaría a partir de qué punto conviene invertir
-    en especializar una capa nueva.
-
-    \item \textbf{Publicación del Modelo Unificado como paquete independiente.}
-    La implementación del Modelo Unificado forma parte del código publicado
-    junto con esta tesina y puede inspeccionarse allí, pero permanece acoplada
-    al banco de experimentos que la ejercita. Una continuación natural es
-    extraerla y publicarla por sí misma como un paquete instalable
-    ---documentado, versionado y con una interfaz estable---, incorporando
-    sobre el estado actual las mejoras señaladas en los puntos anteriores.
-    Esto permitiría aplicar la estrategia sobre PyTorch sin modificar el stack
-    CUDA y sin arrastrar el resto de la infraestructura experimental.
+    Esa verificación complementa al tratamiento por capa en lugar de
+    reemplazarlo, y de ahí surge la pregunta que decidiría cuándo conviene cada
+    uno: especializar una capa tiene un costo fijo por paso que se diluye entre
+    los $K$ sub-modelos, mientras que confiar en la verificación cuesta la
+    vectorización completa de ese bucket. Como la fusión rinde poco con $K$
+    pequeño, cabe esperar un umbral por debajo del cual la caída a eager sea
+    prácticamente gratuita; determinarlo indicaría a partir de qué punto vale
+    la pena especializar una capa nueva.
 
     \item \textbf{Extensión multi-GPU.}
     El framework está diseñado para una única GPU. Una extensión natural es
