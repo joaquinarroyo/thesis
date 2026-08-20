@@ -323,6 +323,13 @@ distribución conjunta: las permutaciones pasan de ser independientes a estar
 perfectamente correlacionadas. En un ensamble eso importa, porque la diversidad
 entre miembros deja de tener al orden de los datos como fuente y queda librada
 a la inicialización.
+
+Ninguna medición del Capítulo~\ref{sec:experiments} es sensible a esa pérdida:
+la evaluación de calidad reporta la exactitud de cada sub-modelo por separado y
+no la del comité agregado, que el banco no calcula. El efecto de la correlación
+entre permutaciones sobre la calidad del ensamble queda, entonces, fuera de lo
+medido; observarlo exigiría combinar las predicciones de los $K$ miembros, que
+es una comparación distinta de las que este trabajo plantea.
 \end{remark}
 
 \begin{remark}[Aleatoriedad en el dispositivo]\label{rem:apx:rng}
