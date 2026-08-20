@@ -722,6 +722,26 @@ Esta tesina no mide el efecto de activarla ---no forma parte de las variables
 del diseño experimental--- pero sí debe hacerse cargo de una consecuencia suya
 sobre la vectorización, que es el objeto del apartado siguiente.
 
+\textbf{Por qué fusionar no acopla a los sub-modelos.} Antes de seguir
+conviene despejar la objeción natural a este diseño: si los $K$ modelos comparten
+un tensor de parámetros, una única pérdida y un único paso de optimización,
+¿no se influyen entre sí? La respuesta es que no, y el motivo es elemental. La
+pérdida del bucket es la suma $\mathcal{L} = \sum_i m_i \mathcal{L}_i$, donde
+cada $\mathcal{L}_i$ depende únicamente de $\theta_i$. Al derivar respecto de
+$\theta_i$, todos los términos con $k \neq i$ se anulan ---la función
+$\mathcal{L}_k$ ni siquiera tiene a $\theta_i$ entre sus argumentos--- y
+sobrevive uno solo. El gradiente que recibe cada sub-modelo es entonces
+exactamente el que tendría entrenando aislado, y un backward fusionado equivale
+a $K$ backwards independientes.
+
+Esto importa más allá del diseño: toda la comparación de tiempos del
+Capítulo~\ref{sec:experiments} presupone que las estrategias computan la misma
+función. El Apéndice~\ref{sec:apx:algebra} desarrolla el argumento y precisa su
+alcance ---qué se preserva de forma exacta, qué solo en distribución y qué
+no---, e incluye la justificación de dos decisiones que de él se desprenden:
+sumar las pérdidas en lugar de promediarlas, y el orden en que se aparean
+predicciones y etiquetas al aplanar el tensor apilado.
+
 \textbf{La condición que impone \texttt{vmap}, y qué cuesta satisfacerla.}
 La vectorización no es gratuita en términos de qué código admite. Conviene
 enunciar la condición con precisión, porque de ella se sigue el único

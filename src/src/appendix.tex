@@ -1,0 +1,277 @@
+\chapter{Equivalencia algebraica del Modelo Unificado}
+\label{sec:apx:algebra}
+
+Todo el Capítulo~\ref{sec:experiments} compara tiempos de pared entre
+estrategias de ejecución, y esa comparación solo tiene sentido si todas
+computan la misma función. Si el Modelo Unificado resultara más rápido porque
+hace \emph{menos} trabajo, o trabajo distinto, los speedups reportados no
+medirían nada. La objeción natural es directa: apilar $K$ modelos, sumar sus
+pérdidas y retropropagar una sola vez, ¿no los acopla entre sí?
+
+Este apéndice responde que no, y precisa el alcance de esa respuesta: dónde hay
+igualdad exacta con el entrenamiento aislado, dónde la igualdad es solo en
+distribución y dónde directamente no la hay.
+
+% -----------------------------------------------------------------------
+\section{Notación}
+% -----------------------------------------------------------------------
+
+Un \emph{bucket} agrupa $K$ trabajos que comparten arquitectura, dataset,
+tamaño de minibatch, tarea y familia de optimizador. Como comparten
+arquitectura, sus parámetros viven en el mismo espacio: $\theta_i \in
+\mathbb{R}^d$ para $i = 1,\dots,K$. La ruta vectorizada los apila en
+$P \in \mathbb{R}^{K \times d}$ con $P[i] = \theta_i$.\footnote{En la
+implementación $P$ no es un único tensor sino una colección, uno por parámetro
+de la arquitectura de referencia, cada uno con $K$ como dimensión líder. Nada
+de lo que sigue depende de esa diferencia.}
+
+Sea $f(\theta, x)$ el forward de la arquitectura, $\ell$ la pérdida por muestra
+y $\{(x_{ij}, y_{ij})\}_{j=1}^{B}$ el minibatch que ve el sub-modelo $i$. La
+pérdida del sub-modelo $i$ es
+\begin{equation}
+  \mathcal{L}_i(\theta_i)
+    = \frac{1}{B}\sum_{j=1}^{B} \ell\bigl(f(\theta_i, x_{ij}),\, y_{ij}\bigr),
+  \label{eq:apx:li}
+\end{equation}
+y la pérdida que la implementación retropropaga es
+\begin{equation}
+  \mathcal{L}(P) \;=\; \sum_{i=1}^{K} m_i\, \mathcal{L}_i(\theta_i),
+  \qquad m_i \in \{0,1\},
+  \label{eq:apx:fused}
+\end{equation}
+con $m_i$ la máscara de época descrita en \S\ref{sec:method:unified}.
+
+% -----------------------------------------------------------------------
+\section{Separabilidad del gradiente}
+% -----------------------------------------------------------------------
+
+Es el resultado del que dependen todos los demás.
+
+\begin{lemma}[Separabilidad]\label{lem:apx:sep}
+Si los bloques $\theta_1,\dots,\theta_K$ son disjuntos como variables y cada
+$\mathcal{L}_i$ depende únicamente de $\theta_i$, entonces
+\[
+  \frac{\partial \mathcal{L}}{\partial \theta_i} \;=\; m_i\,\nabla \mathcal{L}_i(\theta_i),
+  \qquad
+  \frac{\partial^2 \mathcal{L}}{\partial \theta_i\, \partial \theta_k} \;=\; 0
+  \quad (i \neq k).
+\]
+\end{lemma}
+
+\begin{proof}
+Por linealidad de la derivada aplicada a \eqref{eq:apx:fused},
+\[
+  \frac{\partial \mathcal{L}}{\partial \theta_i}
+    = \sum_{k=1}^{K} m_k \frac{\partial \mathcal{L}_k(\theta_k)}{\partial \theta_i} .
+\]
+Para $k \neq i$ la función $\mathcal{L}_k$ no tiene a $\theta_i$ entre sus
+argumentos, de modo que el término es idénticamente nulo. Sobrevive $k = i$,
+que da $m_i \nabla \mathcal{L}_i(\theta_i)$. La segunda igualdad se obtiene
+derivando esa expresión respecto de $\theta_k$ con el mismo argumento.
+\end{proof}
+
+\begin{corollary}\label{cor:apx:onebackward}
+El gradiente que el motor de diferenciación deposita en la fila $i$ del tensor
+apilado es exactamente el que produciría un backward aislado del sub-modelo
+$i$. Un único backward sobre $\mathcal{L}$ equivale a $K$ backwards
+independientes.
+\end{corollary}
+
+La hipótesis del lema ---que $\mathcal{L}_i$ dependa únicamente de
+$\theta_i$--- es lo que exige que ningún estado se comparta entre sub-modelos.
+El único estado mutable que interviene en el forward son los buffers de las
+capas de normalización, que están apilados con la misma dimensión líder y se
+leen y escriben por fila (\S\ref{sec:method:unified}). Si fuesen compartidos,
+el Lema~\ref{lem:apx:sep} sería falso y nada de lo que sigue se sostendría.
+
+% -----------------------------------------------------------------------
+\section{Suma frente a promedio}
+% -----------------------------------------------------------------------
+
+La ecuación \eqref{eq:apx:fused} suma sobre $i$ en lugar de promediar. La
+diferencia parece cosmética y no lo es.
+
+\begin{proposition}[La suma preserva la equivalencia]\label{prop:apx:sumavg}
+Sea $\bar{\mathcal{L}} = \frac{1}{K}\sum_i m_i \mathcal{L}_i$, de modo que el
+gradiente de cada bloque queda escalado por $1/K$. Entonces:
+\begin{enumerate}
+  \item Bajo SGD, entrenar con $\bar{\mathcal{L}}$ y tasa $\eta$ reproduce la
+        trayectoria de SGD con tasa $\eta/K$, distinta de la aislada.
+  \item Bajo Adam, escalar el gradiente por una constante $c>0$ equivale
+        exactamente a usar $\varepsilon' = \varepsilon/c$. El paso es
+        invariante solo en el límite $\varepsilon \to 0$.
+  \item Bajo AdamW, el decaimiento desacoplado no depende del gradiente, con lo
+        que no se reescala y la invariancia se pierde aun con $\varepsilon = 0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) es inmediato: $\theta \leftarrow \theta - \eta\,(g/K) = \theta - (\eta/K)\,g$.
+
+(2) Adam acumula $m_t = \beta_1 m_{t-1} + (1-\beta_1)g_t$ y
+$v_t = \beta_2 v_{t-1} + (1-\beta_2)g_t^2$. Ambas recurrencias son lineales en
+sus entradas, de modo que sustituir $g_t \mapsto c\,g_t$ para todo $t$, con
+estado inicial nulo, da $m_t \mapsto c\,m_t$ y $v_t \mapsto c^2 v_t$; la
+corrección de sesgo es un escalar y preserva esa homogeneidad. El paso queda
+\[
+  \frac{c\,\hat m_t}{\sqrt{c^2 \hat v_t} + \varepsilon}
+  \;=\; \frac{\hat m_t}{\sqrt{\hat v_t} + \varepsilon/c},
+\]
+que es el paso original con $\varepsilon$ reemplazado por $\varepsilon/c$.
+
+(3) El decaimiento desacoplado actúa como
+$\theta \leftarrow \theta(1-\eta\lambda)$, expresión en la que el gradiente no
+interviene; ninguna reparametrización de $\varepsilon$ lo compensa.
+\end{proof}
+
+La suma preserva entonces la equivalencia exacta con el entrenamiento aislado
+para las tres familias de optimizador utilizadas, mientras que el promedio la
+rompe en SGD, la perturba en Adam y la rompe en AdamW. Sumar no es una
+convención de escritura.
+
+% -----------------------------------------------------------------------
+\section{Alineación entre predicciones y etiquetas}
+% -----------------------------------------------------------------------
+
+Que la pérdida fusionada calcule \eqref{eq:apx:fused} es cierto por definición
+de la reducción sobre el eje de batch. Lo que sí merece verificación es que el
+reordenamiento de tensores empareje cada predicción con su etiqueta, porque es
+el punto donde una diferencia mínima produce un entrenamiento silenciosamente
+incorrecto.
+
+\begin{proposition}[Alineación de índices]\label{prop:apx:idx}
+Sea $\hat Y \in \mathbb{R}^{K \times B \times C}$ el tensor de logits, aplanado
+en orden \emph{row-major} a $\mathbb{R}^{KB \times C}$. La fila $r = iB + j$
+del tensor aplanado es $\hat Y[i,j,:]$. Si $y \in \mathbb{R}^{B}$ es la
+etiqueta compartida, el vector \texttt{y.repeat(K)} tiene en la posición
+$r = iB+j$ el valor $y_j$, de modo que el emparejamiento es correcto para todo
+$i,j$.
+\end{proposition}
+
+\begin{proof}
+El aplanamiento row-major de un tensor de forma $(K,B,C)$ sobre sus dos
+primeros ejes envía el índice $(i,j)$ a $r = iB + j$. Como $0 \le j < B$, la
+división entera da $\lfloor r/B \rfloor = i$ y $r \bmod B = j$, luego la
+correspondencia es biyectiva y la fila $r$ contiene $\hat Y[i,j,:]$.
+A su vez \texttt{repeat(K)} concatena $K$ copias de $y$, de modo que su entrada
+$r$ vale $y_{\,r \bmod B} = y_j$, independiente de $i$: exactamente la etiqueta
+que corresponde a la muestra $j$.
+\end{proof}
+
+\begin{remark}
+La alternativa \texttt{repeat\_interleave(K)} produce en la posición $r$ el
+valor $y_{\lfloor r/K \rfloor}$, que coincide con $y_j$ solo si $K=1$ o $B=1$.
+En cualquier otro caso el modelo entrenaría contra etiquetas permutadas sin que
+ninguna forma de tensor cambie y, por lo tanto, sin que se dispare ninguna
+excepción.
+\end{remark}
+
+% -----------------------------------------------------------------------
+\section{Qué exige congelar un sub-modelo terminado}
+% -----------------------------------------------------------------------
+
+Cuando un sub-modelo agota su presupuesto de épocas, la máscara $m_i = 0$ anula
+su contribución a la pérdida y, por el Lema~\ref{lem:apx:sep}, su gradiente.
+Conviene precisar qué se sigue de eso, porque gradiente nulo no implica
+actualización nula.
+
+\begin{proposition}[La máscara sola no congela]\label{prop:apx:freeze}
+Supóngase que el sub-modelo $i$ termina en el paso $t_0$ y que desde entonces
+su gradiente es nulo, con tasa de aprendizaje $\eta$. Entonces:
+\begin{enumerate}
+  \item \textbf{SGD sin momento}: $\Delta\theta = 0$; la máscara sí congela.
+  \item \textbf{SGD con momento $\mu$}: el buffer de velocidad decae como
+        $\mu^k$ y el desplazamiento acumulado posterior es
+        $-\eta\, b_{t_0}\,\mu/(1-\mu)$, que para $\mu = 0{,}9$ equivale a
+        nueve pasos adicionales con el último gradiente.
+  \item \textbf{Adam}: el paso decae como $(\beta_1/\sqrt{\beta_2})^{k}$, que
+        con los valores por omisión vale aproximadamente $0{,}9005$: decae,
+        pero no se anula en ningún paso finito.
+  \item \textbf{AdamW}: además, el decaimiento desacoplado contrae la norma
+        como $(1-\eta\lambda)^k$, término independiente del gradiente.
+\end{enumerate}
+Fijar $\eta_i = 0$, en cambio, congela exactamente en las cuatro familias,
+porque $\eta$ aparece como factor en todos los términos anteriores.
+\end{proposition}
+
+\begin{proof}
+Todas las afirmaciones se obtienen sustituyendo gradiente nulo en las
+recurrencias respectivas. Para (2), $b_t = \mu b_{t-1}$ da
+$b_{t_0+k} = \mu^k b_{t_0}$ y el desplazamiento es la serie geométrica de razón
+$\mu < 1$. Para (3), $m_t = \beta_1 m_{t-1}$ y $v_t = \beta_2 v_{t-1}$, de modo
+que mientras $\sqrt{\hat v_t} \gg \varepsilon$ el cociente se comporta como
+$(\beta_1/\sqrt{\beta_2})^k$ veces el paso inicial. Para (4), la recurrencia
+$\theta_{t+1} = \theta_t(1-\eta\lambda)$ se resuelve por iteración. La última
+afirmación es inmediata: con $\eta = 0$ los tres términos se anulan y el factor
+de (4) vale $1$.
+\end{proof}
+
+La consecuencia práctica es que el enmascarado debe acompañarse del
+congelamiento de la tasa de aprendizaje para que la equivalencia con el
+entrenamiento aislado sea exacta. En los experimentos de esta tesina la
+situación no llega a presentarse: todos los sub-modelos de un mismo bucket
+comparten presupuesto de épocas ---los cuatro experimentos de búsqueda de
+hiperparámetros fijan el número de épocas y no lo barren--- de modo que
+terminan simultáneamente y la máscara nunca toma un valor distinto de uno. La
+proposición delimita, entonces, una precondición que el banco no ejercita.
+
+% -----------------------------------------------------------------------
+\section{Alcance de la equivalencia}
+% -----------------------------------------------------------------------
+
+Los resultados anteriores acotan qué se preserva y qué no. La
+Tabla~\ref{tab:apx:alcance} lo resume.
+
+\begin{table}[H]
+\centering\small
+\caption{Alcance de la equivalencia entre el Modelo Unificado y los ejecutores
+  basados en procesos.}
+\label{tab:apx:alcance}
+\begin{tabular}{p{5.2cm} p{8.6cm}}
+\toprule
+\textbf{Objeto} & \textbf{Estatus} \\
+\midrule
+\multicolumn{2}{l}{\emph{Exactamente igual}}\\
+\addlinespace[2pt]
+Gradiente por sub-modelo
+  & Lema~\ref{lem:apx:sep} y Corolario~\ref{cor:apx:onebackward}: un backward
+    fusionado entrega los $K$ gradientes aislados. \\
+\addlinespace[3pt]
+Emparejamiento predicción--etiqueta
+  & Proposición~\ref{prop:apx:idx}. \\
+\addlinespace[3pt]
+Trayectoria del optimizador
+  & Proposición~\ref{prop:apx:sumavg}, para las tres familias utilizadas. \\
+\midrule
+\multicolumn{2}{l}{\emph{Igual en distribución, no punto a punto}}\\
+\addlinespace[2pt]
+Orden de minibatches en ensambles
+  & El bucket con cargador compartido recorre una única permutación para los
+    $K$ miembros; en la ejecución secuencial cada trabajo tiene la suya. La
+    diversidad del ensamble proviene entonces solo de la inicialización. \\
+\addlinespace[3pt]
+Aleatoriedad en GPU bajo entrelazado
+  & El dropout consume del generador compartido; el orden de los buckets
+    cambia qué valores recibe cada uno. \\
+\midrule
+\multicolumn{2}{l}{\emph{Igual bajo una precondición que el banco no ejercita}}\\
+\addlinespace[2pt]
+Congelamiento de sub-modelos terminados
+  & Proposición~\ref{prop:apx:freeze}: con optimizadores con estado requiere
+    anular también la tasa de aprendizaje. No se presenta en E01--E17, donde
+    los sub-modelos de un bucket terminan a la vez. \\
+\midrule
+\multicolumn{2}{l}{\emph{No igual, con cota}}\\
+\addlinespace[2pt]
+Muestras por época en la ruta vectorizada
+  & Al descartar el último minibatch incompleto se consumen
+    $\lfloor N/B \rfloor B$ muestras y no $N$. El error relativo está acotado
+    por $(B-1)/N$: con $B=128$ y $N=45{.}000$, a lo sumo $0{,}28$\,\%. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Las dos filas centrales explican por qué la comparación de calidad del
+Capítulo~\ref{sec:experiments} se plantea contra la dispersión del propio
+baseline y no como una igualdad punto a punto: hay fuentes de variación que la
+concurrencia introduce legítimamente y que no constituyen degradación.
