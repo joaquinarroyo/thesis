@@ -143,7 +143,8 @@ de redes neuronales para equipos con recursos de cómputo acotados.
 A partir de las limitaciones identificadas durante el desarrollo de esta
 tesina, se proponen las siguientes líneas de trabajo futuro:
 
-\begin{itemize}    \item \textbf{Poda de configuraciones en optimización de hiperparámetros.}
+\begin{itemize}
+    \item \textbf{Poda de configuraciones en optimización de hiperparámetros.}
     Es la carencia que la evaluación deja más expuesta. Ray gana los cuatro
     experimentos de HPO, y no por ejecutar más rápido sino por
     \emph{ejecutar menos}: sus planificadores descartan tempranamente las
@@ -200,19 +201,16 @@ tesina, se proponen las siguientes líneas de trabajo futuro:
     por lo tanto impiden medir el wall-clock, que es el eje central de esta
     tesina.
 
-    \item \textbf{Offload de pesos a CPU en el Modelo Unificado.}
-    Cuando un sub-modelo termina su entrenamiento, copiar sus pesos a CPU y
-    liberar su porción de VRAM de forma progresiva, tal como hace la
-    implementación original de UnifiedNN. Esto reduciría el pico de VRAM en
-    escenarios heterogéneos donde los sub-modelos finalizan en momentos muy
-    distintos.
-
-    \item \textbf{Implementación de schedulers adicionales.}
-    El paper original ofrece cuatro políticas de planificación entre
-    sub-modelos (FCFS, Prioridad, Shortest Job First y Round Robin). Esta
-    tesina solo implementa Round Robin, que el propio paper reconoce como
-    subóptimo ante gran disparidad de duraciones por época. Incorporar las
-    demás políticas permitiría evaluar su impacto en escenarios heterogéneos.
+    \item \textbf{Componentes del diseño original no incorporados.}
+    Cuando un sub-modelo termina su entrenamiento, la implementación original
+    de UnifiedNN copia sus pesos a memoria de CPU y libera progresivamente su
+    porción de VRAM. Incorporar ese mecanismo reduciría el consumo sostenido en
+    escenarios heterogéneos, donde los sub-modelos finalizan en momentos muy
+    distintos. En la misma dirección, el trabajo original define cuatro
+    políticas de planificación entre sub-modelos y esta implementación provee
+    una, round-robin, que el propio paper reconoce como subóptima ante gran
+    disparidad de duraciones por época; incorporar las restantes tiene sentido
+    junto con el offload, porque ambas cosas importan en el mismo escenario.
 
     \item \textbf{Extensión cloud del Modelo Unificado.}
     Esta tesina evalúa el Modelo Unificado en el escenario para el que fue
@@ -240,13 +238,5 @@ tesina, se proponen las siguientes líneas de trabajo futuro:
     línea es complementaria al offload de pesos descrito más arriba: aquella
     ataca la memoria persistente de los sub-modelos ya terminados, esta la
     memoria efímera de los que siguen activos.
-
-    \item \textbf{Extensión multi-GPU.}
-    El framework está diseñado para una única GPU. Una extensión natural es
-    distribuir los jobs entre múltiples GPUs, ya sea asignando buckets
-    completos a distintos dispositivos o permitiendo que un mismo bucket
-    abarque varias GPUs mediante técnicas de paralelismo de datos o de
-    modelo. Esto abriría la comparación entre estrategias al escenario
-    multi-nodo, más representativo de infraestructuras de producción.
 
 \end{itemize}
