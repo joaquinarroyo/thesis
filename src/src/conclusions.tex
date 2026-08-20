@@ -216,34 +216,47 @@ tesina, se proponen las siguientes líneas de trabajo futuro:
     ataca la memoria persistente de los sub-modelos ya terminados, esta la
     memoria efímera de los que siguen activos.
 
-    \item \textbf{Selección automática del camino de normalización.}
-    Mantener las estadísticas móviles de BatchNorm bajo \texttt{vmap} admite
-    dos implementaciones equivalentes en resultado pero no en costo. Una promueve la entrada a fp32 para que la escritura in-place
-    caiga sobre los buffers reales, y paga más tráfico de memoria en una capa
-    que ya es \emph{memory-bound}. La otra deja al kernel operar en media
-    precisión sin tocar los buffers y los actualiza a mano a partir de los
-    estadísticos que el propio kernel devuelve, a cambio de varios lanzamientos
-    de kernel adicionales por capa y por paso.
-    Cuál conviene depende del \textbf{tamaño del bucket}. El sobrecosto de la
-    segunda variante es una cantidad fija de lanzamientos por capa de
-    normalización y por paso, independiente de cuántos sub-modelos contenga el
-    bucket: los buffers apilados tienen forma $(K, C)$ y se actualizan con las
-    mismas invocaciones para $K=2$ que para $K=7$. Ese costo fijo se reparte
-    entre $K$ sub-modelos, de modo que se diluye a medida que el bucket crece.
-    La progresión medida sobre los ensambles de esta tesina lo muestra con
-    claridad: $+16.6$\,\% con $K{=}2$, $+3.6$\,\% con $K{=}3$ y $-5.5$\,\% con
-    $K{=}7$, donde la variante deja de costar y pasa a rendir.
-    La consecuencia práctica es que el sobrecosto se concentra justamente en
-    los buckets pequeños, que es donde el Modelo Unificado ya era más débil.
-    Una extensión natural es seleccionar el camino en función de $K$, que el
-    ejecutor conoce antes de empezar. A diferencia de un ajuste por
-    experimento ---que introduciría en el Modelo Unificado un mecanismo de
-    tuning del que las demás estrategias carecen--- una regla derivada del
-    tamaño del bucket es determinística y previa a la medición, del mismo tipo
-    que la selección de algoritmo que hace cuDNN según las formas de los
-    tensores. Queda pendiente verificar el umbral: la ventaja de la primera
-    variante con $K$ pequeño se infiere del mecanismo y se midió sobre
-    MobileNetV3, pero no sobre los modelos grandes donde más importaría.
+    \item \textbf{Verificación automática de la vectorización por bucket.}
+    La condición que \texttt{vmap} impone sobre el código transformado
+    (\S\ref{sec:method:unified}) se resolvió aquí de forma acotada: se
+    identificaron las capas con estado de los cinco modelos evaluados y se las
+    sustituyó por versiones cuya escritura no puede desviarse a un tensor
+    temporal. El alcance es suficiente para las cargas medidas y no es
+    transportable: incorporar un modelo con otras capas con estado exigiría
+    repetir el análisis, y nada lo advertiría automáticamente.
+
+    La línea de trabajo que se desprende no es un analizador estático de
+    pureza. El problema tiene tratamiento propio ---Infer, por ejemplo, incluye
+    un verificador inter-procedural que determina qué funciones están libres de
+    efectos y qué variables modifica cada una~\cite{infer_purity}---, pero las
+    herramientas disponibles apuntan a lenguajes estáticos y el dinamismo de
+    Python las vuelve difíciles de trasladar. Con todo, la objeción de fondo es
+    otra: incluso un analizador perfecto miraría el lugar equivocado, porque el
+    código fuente de la capa \emph{es} impuro y eso ya se sabe, mientras que lo
+    que puede fallar ---que la regla de
+    batching interponga una copia--- ocurre por debajo del nivel que el
+    análisis estático observa. La verificación tiene que ser dinámica, y
+    admite una formulación barata: al construir un bucket, ejecutar un paso de
+    entrenamiento por la ruta vectorizada y otro por la ruta eager sobre un
+    sub-modelo, y contrastar qué buffers cambió cada uno. Toda divergencia se
+    corrige o se declara; si no puede resolverse, ese bucket cae a la ruta
+    eager sin afectar a los demás. Un filtro estático previo abarata el
+    procedimiento sin decidir nada: un módulo que no declara buffers no tiene
+    estado que perder y no necesita verificación.
+
+    Esa verificación no reemplaza al tratamiento por capa sino que lo
+    complementa, y de ahí surge la comparación que decidiría cuándo vale la
+    pena cada uno. Especializar una capa tiene un costo de desarrollo y un
+    sobrecosto en ejecución ---lanzamientos de kernel adicionales por capa y
+    por paso, una cantidad fija que se reparte entre los $K$ sub-modelos del
+    bucket y se diluye a medida que este crece---, mientras que confiar en la
+    verificación cuesta un paso de entrenamiento y, cuando detecta, la pérdida
+    completa de la vectorización para ese bucket. Como la fusión rinde poco con
+    $K$ pequeño y mucho con $K$ grande, cabe esperar que exista un umbral por
+    debajo del cual la caída a eager sea prácticamente gratuita. Determinarlo
+    ---contrastando ambos caminos contra la ejecución eager en función de $K$ y
+    del tamaño del modelo--- indicaría a partir de qué punto conviene invertir
+    en especializar una capa nueva.
 
     \item \textbf{Publicación del Modelo Unificado como paquete independiente.}
     La implementación del Modelo Unificado forma parte del código publicado

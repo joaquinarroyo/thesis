@@ -700,6 +700,93 @@ paper y esta implementación.
   \label{fig:diag-vmap}
 \end{figure}
 
+\textbf{Precisión mixta.} Antes de continuar conviene fijar una decisión de
+configuración que atraviesa todo el banco y que condiciona lo que sigue. El
+entrenamiento en \emph{precisión mixta} ejecuta las operaciones dominantes
+---multiplicaciones de matrices y convoluciones--- en media precisión, mientras
+conserva en 32~bits una copia maestra de los pesos y el estado del optimizador,
+y escala la pérdida antes del \emph{backward} para que los gradientes pequeños
+no se hundan bajo el mínimo representable~\cite{micikevicius2018mixed}. En
+aceleradores con unidades de cómputo dedicadas a media precisión ---las
+arquitecturas Turing y Ada Lovelace utilizadas aquí lo son--- la práctica
+reduce la huella de memoria y acorta el tiempo de entrenamiento sin pérdida de
+exactitud, y es hoy la configuración recomendada por
+PyTorch~\cite{pytorch_amp_blog}.
+
+Por esa razón se la deja activada en todos los experimentos del banco excepto
+en los dos que entrenan un MLP sobre un problema de regresión, donde el modelo
+es demasiado pequeño para que el cambio de precisión rinda. Al ser un atributo
+de cada trabajo, la precisión mixta forma parte de la clave de homogeneidad, de
+modo que todos los sub-modelos de un mismo bucket comparten esa configuración.
+Esta tesina no mide el efecto de activarla ---no forma parte de las variables
+del diseño experimental--- pero sí debe hacerse cargo de una consecuencia suya
+sobre la vectorización, que es el objeto del apartado siguiente.
+
+\textbf{La condición que impone \texttt{vmap}, y qué cuesta satisfacerla.}
+La vectorización no es gratuita en términos de qué código admite. Conviene
+enunciar la condición con precisión, porque de ella se sigue el único
+tratamiento no trivial que requirió esta implementación.
+
+\texttt{vmap} ejecuta la función transformada \textbf{una sola vez}, sobre
+tensores que ocultan la dimensión $K$, y para hacerlo sustituye cada operación
+por una regla de \emph{batching} equivalente. Esa sustitución garantiza el
+\emph{valor devuelto}: el resultado es el mismo que se obtendría ejecutando la
+función $K$ veces. Lo que no garantiza son los \emph{efectos laterales}. Una
+función que además de retornar un valor escribe sobre memoria que no le
+pertenece tiene un segundo canal de salida, y la regla de batching es libre de
+reemplazar el kernel, plegar dimensiones o reconciliar tipos, cualquiera de
+las cuales puede interponer un tensor temporal entre esa escritura y su
+destino. La documentación de PyTorch lo acota parcialmente: \texttt{vmap}
+tolera las operaciones in-place y solo rechaza aquellas cuyas formas no
+encajan~\cite{functorch_ux}. Las funciones puras, en cambio, están cubiertas
+por completo, porque su único canal es el retorno.
+
+En los modelos de este trabajo la única construcción que cae fuera de esa
+cobertura es la normalización por lotes. BatchNorm mantiene dos estadísticos
+acumulados por canal que escribe en cada paso y lee únicamente en evaluación
+---durante el entrenamiento normaliza con la media y la varianza del propio
+minibatch---. Bajo precisión mixta esos buffers se conservan en \texttt{fp32}
+mientras las activaciones son \texttt{fp16}, una combinación que el kernel
+nativo admite sin problema fuera de \texttt{vmap}. Con los buffers apilados en
+$(K, C)$, en cambio, la regla de batching pliega la dimensión de modelo dentro
+de la de canales y re-despacha a un camino que exige un dtype único. La
+capacidad se pierde exactamente al atravesar la vectorización.
+
+Reconciliar los tipos casteando los buffers resolvería el conflicto en
+apariencia, pero el casteo materializa un tensor nuevo: la actualización caería
+sobre esa copia y se perdería al descartarla, dejando los estadísticos
+acumulados en su inicialización. La consecuencia no sería visible durante el
+entrenamiento ---que no los lee--- sino en cualquier evaluación posterior.
+Esta implementación evita esa vía llamando al kernel \emph{sin} los
+estadísticos acumulados, con lo que no hay dtypes que reconciliar y la
+operación corre entera en la precisión de la activación, y aplicando después la
+actualización de momento de forma explícita sobre los buffers reales:
+\begin{align}
+  \texttt{running\_mean} &\leftarrow (1-m)\,\texttt{running\_mean} + m\,\hat\mu, \\
+  \texttt{running\_var}  &\leftarrow (1-m)\,\texttt{running\_var}  + m\,\hat\sigma^2_{\mathrm{u}},
+\end{align}
+donde $\hat\sigma^2_{\mathrm{u}} = (\texttt{save\_invstd}^{-2} - \varepsilon)\,
+n/(n-1)$ reconstruye la varianza insesgada a partir de lo que el kernel
+devuelve, con $n$ el número de elementos por canal.
+
+Conviene ser preciso sobre qué logra esto: la función \textbf{no se vuelve
+pura}, sigue escribiendo los buffers in place. Lo que cambia es que la
+escritura deja de ocurrir dentro de un kernel opaco y pasa a expresarse en
+operaciones elemento a elemento, cuya regla de batching no puede interponer
+copias porque la dimensión $K$ es, para ellas, simplemente más elementos. La
+impureza no desaparece: se vuelve auditable.
+
+El tratamiento se aplica por sustitución recursiva a las capas de BatchNorm y
+LayerNorm, y con eso queda cubierta la totalidad de lo evaluado: de los cinco
+modelos que alcanzan la ruta vectorizada, dos ---el MLP y SimpleCNN--- no
+declaran buffer alguno y son puros por construcción, y los tres restantes
+concentran todos sus buffers en capas de normalización. GroupNorm se deja
+deliberadamente sin tocar, ya que no mantiene estadísticos acumulados. La
+contrapartida honesta es que el alcance no es transportable: incorporar al
+registro un modelo con otras capas con estado exigiría repetir este análisis, y
+nada en el código lo advertiría de forma automática. De ahí se desprende una
+línea de trabajo futuro (Capítulo~\ref{sec:conclusions}).
+
 \textbf{Streams} (inter-bucket, rama streams). Como el trabajo original no
 contempla el uso de streams, los kernels de todos sus sub-modelos se emiten
 al \emph{default CUDA stream} y quedan serializados: aunque los
