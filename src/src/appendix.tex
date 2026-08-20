@@ -208,12 +208,34 @@ de (4) vale $1$.
 
 La consecuencia práctica es que el enmascarado debe acompañarse del
 congelamiento de la tasa de aprendizaje para que la equivalencia con el
-entrenamiento aislado sea exacta. En los experimentos de esta tesina la
-situación no llega a presentarse: todos los sub-modelos de un mismo bucket
-comparten presupuesto de épocas ---los cuatro experimentos de búsqueda de
-hiperparámetros fijan el número de épocas y no lo barren--- de modo que
-terminan simultáneamente y la máscara nunca toma un valor distinto de uno. La
-proposición delimita, entonces, una precondición que el banco no ejercita.
+entrenamiento aislado sea exacta, y por eso el diseño anula ambas cosas a la
+vez.
+
+En los experimentos de esta tesina la situación no llega a presentarse, por
+dos razones distintas según el tipo de carga. En las homogéneas (E01--E15)
+todos los sub-modelos de un bucket comparten presupuesto de épocas: los cuatro
+experimentos de búsqueda de hiperparámetros incluyen \texttt{epochs} en la
+grilla con un único valor, de modo que barren la tasa de aprendizaje y el
+tamaño de minibatch pero no el número de épocas. En las heterogéneas (E16 y
+E17) los presupuestos sí difieren ampliamente ---20, 100 y 120 épocas en
+E16---, pero allí cada par modelo--dataset forma su propio bucket, de manera
+que ningún bucket llega a contener dos sub-modelos con presupuestos distintos.
+En ambos casos los sub-modelos de un bucket terminan simultáneamente y la
+máscara nunca toma un valor distinto de uno.
+
+Que la campaña no atraviese ese caso explica por qué ningún número publicado
+depende de él, pero no sería razón suficiente para dar la equivalencia por
+buena: el mecanismo forma parte del diseño y la clave de bucketing deja
+\texttt{epochs} deliberadamente afuera precisamente para admitir buckets con
+presupuestos mixtos. Por eso la propiedad se verifica de forma directa y al
+margen de la campaña, con casos construidos para el efecto sobre las cuatro
+familias de la Proposición~\ref{prop:apx:freeze}: se comprueba que un
+gradiente nulo por sí solo \emph{no} detiene a un sub-modelo con momento
+---la contraparte empírica de los puntos (2) a (4)---, que anular su tasa de
+aprendizaje lo deja exactamente inmóvil mientras los demás siguen entrenando,
+que un gradiente espurio posterior no lo revive, y que el decaimiento
+desacoplado de AdamW también queda detenido. La proposición y esa verificación
+cubren, entonces, el caso que el banco no ejercita.
 
 % -----------------------------------------------------------------------
 \section{Alcance de la equivalencia}
@@ -254,12 +276,14 @@ Aleatoriedad en GPU bajo entrelazado
   & El dropout consume del generador compartido; el orden de los buckets
     cambia qué valores recibe cada uno. \\
 \midrule
-\multicolumn{2}{l}{\emph{Igual bajo una precondición que el banco no ejercita}}\\
+\multicolumn{2}{l}{\emph{Igual, sujeto a una condición que el diseño impone}}\\
 \addlinespace[2pt]
 Congelamiento de sub-modelos terminados
-  & Proposición~\ref{prop:apx:freeze}: con optimizadores con estado requiere
-    anular también la tasa de aprendizaje. No se presenta en E01--E17, donde
-    los sub-modelos de un bucket terminan a la vez. \\
+  & Proposición~\ref{prop:apx:freeze}: con optimizadores con estado el
+    enmascarado por sí solo no congela y hay que anular además la tasa de
+    aprendizaje, como hace el diseño. Verificado de forma directa sobre las
+    cuatro familias; la campaña no lo ejercita, porque los sub-modelos de un
+    bucket terminan a la vez y la máscara nunca vale cero. \\
 \midrule
 \multicolumn{2}{l}{\emph{No igual, con cota}}\\
 \addlinespace[2pt]

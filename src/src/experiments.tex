@@ -880,15 +880,21 @@ se vuelve despreciable frente a pasos de entrenamiento que duran milisegundos.
 La conclusión que se sostiene es que la pérdida fusionada no perjudica y
 simplifica el paso de la pérdida, pero no es una optimización de rendimiento.
 
-Conviene no confundirla con el mecanismo que sí es indispensable, y que no es
-una extensión sino parte del diseño base: la \textbf{máscara de época}. Los
-$K$ sub-modelos de un grupo iteran siempre, incluso los que ya agotaron su
-presupuesto de épocas, y la máscara anula su contribución a la pérdida y
-congela su tasa de aprendizaje en cero. Gracias a eso la forma de los tensores
-despachados no cambia en ninguna iteración del entrenamiento, que es
-exactamente la condición que necesita la captura del CUDA Graph: si el grupo
-se encogiera al terminar cada sub-modelo, el grafo se invalidaría y habría que
-recapturarlo. La forma estática es lo que habilita compilar; la fusión de la
+Conviene no confundirla con el mecanismo que sostiene la condición de la que
+depende la compilación, y que no es una extensión sino parte del diseño base:
+la \textbf{máscara de época}. Los $K$ sub-modelos de un grupo iteran siempre,
+incluso los que ya agotaron su presupuesto de épocas, y la máscara anula su
+contribución a la pérdida y congela su tasa de aprendizaje en cero. Gracias a
+eso la forma de los tensores despachados no cambia en ninguna iteración del
+entrenamiento, que es exactamente la condición que necesita la captura del
+CUDA Graph: si el grupo se encogiera al terminar cada sub-modelo, el grafo se
+invalidaría y habría que recapturarlo. En E01--E17 esa condición se cumpliría
+igual sin la máscara, porque todos los sub-modelos de un bucket comparten
+presupuesto de épocas y terminan a la vez; lo que aporta es garantizarla por
+construcción y no por composición del bucket, de modo que un bucket con
+presupuestos mixtos ---el caso para el que la clave de bucketing deja
+\texttt{epochs} afuera--- no invalide la compilación. El
+Apéndice~\ref{sec:apx:algebra} precisa qué exige ese congelamiento. La forma estática es lo que habilita compilar; la fusión de la
 pérdida es solo la manera más natural de escribirla, y la ablación es
 consistente con esa lectura: con la pérdida fusionada desactivada, la
 compilación sigue rindiendo $2.25\times$ en E15.
