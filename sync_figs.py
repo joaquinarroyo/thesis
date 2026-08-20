@@ -33,14 +33,24 @@ import argparse
 import shutil
 from pathlib import Path
 
+from helpers import paths
+
 IMG_DEST = Path("thesis/src/img/figs")
 TEX_DEST = Path("thesis/src/src")
 
 
 def newest_set() -> Path:
-    dirs = sorted(p for p in Path("figs").glob("2026-*") if p.is_dir())
+    """The most recent render, wherever the generators were told to write.
+
+    ``paths.figs_dir()`` rather than a literal ``figs/``: it is absolute and
+    honours ``$FUGUE_FIGS_DIR``, so this finds the renders that were actually
+    produced instead of whatever happens to sit under the current directory.
+    Sorted by name because the subdirectories are timestamps.
+    """
+    root = paths.figs_dir()
+    dirs = sorted(p for p in root.glob("*") if p.is_dir() and p.name[0].isdigit())
     if not dirs:
-        raise SystemExit("no generated figure set under figs/")
+        raise SystemExit(f"no generated figure set under {root}")
     return dirs[-1]
 
 
