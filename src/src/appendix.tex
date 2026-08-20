@@ -48,20 +48,23 @@ Congelamiento de sub-modelos terminados
 \multicolumn{2}{l}{\emph{Igual en distribución, no punto a punto}}\\
 \addlinespace[2pt]
 Orden de minibatches en ensambles
-  & El bucket con cargador compartido recorre una única permutación para los
-    $K$ miembros; en la ejecución secuencial cada trabajo tiene la suya. La
-    diversidad del ensamble proviene entonces solo de la inicialización. \\
+  & Observación~\ref{rem:apx:order}: el bucket con cargador compartido recorre
+    una única permutación para los $K$ miembros; en la ejecución secuencial
+    cada trabajo tiene la suya. Las marginales coinciden; la diversidad del
+    ensamble queda librada a la inicialización. \\
 \addlinespace[3pt]
 Aleatoriedad en GPU bajo entrelazado
-  & El dropout consume del generador compartido; el orden de los buckets
-    cambia qué valores recibe cada uno. \\
+  & Observación~\ref{rem:apx:rng}: el dropout consume del generador
+    compartido y el orden de los buckets cambia qué valores recibe cada uno.
+    Se pierde la reproducibilidad, no la distribución. \\
 \midrule
 \multicolumn{2}{l}{\emph{No igual, con cota}}\\
 \addlinespace[2pt]
 Muestras por época en la ruta vectorizada
-  & Al descartar el último minibatch incompleto se consumen
-    $\lfloor N/B \rfloor B$ muestras y no $N$. El error relativo está acotado
-    por $(B-1)/N$: con $B=128$ y $N=45{.}000$, a lo sumo $0{,}28$\,\%. \\
+  & Proposición~\ref{prop:apx:drop}: al descartar el último minibatch
+    incompleto se consumen $\lfloor N/B \rfloor B$ muestras y no $N$. El
+    déficit relativo está acotado por $(B-1)/N$: en E01, con $B=128$ y
+    $N=50{.}000$, a lo sumo $0{,}25$\,\%. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -70,10 +73,8 @@ Las dos filas de igualdad en distribución explican por qué la comparación de
 calidad del Capítulo~\ref{sec:experiments} se plantea contra la dispersión del
 propio baseline y no como una igualdad punto a punto: hay fuentes de variación
 que la concurrencia introduce legítimamente y que no constituyen degradación.
-Las secciones que siguen demuestran, en ese mismo orden, las cuatro filas de
-igualdad exacta, y establecen la cota de la última. Las dos filas intermedias
-no requieren demostración: se siguen de compartir el cargador de datos y el
-generador de números aleatorios.
+Cada fila remite al resultado que la establece, y las secciones que siguen los
+demuestran en ese mismo orden.
 
 % -----------------------------------------------------------------------
 \section{Notación}
@@ -299,3 +300,66 @@ aprendizaje lo deja exactamente inmóvil mientras los demás siguen entrenando,
 que un gradiente espurio posterior no lo revive, y que el decaimiento
 desacoplado de AdamW también queda detenido. La proposición y esa verificación
 cubren, entonces, el caso que el banco no ejercita.
+
+% -----------------------------------------------------------------------
+\section{Lo que la fusión no preserva}
+% -----------------------------------------------------------------------
+
+Las secciones anteriores establecen las igualdades exactas. Quedan tres
+diferencias, y conviene enunciarlas con la misma precisión, porque de otro modo
+se las confunde con degradación.
+
+Las dos primeras son consecuencia de compartir recursos dentro del bucket y no
+alteran la distribución de la que entrena cada sub-modelo, sino la dependencia
+entre ellos.
+
+\begin{remark}[Orden de minibatches]\label{rem:apx:order}
+Con un cargador compartido, los $K$ miembros de un bucket recorren en cada
+época \emph{la misma} permutación de los datos; con $K$ procesos
+independientes, cada uno sortea la suya. La distribución marginal que ve cada
+miembro es idéntica en ambos casos ---una permutación uniforme---, de modo que
+ningún sub-modelo entrena sobre una muestra sesgada. Lo que cambia es la
+distribución conjunta: las permutaciones pasan de ser independientes a estar
+perfectamente correlacionadas. En un ensamble eso importa, porque la diversidad
+entre miembros deja de tener al orden de los datos como fuente y queda librada
+a la inicialización.
+\end{remark}
+
+\begin{remark}[Aleatoriedad en el dispositivo]\label{rem:apx:rng}
+El \emph{dropout} consume del generador de números aleatorios del dispositivo,
+que es único por proceso. Bajo entrelazado de buckets, el orden en que estos se
+ejecutan determina qué valores recibe cada uno. Cada máscara sigue siendo
+Bernoulli($p$) e independiente, por lo que tampoco aquí se altera la
+distribución marginal; lo que se pierde es la reproducibilidad de la
+realización concreta a partir de una semilla, comparada con la ejecución
+secuencial.
+\end{remark}
+
+La tercera sí es una diferencia en el trabajo realizado, y admite una cota
+cerrada.
+
+\begin{proposition}[Muestras consumidas por época]\label{prop:apx:drop}
+La ruta vectorizada exige que todo minibatch despachado tenga exactamente $B$
+muestras, porque un último lote incompleto cambiaría la forma del tensor
+apilado. Descartándolo, cada época consume $\lfloor N/B \rfloor B$ muestras en
+lugar de $N$, y el déficit relativo está acotado por
+\begin{equation}
+  \frac{N - \lfloor N/B \rfloor B}{N} \;=\; \frac{N \bmod B}{N}
+  \;\le\; \frac{B-1}{N}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+La igualdad es la definición del resto entero y la desigualdad se sigue de
+$N \bmod B \le B-1$.
+\end{proof}
+
+Con los valores de E01 ---$B = 128$ sobre las $50{.}000$ imágenes de
+entrenamiento de CIFAR-10--- la cota vale $0{,}25$\,\%: a lo sumo $127$
+muestras de cada época quedan sin consumir, siempre las mismas en número pero
+no las mismas en identidad, porque el barajado cambia cuáles caen al final. La
+configuración más desfavorable del banco es la de \emph{batches} grandes sobre
+conjuntos chicos, y aun allí el déficit se mantiene por debajo del medio punto
+porcentual de la época. La condición de forma constante que lo motiva es la
+misma que habilita la captura del grafo, discutida en
+\S\ref{sec:method:unified}.
