@@ -332,9 +332,29 @@ el overhead de Ray puede superar su beneficio en comparación con MPS; Ray
 gana terreno cuando la flexibilidad del planificador (early stopping en HPO)
 compensa ese costo.
 
-\textbf{Ventaja y límites de la estrategia.} La ventaja de Ray no reside en
-el mecanismo de compartición ---que es el mismo multiproceso sobre una única
-GPU que emplea MPS, y sin partición de SMs--- sino en lo que aporta alrededor:
+\textbf{Compartición del dispositivo: una diferencia que conviene declarar.}
+Ray y MPS son ambas estrategias multiproceso, pero no comparten la GPU del
+mismo modo, y la campaña las ejecutó bajo configuraciones distintas del
+dispositivo. Los experimentos con MPS levantan el daemon
+\texttt{nvidia-cuda-mps-server} y ponen la GPU en modo de cómputo
+\emph{exclusive process}, de manera que los procesos cliente comparten un
+único contexto CUDA y sus kernels pueden residir simultáneamente en distintos
+SMs. Los experimentos con Ray, en cambio, dejan la GPU en modo \emph{default}
+y no emplean MPS: cada worker abre su propio contexto y el planificador del
+driver los multiplexa en el tiempo, alternando contextos en lugar de repartir
+SMs. La consecuencia es que Ray no obtiene solapamiento espacial de kernels y
+paga un cambio de contexto por alternancia, mientras que MPS sí lo obtiene
+pero queda sujeto al reparto estático de
+\texttt{CUDA\_MPS\_ACTIVE\_THREAD\_PERCENTAGE}. Las comparaciones entre ambas
+que aparecen en el Capítulo~\ref{sec:experiments} deben leerse con esa
+diferencia presente: no aíslan el efecto del orquestador, sino que contrastan
+dos combinaciones completas de orquestador y mecanismo de compartición, que es
+la forma en que cada una se despliega en la práctica. Ejecutar Ray sobre MPS
+es posible y queda como una variante no evaluada.
+
+\textbf{Ventaja y límites de la estrategia.} Hecha esa salvedad, la ventaja de
+Ray no reside en el mecanismo de compartición sino en lo que aporta
+alrededor:
 una interfaz uniforme para declarar los recursos que consume cada trabajo y,
 sobre todo, las estrategias de poda que Ray Tune trae incorporadas. ASHA,
 HyperBand y Median Stopping están disponibles como opciones de configuración,
@@ -507,7 +527,7 @@ contener jobs con distintos hiperparámetros (tasa de aprendizaje, semilla)
 siempre que la forma de los tensores no varíe. En cargas homogéneas
 (ensambles, CV, HPO con misma arquitectura), todos los jobs forman un único
 bucket; en cargas heterogéneas (E16, E17), cada par modelo-dataset forma su
-propio bucket.
+propio bucket. La Figura~\ref{fig:diag-buckets} ilustra ambos casos.
 
 \begin{figure}[!ht]
   \centering
@@ -1052,10 +1072,8 @@ donde el overhead por proceso domina el tiempo total. Por el contrario, en
 cargas con modelos grandes que ya saturan la VRAM individualmente, la
 necesidad de mantener todos los pesos en memoria simultáneamente puede
 superar la VRAM disponible, degradando el rendimiento o impidiendo la
-ejecución. En cargas heterogéneas, vmap no aplica, la pérdida fusionada carece de
-sub-modelos que fusionar y compile puede introducir latencia adicional sin
-compensación suficiente, por lo que la ganancia proviene exclusivamente de los
-streams.
+ejecución. En cargas heterogéneas, además, la compilación puede introducir latencia
+adicional sin compensación suficiente.
 A diferencia del paper original, que libera progresivamente la VRAM de cada
 sub-modelo al terminar (copiando el híbrido a CPU), esta implementación
 mantiene todos los parámetros en VRAM hasta que el grupo completo finaliza,

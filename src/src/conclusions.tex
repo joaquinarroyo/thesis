@@ -3,7 +3,7 @@
 % -----------------------------------------------------------------------
 % Apertura: cierre del arco narrativo
 % -----------------------------------------------------------------------
-Esta tesina abordó el problema de maximizar el aprovechamiento de una única GPU de consumo
+Esta tesina abordó el problema de maximizar el aprovechamiento de una única GPU de gama media de centro de datos
 en escenarios donde la carga de trabajo está compuesta por múltiples entrenamientos
 independientes: ensambles, validación cruzada y optimización de hiperparámetros.
 El enfoque adoptado fue diseñar, implementar y comparar tres estrategias de ejecución
@@ -23,7 +23,7 @@ respuesta.} El resultado que atraviesa toda la evaluación es que ninguna
 estrategia domina, y que la elección depende de tres cosas: el tamaño de los
 modelos, cuántos son y si se compila. MPS resulta la opción más robusta
 ---gana la mediana de tiempo y la de energía, y es la que menos varía entre
-experimentos---, Ray gana los cuatro experimentos de búsqueda de
+experimentos---, Ray gana sin compilación los cuatro experimentos de búsqueda de
 hiperparámetros por una razón ajena a la concurrencia, que es podar
 configuraciones que no prometen, y el Modelo Unificado es el de mayor
 dispersión: pierde contra la ejecución secuencial cuando agrupa dos
@@ -51,7 +51,8 @@ grupo.
 \textbf{Dónde queda el Modelo Unificado.} Leídas por columnas y no por filas,
 las mediciones muestran que la fusión no compite en el mismo eje que las
 demás. Es la única estrategia que no multiplica la huella de memoria y la
-única que deja el acelerador mayormente libre mientras acorta el tiempo, que
+única que acorta el tiempo dejando el acelerador libre casi la mitad del
+intervalo, que
 son precisamente las dos dimensiones que determinan cuánto trabajo adicional
 admite el mismo dispositivo. En el escenario que mide esta tesina ---un grupo
 de trabajos por vez--- esa holgura no se cobra. En uno donde los trabajos
@@ -60,13 +61,14 @@ cambio, es la más frágil ante fallos, la que exige más del código de quien l
 adopta y la única que puede resultar más lenta que no hacer nada.
 
 \textbf{Contribuciones alcanzadas.}
-Las tres contribuciones enunciadas en \S1.1 fueron concretadas:
+Las tres contribuciones enunciadas en el Capítulo~\ref{sec:introduction} fueron
+concretadas:
 
 \begin{enumerate}
     \item \emph{Marco de \emph{benchmarking} reutilizable.}
     Se diseñó e implementó un banco que desacopla cargas de estrategias, con un estimador de
     paralelismo que decide la concurrencia admisible a partir de perfiles empíricos, y sobre
-    él se ejecutaron 17 configuraciones (E01--E17) que cubren ensambles, validación cruzada,
+    él se ejecutaron 17 experimentos (E01--E17) que cubren ensambles, validación cruzada,
     HPO y cargas multi-modelo heterogéneas, con modelos desde un MLP hasta ResNet-50, VGG16 y
     Transformers, sobre hardware T4 y L4.
 
@@ -122,7 +124,7 @@ El escenario es de laboratorio con un único usuario y una única GPU; en produc
 presencia de múltiples usuarios concurrentes introduciría contención e interferencia no
 modeladas.
 Finalmente, las conclusiones son directamente aplicables a GPUs NVIDIA con soporte CUDA MPS
-(arquitectura Volta o posterior); la transferibilidad a otras arquitecturas o a GPUs de otros
+(disponible desde la arquitectura Kepler, con aislamiento por cliente desde Volta); la transferibilidad a otras arquitecturas o a GPUs de otros
 fabricantes requiere validación adicional \cite{nvidia_mps}.
 
 % -----------------------------------------------------------------------
@@ -131,14 +133,13 @@ fabricantes requiere validación adicional \cite{nvidia_mps}.
 El mensaje central de este trabajo es que la concurrencia en GPU no requiere infraestructura
 distribuida: con las estrategias adecuadas ---en particular CUDA MPS para modelos medianos y
 grandes, y el Modelo Unificado para cargas homogéneas de modelos pequeños--- es posible
-obtener reducciones de tiempo de hasta $6.9\times$ y mejoras aún mayores en eficiencia
-energética sobre una única GPU de consumo, haciendo más accesible el entrenamiento intensivo
+obtener reducciones de tiempo de hasta $6.9\times$ y de energía de hasta $6\times$ sobre una única GPU de gama media, haciendo más accesible el entrenamiento intensivo
 de redes neuronales para equipos con recursos de cómputo acotados.
 
 
 % -----------------------------------------------------------------------
 
-\section*{Trabajo futuro}
+\section{Trabajo futuro}
 
 A partir de las limitaciones identificadas durante el desarrollo de esta
 tesina, se proponen las siguientes líneas de trabajo futuro. Todas ellas
@@ -152,7 +153,7 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
 
 \begin{itemize}
     \item \textbf{Poda de configuraciones en optimización de hiperparámetros.}
-    Es la carencia que la evaluación deja más expuesta. Ray gana los cuatro
+    Es la carencia que la evaluación deja más expuesta. Ray gana sin compilación los cuatro
     experimentos de HPO, y no por ejecutar más rápido sino por
     \emph{ejecutar menos}: sus planificadores descartan tempranamente las
     configuraciones que no prometen. La comparación dentro del propio Ray lo
@@ -221,8 +222,8 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
 
     \item \textbf{Extensión cloud del Modelo Unificado.}
     Esta tesina evalúa el Modelo Unificado en el escenario para el que fue
-    originalmente diseñado --- cargas homogéneas naturalmente paralelizables
-    sobre una única GPU ---. Una línea de trabajo futuro es adaptar el
+    originalmente diseñado ---cargas homogéneas naturalmente paralelizables sobre
+    una única GPU---. Una línea de trabajo futuro es adaptar la
     estrategia al escenario cloud del paper original: múltiples usuarios
     enviando modelos y datasets heterogéneos, schedulers dinámicos por
     prioridad o tamaño de job, y offload progresivo de pesos a CPU al

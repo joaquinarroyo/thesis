@@ -32,6 +32,16 @@ procesador anfitrión (Xeon a 2.00\,GHz en la instancia con T4, a 2.20\,GHz en
 la de L4), lo que no afecta a ninguna comparación porque todas se realizan
 entre estrategias medidas sobre la misma instancia.
 
+\textbf{Modo de cómputo del dispositivo.} Cada estrategia se ejecuta bajo la
+configuración de GPU que le corresponde: MPS con el daemon
+\texttt{nvidia-cuda-mps-server} activo y la GPU en modo \emph{exclusive
+process}; Ray y el Modelo Unificado en modo \emph{default} y sin MPS. Esto
+significa que la comparación entre MPS y Ray no aísla el efecto del
+orquestador, sino que contrasta dos formas completas de compartir el
+dispositivo ---solapamiento espacial de kernels frente a multiplexación
+temporal de contextos---, tal como cada una se despliega en la práctica. La
+\S\ref{sec:method:ray} desarrolla la diferencia y sus consecuencias.
+
 \textbf{Protocolo de medición.} Para cada combinación de experimento,
 estrategia y configuración de \texttt{torch.compile} se registran el tiempo
 de completitud del grupo ($T_{\text{group}}$), el throughput agregado, la
@@ -150,7 +160,7 @@ De los dos, E17 es el que exige la GPU L4: el pico medido del grupo
 es de $\approx 13.9$\,GB ---VGG16+CBAM y XLM-RoBERTa aportan
 $\approx 5.3$ y $\approx 4.6$\,GB según los perfiles empíricos del
 registro--- y no deja margen utilizable sobre los 15.4\,GB direccionables de
-la T4. E16, en cambio, tiene un pico de $\approx 1.6$\,GB y se ejecuta en la
+la T4. E16, en cambio, tiene un pico de $\approx 1.9$\,GB y se ejecuta en la
 misma instancia por consistencia con el resto del estudio de ablación, no por
 necesidad.
 
@@ -226,8 +236,8 @@ uno levanta sus procesos de carga y mantiene su propia copia del batch en
 memoria de la GPU. Lo que sí hacen es reutilizarlos entre trabajos sucesivos
 ---el ejecutor basado en Ray mantiene una caché de cargadores dentro de cada
 actor--- pero eso ahorra el costo de reconstruirlos, no las copias
-concurrentes. Es el mismo motivo por el que
-multiplican el pico de VRAM (\S\ref{sec:exp:vram}). Dentro del Modelo
+concurrentes. Es el mismo motivo por el que MPS y Ray multiplican el pico de
+VRAM (\S\ref{sec:exp:vram}). Dentro del Modelo
 Unificado la economía tampoco es universal: en validación cruzada cada
 pliegue tiene su propia partición y necesita su propio cargador, y solo se
 comparte cuando los sub-modelos consumen los mismos datos. En E05
@@ -360,7 +370,8 @@ el resto. Sin \texttt{torch.compile}, media de tres corridas.}
 \label{tab:pruning-cost}
 \end{table}
 
-En E14 y E15 la poda es gratuita: las diferencias no superan la dispersión
+La Tabla~\ref{tab:pruning-cost} separa dos regímenes. En E14 y E15 la poda
+es gratuita: las diferencias no superan la dispersión
 entre corridas del propio FIFO. En E12 y E13, en cambio, cuesta entre 3 y 7
 puntos porcentuales, muy por encima de esa dispersión. Lo que separa a ambos
 grupos es el tamaño del espacio de búsqueda: con seis configuraciones,
@@ -450,7 +461,7 @@ apartamiento dependiera de la estrategia no habría razón para que coincidieran
     \includegraphics[width=\textwidth]{img/figs/quality_loss.png}
     \caption{Cambio relativo de la pérdida de validación contra la ejecución
     secuencial. Se grafica en términos relativos porque la pérdida absoluta va
-    de $\approx 0{,}3$ en E05 a $\approx 2{,}5$ en E03, donde hay cien clases.}
+    de $\approx 0{,}3$ en E05 a $\approx 6{,}0$ en E11.}
     \label{fig:quality_loss}
 \end{figure}
 
@@ -486,7 +497,7 @@ simple, cuyo orden de reducción es fijo. Los demás usan precisión mixta y
 \texttt{cudnn.benchmark}, que elige el algoritmo de convolución midiendo en
 tiempo de ejecución y acumula gradientes con operaciones atómicas. Por eso ni
 la propia ejecución secuencial se reproduce a sí misma en esos experimentos
----su desviación entre corridas va de $0{,}11$ a $2{,}39$ puntos---, y por eso
+---su desviación entre corridas va de $0{,}28$ a $3{,}34$ puntos---, y por eso
 el par de regresión funciona como el control más limpio del conjunto: es el
 único donde cualquier diferencia es atribuible a la estrategia y a nada más.
 
@@ -556,11 +567,13 @@ realizarlo con menos energía.
 
 Normalizada por muestra, la Figura~\ref{fig:energy_eff_hpo} invierte el
 ranking: MPS es el más eficiente en los cuatro experimentos ---115.2
-samples/J en E12 contra 96.7 de Ray con ASHA--- y Ray el menos eficiente de
-las tres estrategias concurrentes. En E14 la comparación llega al extremo de
-que Ray consume más energía total que la ejecución secuencial
-($\approx 13\,912$\,J contra $\approx 14\,432$\,J con ASHA, y
-$\approx 17\,468$\,J con FIFO) pese a procesar un 21\,\% menos de muestras.
+samples/J en E12 contra 96.7 de Ray con ASHA---, mientras que el último puesto
+se reparte entre Ray y el Modelo Unificado según el experimento. E14 lo muestra con claridad: con ASHA, Ray consume
+$\approx 13\,912$\,J contra los $\approx 14\,432$\,J del baseline, un ahorro
+que se explica enteramente por procesar un 21\,\% menos de muestras; con FIFO,
+que entrena todas las configuraciones hasta el final, consume
+$\approx 17\,468$\,J, un 21\,\% \emph{más} que la ejecución secuencial sobre
+exactamente el mismo trabajo.
 La conclusión práctica es que la poda es una excelente política de tiempo y
 una mala política de energía por unidad de trabajo: quien optimice consumo y
 no latencia debería preferir MPS incluso en HPO.
@@ -612,10 +625,10 @@ de la concurrencia depende fuertemente de cómo se la implemente. MPS eleva el
 pico entre $1.35\times$ y $4.73\times$ respecto del baseline, y Ray lo supera
 en 10 de los 15 experimentos por la memoria adicional de sus actores. El
 Modelo Unificado es el más económico de los tres en los quince, con picos
-entre el 42\,\% y el 81\,\% de los de MPS: al no replicar el contexto CUDA por
+entre el 22\,\% y el 81\,\% de los de MPS: al no replicar el contexto CUDA por
 proceso ---varios cientos de MB cada uno--- ni duplicar los búferes del
-DataLoader, su costo respecto del baseline se mantiene entre $1.0\times$ y
-$1.8\times$ incluso con quince sub-modelos residentes.
+DataLoader, su costo respecto del baseline se mantiene entre $0.76\times$ y
+$1.83\times$ incluso con quince sub-modelos residentes.
 
 El contraste más nítido es E06: MPS y Ray necesitan $\approx 2843$ y
 $\approx 2815$\,MB para los 15 MLP, mientras el Modelo Unificado usa
@@ -624,8 +637,8 @@ consume un único modelo en la ejecución secuencial. Entrenar quince modelos
 pequeños a la vez le cuesta, en memoria, prácticamente lo mismo que entrenar
 uno. Es el resultado más contundente del Modelo Unificado en cualquier
 dimensión, y a diferencia de su ventaja en tiempo ---que se desvanece cuando
-$K$ es chico--- se sostiene en los quince experimentos: es el más económico de
-los tres en todos, sin excepción. Qué habilita esa holgura se retoma en la
+$K$ es chico--- se sostiene sin compilación en los quince experimentos; con ella, en doce de
+los quince ---en E07, E08 y E10 MPS queda por debajo---. Qué habilita esa holgura se retoma en la
 síntesis de \S\ref{sec:exp:discussion}.
 
 \begin{figure}[!ht]
@@ -679,7 +692,7 @@ mayor cuanto más pequeño es el modelo.
 \end{figure}
 
 Pero la advertencia es igual de clara, y aparece al ordenar las estrategias
-por utilización en lugar de por tiempo. En E11 ---cinco pliegues de
+de la Figura~\ref{fig:gpu_util} por utilización en lugar de por tiempo. En E11 ---cinco pliegues de
 ResNet-50, la carga más pesada del banco--- Ray es el que más ocupa el
 dispositivo, con un 99.1\,\%, y es a la vez el más lento de los tres
 ($1.45\times$ contra $1.79\times$ de MPS). El Modelo Unificado lo supera
@@ -697,8 +710,10 @@ kernels y termina antes, dejando la GPU ociosa el resto del intervalo.
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{img/figs/base_nocompile/scatter_util_vs_time.png}
-    \caption{Tiempo frente a ocupación temporal de la GPU, un punto por par
-    (experimento, estrategia); las flechas parten del baseline secuencial. El
+    \caption{Tiempo frente a ocupación temporal de la GPU en cuatro experimentos
+    representativos ---E06 y E09 (modelos pequeños), E01 (mediano) y E11
+    (grande)---, un punto por par (experimento, estrategia); las flechas parten
+    del baseline secuencial. El
     eje vertical es el objetivo; el horizontal, cuánto costó en ocupación
     alcanzarlo.}
     \label{fig:scatter_util}
@@ -764,8 +779,8 @@ que determinan cuánto trabajo adicional admite el mismo acelerador.
 La Tabla~\ref{tab:ablation} detalla el aporte de cada componente del Modelo
 Unificado mediante una ablación incremental. La configuración \emph{Baseline}
 corresponde al Modelo Unificado base sin ninguna optimización adicional.
-Cada fila subsiguiente agrega un componente al anterior, siguiendo una
-estructura de árbol.
+Cada fila subsiguiente agrega un componente al anterior, siguiendo la
+estructura de árbol que muestra la Figura~\ref{fig:ablation-tree}.
 
 \begin{figure}[!ht]
 \centering
@@ -846,7 +861,7 @@ streams CUDA independientes por modelo; \emph{fl}: pérdida fusionada;
 \end{figure}
 
 \textbf{Pérdida fusionada (fl).} No se detecta ningún aporte atribuible a esta
-extensión. En cinco de los seis experimentos su efecto sobre el tiempo queda
+extensión, como resume la Figura~\ref{fig:ablation}. En cinco de los seis experimentos su efecto sobre el tiempo queda
 entre $-1.3$ y $+2.6$\,\%, con signos que alternan sin patrón: en E06 mejora
 un 1.8\,\% en la rama de compilación y empeora un 1.1\,\% en la de streams.
 La única desviación mayor es E12, y se contradice a sí misma: en la rama de
@@ -872,12 +887,10 @@ congela su tasa de aprendizaje en cero. Gracias a eso la forma de los tensores
 despachados no cambia en ninguna iteración del entrenamiento, que es
 exactamente la condición que necesita la captura del CUDA Graph: si el grupo
 se encogiera al terminar cada sub-modelo, el grafo se invalidaría y habría que
-recapturarlo. La ablación lo confirma por separado, porque la máscara está
-presente en las dos ramas: con la pérdida fusionada desactivada, la
-compilación sigue rindiendo $2.25\times$ en E15. La forma estática es lo que
-habilita compilar; la fusión de la pérdida es solo la manera más natural de
-escribirla. La ablación es consistente con esa lectura: con la pérdida
-fusionada desactivada, la compilación sigue rindiendo $2.25\times$ en E15.
+recapturarlo. La forma estática es lo que habilita compilar; la fusión de la
+pérdida es solo la manera más natural de escribirla, y la ablación es
+consistente con esa lectura: con la pérdida fusionada desactivada, la
+compilación sigue rindiendo $2.25\times$ en E15.
 
 \textbf{Vmap.} Su aporte depende del tamaño del grupo, y el contraste entre
 E06 y E01 lo aísla con nitidez porque ambos son homogéneos y solo difieren en
@@ -893,8 +906,7 @@ hay nada que vectorizar.
 
 \textbf{Streams.} Rinden en un único experimento, E17, y allí de forma
 contundente: $1.47\times$ sobre el Baseline, con las dos corridas coincidiendo
-dentro de dos décimas de punto porcentual ---el resultado más reproducible de
-toda la campaña de ablación---. La mejora no se limita al tiempo: sobre la
+dentro de medio punto porcentual. La mejora no se limita al tiempo: sobre la
 misma carga, los streams reducen la energía del grupo de
 $2.16\times10^{5}$ a $1.45\times10^{5}$~J, un 33\,\% menos. En los demás
 experimentos su efecto es nulo o levemente negativo, incluido E16, que es
@@ -902,7 +914,7 @@ también heterogéneo.
 
 Que E16 y E17 se comporten de forma opuesta pese a compartir estructura es lo
 que revela cuándo sirven los streams. E17 opera al 88\,\% de utilización
-temporal con \emph{batches} de 10 a 16 muestras: la GPU está casi siempre
+temporal con \emph{batches} de entre 10 y 64 muestras: la GPU está casi siempre
 ocupada, pero cada \emph{kernel} individual usa una fracción pequeña del
 dispositivo, y solapar tres modelos llena ese hueco. E16 opera al 30\,\% con
 un cuello de botella en la carga de datos, y solapar \emph{kernels} no repara
@@ -939,7 +951,7 @@ grafo conjunto, que es de donde vendría la ganancia.
 El efecto de \texttt{torch.compile} depende mucho más de la estrategia de
 concurrencia que del modelo, y ese es el resultado central de esta sección.
 Tomando la mediana sobre E01--E15, compilar \emph{encarece} el tiempo total en
-todas las estrategias basadas en procesos ---un 24.9\,\% en MPS, un 21.6\,\%
+todas las estrategias basadas en procesos ---un 24.9\,\% en MPS, un 20.7\,\%
 en Ray y un 7.7\,\% en la ejecución secuencial--- y resulta prácticamente
 neutral en el Modelo Unificado, con un 0.3\,\%.
 
@@ -1100,7 +1112,7 @@ todavía potencial, y es independiente de su rendimiento.
 
 La segunda es lo que cada una regala. Ray trae los planificadores con poda sin
 costo de implementación, y esa es la razón por la que gana los cuatro
-experimentos de HPO pese a no liderar ninguna columna de la
+experimentos de HPO sin compilación pese a no liderar ninguna columna de la
 Tabla~\ref{tab:integral}. MPS no exige modificar el código de entrenamiento: quien ya lanza varios
 trabajos en paralelo activa el servicio y sus procesos pasan a ser clientes
 sin cambiar una línea. Lo que sí exige es disponer de esa forma de lanzarlos y
@@ -1154,7 +1166,8 @@ repartir el costo fijo de la vectorización. La excepción es E11, donde con
 compilación y cinco pliegues alcanza $2.07\times$ y supera a MPS.
 
 \textbf{HPO.}
-Ray gana los cuatro experimentos de HPO, con y sin compilación, y no por
+Ray gana los cuatro experimentos de HPO sin compilación y tres de los cuatro
+con ella, y no por
 ejecutar más rápido sino por ejecutar menos. La comparación entre sus propios
 planificadores lo aísla: ASHA e HyperBand podan trials
 ($1.86\times$ y $1.80\times$ en E12) mientras que FIFO y median stopping, que
@@ -1174,5 +1187,6 @@ la concurrencia eleva la potencia instantánea, de modo que el ahorro de energí
 es menor que el ahorro de tiempo. Aun así la ejecución secuencial resulta la de
 mayor consumo en 25 de las 30 combinaciones medidas: las excepciones no
 corresponden a los modelos grandes como categoría sino a las configuraciones
-cuyo speedup es escaso o nulo ---el Modelo Unificado en E03 y Ray en E14---,
+cuyo speedup es escaso o nulo ---el Modelo Unificado en E03, Ray en E14, y en E07 con compilación tanto Ray
+como MPS---,
 que sostienen mayor potencia sin acortar proporcionalmente el tiempo.

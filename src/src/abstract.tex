@@ -21,10 +21,11 @@ utilización de GPU y, para verificar que la concurrencia no degrada lo que el
 modelo aprende, la accuracy y la pérdida de validación de cada entrenamiento.
 
 Los resultados muestran que ninguna estrategia domina, y que la elección
-depende del tamaño del modelo y del tipo de carga. MPS es la más robusta
-sobre modelos medianos y grandes, con aceleraciones de hasta $2.5\times$
-respecto del secuencial, mientras que Ray gana los cuatro experimentos de
-HPO gracias a la poda de \emph{trials} de sus planificadores ---ejecuta
+depende del tamaño del modelo y del tipo de carga. MPS es la más robusta,
+con aceleraciones de hasta $2.5\times$
+respecto del secuencial en cargas de modelos pequeños y hasta $1.8\times$ en
+medianos y grandes, mientras que Ray gana los cuatro experimentos de HPO sin
+compilación gracias a la poda de \emph{trials} de sus planificadores ---ejecuta
 menos trabajo, no lo ejecuta más rápido---. Para cargas homogéneas de
 modelos pequeños el Modelo Unificado es netamente superior, con hasta
 $6.9\times$ de aceleración y una sexta parte de la energía; con pocos
