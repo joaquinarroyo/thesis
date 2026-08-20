@@ -63,7 +63,7 @@ def main() -> int:
     src = Path(args.source) if args.source else newest_set()
     if not src.is_dir():
         raise SystemExit(f"{src} is not a directory")
-    print(f"desde {src}\n")
+    print(f"from {src}\n")
     dry = "(dry) " if args.dry_run else ""
 
     # Images: wipe first, so a figure dropped from the generator also
@@ -86,25 +86,25 @@ def main() -> int:
             shutil.copy2(path, TEX_DEST / path.name)
         print(f"  {dry}tex  {path.name}")
 
-    print(f"\nimágenes: {len(imgs)} | tablas: {len(tables)}")
+    print(f"\nimages: {len(imgs)} | tables: {len(tables)}")
     if args.dry_run:
-        print("(dry-run: no se escribió nada)")
+        print("(dry-run: nothing written)")
         return 0
 
     # The document has to reference what was copied; anything it includes and
     # the set does not provide would only fail at compile time.
-    incluidas = set()
+    included = set()
     for tex in TEX_DEST.glob("*.tex"):
         for line in tex.read_text().splitlines():
             if "includegraphics" in line and "img/figs/" in line:
-                incluidas.add(line.split("img/figs/")[1].split("}")[0])
-    presentes = {str(p.relative_to(src)) for p in imgs}
-    rotas = sorted(incluidas - presentes)
-    sueltas = sorted(presentes - incluidas)
-    if rotas:
-        print(f"REFERENCIAS ROTAS: {', '.join(rotas)}")
-    print(f"generadas y no referenciadas: {len(sueltas)}")
-    return 1 if rotas else 0
+                included.add(line.split("img/figs/")[1].split("}")[0])
+    present = {str(p.relative_to(src)) for p in imgs}
+    missing = sorted(included - present)
+    unused = sorted(present - included)
+    if missing:
+        print(f"BROKEN REFERENCES: {', '.join(missing)}")
+    print(f"generated and unreferenced: {len(unused)}")
+    return 1 if missing else 0
 
 
 if __name__ == "__main__":
