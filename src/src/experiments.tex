@@ -65,7 +65,8 @@ a la ocupación de los SMs: un valor del 80\,\% indica que la GPU estuvo ocupada
 el 80\,\% del tiempo, pero no cuántos multiprocesadores trabajaron en paralelo
 ni a qué fracción de su capacidad. Un trabajo que usa una porción pequeña del
 acelerador sin pausas puede reportar cerca del 100\,\%. Medir la ocupación
-espacial requeriría contadores de nivel \emph{profiler} (\texttt{ncu}, CUPTI),
+espacial requeriría contadores de nivel \emph{profiler}
+(\texttt{ncu}~\cite{nsight_compute}, CUPTI),
 que serializan los lanzamientos de kernels y por lo tanto impiden medir el
 tiempo de pared, que es el eje central de este trabajo. La consecuencia
 práctica se desarrolla en \S\ref{sec:exp:util}: la métrica sirve para

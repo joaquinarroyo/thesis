@@ -402,8 +402,8 @@ deben tener el mismo tamaño; en la práctica se usa \texttt{drop\_last=True}
 en el DataLoader para descartar el último batch si este fuera incompleto.
 
 \textbf{Transformaciones funcionales: vmap y functional\_call.}
-\texttt{torch.func.vmap} es una transformación de orden superior que
-vectoriza una función sobre un batch de entradas: dada \texttt{f(x)} que
+\texttt{torch.func.vmap}~\cite{pytorch_vmap} es una transformación de orden
+superior que vectoriza una función sobre un batch de entradas: dada \texttt{f(x)} que
 opera sobre una única muestra, \texttt{vmap(f)(X)} la aplica de forma
 vectorizada sobre el batch \texttt{X} sin bucle Python explícito, exponiendo
 el paralelismo al compilador y al hardware. \texttt{torch.func.\allowbreak functional\_call}

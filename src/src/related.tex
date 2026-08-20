@@ -54,6 +54,24 @@ hardware, MIGER recurre a MPS como mecanismo de multiplexación \emph{dentro}
 de cada instancia, que es precisamente el escenario de una única GPU
 compartida entre varios entrenamientos.
 
+El estudio empírico más cercano al de esta tesina es el de Robroek et
+al.~\cite{robroek2024collocation}, que compara sobre una A100 con MIG
+habilitado las tres formas de colocación disponibles a nivel de dispositivo
+---enviar varios procesos sin ningún mecanismo de por medio, MPS, y el
+particionamiento MIG--- bajo cargas de entrenamiento con modelos de distintos
+tamaños y combinaciones. Sus resultados muestran que colocar varios
+entrenamientos puede cuadruplicar el throughput agregado aun cuando el tiempo
+por época de cada trabajo empeora, siempre que la suma de las huellas de
+memoria y de las necesidades de cómputo entre en el dispositivo; y que la
+rigidez de las particiones MIG produce una utilización subóptima cuando la
+carga es heterogénea. Su recomendación es explícita: para un único usuario que
+envía trabajos de entrenamiento, MPS es la forma de colocación más flexible y
+la de mejor rendimiento. Esa conclusión fija el punto de partida de esta
+tesina, que adopta MPS como una de las estrategias evaluadas, y a la vez
+delimita lo que queda fuera de ese trabajo: la comparación se agota en los
+mecanismos de compartición del dispositivo, sin considerar orquestadores de
+nivel de aplicación ni la fusión de los entrenamientos en un único proceso.
+
 % -----------------------------------------------------------------------
 \section{Planificación y gestión de recursos}
 \label{sec:related:scheduling}
