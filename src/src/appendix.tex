@@ -13,6 +13,69 @@ igualdad exacta con el entrenamiento aislado, dónde la igualdad es solo en
 distribución y dónde directamente no la hay.
 
 % -----------------------------------------------------------------------
+\section{Alcance de la equivalencia}
+% -----------------------------------------------------------------------
+
+Conviene empezar por el resultado. La Tabla~\ref{tab:apx:alcance} resume qué
+se preserva y qué no; el resto del apéndice lo justifica.
+
+\begin{table}[H]
+\centering\small
+\caption{Alcance de la equivalencia entre el Modelo Unificado y los ejecutores
+  basados en procesos.}
+\label{tab:apx:alcance}
+\begin{tabular}{p{5.2cm} p{8.6cm}}
+\toprule
+\textbf{Objeto} & \textbf{Estatus} \\
+\midrule
+\multicolumn{2}{l}{\emph{Exactamente igual}}\\
+\addlinespace[2pt]
+Gradiente por sub-modelo
+  & Lema~\ref{lem:apx:sep} y Corolario~\ref{cor:apx:onebackward}: un backward
+    fusionado entrega los $K$ gradientes aislados. \\
+\addlinespace[3pt]
+Trayectoria del optimizador
+  & Proposición~\ref{prop:apx:sumavg}, para las tres familias utilizadas. \\
+\addlinespace[3pt]
+Emparejamiento predicción--etiqueta
+  & Proposición~\ref{prop:apx:idx}. \\
+\addlinespace[3pt]
+Congelamiento de sub-modelos terminados
+  & Proposición~\ref{prop:apx:freeze}: con optimizadores con estado no basta
+    con enmascarar, hay que anular además la tasa de aprendizaje. El diseño lo
+    hace, y está verificado en los cuatro casos que distingue. \\
+\midrule
+\multicolumn{2}{l}{\emph{Igual en distribución, no punto a punto}}\\
+\addlinespace[2pt]
+Orden de minibatches en ensambles
+  & El bucket con cargador compartido recorre una única permutación para los
+    $K$ miembros; en la ejecución secuencial cada trabajo tiene la suya. La
+    diversidad del ensamble proviene entonces solo de la inicialización. \\
+\addlinespace[3pt]
+Aleatoriedad en GPU bajo entrelazado
+  & El dropout consume del generador compartido; el orden de los buckets
+    cambia qué valores recibe cada uno. \\
+\midrule
+\multicolumn{2}{l}{\emph{No igual, con cota}}\\
+\addlinespace[2pt]
+Muestras por época en la ruta vectorizada
+  & Al descartar el último minibatch incompleto se consumen
+    $\lfloor N/B \rfloor B$ muestras y no $N$. El error relativo está acotado
+    por $(B-1)/N$: con $B=128$ y $N=45{.}000$, a lo sumo $0{,}28$\,\%. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Las dos filas de igualdad en distribución explican por qué la comparación de
+calidad del Capítulo~\ref{sec:experiments} se plantea contra la dispersión del
+propio baseline y no como una igualdad punto a punto: hay fuentes de variación
+que la concurrencia introduce legítimamente y que no constituyen degradación.
+Las secciones que siguen demuestran, en ese mismo orden, las cuatro filas de
+igualdad exacta, y establecen la cota de la última. Las dos filas intermedias
+no requieren demostración: se siguen de compartir el cargador de datos y el
+generador de números aleatorios.
+
+% -----------------------------------------------------------------------
 \section{Notación}
 % -----------------------------------------------------------------------
 
@@ -236,65 +299,3 @@ aprendizaje lo deja exactamente inmóvil mientras los demás siguen entrenando,
 que un gradiente espurio posterior no lo revive, y que el decaimiento
 desacoplado de AdamW también queda detenido. La proposición y esa verificación
 cubren, entonces, el caso que el banco no ejercita.
-
-% -----------------------------------------------------------------------
-\section{Alcance de la equivalencia}
-% -----------------------------------------------------------------------
-
-Los resultados anteriores acotan qué se preserva y qué no. La
-Tabla~\ref{tab:apx:alcance} lo resume.
-
-\begin{table}[H]
-\centering\small
-\caption{Alcance de la equivalencia entre el Modelo Unificado y los ejecutores
-  basados en procesos.}
-\label{tab:apx:alcance}
-\begin{tabular}{p{5.2cm} p{8.6cm}}
-\toprule
-\textbf{Objeto} & \textbf{Estatus} \\
-\midrule
-\multicolumn{2}{l}{\emph{Exactamente igual}}\\
-\addlinespace[2pt]
-Gradiente por sub-modelo
-  & Lema~\ref{lem:apx:sep} y Corolario~\ref{cor:apx:onebackward}: un backward
-    fusionado entrega los $K$ gradientes aislados. \\
-\addlinespace[3pt]
-Emparejamiento predicción--etiqueta
-  & Proposición~\ref{prop:apx:idx}. \\
-\addlinespace[3pt]
-Trayectoria del optimizador
-  & Proposición~\ref{prop:apx:sumavg}, para las tres familias utilizadas. \\
-\midrule
-\multicolumn{2}{l}{\emph{Igual en distribución, no punto a punto}}\\
-\addlinespace[2pt]
-Orden de minibatches en ensambles
-  & El bucket con cargador compartido recorre una única permutación para los
-    $K$ miembros; en la ejecución secuencial cada trabajo tiene la suya. La
-    diversidad del ensamble proviene entonces solo de la inicialización. \\
-\addlinespace[3pt]
-Aleatoriedad en GPU bajo entrelazado
-  & El dropout consume del generador compartido; el orden de los buckets
-    cambia qué valores recibe cada uno. \\
-\midrule
-\multicolumn{2}{l}{\emph{Igual, sujeto a una condición que el diseño impone}}\\
-\addlinespace[2pt]
-Congelamiento de sub-modelos terminados
-  & Proposición~\ref{prop:apx:freeze}: con optimizadores con estado el
-    enmascarado por sí solo no congela y hay que anular además la tasa de
-    aprendizaje, como hace el diseño. Verificado de forma directa sobre las
-    cuatro familias. \\
-\midrule
-\multicolumn{2}{l}{\emph{No igual, con cota}}\\
-\addlinespace[2pt]
-Muestras por época en la ruta vectorizada
-  & Al descartar el último minibatch incompleto se consumen
-    $\lfloor N/B \rfloor B$ muestras y no $N$. El error relativo está acotado
-    por $(B-1)/N$: con $B=128$ y $N=45{.}000$, a lo sumo $0{,}28$\,\%. \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Las dos filas centrales explican por qué la comparación de calidad del
-Capítulo~\ref{sec:experiments} se plantea contra la dispersión del propio
-baseline y no como una igualdad punto a punto: hay fuentes de variación que la
-concurrencia introduce legítimamente y que no constituyen degradación.
