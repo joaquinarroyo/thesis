@@ -209,6 +209,40 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     por lo tanto impiden medir el wall-clock, que es el eje central de esta
     tesina.
 
+    \item \textbf{El cargador compartido, en sus dos direcciones.}
+    Dentro de un bucket cuyos trabajos comparten partición ---el caso de los
+    ensambles--- un único DataLoader alimenta a los $K$ sub-modelos, que es una
+    de las razones por las que el Modelo Unificado gana en las cargas limitadas
+    por el pipeline de datos. Tiene una contrapartida y una simetría, y ninguna
+    de las dos está explorada.
+
+    La contrapartida es que los $K$ miembros consumen el mismo tensor: comparten
+    la permutación y también las transformaciones de aumento. Por la
+    Observación~\ref{rem:apx:order} eso correlaciona sus errores y solo puede
+    restarle calidad al comité, aunque la exactitud individual no se mueva y el
+    efecto sea previsiblemente chico, porque la inicialización ---la fuente de
+    diversidad de mayor peso--- se conserva distinta. Recuperar la diversidad de
+    aumento es barato: alcanza con aplicarlo por miembro sobre el batch ya
+    cargado, de modo que cada sub-modelo reciba su propio recorte de las mismas
+    imágenes, sin tocar la decodificación. Recuperar la del orden es caro,
+    porque qué muestras caen juntas en un batch es propiedad del muestreo y
+    exige un cargador por miembro, que es precisamente lo que se quiso evitar.
+    Evaluar el punto medio requiere medir la calidad del comité agregado, que
+    este trabajo no calcula.
+
+    La simetría está en validación cruzada, donde las particiones difieren y por
+    eso se construyen $K$ cargadores. Con cinco pliegues los conjuntos de
+    entrenamiento se solapan en un $80$\,\%, de manera que cada muestra
+    atraviesa el pipeline de transformación cuatro veces por época; y el
+    presupuesto de \emph{workers}, que se reparte entre los $K$ cargadores con
+    un piso por cargador, puede terminar sobre-suscribiendo los núcleos que el
+    estimador reservó. Compartir el pipeline entre pliegues y seleccionar por
+    sub-modelo evitaría ese trabajo redundante. La tensión a resolver es que la
+    forma directa de hacerlo ---un batch común del que cada miembro descarta las
+    muestras de su propio pliegue de validación--- vuelve estocástico el tamaño
+    de batch efectivo, y con él la equivalencia con una validación cruzada
+    ejecutada de forma independiente.
+
     \item \textbf{Componentes del diseño original no incorporados.}
     Cuando un sub-modelo termina su entrenamiento, la implementación original
     de UnifiedNN copia sus pesos a memoria de CPU y libera progresivamente su
