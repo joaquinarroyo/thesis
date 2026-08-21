@@ -48,10 +48,10 @@ Congelamiento de sub-modelos terminados
 \multicolumn{2}{l}{\emph{Igual en distribución, no punto a punto}}\\
 \addlinespace[2pt]
 Orden de minibatches en ensambles
-  & Observación~\ref{rem:apx:order}: el bucket con cargador compartido recorre
-    una única permutación para los $K$ miembros; en la ejecución secuencial
-    cada trabajo tiene la suya. Las marginales coinciden; la diversidad del
-    ensamble queda librada a la inicialización. \\
+  & Observación~\ref{rem:apx:order}: con cargador compartido los $K$ miembros
+    recorren una única permutación y el mismo aumento; en la ejecución
+    secuencial cada trabajo sortea los suyos. Las marginales coinciden; la
+    diversidad del ensamble queda librada a la inicialización. \\
 \addlinespace[3pt]
 Aleatoriedad en GPU bajo entrelazado
   & Observación~\ref{rem:apx:rng}: el dropout consume del generador
@@ -315,14 +315,28 @@ entre ellos.
 
 \begin{remark}[Orden de minibatches]\label{rem:apx:order}
 Con un cargador compartido, los $K$ miembros de un bucket recorren en cada
-época \emph{la misma} permutación de los datos; con $K$ procesos
-independientes, cada uno sortea la suya. La distribución marginal que ve cada
-miembro es idéntica en ambos casos ---una permutación uniforme---, de modo que
-ningún sub-modelo entrena sobre una muestra sesgada. Lo que cambia es la
-distribución conjunta: las permutaciones pasan de ser independientes a estar
-perfectamente correlacionadas. En un ensamble eso importa, porque la diversidad
-entre miembros deja de tener al orden de los datos como fuente y queda librada
-a la inicialización.
+época \emph{la misma} permutación de los datos y, donde hay aumento, reciben
+también las mismas transformaciones: consumen literalmente el mismo tensor. Con
+$K$ procesos independientes, cada uno sortea su permutación y sus recortes. La
+distribución marginal que ve cada miembro es idéntica en ambos casos ---una
+permutación uniforme, un aumento con la misma ley---, de modo que ningún
+sub-modelo entrena sobre una muestra sesgada. Lo que cambia es la distribución
+conjunta: esas fuentes de azar pasan de ser independientes entre miembros a
+estar perfectamente correlacionadas.
+
+En un ensamble eso importa por una razón que la exactitud individual no
+captura. La ganancia de un comité no proviene de que sus miembros sean buenos
+sino de que se equivoquen en muestras distintas~\cite{nnensembles}: promediar
+$K$ predicciones descuenta del error medio de los miembros un término de
+diversidad, de manera que dos ensambles cuyos miembros son igual de precisos
+pueden diferir en calidad según cuánto se correlacionen sus errores. En el
+límite en que los $K$ miembros fueran idénticos, cada uno conservaría su
+exactitud y el comité no valdría más que un modelo solo. Al compartir el
+cargador, la diversidad deja de tener el orden y el aumento como fuentes y
+queda librada a la inicialización, que el diseño sí mantiene distinta en cada
+sub-modelo. Cabe esperar entonces un efecto acotado ---la inicialización es la
+fuente de mayor peso---, pero su signo no es ambiguo: menos diversidad, a
+igualdad de exactitud individual, no puede mejorar al comité.
 
 Ninguna medición del Capítulo~\ref{sec:experiments} es sensible a esa pérdida:
 la evaluación de calidad reporta la exactitud de cada sub-modelo por separado y
