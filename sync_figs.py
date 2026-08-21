@@ -31,9 +31,14 @@ from __future__ import annotations
 
 import argparse
 import shutil
+import sys
 from pathlib import Path
 
-from helpers import paths
+# Run as `python thesis/sync_figs.py`, sys.path[0] is thesis/ — so the repo it
+# lives in is not importable without this.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from helpers import paths  # noqa: E402
 
 IMG_DEST = Path("thesis/src/img/figs")
 TEX_DEST = Path("thesis/src/src")
