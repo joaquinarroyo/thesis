@@ -235,12 +235,12 @@ o Ray hayan omitido, sino algo que su arquitectura impide: cada trabajo vive
 en un proceso distinto, con su propio espacio de direcciones, de modo que cada
 uno levanta sus procesos de carga y mantiene su propia copia del batch en
 memoria de la GPU. Lo que sí hacen es reutilizarlos entre trabajos sucesivos
----el ejecutor basado en Ray mantiene una caché de cargadores dentro de cada
+---el ejecutor basado en Ray mantiene una caché de \emph{loaders} dentro de cada
 actor--- pero eso ahorra el costo de reconstruirlos, no las copias
 concurrentes. Es el mismo motivo por el que MPS y Ray multiplican el pico de
 VRAM (\S\ref{sec:exp:vram}). Dentro del Modelo
 Unificado la economía tampoco es universal: en validación cruzada cada
-pliegue tiene su propia partición y necesita su propio cargador, y solo se
+pliegue tiene su propia partición y necesita su propio \emph{loader}, y solo se
 comparte cuando los sub-modelos consumen los mismos datos. En E05
 el beneficio es del mismo signo pero menor ---$2.43\times$ sin compilación y
 $3.42\times$ con ella---, y la diferencia entre ambos experimentos es

@@ -102,7 +102,7 @@ que allí las diferencias de pocos puntos porcentuales no se distinguen del ruid
 corridas.
 Una segunda salvedad afecta específicamente a MPS: los procesos cliente se
 ejecutan con un tope de $\lfloor 100/k^* \rfloor$ por ciento de los
-\emph{streaming multiprocessors}, en lugar de la configuración por omisión, que
+\emph{streaming multiprocessors}, en lugar de la configuración por defecto, que
 no impone ninguno. El tope hace explícito el nivel de concurrencia, pero no
 redistribuye la capacidad no utilizada y se vuelve estrecho cuando $k^*$ crece.
 Como la configuración sin tope no se midió, los resultados de MPS deben
@@ -206,10 +206,10 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     espacial real entre procesos, que se instrumenta con MPS; medir la
     ocupación de SMs de forma directa exigiría contadores de nivel
     \emph{profiler} (\texttt{ncu}, CUPTI) que serializan los lanzamientos y
-    por lo tanto impiden medir el wall-clock, que es el eje central de esta
+    por lo tanto impiden medir el tiempo de pared, que es el eje central de esta
     tesina.
 
-    \item \textbf{El cargador compartido, en sus dos direcciones.}
+    \item \textbf{El \emph{loader} compartido, en sus dos direcciones.}
     Dentro de un bucket cuyos trabajos comparten partición ---el caso de los
     ensambles--- un único DataLoader alimenta a los $K$ sub-modelos, que es una
     de las razones por las que el Modelo Unificado gana en las cargas limitadas
@@ -221,22 +221,22 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     Observación~\ref{rem:apx:order} eso correlaciona sus errores y solo puede
     restarle calidad al comité, aunque la exactitud individual no se mueva y el
     efecto sea previsiblemente chico, porque la inicialización ---la fuente de
-    diversidad de mayor peso--- se conserva distinta. Recuperar la diversidad de
+    diversidad de mayor peso--- se conserva distinta. Recuperar la diversidad que aporta el
     aumento es barato: alcanza con aplicarlo por miembro sobre el batch ya
     cargado, de modo que cada sub-modelo reciba su propio recorte de las mismas
     imágenes, sin tocar la decodificación. Recuperar la del orden es caro,
     porque qué muestras caen juntas en un batch es propiedad del muestreo y
-    exige un cargador por miembro, que es precisamente lo que se quiso evitar.
+    exige un \emph{loader} por miembro, que es precisamente lo que se quiso evitar.
     Evaluar el punto medio requiere medir la calidad del comité agregado, que
     este trabajo no calcula.
 
     La simetría está en validación cruzada, donde las particiones difieren y por
-    eso se construyen $K$ cargadores. Con cinco pliegues los conjuntos de
+    eso se construyen $K$ \emph{loaders}. Con cinco pliegues los conjuntos de
     entrenamiento se solapan en un $80$\,\%, de manera que cada muestra
     atraviesa el pipeline de transformación cuatro veces por época; y el
-    presupuesto de \emph{workers}, que se reparte entre los $K$ cargadores con
-    un piso por cargador, puede terminar sobre-suscribiendo los núcleos que el
-    estimador reservó. Compartir el pipeline entre pliegues y seleccionar por
+    presupuesto de \emph{workers}, que se reparte entre los $K$ \emph{loaders} con
+    un mínimo por \emph{loader}, puede terminar reclamando más núcleos de los
+    que el estimador reservó. Compartir el pipeline entre pliegues y seleccionar por
     sub-modelo evitaría ese trabajo redundante. La tensión a resolver es que la
     forma directa de hacerlo ---un batch común del que cada miembro descarta las
     muestras de su propio pliegue de validación--- vuelve estocástico el tamaño

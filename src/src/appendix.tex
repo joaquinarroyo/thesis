@@ -48,7 +48,7 @@ Congelamiento de sub-modelos terminados
 \multicolumn{2}{l}{\emph{Igual en distribución, no punto a punto}}\\
 \addlinespace[2pt]
 Orden de minibatches en ensambles
-  & Observación~\ref{rem:apx:order}: con cargador compartido los $K$ miembros
+  & Observación~\ref{rem:apx:order}: con \emph{loader} compartido los $K$ miembros
     recorren una única permutación y el mismo aumento; en la ejecución
     secuencial cada trabajo sortea los suyos. Las marginales coinciden; la
     diversidad del ensamble queda librada a la inicialización. \\
@@ -249,7 +249,7 @@ su gradiente es nulo, con tasa de aprendizaje $\eta$. Entonces:
         $-\eta\, b_{t_0}\,\mu/(1-\mu)$, que para $\mu = 0{,}9$ equivale a
         nueve pasos adicionales con el último gradiente.
   \item \textbf{Adam}: el paso decae como $(\beta_1/\sqrt{\beta_2})^{k}$, que
-        con los valores por omisión vale aproximadamente $0{,}9005$: decae,
+        con los valores por defecto vale aproximadamente $0{,}9005$: decae,
         pero no se anula en ningún paso finito.
   \item \textbf{AdamW}: además, el decaimiento desacoplado contrae la norma
         como $(1-\eta\lambda)^k$, término independiente del gradiente.
@@ -314,7 +314,7 @@ alteran la distribución de la que entrena cada sub-modelo, sino la dependencia
 entre ellos.
 
 \begin{remark}[Orden de minibatches]\label{rem:apx:order}
-Con un cargador compartido, los $K$ miembros de un bucket recorren en cada
+Con un \emph{loader} compartido, los $K$ miembros de un bucket recorren en cada
 época \emph{la misma} permutación de los datos y, donde hay aumento, reciben
 también las mismas transformaciones: consumen literalmente el mismo tensor. Con
 $K$ procesos independientes, cada uno sortea su permutación y sus recortes. La
@@ -332,7 +332,7 @@ diversidad, de manera que dos ensambles cuyos miembros son igual de precisos
 pueden diferir en calidad según cuánto se correlacionen sus errores. En el
 límite en que los $K$ miembros fueran idénticos, cada uno conservaría su
 exactitud y el comité no valdría más que un modelo solo. Al compartir el
-cargador, la diversidad deja de tener el orden y el aumento como fuentes y
+\emph{loader}, la diversidad deja de tener el orden y el aumento como fuentes y
 queda librada a la inicialización, que el diseño sí mantiene distinta en cada
 sub-modelo. Cabe esperar entonces un efecto acotado ---la inicialización es la
 fuente de mayor peso---, pero su signo no es ambiguo: menos diversidad, a
