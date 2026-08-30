@@ -3,8 +3,9 @@
 **Desarrollo de estrategias para el entrenamiento paralelo de modelos neuronales
 en GPUs individuales**
 
-Licenciatura en Ciencias de la Computación — Facultad de Ciencias Exactas,
-Ingeniería y Agrimensura, Universidad Nacional de Rosario.
+[Licenciatura en Ciencias de la Computación](https://dcc.fceia.unr.edu.ar) —
+Facultad de Ciencias Exactas, Ingeniería y Agrimensura, Universidad Nacional de
+Rosario.
 
 - Autor: Joaquín Arroyo
 - Director: Dr. Matías Gerard · Codirector: Dr. Leandro Vignolo

@@ -7,7 +7,8 @@ copia que mantener en sync.
 
 El documento de la Tesina de Grado *Desarrollo de estrategias para el
 entrenamiento paralelo de modelos neuronales en GPUs individuales* —
-Licenciatura en Ciencias de la Computación, FCEIA, UNR.
+[Licenciatura en Ciencias de la Computación](https://dcc.fceia.unr.edu.ar),
+FCEIA, UNR.
 
 Autor: Joaquín Arroyo · Director: Dr. Matías Gerard · Codirector: Dr. Leandro
 Vignolo.
