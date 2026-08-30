@@ -79,7 +79,7 @@ es una disciplina, no algo que un script imponga.
   `.tex` y los README que acompañan a un documento en español.
 
 ### Resto
-- Commits en Conventional Commits, en español, explicando **por qué**.
+- Conventional Commits, en español, explicando **por qué** y no qué.
 - **Nunca agregar trailers de agente** — `Co-Authored-By: Claude`, `Generated
   with …`, links de sesión, o el equivalente de cualquier otro agente. El
   mensaje explica el cambio; quién lo tipeó no es parte del registro.
