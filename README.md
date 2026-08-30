@@ -35,13 +35,23 @@ en sus repos. Ambos repos son privados por ahora.
 
 ## Compilar
 
-Con [tectonic](https://tectonic-typesetting.github.io/), que es un binario único
-y se baja los paquetes que el documento pide en vez de exigir una TeX Live
-completa de varios GB:
+```sh
+./setup.sh          # instala tectonic si falta, y compila
+```
+
+Soporta **Linux y macOS**, que son los dos sistemas donde se trabaja esto.
+Windows no, y el script se planta antes de tocar nada en vez de fallar a mitad.
+
+La herramienta es [tectonic](https://tectonic-typesetting.github.io/): un
+binario único que se baja los paquetes que el documento pide, en vez de exigir
+una TeX Live completa de varios GB de la que este documento usa una fracción. A
+mano, si preferís:
 
 ```sh
-brew install tectonic                              # una vez
-cd src && tectonic -X compile main.tex --outdir ..  # -> main.pdf en la raíz
+brew install tectonic                                # macOS
+curl -fsSL https://drop-sh.fullyjustified.net | sh   # Linux (deja el binario en el cwd)
+
+cd src && tectonic -X compile main.tex --outdir ..   # -> main.pdf en la raíz
 ```
 
 `--outdir ..` no es opcional: el PDF versionado vive en la raíz, no dentro de
