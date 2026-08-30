@@ -34,10 +34,21 @@ en sus repos. Ambos repos son privados por ahora.
 
 ## Compilar
 
+Con [tectonic](https://tectonic-typesetting.github.io/), que es un binario único
+y se baja los paquetes que el documento pide en vez de exigir una TeX Live
+completa de varios GB:
+
 ```sh
-cd src
-pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
+brew install tectonic          # una vez
+cd src && tectonic -X compile main.tex     # -> src/main.pdf
 ```
+
+Resuelve la bibliografía y las pasadas necesarias solo; no hace falta el
+`pdflatex` → `bibtex` → `pdflatex` → `pdflatex` a mano. Con una TeX Live ya
+instalada, `latexmk -pdf main.tex` desde `src/` hace lo mismo.
+
+La compilación emite warnings de fuentes (`rm-lmri9`, `zplmia`) y de
+`\hbox` subllenos en la bibliografía. Son cosméticos y esperados.
 
 `\graphicspath` apunta a `../figs/`, así que las imágenes se referencian por su
 ruta dentro de esa carpeta: `\includegraphics{base_compile/speedup.png}`.
