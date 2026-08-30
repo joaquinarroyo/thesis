@@ -70,6 +70,9 @@ es una disciplina, no algo que un script imponga.
 
 - El documento se escribe en español.
 - Commits en Conventional Commits, en español, explicando **por qué**.
+- **Nunca agregar trailers de agente** — `Co-Authored-By: Claude`, `Generated
+  with …`, links de sesión, o el equivalente de cualquier otro agente. El
+  mensaje explica el cambio; quién lo tipeó no es parte del registro.
 - Plataformas: Linux y macOS. Windows no.
 - Los intermedios de LaTeX están gitignoreados; `main.pdf` se versiona a
   propósito, para que leerlo no dependa de tener la toolchain.
