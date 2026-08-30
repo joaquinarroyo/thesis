@@ -1,10 +1,10 @@
-# El PDF compilado SÍ se versiona: es el entregable, y tener la última versión
-# en el repo evita depender de que quien lo lea tenga la toolchain instalada.
-# Vive en la raíz (main.pdf). Compilar sin `--outdir ..` deja una segunda copia
-# acá que se desactualiza en silencio, así que esa no se versiona.
+# The compiled PDF IS versioned: it is the deliverable, and having the latest
+# version in the repo avoids depending on the reader having the toolchain.
+# It lives at the root (main.pdf). Compiling without `--outdir ..` leaves a
+# second copy here that goes stale silently, so that one is not versioned.
 src/main.pdf
 
-# Intermedios de LaTeX.
+# LaTeX intermediates.
 *.aux
 *.bbl
 *.blg
@@ -25,12 +25,12 @@ src/main.pdf
 *.vrb
 *.xdv
 
-# Editores
+# Editors
 .DS_Store
 *.swp
 *~
 
-# Claude Code: los settings compartidos (.claude/settings.json) se versionan;
-# los permisos personales y los worktrees de agentes, no.
+# Claude Code: the shared settings (.claude/settings.json) are versioned; the
+# personal permissions and the agent worktrees are not.
 .claude/settings.local.json
 .claude/worktrees/

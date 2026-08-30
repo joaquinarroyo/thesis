@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Deja la máquina en condiciones de compilar el documento.
+# Gets the machine ready to compile the document.
 #
-# Lo único que hace falta es tectonic: un binario suelto que se baja los
-# paquetes LaTeX que el documento pide, en vez de exigir una TeX Live completa
-# de varios GB de la que este documento usa una fracción.
+# All that is needed is tectonic: a single binary that downloads the LaTeX
+# packages the document asks for, instead of demanding a full multi-GB TeX Live
+# of which this document uses a fraction.
 #
-# Soporta Linux y macOS, que son los dos sistemas donde se trabaja esto.
-# Windows no está soportado: el script se planta antes de hacer nada.
+# Supports Linux and macOS, the two systems this is worked on. Windows is not
+# supported: the script stops before doing anything.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,32 +15,32 @@ case "$(uname -s)" in
     Darwin) OS=macos ;;
     Linux)  OS=linux ;;
     *)
-        echo "error: sistema no soportado: $(uname -s)"
-        echo "       Este repo se compila en Linux y macOS únicamente."
+        echo "error: unsupported system: $(uname -s)"
+        echo "       This repo compiles on Linux and macOS only."
         exit 1
         ;;
 esac
 
-echo "sistema: $OS"
+echo "system: $OS"
 
 # ── tectonic ─────────────────────────────────────────────────────────────────
-# El chequeo va antes que cualquier instalación: correr esto sobre una máquina
-# que ya lo tiene es lo normal (después de un clone nuevo, o por costumbre), y
-# no tiene que reinstalar nada ni pedir sudo por las dudas.
+# The check comes before any install: running this on a machine that already
+# has it is the normal case (after a fresh clone, or out of habit), and it must
+# not reinstall anything or ask for sudo just in case.
 if command -v tectonic &>/dev/null; then
-    echo "tectonic: ya instalado en $(command -v tectonic)"
+    echo "tectonic: already installed at $(command -v tectonic)"
 else
-    echo "tectonic: instalando ..."
+    echo "tectonic: installing ..."
     if [ "$OS" = macos ]; then
         if ! command -v brew &>/dev/null; then
-            echo "error: falta Homebrew. Instalalo desde https://brew.sh y volvé a correr esto."
+            echo "error: Homebrew is missing. Install it from https://brew.sh and run this again."
             exit 1
         fi
         brew install tectonic
     else
-        # El instalador oficial deja el binario en el directorio actual, no en
-        # el PATH. Se corre en un temporal y se mueve a ~/.local/bin, que es lo
-        # que espera un usuario sin sudo.
+        # The official installer drops the binary in the current directory,
+        # not on PATH. It is run in a temp dir and moved to ~/.local/bin, which
+        # is what a user without sudo expects.
         INSTALL_DIR="$HOME/.local/bin"
         mkdir -p "$INSTALL_DIR"
         TMP="$(mktemp -d)"
@@ -48,11 +48,11 @@ else
         (cd "$TMP" && curl -fsSL https://drop-sh.fullyjustified.net | sh)
         mv "$TMP/tectonic" "$INSTALL_DIR/tectonic"
         chmod +x "$INSTALL_DIR/tectonic"
-        echo "tectonic: instalado en $INSTALL_DIR"
+        echo "tectonic: installed at $INSTALL_DIR"
         case ":$PATH:" in
             *":$INSTALL_DIR:"*) ;;
             *)
-                echo "aviso: $INSTALL_DIR no está en tu PATH. Agregá a tu shell rc:"
+                echo "warning: $INSTALL_DIR is not on your PATH. Add to your shell rc:"
                 echo "         export PATH=\"\$HOME/.local/bin:\$PATH\""
                 export PATH="$INSTALL_DIR:$PATH"
                 ;;
@@ -60,17 +60,17 @@ else
     fi
 fi
 
-# ── Compilar, que es la única prueba de que sirve ────────────────────────────
-# --outdir .. no es cosmético: el PDF versionado vive en la raíz del repo. Sin
-# eso queda una segunda copia en src/ que se desactualiza en silencio.
+# ── Compile, which is the only proof it works ───────────────────────────────
+# --outdir .. is not cosmetic: the versioned PDF lives at the repo root. Without
+# it a second copy is left in src/ that goes stale silently.
 echo ""
-echo "compilando ..."
+echo "compiling ..."
 cd "$REPO_DIR/src"
 if tectonic -X compile main.tex --outdir .. >/dev/null 2>&1; then
-    echo "listo: $REPO_DIR/main.pdf"
+    echo "done: $REPO_DIR/main.pdf"
 else
-    echo "error: tectonic está instalado pero la compilación falló."
-    echo "       Corré esto para ver por qué:"
+    echo "error: tectonic is installed but the compile failed."
+    echo "       Run this to see why:"
     echo "         cd src && tectonic -X compile main.tex --outdir .."
     exit 1
 fi

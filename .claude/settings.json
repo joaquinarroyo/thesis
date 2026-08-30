@@ -1,5 +1,5 @@
 {
-  "$comment": "Settings compartidos del proyecto (versionados). Los permisos personales van en settings.local.json, que está gitignoreado. Sólo comandos que siempre son seguros: compilar el documento y lecturas de git.",
+  "$comment": "Shared project settings (committed). Personal permissions go in settings.local.json, which is gitignored. Only commands that are always safe: compiling the document and git reads.",
   "permissions": {
     "allow": [
       "Bash(tectonic:*)",

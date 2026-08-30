@@ -69,7 +69,16 @@ es una disciplina, no algo que un script imponga.
 
 ## Convenciones
 
-- El documento se escribe en español.
+### Idioma
+
+- **El documento y esta documentación, en español.** Los `.tex`, el README y
+  este archivo: es una tesina de la UNR y se defiende en español.
+- **Todo lo demás, en inglés**: `setup.sh`, los comentarios de `.gitignore` y de
+  los JSON de configuración, y cualquier código que aparezca. La regla es la
+  misma en los cuatro repos del workspace, y la excepción son exactamente los
+  `.tex` y los README que acompañan a un documento en español.
+
+### Resto
 - Commits en Conventional Commits, en español, explicando **por qué**.
 - **Nunca agregar trailers de agente** — `Co-Authored-By: Claude`, `Generated
   with …`, links de sesión, o el equivalente de cualquier otro agente. El
