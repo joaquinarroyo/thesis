@@ -78,7 +78,8 @@ es una disciplina, no algo que un script imponga.
   misma en los cuatro repos del workspace, y la excepción son exactamente los
   `.tex` y los README que acompañan a un documento en español.
 
-### Resto
+### Otras
+
 - Conventional Commits, en español, explicando **por qué** y no qué.
 - **Nunca agregar trailers de agente** — `Co-Authored-By: Claude`, `Generated
   with …`, links de sesión, o el equivalente de cualquier otro agente. El
