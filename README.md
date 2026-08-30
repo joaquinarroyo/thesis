@@ -1,0 +1,48 @@
+# Tesina de Grado
+
+**Desarrollo de estrategias para el entrenamiento paralelo de modelos neuronales
+en GPUs individuales**
+
+Licenciatura en Ciencias de la Computación — Facultad de Ciencias Exactas,
+Ingeniería y Agrimensura, Universidad Nacional de Rosario.
+
+- Autor: Joaquín Arroyo
+- Director: Dr. Matías Gerard · Codirector: Dr. Leandro Vignolo
+
+Este repositorio contiene **el documento**. La herramienta experimental que
+produce los datos y las figuras es [fugue](https://github.com/joaquinarroyo/fugue),
+en un repo aparte.
+
+## Estructura
+
+| Ruta | Qué hay |
+| --- | --- |
+| `src/` | Fuente LaTeX. `main.tex` es la raíz; los capítulos y las tablas generadas están en `src/src/`. |
+| `figs/` | Figuras que compila el documento. Se sincronizan a mano desde fugue (ver abajo). |
+| `papers/` | Bibliografía en PDF. |
+| `examples/` | Tesinas de referencia, para formato y alcance. |
+| `slides/` | Presentación de la defensa. Vacía por ahora. |
+| `proposal.pdf` | Propuesta de tesina presentada. |
+| `topic.pdf` | Definición del tópico. |
+
+## Compilar
+
+```sh
+cd src
+pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
+```
+
+`\graphicspath` apunta a `../figs/`, así que las imágenes se referencian por su
+ruta dentro de esa carpeta: `\includegraphics{base_compile/speedup.png}`.
+
+## Figuras
+
+Las figuras son derivadas: las genera fugue a partir de los CSV de las corridas
+(`fugue plots`), que escribe un render con timestamp. **La copia a `figs/` es
+manual** — se elige el render que corresponde y se copia acá, respetando la
+estructura de subdirectorios (`base_compile/`, `hpo_nocompile/`, `ablation/`,
+etc.). Lo mismo con las tablas generadas, que van a `src/src/table_*.tex`.
+
+Copiar el conjunto entero de un mismo render, no figuras sueltas de renders
+distintos: mezclar renders es cómo el documento termina citando números de una
+corrida y mostrando gráficos de otra.

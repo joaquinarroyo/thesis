@@ -1,0 +1,27 @@
+# Intermedios de LaTeX. El PDF compilado (src/main.pdf) SÍ se versiona: es el
+# entregable, y tener la última versión en el repo evita depender de que quien
+# lo lea tenga la toolchain instalada.
+*.aux
+*.bbl
+*.blg
+*.brf
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+*.xdv
+
+# Editores
+.DS_Store
+*.swp
+*~

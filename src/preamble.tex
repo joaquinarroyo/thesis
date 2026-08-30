@@ -9,6 +9,9 @@
 \usepackage{newpxtext}
 \usepackage{newpxmath}
 \usepackage{graphicx}
+% Las figuras viven fuera del árbol LaTeX, en figs/ en la raíz del repo: se
+% sincronizan a mano desde fugue y no son fuente editable de este documento.
+\graphicspath{{../figs/}}
 % \usepackage[fleqn]{amsmath}
 \usepackage{amsmath}
 % newpxmath ya define \openbox; amsthm lo redefine y choca.
@@ -102,7 +105,7 @@
     \thispagestyle{empty}
 
     % Logo centrado arriba
-    \includegraphics[width=0.28\textwidth]{img/logo-unr.png}
+    \includegraphics[width=0.28\textwidth]{logo-unr.png}
 
     \vspace{1.2\baselineskip}
 

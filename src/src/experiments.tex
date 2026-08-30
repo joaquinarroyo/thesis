@@ -285,9 +285,9 @@ experimento y estrategia.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/base_nocompile/speedup.png}}\\
+        \includegraphics[width=0.82\textwidth]{base_nocompile/speedup.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/base_compile/speedup.png}}
+        \includegraphics[width=0.82\textwidth]{base_compile/speedup.png}}
     \caption{Speedup respecto del baseline secuencial. Cada panel compara
     contra el baseline en su misma configuración.}
     \label{fig:speedup_base}
@@ -391,9 +391,9 @@ ser gratuita es un parámetro que esa extensión debería exponer.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/hpo_nocompile/speedup.png}}\\
+        \includegraphics[width=0.82\textwidth]{hpo_nocompile/speedup.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/hpo_compile/speedup.png}}
+        \includegraphics[width=0.82\textwidth]{hpo_compile/speedup.png}}
     \caption{Speedup en los experimentos de HPO. Ray aparece con sus cuatro
     planificadores; la distancia entre FIFO y ASHA mide lo que aporta la poda.}
     \label{fig:speedup_hpo}
@@ -423,7 +423,7 @@ el \emph{baseline} muestra consigo mismo.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/quality_accuracy.png}
+    \includegraphics[width=\textwidth]{quality_accuracy.png}
     \caption{Diferencia de accuracy contra la ejecución secuencial, en puntos
     porcentuales. La banda gris abarca $\pm 2$ desviaciones estándar del
     \emph{baseline}; el asterisco marca las barras que la superan.}
@@ -459,7 +459,7 @@ apartamiento dependiera de la estrategia no habría razón para que coincidieran
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/quality_loss.png}
+    \includegraphics[width=\textwidth]{quality_loss.png}
     \caption{Cambio relativo de la pérdida de validación contra la ejecución
     secuencial. Se grafica en términos relativos porque la pérdida absoluta va
     de $\approx 0{,}3$ en E05 a $\approx 6{,}0$ en E11.}
@@ -516,9 +516,9 @@ detectarlas.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/base_nocompile/energy_efficiency.png}}\\
+        \includegraphics[width=0.82\textwidth]{base_nocompile/energy_efficiency.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/base_compile/energy_efficiency.png}}
+        \includegraphics[width=0.82\textwidth]{base_compile/energy_efficiency.png}}
     \caption{Eficiencia energética (samples/J) por estrategia y experimento. Valores más altos indican mayor eficiencia.}
     \label{fig:energy_eff}
 \end{figure}
@@ -559,9 +559,9 @@ realizarlo con menos energía.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/hpo_nocompile/energy_efficiency.png}}\\
+        \includegraphics[width=0.82\textwidth]{hpo_nocompile/energy_efficiency.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/hpo_compile/energy_efficiency.png}}
+        \includegraphics[width=0.82\textwidth]{hpo_compile/energy_efficiency.png}}
     \caption{Eficiencia energética (samples/J) en los experimentos de HPO. Al normalizar por muestra procesada, la poda de configuraciones deja de contar como ahorro.}
     \label{fig:energy_eff_hpo}
 \end{figure}
@@ -614,9 +614,9 @@ que una estrategia concurrente pueda quedar marginalmente por debajo.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/base_nocompile/vram_peak.png}}\\
+        \includegraphics[width=0.82\textwidth]{base_nocompile/vram_peak.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/base_compile/vram_peak.png}}
+        \includegraphics[width=0.82\textwidth]{base_compile/vram_peak.png}}
     \caption{Memoria pico en VRAM por estrategia y experimento. Valores más bajos indican menor presión sobre el acelerador.}
     \label{fig:vram_peak}
 \end{figure}
@@ -645,9 +645,9 @@ síntesis de \S\ref{sec:exp:discussion}.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/hpo_nocompile/vram_peak.png}}\\
+        \includegraphics[width=0.82\textwidth]{hpo_nocompile/vram_peak.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/hpo_compile/vram_peak.png}}
+        \includegraphics[width=0.82\textwidth]{hpo_compile/vram_peak.png}}
     \caption{Memoria pico en VRAM en los experimentos de HPO.}
     \label{fig:vram_peak_hpo}
 \end{figure}
@@ -685,9 +685,9 @@ mayor cuanto más pequeño es el modelo.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/base_nocompile/gpu_util.png}}\\
+        \includegraphics[width=0.82\textwidth]{base_nocompile/gpu_util.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/base_compile/gpu_util.png}}
+        \includegraphics[width=0.82\textwidth]{base_compile/gpu_util.png}}
     \caption{Utilización media de GPU por estrategia y experimento, medida a nivel de grupo. Para \texttt{seq} se reporta el promedio de las lecturas por trabajo.}
     \label{fig:gpu_util}
 \end{figure}
@@ -710,7 +710,7 @@ kernels y termina antes, dejando la GPU ociosa el resto del intervalo.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/base_nocompile/scatter_util_vs_time.png}
+    \includegraphics[width=\textwidth]{base_nocompile/scatter_util_vs_time.png}
     \caption{Tiempo frente a ocupación temporal de la GPU en cuatro experimentos
     representativos ---E06 y E09 (modelos pequeños), E01 (mediano) y E11
     (grande)---, un punto por par (experimento, estrategia); las flechas parten
@@ -749,9 +749,9 @@ $2.44\times$).
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/hpo_nocompile/gpu_util.png}}\\
+        \includegraphics[width=0.82\textwidth]{hpo_nocompile/gpu_util.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{img/figs/hpo_compile/gpu_util.png}}
+        \includegraphics[width=0.82\textwidth]{hpo_compile/gpu_util.png}}
     \caption{Utilización media de GPU en los experimentos de HPO.}
     \label{fig:gpu_util_hpo}
 \end{figure}
@@ -855,7 +855,7 @@ streams CUDA independientes por modelo; \emph{fl}: pérdida fusionada;
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{img/figs/ablation/ablation_speedup.png}
+    \includegraphics[width=\textwidth]{ablation/ablation_speedup.png}
     \caption{Speedup de cada configuración de ablación relativo al Baseline
     del Modelo Unificado, por experimento.}
     \label{fig:ablation}
@@ -1068,7 +1068,7 @@ fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.92\textwidth]{img/figs/base_nocompile/energy_vs_vram.png}
+    \includegraphics[width=0.92\textwidth]{base_nocompile/energy_vs_vram.png}
     \caption{Costo en memoria frente a costo en energía, relativos al baseline
     de cada experimento. Solo se nombran los puntos que se apartan del cúmulo:
     el Modelo Unificado se ordena sobre $x\approx1$ y MPS y Ray se despliegan
