@@ -1,6 +1,10 @@
-# Intermedios de LaTeX. El PDF compilado (src/main.pdf) SÍ se versiona: es el
-# entregable, y tener la última versión en el repo evita depender de que quien
-# lo lea tenga la toolchain instalada.
+# El PDF compilado SÍ se versiona: es el entregable, y tener la última versión
+# en el repo evita depender de que quien lo lea tenga la toolchain instalada.
+# Vive en la raíz (main.pdf). Compilar sin `--outdir ..` deja una segunda copia
+# acá que se desactualiza en silencio, así que esa no se versiona.
+src/main.pdf
+
+# Intermedios de LaTeX.
 *.aux
 *.bbl
 *.blg

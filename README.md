@@ -29,6 +29,7 @@ en sus repos. Ambos repos son privados por ahora.
 | `papers/` | Bibliografía en PDF. |
 | `examples/` | Tesinas de referencia, para formato y alcance. |
 | `slides/` | Presentación de la defensa. Vacía por ahora. |
+| `main.pdf` | **El documento compilado**, última versión. Es lo que se lee si no querés compilar nada. |
 | `proposal.pdf` | Propuesta de tesina presentada. |
 | `topic.pdf` | Definición del tópico. |
 
@@ -39,9 +40,13 @@ y se baja los paquetes que el documento pide en vez de exigir una TeX Live
 completa de varios GB:
 
 ```sh
-brew install tectonic          # una vez
-cd src && tectonic -X compile main.tex     # -> src/main.pdf
+brew install tectonic                              # una vez
+cd src && tectonic -X compile main.tex --outdir ..  # -> main.pdf en la raíz
 ```
+
+`--outdir ..` no es opcional: el PDF versionado vive en la raíz, no dentro de
+`src/`. Sin eso queda una segunda copia en `src/main.pdf` y la de la raíz se
+queda vieja sin que nada avise.
 
 Resuelve la bibliografía y las pasadas necesarias solo; no hace falta el
 `pdflatex` → `bibtex` → `pdflatex` → `pdflatex` a mano. Con una TeX Live ya
