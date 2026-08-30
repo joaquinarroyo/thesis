@@ -17,8 +17,7 @@ librería que salió de acá, el ejecutor de modelo unificado hecho usable solo.
 ## Licencia
 
 El documento está bajo [CC BY 4.0](LICENSE): se puede compartir y adaptar
-citando la fuente. El código de fugue y de chorus va con licencia propia (MIT),
-en sus repos. Ambos repos son privados por ahora.
+citando la fuente. El código de fugue y de chorus va bajo MIT, en sus repos.
 
 ## Estructura
 

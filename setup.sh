@@ -15,25 +15,25 @@ case "$(uname -s)" in
     Darwin) OS=macos ;;
     Linux)  OS=linux ;;
     *)
-        echo "❌ Sistema no soportado: $(uname -s)"
-        echo "   Este repo se compila en Linux y macOS únicamente."
+        echo "error: sistema no soportado: $(uname -s)"
+        echo "       Este repo se compila en Linux y macOS únicamente."
         exit 1
         ;;
 esac
 
-echo "🖥️  $OS"
+echo "sistema: $OS"
 
 # ── tectonic ─────────────────────────────────────────────────────────────────
 # El chequeo va antes que cualquier instalación: correr esto sobre una máquina
 # que ya lo tiene es lo normal (después de un clone nuevo, o por costumbre), y
 # no tiene que reinstalar nada ni pedir sudo por las dudas.
 if command -v tectonic &>/dev/null; then
-    echo "✅ tectonic ya instalado: $(command -v tectonic) ($(tectonic --version 2>&1 | head -1))"
+    echo "tectonic: ya instalado en $(command -v tectonic)"
 else
-    echo "📦 Instalando tectonic ..."
+    echo "tectonic: instalando ..."
     if [ "$OS" = macos ]; then
         if ! command -v brew &>/dev/null; then
-            echo "❌ Falta Homebrew. Instalalo desde https://brew.sh y volvé a correr esto."
+            echo "error: falta Homebrew. Instalalo desde https://brew.sh y volvé a correr esto."
             exit 1
         fi
         brew install tectonic
@@ -48,12 +48,12 @@ else
         (cd "$TMP" && curl -fsSL https://drop-sh.fullyjustified.net | sh)
         mv "$TMP/tectonic" "$INSTALL_DIR/tectonic"
         chmod +x "$INSTALL_DIR/tectonic"
-        echo "✅ tectonic instalado en $INSTALL_DIR"
+        echo "tectonic: instalado en $INSTALL_DIR"
         case ":$PATH:" in
             *":$INSTALL_DIR:"*) ;;
             *)
-                echo "⚠️  $INSTALL_DIR no está en tu PATH. Agregá a tu shell rc:"
-                echo "     export PATH=\"\$HOME/.local/bin:\$PATH\""
+                echo "aviso: $INSTALL_DIR no está en tu PATH. Agregá a tu shell rc:"
+                echo "         export PATH=\"\$HOME/.local/bin:\$PATH\""
                 export PATH="$INSTALL_DIR:$PATH"
                 ;;
         esac
@@ -64,13 +64,13 @@ fi
 # --outdir .. no es cosmético: el PDF versionado vive en la raíz del repo. Sin
 # eso queda una segunda copia en src/ que se desactualiza en silencio.
 echo ""
-echo "📄 Compilando el documento ..."
+echo "compilando ..."
 cd "$REPO_DIR/src"
 if tectonic -X compile main.tex --outdir .. >/dev/null 2>&1; then
-    echo "✅ Compila: $REPO_DIR/main.pdf"
+    echo "listo: $REPO_DIR/main.pdf"
 else
-    echo "⚠️  tectonic está instalado pero la compilación falló."
-    echo "   Corré esto para ver por qué:"
-    echo "     cd src && tectonic -X compile main.tex --outdir .."
+    echo "error: tectonic está instalado pero la compilación falló."
+    echo "       Corré esto para ver por qué:"
+    echo "         cd src && tectonic -X compile main.tex --outdir .."
     exit 1
 fi
