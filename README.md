@@ -11,7 +11,14 @@ Ingeniería y Agrimensura, Universidad Nacional de Rosario.
 
 Este repositorio contiene **el documento**. La herramienta experimental que
 produce los datos y las figuras es [fugue](https://github.com/joaquinarroyo/fugue),
-en un repo aparte.
+en un repo aparte; [chorus](https://github.com/joaquinarroyo/chorus) es la
+librería que salió de acá, el ejecutor de modelo unificado hecho usable solo.
+
+## Licencia
+
+El documento está bajo [CC BY 4.0](LICENSE): se puede compartir y adaptar
+citando la fuente. El código de fugue y de chorus va con licencia propia (MIT),
+en sus repos. Ambos repos son privados por ahora.
 
 ## Estructura
 
