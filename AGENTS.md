@@ -1,0 +1,84 @@
+# thesis — guía del proyecto para agentes
+
+Archivo neutral respecto del agente. `CLAUDE.md` apunta acá; no hay una segunda
+copia que mantener en sync.
+
+## Qué es
+
+El documento de la Tesina de Grado *Desarrollo de estrategias para el
+entrenamiento paralelo de modelos neuronales en GPUs individuales* —
+Licenciatura en Ciencias de la Computación, FCEIA, UNR.
+
+Autor: Joaquín Arroyo · Director: Dr. Matías Gerard · Codirector: Dr. Leandro
+Vignolo.
+
+**Acá no hay código de la herramienta.** Esto es LaTeX, figuras y bibliografía.
+La herramienta experimental es [fugue](https://github.com/joaquinarroyo/fugue) y
+la librería que salió de la tesina es
+[chorus](https://github.com/joaquinarroyo/chorus), cada una en su repo.
+
+## Estado
+
+Escritura y revisión. Las campañas de benchmark están cerradas: el trabajo es
+analizar resultados acumulados y escribir, no lanzar experimentos nuevos.
+
+## Layout
+
+| Ruta | Qué hay |
+| --- | --- |
+| `src/main.tex` | Raíz del documento. Ordena los capítulos con `\input`. |
+| `src/src/` | Capítulos, y las tablas generadas (`table_*.tex`). |
+| `src/preamble.tex`, `math_preamble.tex`, `settings.tex` | Preámbulo y estilo. |
+| `src/tesina.bib` | Bibliografía. |
+| `figs/` | Figuras que compila el documento. |
+| `papers/` | Bibliografía en PDF. |
+| `examples/` | Tesinas de referencia, para formato y alcance. |
+| `slides/` | Presentación de la defensa. Vacía por ahora. |
+| `main.pdf` | El compilado, en la raíz. |
+
+## Comandos
+
+```bash
+./setup.sh    # instala tectonic si falta, y compila
+
+# A mano:
+cd src && tectonic -X compile main.tex --outdir ..
+```
+
+`--outdir ..` no es opcional: el PDF versionado vive en la raíz. Compilar sin
+eso deja una segunda copia en `src/main.pdf` —gitignoreada— y la de la raíz se
+queda vieja sin que nada avise.
+
+`\graphicspath` apunta a `../figs/`, así que las imágenes se referencian por su
+ruta dentro de esa carpeta: `\includegraphics{base_compile/speedup.png}`, sin
+prefijo.
+
+## Figuras y tablas: se copian a mano
+
+Son derivadas. Las genera fugue (`fugue plots`) a partir de los CSV maestros de
+las corridas, en un render con timestamp. De ahí **se copian a mano**: imágenes
+a `figs/`, respetando los subdirectorios (`base_compile/`, `hpo_nocompile/`,
+`ablation/`), y las tablas generadas a `src/src/table_*.tex`.
+
+No hay automatización, y es deliberado. Hubo un script y se eliminó: importaba
+`helpers.paths` de fugue por `sys.path`, atando este repo al otro. El riesgo
+real tampoco es la copia sino **mezclar renders**: figuras de una corrida con
+números citados de otra. Eso se evita copiando un render entero de una vez, que
+es una disciplina, no algo que un script imponga.
+
+## Convenciones
+
+- El documento se escribe en español.
+- Commits en Conventional Commits, en español, explicando **por qué**.
+- Plataformas: Linux y macOS. Windows no.
+- Los intermedios de LaTeX están gitignoreados; `main.pdf` se versiona a
+  propósito, para que leerlo no dependa de tener la toolchain.
+
+## Skills disponibles
+
+En `.claude/skills/`, porque codifican algo de *este* repo:
+
+| Skill | Para qué |
+| --- | --- |
+| `research` | Buscar papers, trabajo relacionado, estado del arte. Chequea `papers/` primero. |
+| `pdf-annotations` | Leer anotaciones hechas sobre `main.pdf` en Preview/Skim/PDF Expert y volcarlas a los `.tex`. |

@@ -29,3 +29,8 @@ src/main.pdf
 .DS_Store
 *.swp
 *~
+
+# Claude Code: los settings compartidos (.claude/settings.json) se versionan;
+# los permisos personales y los worktrees de agentes, no.
+.claude/settings.local.json
+.claude/worktrees/
