@@ -285,12 +285,45 @@ experimento y estrategia.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{base_nocompile/speedup.png}}\\
+        \includegraphics[width=\textwidth]{base_nocompile/speedup.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{base_compile/speedup.png}}
+        \includegraphics[width=\textwidth]{base_compile/speedup.png}}
     \caption{Speedup respecto del baseline secuencial. Cada panel compara
     contra el baseline en su misma configuración.}
     \label{fig:speedup_base}
+\end{figure}
+
+Las barras dan el detalle experimento por experimento y dejan abierta la
+pregunta agregada, que un promedio contesta mal: una media alta puede venir de
+ganar mucho en dos cargas o poco en todas, y son cosas distintas para quien
+tiene que elegir una estrategia sin saber de antemano qué va a correr. La
+Figura~\ref{fig:profile_base} la responde por acumulación: para cada factor,
+en cuántos de los quince experimentos la estrategia lo alcanza.
+
+En el panel sin compilación, MPS baja del $0.9\times$ del tiempo secuencial en los quince
+experimentos y de $0.75\times$ en catorce; Ray, en quince y trece; el Modelo
+Unificado, en once y seis. Por debajo de la mitad del tiempo llegan dos
+experimentos en cada estrategia. El panel de memoria invierte el orden con la
+misma nitidez: el Modelo Unificado se mantiene por debajo de $1.25\times$ el
+pico del baseline en once de quince y por debajo de $1.5\times$ en catorce,
+mientras MPS lo consigue en tres y uno, y Ray en ninguno y uno. Las dos
+lecturas juntas son el resultado de esta tesina en una figura: MPS y Ray
+compran tiempo con memoria, el Modelo Unificado compra memoria con tiempo, y
+cuál conviene depende de cuál de los dos recursos sea el que escasea.
+
+\begin{figure}[!ht]
+    \centering
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{tradeoffs_nocompile/tradeoff_profile.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{tradeoffs_compile/tradeoff_profile.png}}
+    \caption{Perfil acumulado sobre los quince experimentos: para cada factor
+    del eje horizontal, la fracción de experimentos en los que la estrategia lo
+    alcanza respecto de su propio baseline. Los cocientes se toman siempre
+    contra el baseline secuencial ---en su misma configuración de
+    compilación--- y nunca contra la mejor estrategia, de modo que agregar o
+    quitar una no mueve las curvas de las demás.}
+    \label{fig:profile_base}
 \end{figure}
 
 % -----------------------------------------------------------------------
@@ -391,9 +424,9 @@ ser gratuita es un parámetro que esa extensión debería exponer.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{hpo_nocompile/speedup.png}}\\
+        \includegraphics[width=\textwidth]{hpo_nocompile/speedup.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{hpo_compile/speedup.png}}
+        \includegraphics[width=\textwidth]{hpo_compile/speedup.png}}
     \caption{Speedup en los experimentos de HPO. Ray aparece con sus cuatro
     planificadores; la distancia entre FIFO y ASHA mide lo que aporta la poda.}
     \label{fig:speedup_hpo}
@@ -516,9 +549,9 @@ detectarlas.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{base_nocompile/energy_efficiency.png}}\\
+        \includegraphics[width=\textwidth]{base_nocompile/energy_efficiency.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{base_compile/energy_efficiency.png}}
+        \includegraphics[width=\textwidth]{base_compile/energy_efficiency.png}}
     \caption{Eficiencia energética (samples/J) por estrategia y experimento. Valores más altos indican mayor eficiencia.}
     \label{fig:energy_eff}
 \end{figure}
@@ -559,9 +592,9 @@ realizarlo con menos energía.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{hpo_nocompile/energy_efficiency.png}}\\
+        \includegraphics[width=\textwidth]{hpo_nocompile/energy_efficiency.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{hpo_compile/energy_efficiency.png}}
+        \includegraphics[width=\textwidth]{hpo_compile/energy_efficiency.png}}
     \caption{Eficiencia energética (samples/J) en los experimentos de HPO. Al normalizar por muestra procesada, la poda de configuraciones deja de contar como ahorro.}
     \label{fig:energy_eff_hpo}
 \end{figure}
@@ -591,6 +624,42 @@ una intuición frecuente: reducir la concurrencia no ahorra energía por sí
 mismo, porque el consumo es el producto entre potencia y tiempo, y la
 ejecución secuencial paga en tiempo lo que ahorra en potencia.
 
+Ese producto se puede abrir, y conviene hacerlo porque los dos factores no
+pesan igual. La Figura~\ref{fig:power_time} pone la potencia media contra el
+tiempo, ambos relativos al baseline; como la energía es el producto de los dos
+ejes, un consumo relativo constante es una recta y esas rectas son las
+diagonales del fondo. El grueso de la campaña se apila sobre la horizontal de
+$1\times$: la potencia media es $1.03\times$ la del baseline en MPS,
+$1.02\times$ en Ray y $1.00\times$ en el Modelo Unificado, y 28 de las 45
+combinaciones caen dentro del $\pm5$\,\% de la potencia secuencial. Concurrir
+no hace que la placa tire más; el ahorro de energía es casi enteramente el de
+haber terminado antes, lo que explica que el logaritmo de la energía relativa
+y el del tiempo relativo correlacionen a $r = 0.89$.
+
+Las excepciones son pocas y todas del mismo tipo. En E09 Ray sostiene
+$1.68\times$ la potencia del baseline y MPS $1.56\times$; en E15,
+$1.51\times$ y $1.47\times$. Son cargas de modelos pequeños donde la
+concurrencia satura el dispositivo con trabajo de coordinación: la placa tira
+más sin producir proporcionalmente más, y el ahorro de tiempo se cobra dos
+veces. El Modelo Unificado no tiene ninguna combinación por encima de
+$1.25\times$, lo que era esperable ---despacha el mismo trabajo en menos
+lanzamientos--- pero no está dicho en las figuras de eficiencia, que al
+normalizar por muestra confunden ambos efectos.
+
+\begin{figure}[!ht]
+    \centering
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{tradeoffs_nocompile/tradeoff_power_time.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{tradeoffs_compile/tradeoff_power_time.png}}
+    \caption{Potencia media frente a tiempo, ambos relativos al baseline de
+    cada experimento en su misma configuración de compilación. Como la energía
+    es el producto de los dos ejes, un consumo relativo constante es una recta:
+    las diagonales grises son esas isocurvas. Se nombran los puntos cuya
+    potencia se aparta del resto por el criterio de caja habitual.}
+    \label{fig:power_time}
+\end{figure}
+
 % -----------------------------------------------------------------------
 \section{Memoria pico en VRAM}
 \label{sec:exp:vram}
@@ -614,9 +683,9 @@ que una estrategia concurrente pueda quedar marginalmente por debajo.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{base_nocompile/vram_peak.png}}\\
+        \includegraphics[width=\textwidth]{base_nocompile/vram_peak.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{base_compile/vram_peak.png}}
+        \includegraphics[width=\textwidth]{base_compile/vram_peak.png}}
     \caption{Memoria pico en VRAM por estrategia y experimento. Valores más bajos indican menor presión sobre el acelerador.}
     \label{fig:vram_peak}
 \end{figure}
@@ -645,9 +714,9 @@ síntesis de \S\ref{sec:exp:discussion}.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{hpo_nocompile/vram_peak.png}}\\
+        \includegraphics[width=\textwidth]{hpo_nocompile/vram_peak.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{hpo_compile/vram_peak.png}}
+        \includegraphics[width=\textwidth]{hpo_compile/vram_peak.png}}
     \caption{Memoria pico en VRAM en los experimentos de HPO.}
     \label{fig:vram_peak_hpo}
 \end{figure}
@@ -667,6 +736,40 @@ lejísimos de los 16\,GB del dispositivo: no hay presión de memoria ni
 \emph{spilling} que justifiquen el $0.70\times$, lo que confirma que la causa
 es el costo fijo de la vectorización repartido entre solo dos sub-modelos.
 
+Los picos por experimento admiten además una lectura conjunta. Ordenados
+contra la cantidad de jobs del grupo, los mismos puntos describen una ley
+(Figura~\ref{fig:vram_law}), y sus dos referencias son los extremos que
+delimitan lo posible: si cada job pagara su memoria entera el pico crecería
+como $K$, y si el grupo costara lo que un solo job se mantendría en $1\times$.
+Un ajuste por mínimos cuadrados sobre los logaritmos ubica a cada estrategia
+entre esos extremos. Sin compilación, MPS crece como $K^{0.67}$ y Ray como
+$K^{0.59}$: comparten parte de la memoria ---el contexto CUDA en MPS, los
+pesos del dataset en ambos--- pero el costo sigue creciendo con el tamaño del
+grupo. El Modelo Unificado crece como $K^{0.25}$, casi plano, que es la
+formulación cuantitativa de lo que las barras muestran caso por caso.
+
+La distinción no es de grado sino de tipo, y decide qué escala. Con
+exponente cercano a $2/3$, duplicar el ancho del grupo cuesta
+alrededor de un 60\,\% más de memoria; con exponente $0.25$, un 19\,\%. Con
+compilación la separación se ensancha ---$K^{0.84}$, $K^{0.68}$ y
+$K^{0.20}$---, porque los grafos compilados de MPS y Ray se replican por
+proceso mientras el del Modelo Unificado es uno solo.
+
+\begin{figure}[!ht]
+    \centering
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{tradeoffs_nocompile/tradeoff_vram_law.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{tradeoffs_compile/tradeoff_vram_law.png}}
+    \caption{Pico de VRAM relativo al baseline frente a la cantidad de jobs del
+    grupo, en ejes logarítmicos. Las dos referencias grises son los extremos
+    posibles: $y = K$, cada job paga su memoria entera; $y = 1$, el grupo
+    cuesta lo que un solo job. La recta de cada estrategia es un ajuste por
+    mínimos cuadrados sobre los logaritmos, y su exponente aparece en la
+    clave.}
+    \label{fig:vram_law}
+\end{figure}
+
 % -----------------------------------------------------------------------
 \section{Utilización de GPU}
 \label{sec:exp:util}
@@ -685,9 +788,9 @@ mayor cuanto más pequeño es el modelo.
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{base_nocompile/gpu_util.png}}\\
+        \includegraphics[width=\textwidth]{base_nocompile/gpu_util.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{base_compile/gpu_util.png}}
+        \includegraphics[width=\textwidth]{base_compile/gpu_util.png}}
     \caption{Utilización media de GPU por estrategia y experimento, medida a nivel de grupo. Para \texttt{seq} se reporta el promedio de las lecturas por trabajo.}
     \label{fig:gpu_util}
 \end{figure}
@@ -713,10 +816,11 @@ kernels y termina antes, dejando la GPU ociosa el resto del intervalo.
     \includegraphics[width=\textwidth]{base_nocompile/scatter_util_vs_time.png}
     \caption{Tiempo frente a ocupación temporal de la GPU en cuatro experimentos
     representativos ---E06 y E09 (modelos pequeños), E01 (mediano) y E11
-    (grande)---, un punto por par (experimento, estrategia); las flechas parten
-    del baseline secuencial. El
+    (grande)---, un punto por par (experimento, estrategia). El
     eje vertical es el objetivo; el horizontal, cuánto costó en ocupación
-    alcanzarlo.}
+    alcanzarlo. La l\'{i}nea punteada une, dentro de cada experimento, las
+    estrategias que ninguna otra supera a la vez en tiempo y en ocupación; en
+    color apagado, las que sí quedan superadas en ambas.}
     \label{fig:scatter_util}
 \end{figure}
 
@@ -731,9 +835,9 @@ sobre E06, la utilización alta no indica aprovechamiento sino sobrecosto: el
 dispositivo está ocupado coordinando procesos.
 
 La Figura~\ref{fig:scatter_util} lo muestra de forma directa. Casi todas las
-flechas se dirigen hacia abajo y a la derecha ---menos tiempo, más
+estrategias caen por debajo de su baseline y a su derecha ---menos tiempo, más
 utilización---, pero hay excepciones en las dos direcciones. En E09 el Modelo
-Unificado se mueve hacia abajo y a la \emph{izquierda}: recorta el tiempo un
+Unificado queda por debajo y a la \emph{izquierda} del baseline: recorta el tiempo un
 40\,\% mientras su utilización baja del 37.2\,\% al 35.4\,\%. Lo mismo ocurre
 en E08, E12, E13 y E14. Es decir que el tiempo y la utilización pueden moverse
 en sentidos opuestos: la estrategia que mejora el resultado es a veces la que
@@ -749,9 +853,9 @@ $2.44\times$).
 \begin{figure}[!ht]
     \centering
     \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{hpo_nocompile/gpu_util.png}}\\
+        \includegraphics[width=\textwidth]{hpo_nocompile/gpu_util.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.82\textwidth]{hpo_compile/gpu_util.png}}
+        \includegraphics[width=\textwidth]{hpo_compile/gpu_util.png}}
     \caption{Utilización media de GPU en los experimentos de HPO.}
     \label{fig:gpu_util_hpo}
 \end{figure}
@@ -970,6 +1074,16 @@ En el Modelo Unificado, \texttt{vmap} fusiona los $K$ sub-modelos en un único
 grafo y la compilación ocurre \emph{una sola vez} para todos. La ventaja no
 está en compilar mejor sino en compilar menos veces.
 
+Esa misma asimetría deja huella en la memoria, y la ley de la
+Figura~\ref{fig:vram_law} la mide: al compilar, el exponente de MPS pasa de
+$K^{0.67}$ a $K^{0.84}$ y el de Ray de $K^{0.59}$ a $K^{0.68}$, mientras el
+del Modelo Unificado baja de $K^{0.25}$ a $K^{0.20}$. Compilar replica el
+grafo generado una vez por proceso en las estrategias multiproceso ---de ahí
+que su costo de memoria se acerque a crecer con $K$--- y una sola vez en el
+grafo fusionado. El mismo mecanismo explica entonces las dos cosas: por qué la
+compilación le rinde solo al Modelo Unificado en tiempo, y por qué le separa
+todavía más la curva de memoria de las otras dos.
+
 El caso extremo se da en experimentos cortos, donde no hay épocas suficientes
 para amortizar el \emph{warm-up}. En E07 (tres pliegues de MobileNetV3-S)
 compilar cuesta un 187\,\% en MPS y un 178\,\% en Ray, contra un 62\,\% en el
@@ -1068,11 +1182,13 @@ fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.92\textwidth]{base_nocompile/energy_vs_vram.png}
+    \includegraphics[width=\textwidth]{base_nocompile/energy_vs_vram.png}
     \caption{Costo en memoria frente a costo en energía, relativos al baseline
-    de cada experimento. Solo se nombran los puntos que se apartan del cúmulo:
-    el Modelo Unificado se ordena sobre $x\approx1$ y MPS y Ray se despliegan
-    hacia la derecha.}
+    de cada experimento y en ejes logarítmicos, de modo que un factor y su
+    inverso quedan a la misma distancia de $1\times$. Cada punto lleva su
+    experimento; en color pleno, las estrategias que ninguna otra del mismo
+    experimento supera en las dos métricas. El Modelo Unificado se ordena
+    sobre $x\approx1$ y MPS y Ray se despliegan hacia la derecha.}
     \label{fig:energy_vs_vram}
 \end{figure}
 

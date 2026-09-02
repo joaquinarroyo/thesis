@@ -8,7 +8,7 @@
 \cmidrule(lr){7-9}\cmidrule(lr){10-12}
 \textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tipo} & \textbf{$N$} & \textbf{Ejecutor} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Spd} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Spd} \\
 \midrule
-\multicolumn{12}{@{}l}{\textit{\small Modelos peque\~{n}os  ($<100$\,MB/\emph{job})}} \\
+\multicolumn{12}{@{}l}{\textit{\small Modelos peque\~{n}os  ($20$--$97$\,MB/\emph{job})}} \\
 \addlinespace[2pt]
 E05 & MLP & Cal.\ Housing & Ens. & 5 & Baseline & 27.6 & 9.0 & --- & 40.5 & 6.1 & --- \\
  &  &  &  &  & MPS & 18.3 & 12.5 & 1.51$\times$ & 31.8 & 8.0 & 1.28$\times$ \\
@@ -30,7 +30,7 @@ E09 & MobileNetV3-S & CIFAR-100 & CV & 5 & Baseline & 706 & 37.2 & --- & 761 & 2
  &  &  &  &  & Ray & 288 & 93.0 & 2.46$\times$ & 383 & 73.0 & 1.98$\times$ \\
  &  &  &  &  & \textbf{Modelo Unificado} & 423 & 35.4 & 1.67$\times$ & \cellcolor{best}\textbf{236} & \cellcolor{best}\textbf{41.8} & \cellcolor{best}\textbf{3.22$\times$} \\
 \midrule
-\multicolumn{12}{@{}l}{\textit{\small Modelos medianos  ($\approx\!230$\,MB/\emph{job})}} \\
+\multicolumn{12}{@{}l}{\textit{\small Modelos medianos  ($\approx\!229$\,MB/\emph{job})}} \\
 \addlinespace[2pt]
 E01 & ResNet-18 & CIFAR-10 & Ens. & 3 & Baseline & 207 & 49.8 & --- & 246 & 41.3 & --- \\
  &  &  &  &  & \textbf{MPS} & \cellcolor{best}\textbf{145} & \cellcolor{best}\textbf{74.8} & \cellcolor{best}\textbf{1.43$\times$} & 200 & 53.6 & 1.23$\times$ \\
@@ -52,7 +52,7 @@ E10 & ResNet-18 & CIFAR-10 & CV & 5 & Baseline & 715 & 59.7 & --- & 707 & 51.7 &
  &  &  &  &  & Ray & 504 & 97.7 & 1.42$\times$ & 465 & 89.4 & 1.52$\times$ \\
  &  &  &  &  & \textbf{Modelo Unificado} & 469 & 66.9 & 1.53$\times$ & \cellcolor{best}\textbf{363} & \cellcolor{best}\textbf{79.9} & \cellcolor{best}\textbf{1.95$\times$} \\
 \midrule
-\multicolumn{12}{@{}l}{\textit{\small Modelos grandes   ($\approx\!450$\,MB/\emph{job})}} \\
+\multicolumn{12}{@{}l}{\textit{\small Modelos grandes  ($\approx\!446$\,MB/\emph{job})}} \\
 \addlinespace[2pt]
 E03 & ResNet-50 & CIFAR-100 & Ens. & 2 & Baseline & 686 & 55.4 & --- & 710 & 49.1 & --- \\
  &  &  &  &  & \textbf{MPS} & \cellcolor{best}\textbf{439} & \cellcolor{best}\textbf{91.3} & \cellcolor{best}\textbf{1.56$\times$} & \cellcolor{best}\textbf{494} & \cellcolor{best}\textbf{72.3} & \cellcolor{best}\textbf{1.44$\times$} \\
