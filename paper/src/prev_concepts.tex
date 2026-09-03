@@ -3,7 +3,7 @@ el diseño y los resultados de los capítulos siguientes. Se describen la
 arquitectura de las GPU modernas y el modelo de ejecución CUDA, el mecanismo
 de compartición MPS, los fundamentos del entrenamiento de redes neuronales,
 los tipos de carga de trabajo considerados en los experimentos, los
-planificadores de HPO, la carga de datos en PyTorch y el framework en sí,
+planificadores de HPO, la carga de datos en PyTorch y el \emph{framework} en sí,
 y finalmente los métodos de medición de energía empleados.
 
 % -----------------------------------------------------------------------
@@ -27,46 +27,46 @@ del máximo teórico del dispositivo ---un indicador de cuán bien el
 compilador y el programador explotan el paralelismo disponible---. La
 \emph{utilización de GPU} reportada por NVML (\texttt{gpu\_util}) es una
 métrica diferente: mide la fracción del tiempo de muestreo durante la cual
-al menos un kernel estuvo activo en cualquier SM. Una GPU puede tener alta
-utilización NVML ($\approx 100\%$) y baja ocupación de SM si los kernels
+al menos un \emph{kernel} estuvo activo en cualquier SM. Una GPU puede tener alta
+utilización NVML ($\approx 100\%$) y baja ocupación de SM si los \emph{kernels}
 son cortos y se suceden sin solapamiento; o alta ocupación y baja
 utilización si hay muchos períodos de espera de datos.
 
 La distinción importa para esta tesina porque \texttt{gpu\_util} es una de
 las métricas que se reportan, y es la única observable de ocupación
 disponible sin instrumentar el código. Una estrategia de concurrencia puede
-elevarla sin realizar más trabajo útil ---basta con que haya algún kernel
+elevarla sin realizar más trabajo útil ---basta con que haya algún \emph{kernel}
 activo durante más fracción del tiempo---, de modo que por sí sola no permite
 concluir que el acelerador se está aprovechando mejor. Por eso se la
-interpreta siempre junto al throughput y a la energía, que sí miden,
+interpreta siempre junto al \emph{throughput} y a la energía, que sí miden,
 respectivamente, trabajo completado y costo incurrido.
 
 El modelo de programación CUDA~\cite{cuda_programming_guide} estructura el
 trabajo en \emph{kernels}, funciones que se ejecutan en la GPU sobre una
-grilla de bloques de hilos. El programa de CPU (host) lanza kernels en una
+grilla de bloques de hilos. El programa de CPU (\emph{host}) lanza \emph{kernels} en una
 \emph{stream}, una cola de operaciones que la GPU ejecuta en orden. Múltiples
-streams pueden ejecutarse de forma concurrente si los recursos del dispositivo
+\emph{streams} pueden ejecutarse de forma concurrente si los recursos del dispositivo
 lo permiten.
 
-\textbf{Ambient stream.} PyTorch gestiona internamente un \emph{ambient
+\textbf{Ambient \emph{stream}.} PyTorch gestiona internamente un \emph{ambient
 stream} por dispositivo: toda operación tensorial
-que no especifique un stream explícito se emite al ambient stream del
-contexto actual. Para redirigir operaciones a un stream distinto se usa el
+que no especifique un \emph{stream} explícito se emite al ambient \emph{stream} del
+contexto actual. Para redirigir operaciones a un \emph{stream} distinto se usa el
 gestor de contexto \texttt{with torch.cuda.stream(s)}, que sustituye
-temporalmente el ambient stream por \texttt{s} dentro del bloque. Este
+temporalmente el ambient \emph{stream} por \texttt{s} dentro del bloque. Este
 mecanismo es empleado en el Modelo Unificado (\S\ref{sec:method:unified})
-para solapar el cómputo de distintos buckets de sub-modelos sin que las
-operaciones de un bucket interfieran con las de otro.
+para solapar el cómputo de distintos \emph{buckets} de sub-modelos sin que las
+operaciones de un \emph{bucket} interfieran con las de otro.
 
-El solapamiento que habilitan los streams, sin embargo, ocurre únicamente
+El solapamiento que habilitan los \emph{streams}, sin embargo, ocurre únicamente
 \emph{dentro} de un mismo contexto CUDA. Bajo el esquema por defecto, cada
 proceso tiene su propio \emph{contexto} en la GPU ---un espacio aislado de
 memoria y estado del dispositivo--- y, cuando múltiples procesos compiten por
-el acelerador, el planificador del driver alterna entre sus contextos de forma
+el acelerador, el planificador del \emph{driver} alterna entre sus contextos de forma
 temporal, de modo que en cualquier instante solo uno de ellos lo ocupa. Esta
 \emph{multiplexación temporal} garantiza aislamiento, pero impide que los
-kernels de distintos procesos se ejecuten de forma verdaderamente concurrente
-y puede dejar recursos de cómputo ociosos cuando un job no satura los SMs.
+\emph{kernels} de distintos procesos se ejecuten de forma verdaderamente concurrente
+y puede dejar recursos de cómputo ociosos cuando un \emph{job} no satura los SMs.
 
 De ahí que ejecutar varios entrenamientos a la vez sobre una misma GPU exija
 una de dos cosas: un mecanismo que unifique los contextos de los distintos
@@ -81,10 +81,10 @@ continuación.
 % -----------------------------------------------------------------------
 
 \emph{Multi-Process Service} (MPS)~\cite{nvidia_mps} es un componente del
-driver CUDA de NVIDIA que modifica el esquema de multiplexación descrito
+\emph{driver} CUDA de NVIDIA que modifica el esquema de multiplexación descrito
 anteriormente. Con MPS activo, un proceso servidor centralizado gestiona el
 acceso a la GPU en nombre de múltiples procesos cliente, permitiendo que los
-kernels de distintos procesos se ejecuten de forma concurrente en los SMs
+\emph{kernels} de distintos procesos se ejecuten de forma concurrente en los SMs
 del dispositivo en lugar de alternarse temporalmente.
 
 \textbf{Arquitectura de tres procesos.} MPS se implementa mediante tres
@@ -97,7 +97,7 @@ a la API CUDA de todos los clientes conectados; y el runtime de cliente
 proceso CUDA lanzado mientras el servidor está activo se convierte
 automáticamente en cliente~\cite{nvidia_mps}. Los clientes se conectan al
 servidor mediante sockets de dominio Unix; al inicializar el runtime CUDA,
-el driver detecta la presencia del servidor y establece una conexión
+el \emph{driver} detecta la presencia del servidor y establece una conexión
 persistente en lugar de crear su propio contexto de GPU.
 
 \textbf{Contexto compartido y multiplexado espacial.} Sin MPS, cada proceso
@@ -105,15 +105,15 @@ CUDA crea un contexto CUDA independiente que incluye el espacio de
 direcciones de la GPU, los módulos compilados y los descriptores de cola de
 trabajo hardware. Alternar entre procesos exige salvar y restaurar el estado
 del dispositivo ---registros, memoria compartida, punteros de instrucción---,
-un costo tan alto que el driver evita las conmutaciones completas y mantiene
+un costo tan alto que el \emph{driver} evita las conmutaciones completas y mantiene
 residente buena parte del estado de cada proceso entre rebanadas de
 tiempo~\cite{gilman2021concurrency}. Con MPS, el servidor crea
 un único contexto CUDA compartido en el dispositivo; los procesos cliente
 mantienen solo un contexto proxy que reenvía llamadas al servidor. El
 mecanismo que habilita la ejecución simultánea es \textbf{Hyper-Q}: la
 capacidad de las arquitecturas Kepler y posteriores de mantener múltiples
-colas de trabajo hardware activas entre el host y la GPU, de modo que
-kernels enviados por distintos clientes MPS coexisten en el planificador de
+colas de trabajo hardware activas entre el \emph{host} y la GPU, de modo que
+\emph{kernels} enviados por distintos clientes MPS coexisten en el planificador de
 SMs sin multiplexación temporal~\cite{cuda_programming_guide}. El resultado es multiplexado espacial:
 si el cliente~A ocupa el 40\% de los SMs y el cliente~B otro 40\%, ambos
 ejecutan al mismo tiempo, alcanzando un 80\% de utilización agregada.
@@ -122,11 +122,11 @@ En arquitecturas Volta y posteriores (incluida la T4~Turing utilizada en
 esta tesina), cada cliente mantiene su propio espacio de direcciones virtual
 en la GPU, lo que proporciona aislamiento de memoria entre procesos a nivel
 de hardware. La variable de entorno \path{CUDA_MPS_ACTIVE_THREAD_PERCENTAGE}
-permite limitar la fracción de slots de SM que puede usar cada cliente, con
+permite limitar la fracción de \emph{slots} de SM que puede usar cada cliente, con
 enforcement a nivel de hardware en el descriptor de cola de trabajo.
 
-La concurrencia real de kernels incrementa la utilización del acelerador
-cuando cada job individual no satura los recursos disponibles: varios
+La concurrencia real de \emph{kernels} incrementa la utilización del acelerador
+cuando cada \emph{job} individual no satura los recursos disponibles: varios
 modelos pequeños pueden ocupar conjuntamente los SMs que uno solo dejaría
 ociosos. Sin embargo, MPS introduce riesgo de propagación de fallos: un
 error hardware irrecuperable en un cliente (page fault no manejable, error
@@ -138,7 +138,7 @@ nivel de silicio con GPC, L2 y regiones de HBM físicamente aisladas, MPS
 es un mecanismo de multiplexado por software disponible a partir de la
 arquitectura Kepler, sin requerir hardware específico. La T4 utilizada
 en esta tesina no dispone de MIG (introducido en Ampere), por lo que MPS
-es la única alternativa de compartición a nivel de driver disponible.
+es la única alternativa de compartición a nivel de \emph{driver} disponible.
 
 % -----------------------------------------------------------------------
 \section{Entrenamiento de redes neuronales}
@@ -149,7 +149,7 @@ De los aspectos del entrenamiento, el que gobierna cuántos trabajos caben
 simultáneamente en una GPU es la huella de memoria, que conviene desglosar
 porque va bastante más allá del tamaño del modelo.
 
-\textbf{Huella de memoria.} El costo en VRAM de un job de entrenamiento va
+\textbf{Huella de memoria.} El costo en VRAM de un \emph{job} de entrenamiento va
 más allá del tamaño de los parámetros del modelo. Para un modelo con $P$
 parámetros en precisión de 32~bits (float32), el consumo mínimo se desglosa
 aproximadamente como:
@@ -161,20 +161,20 @@ aproximadamente como:
     momento de los gradientes (media y media de cuadrados), añadiendo $8P$
     bytes; SGD con momentum añade
     $4P$ bytes.
-    \item \textbf{Activaciones}: dependen del tamaño del minibatch $b$ y de la
+    \item \textbf{Activaciones}: dependen del tamaño del \emph{minibatch} $b$ y de la
     profundidad de la red. Para ResNet-50 con $b=32$, las activaciones intermedias
-    almacenadas para el backward pass pueden superar los parámetros en volumen.
+    almacenadas para el \emph{backward pass} pueden superar los parámetros en volumen.
 \end{itemize}
 En la práctica, un modelo como ResNet-50 ocupa aproximadamente 5~GB de VRAM
-por job con $b=32$ y optimizador Adam; un MLP de $10^5$ parámetros apenas
+por \emph{job} con $b=32$ y optimizador Adam; un MLP de $10^5$ parámetros apenas
 supera los 50~MB. Esta diferencia de dos órdenes de magnitud explica por qué
-el número máximo de jobs paralelos que caben en la GPU varía drásticamente
+el número máximo de \emph{jobs} paralelos que caben en la GPU varía drásticamente
 con el tamaño del modelo.
 
 Una métrica natural de rendimiento es el \emph{throughput}: la cantidad de
 muestras procesadas por segundo (samples/s). Para comparar estrategias de
-ejecución concurrente, el throughput \emph{agregado} ---la suma de muestras
-por segundo de todos los jobs activos--- mide cuánto trabajo útil realiza el
+ejecución concurrente, el \emph{throughput} \emph{agregado} ---la suma de muestras
+por segundo de todos los \emph{jobs} activos--- mide cuánto trabajo útil realiza el
 sistema por unidad de tiempo.
 
 % -----------------------------------------------------------------------
@@ -183,16 +183,16 @@ sistema por unidad de tiempo.
 % -----------------------------------------------------------------------
 
 Esta tesina considera cuatro tipos de carga de trabajo. Los tres primeros son
-\emph{homogéneos}: todos los jobs del grupo entrenan el mismo modelo sobre el
-mismo dataset. El cuarto, introducido para la comparación con
-UnifiedNN~\cite{unifiednn}, es \emph{heterogéneo}: los jobs combinan modelos y
-datasets distintos dentro del mismo grupo.
+\emph{homogéneos}: todos los \emph{jobs} del grupo entrenan el mismo modelo sobre el
+mismo \emph{dataset}. El cuarto, introducido para la comparación con
+UnifiedNN~\cite{unifiednn}, es \emph{heterogéneo}: los \emph{jobs} combinan modelos y
+\emph{datasets} distintos dentro del mismo grupo.
 
 \textbf{Ensambles.} Un ensamble~\cite{deepensembles, nnensembles} combina las
 predicciones de $K$ modelos entrenados independientemente, todos con la misma
 arquitectura pero distintas inicializaciones aleatorias. El promedio de sus
 salidas produce estimaciones más robustas y mejor calibradas que cualquier
-modelo individual. Los $K$ jobs son completamente independientes entre sí, lo
+modelo individual. Los $K$ \emph{jobs} son completamente independientes entre sí, lo
 que hace del entrenamiento paralelo una ventaja directa con costo computacional
 $K$ veces el de un modelo único.
 
@@ -201,30 +201,30 @@ $K$ veces el de un modelo único.
 y entrena la misma arquitectura de modelo $K$ veces, usando en cada iteración
 un subset distinto como conjunto de validación. El objetivo es estimar la
 capacidad de generalización del modelo de forma más robusta que con una única
-partición entrenamiento/validación. Los $K$ jobs comparten arquitectura pero
+partición entrenamiento/validación. Los $K$ \emph{jobs} comparten arquitectura pero
 operan sobre particiones distintas de los datos y son completamente
 independientes entre sí.
 
 \textbf{Optimización de hiperparámetros (HPO).} La HPO busca la configuración
-de hiperparámetros (tasa de aprendizaje, tamaño de minibatch, arquitectura,
+de hiperparámetros (tasa de aprendizaje, tamaño de \emph{minibatch}, arquitectura,
 etc.) que maximiza el rendimiento del modelo sobre un conjunto de validación.
 El espacio de búsqueda se explora lanzando múltiples \emph{trials}, cada uno
-con una configuración distinta. La independencia entre trials hace de la HPO
+con una configuración distinta. La independencia entre \emph{trials} hace de la HPO
 una carga de trabajo naturalmente paralelizable, aunque los planificadores
-modernos introducen dependencias entre trials para eliminar los menos
+modernos introducen dependencias entre \emph{trials} para eliminar los menos
 prometedores de forma temprana (véase \S\ref{sec:prev:hpo}).
 
 \textbf{Entrenamiento multi-modelo (heterogéneo).} Este tipo de carga combina
-en un mismo grupo modelos de arquitecturas distintas entrenados sobre datasets
+en un mismo grupo modelos de arquitecturas distintas entrenados sobre \emph{datasets}
 diferentes, posiblemente con duraciones de entrenamiento dispares. A diferencia
 de los tres tipos anteriores ---donde la homogeneidad estructural facilita la
 fusión de operadores y la compartición de DataLoaders---, la heterogeneidad
-impide vectorizar el forward pass de forma conjunta y exige gestionar ciclos de
+impide vectorizar el \emph{forward pass} de forma conjunta y exige gestionar ciclos de
 vida independientes por modelo. Este escenario es el considerado por UnifiedNN~\cite{unifiednn} y es el tipo de
 carga empleado en los experimentos E16 y E17 de esta tesina. Los experimentos
 E16 y E17 forman parte del estudio de ablación del Modelo Unificado: su objetivo
-es cuantificar el aporte de cada extensión (vmap, streams, fused loss,
-torch.compile) sobre una carga heterogénea de referencia, sin comparar contra
+es cuantificar el aporte de cada extensión (vmap, \emph{streams}, \emph{fused loss},
+\texttt{torch.compile}) sobre una carga heterogénea de referencia, sin comparar contra
 otras estrategias de ejecución (véase \S\ref{sec:method:unified}).
 
 % -----------------------------------------------------------------------
@@ -232,7 +232,7 @@ otras estrategias de ejecución (véase \S\ref{sec:method:unified}).
 \label{sec:prev:ray}
 % -----------------------------------------------------------------------
 
-Ray~\cite{ray} es un framework de ejecución distribuida desarrollado en UC
+Ray~\cite{ray} es un \emph{framework} de ejecución distribuida desarrollado en UC
 Berkeley que expone una interfaz unificada para dos primitivas de cómputo:
 \emph{tasks} (funciones sin estado) y \emph{actores} (objetos con estado
 persistente). Su motor de ejecución mantiene un grafo de dependencias
@@ -255,7 +255,7 @@ declarativo: un actor puede indicar que requiere una fracción del dispositivo
 mediante \texttt{num\_gpus=0.5} en \texttt{@ray.remote}, lo que permite al
 planificador colocar simultáneamente dos actores en la misma GPU. Esta
 asignación es \emph{lógica}, no física: Ray no impone cuotas de SM ni de VRAM
-a nivel de driver. La fracción declarada determina cuántos actors puede
+a nivel de \emph{driver}. La fracción declarada determina cuántos actors puede
 colocar el planificador en una GPU, pero no restringe el acceso de cada
 proceso a la memoria del dispositivo. Esto distingue a Ray de MIG, que sí
 realiza partición hardware real con aislamiento garantizado de VRAM y SM.
@@ -266,10 +266,10 @@ que el consumo total de VRAM exceda la capacidad disponible
 \textbf{Despliegue en nodo único.} Cuando se llama a \texttt{ray.init()}
 sin dirección de clúster, Ray inicia un clúster de un solo nodo: GCS,
 almacén Plasma, \emph{raylet} (\emph{daemon} de planificación local) y panel de
-control corren en la misma máquina. Este despliegue introduce un overhead
+control corren en la misma máquina. Este despliegue introduce un \emph{overhead}
 de entre 200 y 400~MB de RAM y varios procesos de fondo, que el estimador
 de paralelismo de esta tesina descuenta al calcular los recursos disponibles
-para los jobs (\S\ref{sec:method:estimator}).
+para los \emph{jobs} (\S\ref{sec:method:estimator}).
 
 \textbf{Actores vs.\ \texttt{multiprocessing.Pool}.} Ambos mecanismos
 lanzan procesos del SO aislados con intérpretes independientes. La diferencia
@@ -295,42 +295,42 @@ rendimiento y concentrando los recursos en las prometedoras.
 \textbf{HyperBand~\cite{hyperband}.} Li et al.\ (2018) formulan HPO como
 un problema de \emph{bandit de brazos infinitos}: cada brazo es una
 configuración de hiperparámetros y el recurso es el número de iteraciones
-de entrenamiento. HyperBand organiza los trials en \emph{brackets}: el
+de entrenamiento. HyperBand organiza los \emph{trials} en \emph{brackets}: el
 bracket $s$ lanza $n_s$ configuraciones que reciben inicialmente $r_s$
 recursos cada una. Al finalizar cada \emph{rung} (nivel de recurso), se
-eliminan los $\lfloor (1-1/\eta)\cdot n \rfloor$ trials con peor
+eliminan los $\lfloor (1-1/\eta)\cdot n \rfloor$ \emph{trials} con peor
 rendimiento y el resto avanza al siguiente nivel. Para equilibrar la
 exploración a distintos presupuestos, HyperBand corre múltiples brackets
 en paralelo con distinto presupuesto inicial ($s$ varía de $s_{\mathrm{max}}$ a
-$0$). Esta eliminación es \emph{sincrónica}: todos los trials de un bracket
+$0$). Esta eliminación es \emph{sincrónica}: todos los \emph{trials} de un bracket
 deben completar un rung antes de que alguno sea promovido, lo que introduce
-tiempo ocioso cuando los trials tienen duraciones heterogéneas
+tiempo ocioso cuando los \emph{trials} tienen duraciones heterogéneas
 (\emph{straggler problem}).
 
 \textbf{ASHA~\cite{asha}.} Li et al.\ (2020) proponen el
 \emph{Asynchronous Successive Halving Algorithm} para eliminar la
-sincronización de HyperBand. Los trials se organizan en rungs a niveles
-de recurso $r_i = r_{\mathrm{min}}\cdot\eta^{\,i}$. Cuando un trial alcanza un rung,
+sincronización de HyperBand. Los \emph{trials} se organizan en rungs a niveles
+de recurso $r_i = r_{\mathrm{min}}\cdot\eta^{\,i}$. Cuando un \emph{trial} alcanza un rung,
 es promovido de inmediato si su métrica está en el top $1/\eta$ de todos
-los trials que ya llegaron a ese rung, sin esperar a los stragglers. Los
+los \emph{trials} que ya llegaron a ese rung, sin esperar a los \emph{stragglers}. Los
 eliminados liberan sus recursos; los promovidos continúan al siguiente rung.
-Este mecanismo asincrónico evita que un trial lento bloquee la promoción de
-trials más prometedores y es el scheduler recomendado por Ray Tune para la
+Este mecanismo asincrónico evita que un \emph{trial} lento bloquee la promoción de
+\emph{trials} más prometedores y es el \emph{scheduler} recomendado por Ray Tune para la
 mayoría de los escenarios prácticos.
 
-\textbf{Median Stopping~\cite{vizier}.} Golovin et al.\ (2017) describen
-esta regla en el contexto del servicio Google Vizier. Un trial se detiene
+\textbf{\emph{Median Stopping}~\cite{vizier}.} Golovin et al.\ (2017) describen
+esta regla en el contexto del servicio Google Vizier. Un \emph{trial} se detiene
 en el paso $t$ si su mejor métrica observada hasta $t$ es estrictamente
-peor que la mediana de los promedios acumulados de todos los trials ya
+peor que la mediana de los promedios acumulados de todos los \emph{trials} ya
 completados hasta ese paso. No requiere definir brackets ni presupuestos
-explícitos y resulta menos agresivo que ASHA, ya que solo elimina trials
+explícitos y resulta menos agresivo que ASHA, ya que solo elimina \emph{trials}
 claramente por debajo del promedio.
 
-\textbf{FIFO} (\emph{First In, First Out}): ejecuta todos los trials hasta
+\textbf{FIFO} (\emph{First In, First Out}): ejecuta todos los \emph{trials} hasta
 completar el número máximo de épocas sin eliminación anticipada. Opera como
-línea de base no adaptativa; en esta tesina se usa también como único
+\emph{baseline} no adaptativo; en esta tesina se usa también como único
 planificador válido para cargas de ensamble y validación cruzada, donde la
-poda de jobs no aplica semánticamente.
+poda de \emph{jobs} no aplica semánticamente.
 
 % -----------------------------------------------------------------------
 \section{Carga de datos y DataLoader}
@@ -339,25 +339,25 @@ poda de jobs no aplica semánticamente.
 
 En el entrenamiento moderno de redes neuronales, la carga de datos desde
 disco puede convertirse en un cuello de botella si la GPU procesa cada
-minibatch más rápido de lo que la CPU puede preparar el siguiente. Para
-mitigar esto, PyTorch ofrece el \texttt{DataLoader}, que prefetch minibatches
+\emph{minibatch} más rápido de lo que la CPU puede preparar el siguiente. Para
+mitigar esto, PyTorch ofrece el \texttt{DataLoader}, que prefetch \emph{minibatches}
 en paralelo usando múltiples procesos trabajadores (\emph{workers}).
 
-Cada worker carga, decodifica y aplica aumentos (\emph{augmentations}) a las
+Cada \emph{worker} carga, decodifica y aplica aumentos (\emph{augmentations}) a las
 muestras de forma independiente, transfiriéndolas a una cola compartida de la
-que el proceso principal las consume. El número de workers óptimo depende del
+que el proceso principal las consume. El número de \emph{workers} óptimo depende del
 ancho de banda de disco, de la complejidad de las transformaciones y de los
-recursos de CPU disponibles. Con un número insuficiente de workers la GPU
+recursos de CPU disponibles. Con un número insuficiente de \emph{workers} la GPU
 queda a la espera de datos; con un número excesivo, los procesos compiten por
 CPU y memoria, degradando el rendimiento global.
 
 Cuando la GPU acepta transferencias asíncronas, \texttt{pin\_memory=True}
 asigna los tensores en \emph{memoria fija} (\emph{pinned memory}), lo que
-permite que la transferencia host→device ocurra vía DMA sin intervención de
-la CPU y se solape con el cómputo del minibatch anterior en la GPU.
+permite que la transferencia \emph{host}→\emph{device} ocurra vía DMA sin intervención de
+la CPU y se solape con el cómputo del \emph{minibatch} anterior en la GPU.
 
-En escenarios de ejecución concurrente, el número total de workers de todos
-los jobs activos puede saturar los núcleos de CPU disponibles, lo que
+En escenarios de ejecución concurrente, el número total de \emph{workers} de todos
+los \emph{jobs} activos puede saturar los núcleos de CPU disponibles, lo que
 introduce una interacción no obvia entre el paralelismo de datos y el
 paralelismo de modelos. Esta interacción es uno de los factores que el
 estimador de paralelismo de esta tesina toma en cuenta
@@ -368,59 +368,59 @@ estimador de paralelismo de esta tesina toma en cuenta
 \label{sec:prev:pytorch}
 % -----------------------------------------------------------------------
 
-PyTorch es el framework de aprendizaje profundo utilizado en esta tesina.
+PyTorch es el \emph{framework} de aprendizaje profundo utilizado en esta tesina.
 Opera en modo \emph{eager}: las operaciones se ejecutan de forma inmediata
 a medida que el programa las invoca, construyendo el grafo computacional de
 forma dinámica. Este diseño facilita el desarrollo y la depuración, pero
-deja margen para optimizaciones en tiempo de compilación que el modo eager
+deja margen para optimizaciones en tiempo de compilación que el modo \emph{eager}
 no puede aprovechar.
 
-\textbf{torch.compile.} A partir de PyTorch~2.0~\cite{ansel2024pytorch2}, la
+\textbf{\texttt{torch.compile}.} A partir de PyTorch~2.0~\cite{ansel2024pytorch2}, la
 función \texttt{torch.compile()} permite aplicar compilación estática al grafo
 de un modelo. El proceso de compilación involucra tres etapas internas: (1)
 \emph{TorchDynamo} captura el bytecode Python y extrae el grafo de operaciones
 PyTorch mediante JIT tracing, manejando dinamismos del lenguaje; (2)
 \emph{AOTAutograd} diferencia el grafo hacia adelante y hacia atrás de forma
 conjunta antes de la ejecución; y (3) \emph{TorchInductor} optimiza el grafo
-resultante generando kernels CUDA con Triton o C++ para CPU. Las optimizaciones
+resultante generando \emph{kernels} CUDA con Triton o C++ para CPU. Las optimizaciones
 incluyen fusión de operadores (\emph{kernel fusion}), eliminación de copias de
 memoria intermedias y aprovechamiento de instrucciones matriciales de las
 Tensor Cores.
 
 \textbf{CUDA Graphs.} Una optimización adicional habilitada por
 \texttt{torch.compile} en la rama de compilación del Modelo Unificado son los
-\emph{CUDA Graphs}~\cite{cuda_graphs}. En modo eager, cada operación lanzada
-desde la CPU genera una llamada al driver (decenas de µs de overhead por
-kernel). CUDA Graphs permiten capturar la secuencia completa de llamadas a
-kernels durante una ejecución de ``calentamiento'' y reproducirla
-posteriormente con una única llamada al driver, independientemente del número
-de kernels involucrados. Esta reducción del overhead de lanzamiento es
+\emph{CUDA Graphs}~\cite{cuda_graphs}. En modo \emph{eager}, cada operación lanzada
+desde la CPU genera una llamada al \emph{driver} (decenas de µs de \emph{overhead} por
+\emph{kernel}). CUDA Graphs permiten capturar la secuencia completa de llamadas a
+\emph{kernels} durante una ejecución de ``calentamiento'' y reproducirla
+posteriormente con una única llamada al \emph{driver}, independientemente del número
+de \emph{kernels} involucrados. Esta reducción del \emph{overhead} de lanzamiento es
 especialmente efectiva cuando los grafos de cómputo son estáticos ---mismas
 formas de tensores, misma secuencia de operaciones--- a lo largo de los
-minibatches de entrenamiento. Esta restricción implica que todos los batches
+\emph{minibatches} de entrenamiento. Esta restricción implica que todos los \emph{batches}
 deben tener el mismo tamaño; en la práctica se usa \texttt{drop\_last=True}
-en el DataLoader para descartar el último batch si este fuera incompleto.
+en el DataLoader para descartar el último \emph{batch} si este fuera incompleto.
 
 \textbf{Transformaciones funcionales: vmap y functional\_call.}
 \texttt{torch.func.vmap}~\cite{pytorch_vmap} es una transformación de orden
-superior que vectoriza una función sobre un batch de entradas: dada \texttt{f(x)} que
+superior que vectoriza una función sobre un \emph{batch} de entradas: dada \texttt{f(x)} que
 opera sobre una única muestra, \texttt{vmap(f)(X)} la aplica de forma
-vectorizada sobre el batch \texttt{X} sin bucle Python explícito, exponiendo
+vectorizada sobre el \emph{batch} \texttt{X} sin bucle Python explícito, exponiendo
 el paralelismo al compilador y al hardware. \texttt{torch.func.\allowbreak functional\_call}
 complementa a \texttt{vmap} convirtiendo un \texttt{nn.Module} con estado en
 una función pura que acepta los parámetros como argumento explícito:
-\texttt{functional\_call(model, params, x)} evalúa el forward pass de
+\texttt{functional\_call(model, params, x)} evalúa el \emph{forward pass} de
 \texttt{model} usando \texttt{params} en lugar del estado interno del módulo.
 Combinados, permiten apilar los parámetros de $K$ sub-modelos en un único
-tensor y despachar un único kernel vectorizado en lugar de $K$ forwards
-independientes. Este patrón es el núcleo de la vectorización intra-bucket
+tensor y despachar un único \emph{kernel} vectorizado en lugar de $K$ forwards
+independientes. Este patrón es el núcleo de la vectorización \emph{intra-bucket}
 del Modelo Unificado (\S\ref{sec:method:unified}).
 
-La compilación introduce una sobrecarga en la primera ejecución
+La compilación introduce un \emph{overhead} en la primera ejecución
 (\emph{warm-up}), durante la cual el compilador traza y optimiza el grafo.
 En experimentos de entrenamiento cortos, este costo puede superar la ganancia;
 en entrenamientos de duración suficiente, el ahorro por iteración amortiza
-el warm-up. Esta tesina evalúa el impacto de \texttt{torch.compile} de forma
+el \emph{warm-up}. Esta tesina evalúa el impacto de \texttt{torch.compile} de forma
 explícita como variable experimental, permitiendo cuantificar su aporte neto
 bajo distintas estrategias de ejecución.
 
@@ -434,8 +434,8 @@ cada entrenamiento vive en su propio proceso del sistema operativo y, con él,
 en su propio contexto CUDA (\S\ref{sec:prev:gpu}) o en un contexto proxy
 gestionado por el servidor MPS (\S\ref{sec:prev:mps}). Ese aislamiento tiene
 un precio. Las estructuras del runtime CUDA se replican una vez por proceso;
-cada proceso mantiene su propio \emph{caching allocator} y sus propios buffers
-de trabajo; y cada kernel se lanza de forma independiente aunque dos procesos
+cada proceso mantiene su propio \emph{caching allocator} y sus propios \emph{buffers}
+de trabajo; y cada \emph{kernel} se lanza de forma independiente aunque dos procesos
 estén ejecutando exactamente la misma operación sobre tensores de la misma
 forma.
 
@@ -448,8 +448,8 @@ tres mecanismos complementarios.
 forma de tensores, las $K$ invocaciones de un mismo operador pueden
 reemplazarse por una única invocación sobre un tensor con una dimensión
 adicional ---la ``dimensión de modelo''---, matemáticamente equivalente a las
-$K$ operaciones individuales. La ganancia es de ocupación: $K$ kernels
-pequeños rara vez saturan los SMs por separado, mientras que un único kernel
+$K$ operaciones individuales. La ganancia es de ocupación: $K$ \emph{kernels}
+pequeños rara vez saturan los SMs por separado, mientras que un único \emph{kernel}
 de $K \cdot b$ muestras aprovecha las primitivas optimizadas del hardware.
 HFTA~\cite{hfta} es la realización canónica de esta idea.
 
@@ -457,21 +457,21 @@ HFTA~\cite{hfta} es la realización canónica de esta idea.
 requiere reescribir los operadores a mano: apilando los parámetros de los $K$
 sub-modelos en un único tensor y combinando \texttt{torch.func.vmap} con
 \texttt{functional\_call} (\S\ref{sec:prev:pytorch}) se obtiene un único
-forward pass vectorizado sobre la dimensión de modelo. El precio es la
+\emph{forward pass} vectorizado sobre la dimensión de modelo. El precio es la
 homogeneidad: \texttt{vmap} exige que todos los sub-modelos apilados tengan
 idéntica estructura de parámetros.
 
-\textbf{Streams para cargas heterogéneas.} Cuando los modelos no comparten
+\textbf{\emph{Streams} para cargas heterogéneas.} Cuando los modelos no comparten
 forma no existe operador en lote posible. En ese caso se los agrupa en
-\emph{buckets} por arquitectura y cada bucket se emite a un stream CUDA
-distinto (\S\ref{sec:prev:gpu}), de modo que sus kernels puedan solaparse en
+\emph{buckets} por arquitectura y cada \emph{bucket} se emite a un \emph{stream} CUDA
+distinto (\S\ref{sec:prev:gpu}), de modo que sus \emph{kernels} puedan solaparse en
 los SMs. A diferencia del caso multiproceso, aquí el solapamiento no requiere
-MPS: todos los streams pertenecen al mismo contexto, por lo que no hay
+MPS: todos los \emph{streams} pertenecen al mismo contexto, por lo que no hay
 multiplexación temporal entre contextos que evitar.
 
 A cambio, la fusión impone restricciones que la compartición entre procesos no
 tiene. Requiere integrarse en el código del modelo, en lugar de operar por
-fuera del stack. Pierde el aislamiento de fallos: un error en un sub-modelo
+fuera del \emph{stack}. Pierde el aislamiento de fallos: un error en un sub-modelo
 aborta el proceso completo y con él todos los entrenamientos en curso. Y la
 memoria pasa a ser un recurso común, de modo que el pico de VRAM es la suma de
 los sub-modelos simultáneamente vivos, sin margen de sobreasignación entre
@@ -500,11 +500,11 @@ numéricamente la señal de potencia muestreada:
 donde $P_i$ es la potencia medida en la muestra $i$ y $\Delta t_i$ es el
 intervalo entre muestras consecutivas. La frecuencia de muestreo determina
 la precisión de la estimación: frecuencias bajas pueden perder variaciones
-rápidas de potencia, mientras que frecuencias muy altas introducen sobrecarga
+rápidas de potencia, mientras que frecuencias muy altas introducen \emph{overhead}
 de CPU.
 
 La métrica de \emph{eficiencia energética} utilizada en esta tesina es el
-cociente entre el throughput agregado y la energía consumida:
+cociente entre el \emph{throughput} agregado y la energía consumida:
 muestras por julio (samples/J). Esta métrica captura el compromiso entre
 velocidad y consumo: una estrategia puede ser más rápida pero consumir
 proporcionalmente más energía, o más lenta pero más eficiente por muestra

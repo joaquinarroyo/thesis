@@ -4,7 +4,7 @@
 Todo el Capítulo~\ref{sec:experiments} compara tiempos de pared entre
 estrategias de ejecución, y esa comparación solo tiene sentido si todas
 computan la misma función. Si el Modelo Unificado resultara más rápido porque
-hace \emph{menos} trabajo, o trabajo distinto, los speedups reportados no
+hace \emph{menos} trabajo, o trabajo distinto, los \emph{speedups} reportados no
 medirían nada. La objeción natural es directa: apilar $K$ modelos, sumar sus
 pérdidas y retropropagar una sola vez, ¿no los acopla entre sí?
 
@@ -31,7 +31,7 @@ se preserva y qué no; el resto del apéndice lo justifica.
 \multicolumn{2}{l}{\emph{Exactamente igual}}\\
 \addlinespace[2pt]
 Gradiente por sub-modelo
-  & Lema~\ref{lem:apx:sep} y Corolario~\ref{cor:apx:onebackward}: un backward
+  & Lema~\ref{lem:apx:sep} y Corolario~\ref{cor:apx:onebackward}: un \emph{backward}
     fusionado entrega los $K$ gradientes aislados. \\
 \addlinespace[3pt]
 Trayectoria del optimizador
@@ -47,21 +47,21 @@ Congelamiento de sub-modelos terminados
 \midrule
 \multicolumn{2}{l}{\emph{Igual en distribución, no punto a punto}}\\
 \addlinespace[2pt]
-Orden de minibatches en ensambles
+Orden de \emph{minibatches} en ensambles
   & Observación~\ref{rem:apx:order}: con \emph{loader} compartido los $K$ miembros
     recorren una única permutación y el mismo aumento; en la ejecución
     secuencial cada trabajo sortea los suyos. Las marginales coinciden; la
     diversidad del ensamble queda librada a la inicialización. \\
 \addlinespace[3pt]
 Aleatoriedad en GPU bajo entrelazado
-  & Observación~\ref{rem:apx:rng}: el dropout consume del generador
-    compartido y el orden de los buckets cambia qué valores recibe cada uno.
+  & Observación~\ref{rem:apx:rng}: el \emph{dropout} consume del generador
+    compartido y el orden de los \emph{buckets} cambia qué valores recibe cada uno.
     Se pierde la reproducibilidad, no la distribución. \\
 \midrule
 \multicolumn{2}{l}{\emph{No igual, con cota}}\\
 \addlinespace[2pt]
 Muestras por época en la ruta vectorizada
-  & Proposición~\ref{prop:apx:drop}: al descartar el último minibatch
+  & Proposición~\ref{prop:apx:drop}: al descartar el último \emph{minibatch}
     incompleto se consumen $\lfloor N/B \rfloor B$ muestras y no $N$. El
     déficit relativo está acotado por $(B-1)/N$: en E01, con $B=128$ y
     $N=50{.}000$, a lo sumo $0{,}25$\,\%. \\
@@ -71,7 +71,7 @@ Muestras por época en la ruta vectorizada
 
 Las dos filas de igualdad en distribución explican por qué la comparación de
 calidad del Capítulo~\ref{sec:experiments} se plantea contra la dispersión del
-propio baseline y no como una igualdad punto a punto: hay fuentes de variación
+propio \emph{baseline} y no como una igualdad punto a punto: hay fuentes de variación
 que la concurrencia introduce legítimamente y que no constituyen degradación.
 Cada fila remite al resultado que la establece, y las secciones que siguen los
 demuestran en ese mismo orden.
@@ -80,8 +80,8 @@ demuestran en ese mismo orden.
 \section{Notación}
 % -----------------------------------------------------------------------
 
-Un \emph{bucket} agrupa $K$ trabajos que comparten arquitectura, dataset,
-tamaño de minibatch, tarea y familia de optimizador. Como comparten
+Un \emph{bucket} agrupa $K$ trabajos que comparten arquitectura, \emph{dataset},
+tamaño de \emph{minibatch}, tarea y familia de optimizador. Como comparten
 arquitectura, sus parámetros viven en el mismo espacio: $\theta_i \in
 \mathbb{R}^d$ para $i = 1,\dots,K$. La ruta vectorizada los apila en
 $P \in \mathbb{R}^{K \times d}$ con $P[i] = \theta_i$.\footnote{En la
@@ -89,8 +89,8 @@ implementación $P$ no es un único tensor sino una colección, uno por parámet
 de la arquitectura de referencia, cada uno con $K$ como dimensión líder. Nada
 de lo que sigue depende de esa diferencia.}
 
-Sea $f(\theta, x)$ el forward de la arquitectura, $\ell$ la pérdida por muestra
-y $\{(x_{ij}, y_{ij})\}_{j=1}^{B}$ el minibatch que ve el sub-modelo $i$. La
+Sea $f(\theta, x)$ el \emph{forward} de la arquitectura, $\ell$ la pérdida por muestra
+y $\{(x_{ij}, y_{ij})\}_{j=1}^{B}$ el \emph{minibatch} que ve el sub-modelo $i$. La
 pérdida del sub-modelo $i$ es
 \begin{equation}
   \mathcal{L}_i(\theta_i)
@@ -136,14 +136,14 @@ derivando esa expresión respecto de $\theta_k$ con el mismo argumento.
 
 \begin{corollary}\label{cor:apx:onebackward}
 El gradiente que el motor de diferenciación deposita en la fila $i$ del tensor
-apilado es exactamente el que produciría un backward aislado del sub-modelo
-$i$. Un único backward sobre $\mathcal{L}$ equivale a $K$ backwards
+apilado es exactamente el que produciría un \emph{backward} aislado del sub-modelo
+$i$. Un único \emph{backward} sobre $\mathcal{L}$ equivale a $K$ backwards
 independientes.
 \end{corollary}
 
 La hipótesis del lema ---que $\mathcal{L}_i$ dependa únicamente de
 $\theta_i$--- es lo que exige que ningún estado se comparta entre sub-modelos.
-El único estado mutable que interviene en el forward son los buffers de las
+El único estado mutable que interviene en el \emph{forward} son los \emph{buffers} de las
 capas de normalización, que están apilados con la misma dimensión líder y se
 leen y escriben por fila (\S\ref{sec:method:unified}). Si fuesen compartidos,
 el Lema~\ref{lem:apx:sep} sería falso y nada de lo que sigue se sostendría.
@@ -198,7 +198,7 @@ convención de escritura.
 % -----------------------------------------------------------------------
 
 Que la pérdida fusionada calcule \eqref{eq:apx:fused} es cierto por definición
-de la reducción sobre el eje de batch. Lo que sí merece verificación es que el
+de la reducción sobre el eje de \emph{batch}. Lo que sí merece verificación es que el
 reordenamiento de tensores empareje cada predicción con su etiqueta, porque es
 el punto donde una diferencia mínima produce un entrenamiento silenciosamente
 incorrecto.
@@ -244,7 +244,7 @@ Supóngase que el sub-modelo $i$ termina en el paso $t_0$ y que desde entonces
 su gradiente es nulo, con tasa de aprendizaje $\eta$. Entonces:
 \begin{enumerate}
   \item \textbf{SGD sin momento}: $\Delta\theta = 0$; la máscara sí congela.
-  \item \textbf{SGD con momento $\mu$}: el buffer de velocidad decae como
+  \item \textbf{SGD con momento $\mu$}: el \emph{buffer} de velocidad decae como
         $\mu^k$ y el desplazamiento acumulado posterior es
         $-\eta\, b_{t_0}\,\mu/(1-\mu)$, que para $\mu = 0{,}9$ equivale a
         nueve pasos adicionales con el último gradiente.
@@ -277,20 +277,20 @@ vez.
 
 En los experimentos de esta tesina la situación no llega a presentarse, por
 dos razones distintas según el tipo de carga. En las homogéneas (E01--E15)
-todos los sub-modelos de un bucket comparten presupuesto de épocas: los cuatro
+todos los sub-modelos de un \emph{bucket} comparten presupuesto de épocas: los cuatro
 experimentos de búsqueda de hiperparámetros incluyen \texttt{epochs} en la
 grilla con un único valor, de modo que barren la tasa de aprendizaje y el
-tamaño de minibatch pero no el número de épocas. En las heterogéneas (E16 y
+tamaño de \emph{minibatch} pero no el número de épocas. En las heterogéneas (E16 y
 E17) los presupuestos sí difieren ampliamente ---20, 100 y 120 épocas en
-E16---, pero allí cada par modelo--dataset forma su propio bucket, de manera
-que ningún bucket llega a contener dos sub-modelos con presupuestos distintos.
-En ambos casos los sub-modelos de un bucket terminan simultáneamente y la
+E16---, pero allí cada par modelo--\emph{dataset} forma su propio \emph{bucket}, de manera
+que ningún \emph{bucket} llega a contener dos sub-modelos con presupuestos distintos.
+En ambos casos los sub-modelos de un \emph{bucket} terminan simultáneamente y la
 máscara nunca toma un valor distinto de uno.
 
 Que la campaña no atraviese ese caso explica por qué ningún número publicado
 depende de él, pero no sería razón suficiente para dar la equivalencia por
-buena: el mecanismo forma parte del diseño y la clave de bucketing deja
-\texttt{epochs} deliberadamente afuera precisamente para admitir buckets con
+buena: el mecanismo forma parte del diseño y la clave de \emph{bucketing} deja
+\texttt{epochs} deliberadamente afuera precisamente para admitir \emph{buckets} con
 presupuestos mixtos. Por eso la propiedad se verifica de forma directa y al
 margen de la campaña, con casos construidos para el efecto sobre las cuatro
 familias de la Proposición~\ref{prop:apx:freeze}: se comprueba que un
@@ -309,12 +309,12 @@ Las secciones anteriores establecen las igualdades exactas. Quedan tres
 diferencias, y conviene enunciarlas con la misma precisión, porque de otro modo
 se las confunde con degradación.
 
-Las dos primeras son consecuencia de compartir recursos dentro del bucket y no
+Las dos primeras son consecuencia de compartir recursos dentro del \emph{bucket} y no
 alteran la distribución de la que entrena cada sub-modelo, sino la dependencia
 entre ellos.
 
 \begin{remark}[Orden de minibatches]\label{rem:apx:order}
-Con un \emph{loader} compartido, los $K$ miembros de un bucket recorren en cada
+Con un \emph{loader} compartido, los $K$ miembros de un \emph{bucket} recorren en cada
 época \emph{la misma} permutación de los datos y, donde hay aumento, reciben
 también las mismas transformaciones: consumen literalmente el mismo tensor. Con
 $K$ procesos independientes, cada uno sortea su permutación y sus recortes. La
@@ -348,7 +348,7 @@ es una comparación distinta de las que este trabajo plantea.
 
 \begin{remark}[Aleatoriedad en el dispositivo]\label{rem:apx:rng}
 El \emph{dropout} consume del generador de números aleatorios del dispositivo,
-que es único por proceso. Bajo entrelazado de buckets, el orden en que estos se
+que es único por proceso. Bajo entrelazado de \emph{buckets}, el orden en que estos se
 ejecutan determina qué valores recibe cada uno. Cada máscara sigue siendo
 Bernoulli($p$) e independiente, por lo que tampoco aquí se altera la
 distribución marginal; lo que se pierde es la reproducibilidad de la
@@ -360,7 +360,7 @@ La tercera sí es una diferencia en el trabajo realizado, y admite una cota
 cerrada.
 
 \begin{proposition}[Muestras consumidas por época]\label{prop:apx:drop}
-La ruta vectorizada exige que todo minibatch despachado tenga exactamente $B$
+La ruta vectorizada exige que todo \emph{minibatch} despachado tenga exactamente $B$
 muestras, porque un último lote incompleto cambiaría la forma del tensor
 apilado. Descartándolo, cada época consume $\lfloor N/B \rfloor B$ muestras en
 lugar de $N$, y el déficit relativo está acotado por

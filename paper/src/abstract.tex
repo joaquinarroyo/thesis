@@ -7,7 +7,7 @@ de ejecución concurrente sobre una única GPU ---multiprocesamiento con CUDA
 MPS, orquestación de procesos concurrentes con Ray y un Modelo Unificado
 que fusiona múltiples modelos en un único contexto CUDA, compartiendo
 memoria intermedia y operaciones de cómputo entre los entrenamientos---,
-evaluadas contra un baseline de ejecución secuencial.
+evaluadas contra un \emph{baseline} de ejecución secuencial.
 
 Para ello se diseñó e implementó un marco de \emph{benchmarking} que
 desacopla las cargas de trabajo de las estrategias de ejecución y las
@@ -18,7 +18,7 @@ NVIDIA de la familia Turing y Ada Lovelace en infraestructura de nube.
 Las métricas relevadas son: tiempo total de ejecución, \emph{throughput}
 agregado (muestras por segundo), energía consumida, memoria pico en VRAM,
 utilización de GPU y, para verificar que la concurrencia no degrada lo que el
-modelo aprende, la accuracy y la pérdida de validación de cada entrenamiento.
+modelo aprende, la \emph{accuracy} y la pérdida de validación de cada entrenamiento.
 
 Los resultados muestran que ninguna estrategia domina, y que la elección
 depende del tamaño del modelo y del tipo de carga. MPS es la más robusta,
@@ -30,7 +30,7 @@ menos trabajo, no lo ejecuta más rápido---. Para cargas homogéneas de
 modelos pequeños el Modelo Unificado es netamente superior, con hasta
 $6.9\times$ de aceleración y una sexta parte de la energía; con pocos
 modelos o modelos grandes su ventaja desaparece y puede resultar más
-lento que el baseline.
+lento que el \emph{baseline}.
 Una ablación sobre sus componentes muestra que la vectorización con
 \texttt{vmap} solo rinde cuando hay suficientes sub-modelos entre los
 cuales amortizar su costo fijo, que los \emph{streams} CUDA aportan

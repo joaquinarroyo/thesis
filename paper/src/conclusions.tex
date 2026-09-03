@@ -8,7 +8,7 @@ en escenarios donde la carga de trabajo está compuesta por múltiples entrenami
 independientes: ensambles, validación cruzada y optimización de hiperparámetros.
 El enfoque adoptado fue diseñar, implementar y comparar tres estrategias de ejecución
 concurrente ---la multiplexación mediante CUDA MPS, la asignación fraccional con Ray y el
-Modelo Unificado--- contra un baseline de ejecución secuencial,
+Modelo Unificado--- contra un \emph{baseline} de ejecución secuencial,
 sobre un banco de 17 experimentos (E01--E17) que cubre modelos desde un MLP hasta ResNet-50,
 VGG16 y Transformers, con y sin compilación estática (\texttt{torch.compile}).
 Los resultados demuestran que la concurrencia en GPU es viable y beneficiosa en la mayoría
@@ -35,11 +35,11 @@ liviano que sea cada uno (\S\ref{sec:exp:discussion}).
 
 \textbf{Lo que no se ve mirando solo el tiempo.} Tres observaciones
 independientes apuntan en la misma dirección y son, quizá, el aporte más
-transferible del trabajo. La primera es que el ranking por velocidad y el
-ranking por energía no coinciden: la ejecución secuencial es la de mayor
+transferible del trabajo. La primera es que el \emph{ranking} por velocidad y el
+\emph{ranking} por energía no coinciden: la ejecución secuencial es la de mayor
 consumo en 25 de las 30 combinaciones medidas, de modo que reducir la
 concurrencia no ahorra energía ---el consumo es potencia por tiempo, y el
-baseline paga en tiempo lo que ahorra en potencia---. La segunda es que la
+\emph{baseline} paga en tiempo lo que ahorra en potencia---. La segunda es que la
 utilización de GPU que reportan las herramientas habituales no sirve para
 ordenar estrategias: en la carga más pesada del banco, la que más ocupa el
 dispositivo es la más lenta. Y la tercera es que la compilación estática no
@@ -73,7 +73,7 @@ concretadas:
     Transformers, sobre hardware T4 y L4.
 
     \item \emph{Primera comparación directa.}
-    Se comparó, bajo condiciones idénticas de hardware y carga, el baseline secuencial contra
+    Se comparó, bajo condiciones idénticas de hardware y carga, el \emph{baseline} secuencial contra
     CUDA MPS, Ray y el Modelo Unificado, con y sin compilación estática, sobre tiempo,
     energía, memoria y utilización, verificando además que ninguna estrategia degrade la
     calidad del entrenamiento. De ahí se desprende la guía de selección por tamaño de modelo
@@ -85,7 +85,7 @@ concretadas:
     publicaron código---, se lo evaluó sobre sus propias cargas de referencia (grupos A y B,
     aquí E16 y E17) en hardware equivalente, se lo extendió a las cargas homogéneas que el
     trabajo original no considera y se cuantificó por ablación el aporte de cada componente,
-    identificando en los streams por sub-modelo una mejora aplicable al diseño original.
+    identificando en los \emph{streams} por sub-modelo una mejora aplicable al diseño original.
 \end{enumerate}
 
 % -----------------------------------------------------------------------
@@ -118,7 +118,7 @@ formas que este banco no captura. Los experimentos de HPO usan espacios de búsq
 amortizaría más favorablemente frente a MPS.
 
 El banco de experimentos cubre un rango amplio de cargas, pero permanece en el dominio del
-entrenamiento supervisado estándar: arquitecturas de visión clásicas y datasets de mediana
+entrenamiento supervisado estándar: arquitecturas de visión clásicas y \emph{datasets} de mediana
 escala.
 El escenario es de laboratorio con un único usuario y una única GPU; en producción, la
 presencia de múltiples usuarios concurrentes introduciría contención e interferencia no
@@ -162,12 +162,12 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     estrategias de concurrencia. Incorporarla al Modelo Unificado es
     ortogonal a la fusión y ambas se componen: el enmascarado por época que
     ya congela sub-modelos terminados sirve, sin modificaciones, para dar de
-    baja una configuración en el paso que decida el planificador, y el bucket
+    baja una configuración en el paso que decida el planificador, y el \emph{bucket}
     continúa vectorizado con las que siguen vivas. La ganancia esperable es
     multiplicativa antes que aditiva, porque la fusión operaría sobre las
     configuraciones que sobreviven a la poda.
 
-    \item \textbf{Verificación automática de la vectorización por bucket.}
+    \item \textbf{Verificación automática de la vectorización por \emph{bucket}.}
     La condición que \texttt{vmap} impone sobre el código transformado
     (\S\ref{sec:method:unified}) se resolvió aquí de forma acotada, cubriendo
     las capas con estado de los cinco modelos evaluados. Incorporar un modelo
@@ -178,19 +178,19 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     existen herramientas que lo implementan para otros
     lenguajes~\cite{infer_purity}, incluso una perfecta miraría el lugar
     equivocado: que la capa sea impura ya se sabe, y lo que puede fallar ---que
-    la regla de batching interponga una copia--- ocurre por debajo del nivel
+    la regla de \emph{batching} interponga una copia--- ocurre por debajo del nivel
     que el análisis estático observa. La verificación tiene que ser dinámica, y
-    admite una formulación barata: al construir un bucket, contrastar qué
-    buffers modifica un paso por la ruta vectorizada contra uno por la ruta
-    eager, y caer a esta última cuando difieran. Un filtro previo la abarata
-    sin decidir nada, ya que un módulo sin buffers no tiene estado que perder.
+    admite una formulación barata: al construir un \emph{bucket}, contrastar qué
+    \emph{buffers} modifica un paso por la ruta vectorizada contra uno por la ruta
+    \emph{eager}, y caer a esta última cuando difieran. Un filtro previo la abarata
+    sin decidir nada, ya que un módulo sin \emph{buffers} no tiene estado que perder.
 
     Esa verificación complementa al tratamiento por capa en lugar de
     reemplazarlo, y de ahí surge la pregunta que decidiría cuándo conviene cada
     uno: especializar una capa tiene un costo fijo por paso que se diluye entre
     los $K$ sub-modelos, mientras que confiar en la verificación cuesta la
-    vectorización completa de ese bucket. Como la fusión rinde poco con $K$
-    pequeño, cabe esperar un umbral por debajo del cual la caída a eager sea
+    vectorización completa de ese \emph{bucket}. Como la fusión rinde poco con $K$
+    pequeño, cabe esperar un umbral por debajo del cual la caída a \emph{eager} sea
     prácticamente gratuita; determinarlo indicaría a partir de qué punto vale
     la pena especializar una capa nueva.
 
@@ -200,20 +200,20 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     RAM---, que ignora la contención de los recursos internos de la GPU cuando
     varios trabajos co-residen en ella. Contrastar ese techo analítico con uno
     empírico, obtenido por un barrido que incremente el número de trabajos
-    concurrentes hasta localizar la rodilla de la curva de throughput agregado,
+    concurrentes hasta localizar la rodilla de la curva de \emph{throughput} agregado,
     mediría cuánto del margen previsto se pierde por contención y permitiría
     descontarlo en vez de sobre-aprovisionar. El barrido requiere co-ejecución
     espacial real entre procesos, que se instrumenta con MPS; medir la
     ocupación de SMs de forma directa exigiría contadores de nivel
     \emph{profiler} (\texttt{ncu}, CUPTI) que serializan los lanzamientos y
-    por lo tanto impiden medir el tiempo de pared, que es el eje central de esta
+    por lo tanto impiden medir el tiempo \emph{wall-clock}, que es el eje central de esta
     tesina.
 
     \item \textbf{El \emph{loader} compartido, en sus dos direcciones.}
-    Dentro de un bucket cuyos trabajos comparten partición ---el caso de los
+    Dentro de un \emph{bucket} cuyos trabajos comparten partición ---el caso de los
     ensambles--- un único DataLoader alimenta a los $K$ sub-modelos, que es una
     de las razones por las que el Modelo Unificado gana en las cargas limitadas
-    por el pipeline de datos. Tiene una contrapartida y una simetría, y ninguna
+    por el \emph{pipeline} de datos. Tiene una contrapartida y una simetría, y ninguna
     de las dos está explorada.
 
     La contrapartida es que los $K$ miembros consumen el mismo tensor: comparten
@@ -222,10 +222,10 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     restarle calidad al comité, aunque la exactitud individual no se mueva y el
     efecto sea previsiblemente chico, porque la inicialización ---la fuente de
     diversidad de mayor peso--- se conserva distinta. Recuperar la diversidad que aporta el
-    aumento es barato: alcanza con aplicarlo por miembro sobre el batch ya
+    aumento es barato: alcanza con aplicarlo por miembro sobre el \emph{batch} ya
     cargado, de modo que cada sub-modelo reciba su propio recorte de las mismas
     imágenes, sin tocar la decodificación. Recuperar la del orden es caro,
-    porque qué muestras caen juntas en un batch es propiedad del muestreo y
+    porque qué muestras caen juntas en un \emph{batch} es propiedad del muestreo y
     exige un \emph{loader} por miembro, que es precisamente lo que se quiso evitar.
     Evaluar el punto medio requiere medir la calidad del comité agregado, que
     este trabajo no calcula.
@@ -233,14 +233,14 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     La simetría está en validación cruzada, donde las particiones difieren y por
     eso se construyen $K$ \emph{loaders}. Con cinco pliegues los conjuntos de
     entrenamiento se solapan en un $80$\,\%, de manera que cada muestra
-    atraviesa el pipeline de transformación cuatro veces por época; y el
+    atraviesa el \emph{pipeline} de transformación cuatro veces por época; y el
     presupuesto de \emph{workers}, que se reparte entre los $K$ \emph{loaders} con
     un mínimo por \emph{loader}, puede terminar reclamando más núcleos de los
-    que el estimador reservó. Compartir el pipeline entre pliegues y seleccionar por
+    que el estimador reservó. Compartir el \emph{pipeline} entre pliegues y seleccionar por
     sub-modelo evitaría ese trabajo redundante. La tensión a resolver es que la
-    forma directa de hacerlo ---un batch común del que cada miembro descarta las
+    forma directa de hacerlo ---un \emph{batch} común del que cada miembro descarta las
     muestras de su propio pliegue de validación--- vuelve estocástico el tamaño
-    de batch efectivo, y con él la equivalencia con una validación cruzada
+    de \emph{batch} efectivo, y con él la equivalencia con una validación cruzada
     ejecutada de forma independiente.
 
     \item \textbf{Componentes del diseño original no incorporados.}
@@ -250,17 +250,17 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     escenarios heterogéneos, donde los sub-modelos finalizan en momentos muy
     distintos. En la misma dirección, el trabajo original define cuatro
     políticas de planificación entre sub-modelos y esta implementación provee
-    una, round-robin, que el propio paper reconoce como subóptima ante gran
+    una, \emph{round-robin}, que el propio \emph{paper} reconoce como subóptima ante gran
     disparidad de duraciones por época; incorporar las restantes tiene sentido
-    junto con el offload, porque ambas cosas importan en el mismo escenario.
+    junto con el \emph{offload}, porque ambas cosas importan en el mismo escenario.
 
-    \item \textbf{Extensión cloud del Modelo Unificado.}
+    \item \textbf{Extensión \emph{cloud} del Modelo Unificado.}
     Esta tesina evalúa el Modelo Unificado en el escenario para el que fue
     originalmente diseñado ---cargas homogéneas naturalmente paralelizables sobre
     una única GPU---. Una línea de trabajo futuro es adaptar la
-    estrategia al escenario cloud del paper original: múltiples usuarios
-    enviando modelos y datasets heterogéneos, schedulers dinámicos por
-    prioridad o tamaño de job, y offload progresivo de pesos a CPU al
+    estrategia al escenario \emph{cloud} del \emph{paper} original: múltiples usuarios
+    enviando modelos y \emph{datasets} heterogéneos, \emph{schedulers} dinámicos por
+    prioridad o tamaño de \emph{job}, y \emph{offload} progresivo de pesos a CPU al
     terminar cada sub-modelo. Esto permitiría comparar ambos enfoques en
     igualdad de condiciones sobre el escenario para el que UnifiedNN fue
     concebido.
@@ -272,12 +272,12 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     estática. Ambos sistemas necesitan un runtime intermediario para lograrlo,
     porque los procesos que planifican no se observan entre sí. El Modelo
     Unificado no tiene esa barrera: sus sub-modelos comparten proceso, contexto
-    y asignador de memoria, de modo que la fase de cada uno ---forward,
-    backward, actualización de pesos--- es directamente observable. Escalonar
-    la ejecución de los buckets para que el backward de uno, que libera
-    activaciones, solape con el forward de otro, que las reserva, reduciría el
-    pico agregado de VRAM sin modificar el stack CUDA ni el framework. Esta
-    línea es complementaria al offload de pesos descrito más arriba: aquella
+    y asignador de memoria, de modo que la fase de cada uno ---\emph{forward},
+    \emph{backward}, actualización de pesos--- es directamente observable. Escalonar
+    la ejecución de los \emph{buckets} para que el \emph{backward} de uno, que libera
+    activaciones, solape con el \emph{forward} de otro, que las reserva, reduciría el
+    pico agregado de VRAM sin modificar el \emph{stack} CUDA ni el \emph{framework}. Esta
+    línea es complementaria al \emph{offload} de pesos descrito más arriba: aquella
     ataca la memoria persistente de los sub-modelos ya terminados, esta la
     memoria efímera de los que siguen activos.
 
