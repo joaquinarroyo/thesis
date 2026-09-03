@@ -67,6 +67,31 @@ real tampoco es la copia sino **mezclar renders**: figuras de una corrida con
 números citados de otra. Eso se evita copiando un render entero de una vez, que
 es una disciplina, no algo que un script imponga.
 
+## Figuras en la página
+
+Dos reglas, y las dos se verifican mirando el PDF compilado, no el `.tex`:
+
+1. **Una figura va entre texto**, cerca de donde se la discute. Nunca sola en su
+   página ni al final de una sección.
+2. **Una figura no puede producir espacio en blanco.** El blanco sólo es
+   aceptable después de texto: el final de un capítulo, o el verso que la clase
+   `book` deja antes del siguiente.
+
+Lo que las hace cumplir no es el especificador de posición ---probé `[!htb]` y
+aflojar `topfraction`, `bottomfraction` y `textfraction`, y los huecos quedaron
+idénticos al decimal--- sino dos cosas:
+
+- **El bloque `figure` se declara antes de los párrafos que la discuten.** Así
+  LaTeX la ubica arriba de la página siguiente y el texto fluye debajo;
+  declarada después, queda como último elemento de la sección y
+  `placeins[section]` la fuerza a una página propia, vaciando la anterior.
+- **Un par apilado (a)/(b) a ancho de página no puede pasar de ~2.5 pulgadas
+  por panel.** La caja de texto mide 9.5 y el par más su epígrafe se las come.
+
+Para medirlo: rasterizar con `pdftoppm -r 50 -png` y buscar la corrida vertical
+de filas blancas más larga dentro de la mancha. Por encima del 12 % hay que
+mirar esa página.
+
 ## Convenciones
 
 ### Idioma
