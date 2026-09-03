@@ -306,7 +306,7 @@ Unificado, en once y seis. Por debajo de la mitad del tiempo llegan dos
 experimentos en cada estrategia. El panel de memoria invierte el orden con la
 misma nitidez: el Modelo Unificado se mantiene por debajo de $1.25\times$ el
 pico del baseline en once de quince y por debajo de $1.5\times$ en catorce,
-mientras MPS lo consigue en tres y uno, y Ray en ninguno y uno. Las dos
+mientras MPS lo consigue en uno y tres, y Ray en ninguno y uno. Las dos
 lecturas juntas son el resultado de esta tesina en una figura: MPS y Ray
 compran tiempo con memoria, el Modelo Unificado compra memoria con tiempo, y
 cuál conviene depende de cuál de los dos recursos sea el que escasea.
@@ -629,7 +629,7 @@ pesan igual. La Figura~\ref{fig:power_time} pone la potencia media contra el
 tiempo, ambos relativos al baseline; como la energía es el producto de los dos
 ejes, un consumo relativo constante es una recta y esas rectas son las
 diagonales del fondo. El grueso de la campaña se apila sobre la horizontal de
-$1\times$: la potencia media es $1.03\times$ la del baseline en MPS,
+$1\times$: la mediana de la potencia media relativa es $1.03\times$ en MPS,
 $1.02\times$ en Ray y $1.00\times$ en el Modelo Unificado, y 28 de las 45
 combinaciones caen dentro del $\pm5$\,\% de la potencia secuencial. Concurrir
 no hace que la placa tire más; el ahorro de energía es casi enteramente el de
@@ -742,18 +742,17 @@ contra la cantidad de jobs del grupo, los mismos puntos describen una ley
 delimitan lo posible: si cada job pagara su memoria entera el pico crecería
 como $K$, y si el grupo costara lo que un solo job se mantendría en $1\times$.
 Un ajuste por mínimos cuadrados sobre los logaritmos ubica a cada estrategia
-entre esos extremos. Sin compilación, MPS crece como $K^{0.67}$ y Ray como
-$K^{0.59}$: comparten parte de la memoria ---el contexto CUDA en MPS, los
+entre esos extremos. Sin compilación, MPS crece como $K^{0.63}$ y Ray como
+$K^{0.55}$: comparten parte de la memoria ---el contexto CUDA en MPS, los
 pesos del dataset en ambos--- pero el costo sigue creciendo con el tamaño del
-grupo. El Modelo Unificado crece como $K^{0.25}$, casi plano, que es la
+grupo. El Modelo Unificado crece como $K^{0.21}$, casi plano, que es la
 formulación cuantitativa de lo que las barras muestran caso por caso.
 
-La distinción no es de grado sino de tipo, y decide qué escala. Con
-exponente cercano a $2/3$, duplicar el ancho del grupo cuesta
-alrededor de un 60\,\% más de memoria; con exponente $0.25$, un 19\,\%. Con
-compilación la separación se ensancha ---$K^{0.84}$, $K^{0.68}$ y
-$K^{0.20}$---, porque los grafos compilados de MPS y Ray se replican por
-proceso mientras el del Modelo Unificado es uno solo.
+La distinción no es de grado sino de tipo, y decide qué escala. Con exponente
+$0.63$, duplicar el ancho del grupo cuesta un 54\,\% más de memoria; con
+$0.21$, un 16\,\%. Con compilación la separación se ensancha
+---$K^{0.77}$, $K^{0.60}$ y $K^{0.13}$---, porque los grafos compilados de MPS
+y Ray se replican por proceso mientras el del Modelo Unificado es uno solo.
 
 \begin{figure}[!ht]
     \centering
@@ -820,7 +819,13 @@ kernels y termina antes, dejando la GPU ociosa el resto del intervalo.
     eje vertical es el objetivo; el horizontal, cuánto costó en ocupación
     alcanzarlo. La l\'{i}nea punteada une, dentro de cada experimento, las
     estrategias que ninguna otra supera a la vez en tiempo y en ocupación; en
-    color apagado, las que sí quedan superadas en ambas.}
+    color apagado, las que sí quedan superadas en ambas. Los cuatro
+    experimentos son casos, no una muestra de la que leer una tendencia: se
+    eligieron para mostrar un régimen cada uno ---E06 y E09 pequeños, E01
+    mediano, E11 grande--- y porque E09 es el contraejemplo que ordena la
+    discusión de esta sección. Sobre los once experimentos del banco la
+    ocupación y el tiempo relativo apenas se relacionan ($R^2 = 0.05$), que es
+    justamente lo que sostiene el argumento.}
     \label{fig:scatter_util}
 \end{figure}
 
@@ -1076,8 +1081,8 @@ está en compilar mejor sino en compilar menos veces.
 
 Esa misma asimetría deja huella en la memoria, y la ley de la
 Figura~\ref{fig:vram_law} la mide: al compilar, el exponente de MPS pasa de
-$K^{0.67}$ a $K^{0.84}$ y el de Ray de $K^{0.59}$ a $K^{0.68}$, mientras el
-del Modelo Unificado baja de $K^{0.25}$ a $K^{0.20}$. Compilar replica el
+$K^{0.63}$ a $K^{0.77}$ y el de Ray de $K^{0.55}$ a $K^{0.60}$, mientras el
+del Modelo Unificado baja de $K^{0.21}$ a $K^{0.13}$. Compilar replica el
 grafo generado una vez por proceso en las estrategias multiproceso ---de ahí
 que su costo de memoria se acerque a crecer con $K$--- y una sola vez en el
 grafo fusionado. El mismo mecanismo explica entonces las dos cosas: por qué la
@@ -1195,10 +1200,12 @@ fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
 La segunda observación es la que motiva esta sección, y aparece en las dos
 columnas que suelen leerse como secundarias. Las únicas dos dimensiones donde
 el Modelo Unificado gana ---memoria y utilización--- son exactamente las dos
-que determinan \emph{cuánto más} entra en el mismo acelerador. En memoria
-apenas multiplica por $1.20$ la huella del baseline, contra $2.10$ de MPS y
-$2.25$ de Ray, y la Figura~\ref{fig:energy_vs_vram} muestra que esa
-concentración sobre $x\approx1$ es sistemática y no un promedio afortunado. En
+que determinan \emph{cuánto más} entra en el mismo acelerador. En memoria su
+pico mediano es $1.14\times$ el del baseline y en ningún experimento pasa de
+$1.47\times$, contra medianas de $2.07\times$ en MPS y $2.20\times$ en Ray que
+llegan hasta $4.7\times$ en los dos casos: la Figura~\ref{fig:energy_vs_vram}
+muestra que esa concentración sobre $x\approx1$ es sistemática y no un
+promedio afortunado. En
 utilización deja el dispositivo libre el 44\,\% del tiempo, contra el 25\,\%
 de MPS y el 10\,\% de Ray.
 

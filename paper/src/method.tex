@@ -175,11 +175,9 @@ mismo servidor.
   ]
 
   % ===== (a) Lote fijo =====
-  % Bracket ENCIMA del título para evitar solapamiento
-  \draw[<->, blue!55, line width=1pt] (0.8, 6.8) -- (5.2, 6.8);
-  \node[font=\normalsize, blue!65, above] at (3.0, 6.8) {$T_{\text{lote}}$};
-
-  \node[ttl] at (0.8, 6.2)
+  % El título arriba de todo; el bracket de T_lote va debajo del eje, como en
+  % (b), para que los dos tiempos se comparen a la misma altura de lectura.
+  \node[ttl] at (0.8, 6.6)
     {(a)~Lote fijo ($k^*{=}3$): espera al más lento antes de lanzar el siguiente lote};
 
   \node[lbl] at (0.7, 5.2) {slot 1};
@@ -210,33 +208,37 @@ mismo servidor.
   % Eje tiempo (a)
   \draw[->] (0.7, 2.75) -- (5.5, 2.75) node[right] {tiempo};
 
+  % Bracket T_lote DEBAJO del eje, espejando el de (b)
+  \draw[<->, blue!55, line width=1pt] (0.8, 2.30) -- (5.2, 2.30);
+  \node[font=\normalsize, blue!65, below] at (3.0, 2.30) {$T_{\text{lote}}$};
+
   % ===== (b) Ventana deslizante =====
-  % Suficiente separación entre ejes: (a) en y=2.75, título (b) en y=1.9
-  \node[ttl] at (0.8, 1.9)
+  % Separación entre bloques: bracket de (a) en y=2.30, título de (b) en y=1.2
+  \node[ttl] at (0.8, 1.2)
     {(b)~Ventana deslizante ($k^*{=}3$): cada slot se rellena en cuanto termina su job};
 
-  \node[lbl] at (0.7, 1.1) {slot 1};
-  \node[lbl] at (0.7, 0.1) {slot 2};
-  \node[lbl] at (0.7,-0.9) {slot 3};
+  \node[lbl] at (0.7, 0.4) {slot 1};
+  \node[lbl] at (0.7,-0.6) {slot 2};
+  \node[lbl] at (0.7,-1.6) {slot 3};
 
   % Slot 1: J1(0.8→2.4) + J5(2.4→3.8)
-  \node[jg, minimum width=1.6cm] at (0.8,  1.1) {Job 1};
-  \node[jg, minimum width=1.4cm] at (2.4,  1.1) {Job 5};
+  \node[jg, minimum width=1.6cm] at (0.8,  0.4) {Job 1};
+  \node[jg, minimum width=1.4cm] at (2.4,  0.4) {Job 5};
 
   % Slot 2: J2(0.8→3.2) + J6(3.2→4.8)
-  \node[jg, minimum width=2.4cm] at (0.8,  0.1) {Job 2};
-  \node[jg, minimum width=1.6cm] at (3.2,  0.1) {Job 6};
+  \node[jg, minimum width=2.4cm] at (0.8, -0.6) {Job 2};
+  \node[jg, minimum width=1.6cm] at (3.2, -0.6) {Job 6};
 
   % Slot 3: J3(0.8→2.0) + J4(2.0→4.0)
-  \node[jg, minimum width=1.2cm] at (0.8, -0.9) {Job 3};
-  \node[jg, minimum width=2.0cm] at (2.0, -0.9) {Job 4};
+  \node[jg, minimum width=1.2cm] at (0.8, -1.6) {Job 3};
+  \node[jg, minimum width=2.0cm] at (2.0, -1.6) {Job 4};
 
   % Eje tiempo (b)
-  \draw[->] (0.7, -1.45) -- (5.5, -1.45) node[right] {tiempo};
+  \draw[->] (0.7, -2.15) -- (5.5, -2.15) node[right] {tiempo};
 
   % Bracket T_ventana DEBAJO del eje de tiempo (sin interferencia)
-  \draw[<->, green!50!black, line width=1pt] (0.8, -1.95) -- (4.8, -1.95);
-  \node[font=\normalsize, green!50!black, below] at (2.8, -1.95)
+  \draw[<->, green!50!black, line width=1pt] (0.8, -2.65) -- (4.8, -2.65);
+  \node[font=\normalsize, green!50!black, below] at (2.8, -2.65)
     {$T_{\text{ventana}} < T_{\text{lote}}$};
 
   \end{tikzpicture}}

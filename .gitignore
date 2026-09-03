@@ -1,8 +1,8 @@
 # The compiled PDF IS versioned: it is the deliverable, and having the latest
 # version in the repo avoids depending on the reader having the toolchain.
-# It lives at the root (main.pdf). Compiling without `--outdir ..` leaves a
-# second copy here that goes stale silently, so that one is not versioned.
-src/main.pdf
+# It lives beside its sources, in paper/, which is where tectonic leaves it —
+# a second copy elsewhere goes stale silently, and one did: for two days the
+# root held a build older than the figures it was supposed to show.
 
 # LaTeX intermediates.
 *.aux
