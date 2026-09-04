@@ -145,6 +145,32 @@ y difieren solo en $K$ ---E05/E06, E01/E02, E03/E04, E08/E10--- porque es la
 única forma de aislar cómo escala cada estrategia con el número de trabajos
 concurrentes sin que cambie nada más.
 
+\textbf{Un diseño cruzado, con la compilación como segundo factor.} Cada uno
+de esos quince experimentos se ejecuta con las cuatro estrategias y, para cada
+una, en las dos configuraciones de compilación estática: sin
+\texttt{torch.compile} y con él. El banco es entonces un factorial completo de
+$4 \times 2 \times 15$ celdas, cada una repetida tres veces.
+
+La compilación es un \emph{factor} del diseño y no una variante del protocolo
+de medición. La distinción importa porque decide qué se puede estimar. Un
+factorial cruzado permite estimar los dos efectos principales
+---qué hace la estrategia, qué hace la compilación--- y también su
+\emph{interacción}, es decir si lo que hace uno depende del nivel del otro. Esa
+interacción es una de las contribuciones de esta tesina
+(\S\ref{sec:exp:compile}) y no podría estimarse corriendo dos estudios
+separados y comparando sus conclusiones: la diferencia entre dos resultados no
+se sigue de que uno sea significativo y el otro no, un error que
+\cite{gelman2006difference} y \cite{nieuwenhuis2011erroneous} documentan como
+frecuente incluso en revistas de primera línea.
+
+Por eso las figuras del capítulo llevan el factor \emph{dentro} del panel:
+cada estrategia aparece dos veces, en el tono oscuro sin compilar y en el
+claro compilando, sobre un mismo eje. Es la forma en que el trabajo más
+cercano reporta su propio factor transversal ---HFTA cruza precisión mixta
+contra FP32 en todos sus experimentos y la lleva al estilo de línea, no a un
+segundo panel--- y es lo que permite leer la comparación sin sostener una
+barra en la memoria mientras se busca la otra.
+
 \textbf{Los dos experimentos traídos del \emph{paper}.} E16 y E17 no siguen ese
 criterio: son los grupos A y B de UnifiedNN~\cite{unifiednn}, reproducidos con
 sus modelos, \emph{datasets} y presupuestos de épocas originales. Se incluyen porque
@@ -291,30 +317,46 @@ supera a la ganancia. Para E04 y E11 ($K=5$) recupera \emph{speedups} positivos
 ($1.22\times$ y $1.49\times$), aunque inferiores a MPS. Ray obtiene \emph{speedups}
 moderados en modelos grandes ($1.41$--$1.48\times$ sin compilación).
 
-La Figura~\ref{fig:speedup_base} resume visualmente los \emph{speedups} por
-experimento y estrategia.
+Las Figuras~\ref{fig:speedup_small} a~\ref{fig:speedup_large} resumen
+visualmente los \emph{speedups} por experimento y estrategia, una por clase de
+tamaño y las dos configuraciones de compilación en cada una.
 
 \begin{figure}[!ht]
     \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{base_nocompile/speedup.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{base_compile/speedup.png}}
-    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial. Cada panel compara
-    contra el \emph{baseline} en su misma configuración.}
-    \label{fig:speedup_base}
+    \includegraphics[width=\textwidth]{base/speedup_small.png}
+    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
+    compilar, en los experimentos de modelos pequeños. Cada estrategia aparece
+    dos veces: el tono oscuro sin \texttt{torch.compile} y el claro con él. La
+    referencia es la misma para las ocho barras, de modo que la barra clara del
+    \emph{baseline} mide qué le hizo compilar al propio secuencial.}
+    \label{fig:speedup_small}
 \end{figure}
 
 \begin{figure}[!ht]
     \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{tradeoffs_nocompile/tradeoff_profile.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{tradeoffs_compile/tradeoff_profile.png}}
+    \includegraphics[width=\textwidth]{base/speedup_medium.png}
+    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
+    compilar, en los experimentos de modelos medianos.}
+    \label{fig:speedup_medium}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{base/speedup_large.png}
+    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
+    compilar, en los experimentos de modelos grandes.}
+    \label{fig:speedup_large}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{tradeoffs/tradeoff_profile.png}
     \caption{Perfil acumulado sobre los quince experimentos: para cada factor
     del eje horizontal, la fracción de experimentos en los que la estrategia lo
-    alcanza respecto de su propio \emph{baseline} secuencial, en su misma
-    configuración de compilación.}
+    alcanza respecto del \emph{baseline} secuencial. El color es la estrategia
+    y el trazo la configuración ---continuo sin compilar, punteado
+    compilando---, de modo que la distancia entre las dos curvas de un mismo
+    color es el efecto de compilar sobre esa estrategia.}
     \label{fig:profile_base}
 \end{figure}
 
@@ -353,12 +395,13 @@ planificadores de Ray Tune, con y sin \texttt{torch.compile}.}
 
 \begin{figure}[!ht]
     \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{hpo_nocompile/speedup.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{hpo_compile/speedup.png}}
-    \caption{\emph{Speedup} en los experimentos de HPO. Ray aparece con sus cuatro
-    planificadores.}
+    \includegraphics[width=\textwidth]{hpo/speedup.png}
+    \caption{\emph{Speedup} en los experimentos de HPO, con la referencia en el
+    \emph{baseline} secuencial sin compilar. Cada estrategia aparece dos veces,
+    en el tono oscuro sin \texttt{torch.compile} y en el claro con él. Ray
+    aparece con su mejor planificador por experimento, elegido sobre las
+    corridas sin compilar y sostenido en las dos barras; el desglose de los
+    cuatro está en la Tabla~\ref{tab:hpo}.}
     \label{fig:speedup_hpo}
 \end{figure}
 
@@ -559,16 +602,30 @@ detectarlas.
 
 \begin{figure}[!ht]
     \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{base_nocompile/energy_efficiency.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{base_compile/energy_efficiency.png}}
-    \caption{Eficiencia energética de cada estrategia, relativa a la del
-    \emph{baseline} secuencial del mismo experimento: por encima de $1\times$ la
-    estrategia entrega más muestras por joule que ejecutar los \emph{jobs} de a
-    uno. La magnitud absoluta está en la columna \textbf{Ef.} de la
+    \includegraphics[width=\textwidth]{base/energy_efficiency_small.png}
+    \caption{Eficiencia energética de cada estrategia en los experimentos de
+    modelos pequeños, relativa a la del \emph{baseline} secuencial sin
+    compilar del mismo experimento: por encima de $1\times$ la estrategia
+    entrega más muestras por joule que ejecutar los \emph{jobs} de a uno. La
+    magnitud absoluta está en la columna \textbf{Ef.} de la
     Tabla~\ref{tab:base}.}
-    \label{fig:energy_eff}
+    \label{fig:energy_eff_small}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{base/energy_efficiency_medium.png}
+    \caption{Eficiencia energética en los experimentos de modelos medianos,
+    relativa al \emph{baseline} secuencial sin compilar.}
+    \label{fig:energy_eff_medium}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{base/energy_efficiency_large.png}
+    \caption{Eficiencia energética en los experimentos de modelos grandes,
+    relativa al \emph{baseline} secuencial sin compilar.}
+    \label{fig:energy_eff_large}
 \end{figure}
 
 La energía relativa al \emph{baseline} ordena a las estrategias por clase de
@@ -608,13 +665,10 @@ realizarlo con menos energía.
 
 \begin{figure}[!ht]
     \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{hpo_nocompile/energy_efficiency.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{hpo_compile/energy_efficiency.png}}
+    \includegraphics[width=\textwidth]{hpo/energy_efficiency.png}
     \caption{Eficiencia energética en los experimentos de HPO, relativa al
-    \emph{baseline} secuencial de cada uno. Los valores absolutos están en la
-    columna \textbf{Ef.} de la Tabla~\ref{tab:hpo}.}
+    \emph{baseline} secuencial sin compilar de cada uno. Los valores absolutos
+    están en la columna \textbf{Ef.} de la Tabla~\ref{tab:hpo}.}
     \label{fig:energy_eff_hpo}
 \end{figure}
 
@@ -707,15 +761,29 @@ que una estrategia concurrente pueda quedar marginalmente por debajo.
 
 \begin{figure}[!ht]
     \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{base_nocompile/vram_peak.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{base_compile/vram_peak.png}}
-    \caption{Memoria pico en VRAM por estrategia y experimento.}
-    \label{fig:vram_peak}
+    \includegraphics[width=\textwidth]{base/vram_peak_small.png}
+    \caption{Memoria pico en VRAM por estrategia, en los experimentos de
+    modelos pequeños. El tono oscuro es sin \texttt{torch.compile} y el claro
+    con él.}
+    \label{fig:vram_peak_small}
 \end{figure}
 
-Lo que la Figura~\ref{fig:vram_peak} muestra es que el \emph{overhead} de memoria
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{base/vram_peak_medium.png}
+    \caption{Memoria pico en VRAM en los experimentos de modelos medianos.}
+    \label{fig:vram_peak_medium}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{base/vram_peak_large.png}
+    \caption{Memoria pico en VRAM en los experimentos de modelos grandes.}
+    \label{fig:vram_peak_large}
+\end{figure}
+
+Lo que las Figuras~\ref{fig:vram_peak_small} a~\ref{fig:vram_peak_large}
+muestran es que el \emph{overhead} de memoria
 de la concurrencia depende de cómo se la implemente y, a diferencia del
 tiempo, no depende de la clase de tamaño. MPS multiplica el pico del
 \emph{baseline} por $2.50$, $1.75$ y $2.00$ ---pequeños, medianos, grandes--- y
@@ -731,10 +799,7 @@ $1.83\times$ incluso con quince sub-modelos residentes.
 
 \begin{figure}[!ht]
     \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{hpo_nocompile/vram_peak.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{hpo_compile/vram_peak.png}}
+    \includegraphics[width=\textwidth]{hpo/vram_peak.png}
     \caption{Memoria pico en VRAM en los experimentos de HPO.}
     \label{fig:vram_peak_hpo}
 \end{figure}
@@ -816,16 +881,31 @@ mayor cuanto más pequeño es el modelo.
 
 \begin{figure}[!ht]
     \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{base_nocompile/gpu_util.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{base_compile/gpu_util.png}}
-    \caption{Utilización media de GPU por estrategia y experimento, medida a nivel de grupo. Para \texttt{seq} se reporta el promedio de las lecturas por trabajo.}
-    \label{fig:gpu_util}
+    \includegraphics[width=\textwidth]{base/gpu_util_small.png}
+    \caption{Utilización media de GPU por estrategia, en los experimentos de
+    modelos pequeños, medida a nivel de grupo. Para \texttt{seq} se reporta el
+    promedio de las lecturas por trabajo. El tono oscuro es sin
+    \texttt{torch.compile} y el claro con él.}
+    \label{fig:gpu_util_small}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{base/gpu_util_medium.png}
+    \caption{Utilización media de GPU en los experimentos de modelos medianos.}
+    \label{fig:gpu_util_medium}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{base/gpu_util_large.png}
+    \caption{Utilización media de GPU en los experimentos de modelos grandes.}
+    \label{fig:gpu_util_large}
 \end{figure}
 
 Pero la advertencia es igual de clara, y aparece al ordenar las estrategias
-de la Figura~\ref{fig:gpu_util} por utilización en lugar de por tiempo. Las
+de las Figuras~\ref{fig:gpu_util_small} a~\ref{fig:gpu_util_large} por
+utilización en lugar de por tiempo. Las
 tres elevan la ocupación sobre el \emph{baseline} y en el mismo orden en las
 tres clases: Ray primero ---el 61, el 86 y el 98\,\% en pequeños, medianos y
 grandes---, MPS después ---el 24, el 81 y el 96\,\%--- y el Modelo Unificado
@@ -893,10 +973,7 @@ $2.44\times$).
 
 \begin{figure}[!ht]
     \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{hpo_nocompile/gpu_util.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{hpo_compile/gpu_util.png}}
+    \includegraphics[width=\textwidth]{hpo/gpu_util.png}
     \caption{Utilización media de GPU en los experimentos de HPO.}
     \label{fig:gpu_util_hpo}
 \end{figure}
@@ -1100,20 +1177,66 @@ grafo conjunto, que es de donde vendría la ganancia.
 \label{sec:exp:compile}
 % -----------------------------------------------------------------------
 
-El efecto de \texttt{torch.compile} depende mucho más de la estrategia de
-concurrencia que del modelo, y ese es el resultado central de esta sección.
+\texttt{torch.compile} es un costo fijo que se paga por adelantado y se
+recupera a lo largo del entrenamiento, y el resultado central de esta sección
+es que se recupera \emph{a la misma tasa para las cuatro estrategias}. Lo que
+la estrategia decide no es cuánto rinde compilar, sino cuánto tiene que durar
+la corrida para que empiece a rendir.
+
 Tomando la mediana sobre E01--E15, compilar \emph{encarece} el tiempo total en
 todas las estrategias basadas en procesos ---un 24.9\,\% en MPS, un 20.7\,\%
 en Ray y un 7.7\,\% en la ejecución secuencial--- y resulta prácticamente
-neutral en el Modelo Unificado, con un 0.3\,\%.
+neutral en el Modelo Unificado, con un 0.3\,\%. Pero esas medianas esconden lo
+que las produce: sobre las sesenta celdas del cruce, la duración del
+experimento explica el 46\,\% de la varianza del cociente en escala
+logarítmica, contra un 21\,\% de la estrategia y un 19\,\% del tamaño del
+modelo.
 
-La explicación es estructural. El costo de \texttt{torch.compile} es un
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{interaction/compile_effect.png}
+    \caption{Efecto de \texttt{torch.compile} sobre cada estrategia, contra la
+    duración del experimento. Cada punto es una celda del cruce: el tiempo
+    medio compilando sobre el tiempo medio sin compilar de esa misma
+    estrategia, de modo que por debajo de $1\times$ compilar acortó la corrida
+    y por encima la alargó. La duración del eje horizontal es la del
+    \emph{baseline} secuencial sin compilar del experimento, una medición
+    independiente del denominador de cada cociente. Las cuatro rectas son
+    paralelas y la clave da el punto en que cada una cruza $1\times$.}
+    \label{fig:compile_effect}
+\end{figure}
+
+La Figura~\ref{fig:compile_effect} lo muestra. El ajuste de mínimos cuadrados
+sobre el logaritmo de ambos ejes tiene pendiente $-0.17$: cada vez que la
+corrida se hace diez veces más larga, el cociente cae a dos tercios. Dejar que
+cada estrategia tenga su propia pendiente agrega 0.9 puntos de $R^2$ y da
+$F(3,52) = 0.49$, muy lejos de cualquier umbral de significancia, así que la
+ley de amortización es una sola. Lo que separa a las estrategias es el
+desplazamiento vertical de su recta, es decir el tamaño del costo fijo, y se
+lee como el punto de equilibrio: 193\,s en el Modelo Unificado contra
+1008\,s en el secuencial, 1322\,s en Ray y 1325\,s en MPS.
+
+Conviene ser explícito sobre la regla del eje horizontal. El cociente es
+$T_{\text{compilando}} / T_{\text{sin compilar}}$ de \emph{cada estrategia
+contra sí misma}, y el predictor no puede ser su propio denominador: regresar
+$\log(T_{\text{on}}/T_{\text{off}})$ contra $\log(T_{\text{off}})$ pone la
+misma medición de los dos lados, y el ruido de $T_{\text{off}}$ alcanza para
+producir pendiente negativa sin que exista efecto alguno. Por eso la duración
+se mide sobre el \emph{baseline} secuencial del experimento, que para las tres
+estrategias concurrentes proviene de corridas distintas de las suyas.
+Descartando las quince filas secuenciales ---las únicas que sí comparten
+ruido con el predictor--- el ajuste se mantiene en un $R^2$ del 43\,\% con
+$p < 0.0001$ contra un nulo de permutación.
+
+La explicación del costo fijo es estructural. El costo de \texttt{torch.compile} es un
 \emph{warm-up}: trazar el grafo, generar los \emph{kernels} y compilarlos. En
 MPS y Ray cada trabajo vive en su propio proceso y compila su propio modelo,
 de modo que ese costo se paga $K$ veces y se amortiza sobre $1/K$ del trabajo.
 En el Modelo Unificado, \texttt{vmap} fusiona los $K$ sub-modelos en un único
 grafo y la compilación ocurre \emph{una sola vez} para todos. La ventaja no
-está en compilar mejor sino en compilar menos veces.
+está en compilar mejor sino en compilar menos veces, y es exactamente la forma
+que toma en la figura: no una pendiente distinta, sino la misma recta corrida
+hacia abajo.
 
 Esa misma asimetría deja huella en la memoria, y la ley de la
 Figura~\ref{fig:vram_law} la mide: al compilar, el exponente de MPS pasa de
@@ -1125,11 +1248,34 @@ grafo fusionado. El mismo mecanismo explica entonces las dos cosas: por qué la
 compilación le rinde solo al Modelo Unificado en tiempo, y por qué le separa
 todavía más la curva de memoria de las otras dos.
 
+\textbf{Una salvedad sobre la columna del Modelo Unificado.} Para esa
+estrategia las dos configuraciones no son un \emph{flag} sino dos ramas
+mutuamente excluyentes: al compilar se omiten los \emph{streams} por
+sub-modelo, porque la captura del grafo CUDA es incompatible con ellos
+(\S\ref{sec:method:unified}). Su cociente mezcla entonces dos cambios,
+$+$compilación y $-$\emph{streams}, y en las corridas de T4 los dos están
+completamente confundidos: no hay ninguna celda con \emph{streams} apagados y
+compilación apagada que permita separarlos.
+
+La ablación sobre L4 sí la tiene, y acota el segundo término. Fijando la
+compilación y apagando los \emph{streams}, el tiempo se mueve entre un
+$-0.7$ y un $+1.3$\,\% en E01, E06, E12 y E15 ---dentro del ruido de dos
+corridas---, de modo que en esos experimentos prácticamente todo el efecto
+observado es compilación: sobre esas mismas celdas, con los \emph{streams}
+apagados de los dos lados, compilar rinde un 52.2\,\% en E15 y un
+13.1\,\% en E12, y cuesta un 11.4\,\% en E06. La excepción es E17, donde
+los \emph{streams} valen un 45.4\,\%; pero E17 es una carga heterogénea y no
+participa de la comparación de E01--E15. La salvedad queda así acotada en vez
+de implícita: el desplazamiento de la recta del Modelo Unificado es un
+resultado sobre la compilación, no sobre los \emph{streams}.
+
 El caso extremo se da en experimentos cortos, donde no hay épocas suficientes
 para amortizar el \emph{warm-up}. En E07 (tres pliegues de MobileNetV3-S)
 compilar cuesta un 187\,\% en MPS y un 178\,\% en Ray, contra un 62\,\% en el
-Modelo Unificado. En el otro extremo, en E11 ---ResNet-50, cinco pliegues,
-entrenamientos largos--- compilar rinde en las tres.
+Modelo Unificado; es el punto más alto de la Figura~\ref{fig:compile_effect}.
+En el otro extremo, en E11 ---ResNet-50, cinco pliegues, entrenamientos
+largos--- compilar rinde en las tres. Los dos son la misma recta leída en sus
+extremos.
 
 La consecuencia práctica invierte el orden de las estrategias. Sin compilación
 MPS gana 9 de los 15 experimentos, Ray los 4 de HPO y el Modelo Unificado solo
@@ -1143,19 +1289,21 @@ E17, además, la presencia de XLM-RoBERTa ---con atención dinámica sobre
 secuencias de longitud variable--- provoca recompilaciones durante el
 \emph{warm-up}.
 
-El contraste se lee en los dos paneles de la Figura~\ref{fig:speedup_base}: al
-pasar de (a) a (b) el Modelo Unificado mejora su posición relativa en casi
-todos los experimentos, mientras MPS y Ray la empeoran. El mismo par se repite
-para HPO en la Figura~\ref{fig:speedup_hpo},
-para la eficiencia energética en las Figuras~\ref{fig:energy_eff}
-y~\ref{fig:energy_eff_hpo}, y para memoria y utilización en las
-Figuras~\ref{fig:vram_peak} a~\ref{fig:gpu_util_hpo}.
+El contraste se lee dentro de cada figura del capítulo, en el par de barras de
+cada estrategia: la oscura sin compilar y la clara compilando. En las figuras
+de \emph{speedup} (\ref{fig:speedup_small} a~\ref{fig:speedup_hpo}) el Modelo
+Unificado mejora su posición relativa en casi todos los experimentos mientras
+MPS y Ray la empeoran, y lo mismo ocurre en las de eficiencia energética,
+memoria y utilización.
 
 En conjunto, \texttt{torch.compile} conviene cuando el entrenamiento es
 suficientemente largo para amortizar la compilación y cuando esa compilación
-puede compartirse entre varios modelos; es indiferente o perjudicial en
-entrenamientos cortos, y lo es especialmente cuando cada trabajo debe compilar
-por su cuenta.
+puede compartirse entre varios modelos. Las dos condiciones son la misma:
+compartir el grafo entre $K$ sub-modelos divide el costo fijo por $K$, que es
+lo que corre la recta hacia abajo y adelanta el punto de equilibrio de unos
+1300\,s a unos 200. Por debajo de ese punto compilar es indiferente o
+perjudicial, y lo es especialmente cuando cada trabajo debe compilar por su
+cuenta.
 
 % -----------------------------------------------------------------------
 \section{Discusión}

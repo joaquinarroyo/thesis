@@ -77,8 +77,10 @@ concretadas:
     CUDA MPS, Ray y el Modelo Unificado, con y sin compilación estática, sobre tiempo,
     energía, memoria y utilización, verificando además que ninguna estrategia degrade la
     calidad del entrenamiento. De ahí se desprende la guía de selección por tamaño de modelo
-    y tipo de carga, y el hallazgo de que el efecto de la compilación depende de la
-    estrategia y no del modelo.
+    y tipo de carga, y el hallazgo de que la compilación estática se amortiza con la
+    duración del entrenamiento a la misma tasa para las cuatro estrategias: lo que la
+    estrategia fija no es cuánto rinde compilar, sino cuánto tiene que durar la corrida
+    para que empiece a rendir.
 
     \item \emph{Implementación independiente del Modelo Unificado.}
     Se implementó desde cero el enfoque propuesto por \cite{unifiednn} ---cuyos autores no
