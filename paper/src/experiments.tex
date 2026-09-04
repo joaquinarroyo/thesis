@@ -224,6 +224,18 @@ Para el Modelo Unificado, recuérdese que las columnas sin y con
 para esta estrategia la compilación no es un cambio aislado sino la conmutación
 entre dos configuraciones completas.
 
+El resultado se lee primero agregado, que es como están armadas las figuras:
+la media geométrica del \emph{speedup} por clase de tamaño y por ejecutor.
+Sin compilación, en modelos pequeños las tres quedan cerca ---$1.76\times$
+MPS, $1.80\times$ Ray, $2.36\times$ el Modelo Unificado---; en medianos MPS
+lidera con $1.47\times$ contra $1.34\times$ y $1.26\times$; y en grandes la
+distancia se abre a su favor, $1.68\times$ contra $1.45\times$ y $1.09\times$.
+Compilar invierte el orden en las tres clases: el Modelo Unificado pasa a
+$3.34\times$, $1.52\times$ y $1.19\times$, mientras MPS queda en $1.35\times$,
+$1.32\times$ y $1.63\times$. Los tres bloques que siguen bajan a los
+experimentos que explican esos promedios ---los extremos y los
+contraejemplos---, y no al recorrido completo, que está en la tabla.
+
 \textbf{Modelos pequeños.} El Modelo Unificado domina en ensambles con
 modelos ligeros: en E06 (MLP, $K=15$) alcanza $5.78\times$ sin compilación y
 $6.89\times$ con ella, frente a $1.75\times$ de MPS y $1.81\times$ de Ray.
@@ -293,6 +305,19 @@ experimento y estrategia.
     \label{fig:speedup_base}
 \end{figure}
 
+\begin{figure}[!ht]
+    \centering
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{tradeoffs_nocompile/tradeoff_profile.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{tradeoffs_compile/tradeoff_profile.png}}
+    \caption{Perfil acumulado sobre los quince experimentos: para cada factor
+    del eje horizontal, la fracción de experimentos en los que la estrategia lo
+    alcanza respecto de su propio \emph{baseline} secuencial, en su misma
+    configuración de compilación.}
+    \label{fig:profile_base}
+\end{figure}
+
 Las barras dan el detalle experimento por experimento y dejan abierta la
 pregunta agregada, que un promedio contesta mal: una media alta puede venir de
 ganar mucho en dos cargas o poco en todas, y son cosas distintas para quien
@@ -313,19 +338,6 @@ lecturas juntas son el resultado de esta tesina en una figura: MPS y Ray
 compran tiempo con memoria, el Modelo Unificado compra memoria con tiempo, y
 cuál conviene depende de cuál de los dos recursos sea el que escasea.
 
-\begin{figure}[!ht]
-    \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{tradeoffs_nocompile/tradeoff_profile.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{tradeoffs_compile/tradeoff_profile.png}}
-    \caption{Perfil acumulado sobre los quince experimentos: para cada factor
-    del eje horizontal, la fracción de experimentos en los que la estrategia lo
-    alcanza respecto de su propio \emph{baseline} secuencial, en su misma
-    configuración de compilación.}
-    \label{fig:profile_base}
-\end{figure}
-
 % -----------------------------------------------------------------------
 \section{Evaluación en HPO}
 \label{sec:exp:hpo}
@@ -339,6 +351,17 @@ planificadores de Ray Tune, con y sin \texttt{torch.compile}.}
 \label{tab:hpo}
 \input{src/table_hpo.tex}
 \end{table}
+
+\begin{figure}[!ht]
+    \centering
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{hpo_nocompile/speedup.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{hpo_compile/speedup.png}}
+    \caption{\emph{Speedup} en los experimentos de HPO. Ray aparece con sus cuatro
+    planificadores.}
+    \label{fig:speedup_hpo}
+\end{figure}
 
 \textbf{Ray gana los cuatro experimentos sin compilación} ---de $1.51\times$ en
 E14 a $2.83\times$ en E15--- y tres de los cuatro con ella. Es el único
@@ -418,17 +441,6 @@ búsqueda es chico. Su incorporación al Modelo Unificado ---donde el
 enmascarado por época ya provee el mecanismo--- sigue siendo la extensión de
 mayor retorno esperable, y el umbral de $K$ a partir del cual la poda deja de
 ser gratuita es un parámetro que esa extensión debería exponer.
-
-\begin{figure}[!ht]
-    \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{hpo_nocompile/speedup.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{hpo_compile/speedup.png}}
-    \caption{\emph{Speedup} en los experimentos de HPO. Ray aparece con sus cuatro
-    planificadores.}
-    \label{fig:speedup_hpo}
-\end{figure}
 
 % -----------------------------------------------------------------------
 \section{Invariancia de la calidad del entrenamiento}
@@ -556,30 +568,32 @@ detectarlas.
     \label{fig:energy_eff}
 \end{figure}
 
-La eficiencia energética (samples/J) no sigue el mismo \emph{ranking} que el
-\emph{speedup}. La Figura~\ref{fig:energy_eff} muestra que para modelos pequeños el
-Modelo Unificado es también el más eficiente energéticamente: en E06 consume
-$\approx 403$\,J sin compilación frente a $\approx 1559$\,J de MPS y
-$\approx 1941$\,J de Ray, sobre un \emph{baseline} de $\approx 2463$\,J. Al ejecutar
-un único contexto CUDA, la GPU opera durante un tiempo mucho menor y a una
-carga más sostenida, reduciendo el consumo total.
+La energía relativa al \emph{baseline} ordena a las estrategias por clase de
+tamaño, y no en el mismo orden que el tiempo. Sin compilación, en modelos
+pequeños el Modelo Unificado consume el 45\,\% de la energía secuencial contra
+el 71\,\% de MPS y el 81\,\% de Ray; en medianos las tres se juntan ---69\,\%,
+76\,\% y 81\,\%--- y en grandes el orden se da vuelta: MPS baja al 59\,\%, Ray
+al 69\,\% y el Modelo Unificado se queda en el 92\,\%. El mecanismo es el que
+gobierna también el tiempo: la fusión reparte un costo fijo entre los
+sub-modelos del grupo, de modo que rinde donde hay muchos y chicos y no rinde
+donde cada uno ya llena el dispositivo por su cuenta.
 
-Para modelos grandes la relación se invierte y el ahorro de tiempo no se
-traduce en un ahorro proporcional de energía, porque la concurrencia eleva la
-potencia instantánea del dispositivo. En E04, MPS reduce el tiempo un
-$1.68\times$ pero su energía ($\approx 66\,746$\,J frente a
-$\approx 114\,014$\,J del \emph{baseline}) mejora en una proporción menor que el
-tiempo. El caso extremo es el Modelo Unificado en E03: consume
-$\approx 63\,764$\,J contra $\approx 45\,369$\,J del \emph{baseline}, es decir un
-40\,\% \emph{más} de energía, coherente con ser también la única
-configuración que resulta más lenta que la ejecución secuencial.
+Los dos extremos de la campaña son del Modelo Unificado y están en las puntas
+de ese mismo eje. En E06 consume $\approx 403$\,J sin compilación frente a
+$\approx 1559$\,J de MPS y $\approx 1941$\,J de Ray, sobre un \emph{baseline}
+de $\approx 2463$\,J: entrenar los quince MLP a la vez cuesta el 16\,\% de lo
+que cuesta entrenarlos de a uno. En E03, con solo dos ResNet-50, consume
+$\approx 63\,764$\,J contra $\approx 45\,369$\,J del \emph{baseline}, un
+40\,\% \emph{más}, coherente con ser también la única configuración más lenta
+que la ejecución secuencial. MPS no alcanza ninguno de los dos lados: sobre
+los quince experimentos se mueve entre el 56 y el 85\,\% del \emph{baseline}.
 
-Un patrón que atraviesa la tabla es que la estrategia más rápida y la más
-eficiente coinciden con frecuencia, pero no siempre: en E09 sin compilación
+La estrategia más rápida y la más eficiente coinciden con frecuencia, pero no
+siempre, y E09 sirve de contraejemplo en las dos direcciones. Sin compilación
 MPS es la más rápida ($2.48\times$) y sin embargo el Modelo Unificado, más
 lento, consume una cantidad similar ($\approx 16\,586$\,J contra
-$\approx 16\,245$\,J). Donde la diferencia es más marcada es con compilación
-en E09: el Modelo Unificado es a la vez el más rápido y el más eficiente,
+$\approx 16\,245$\,J). Con compilación el mismo experimento da vuelta los dos
+órdenes a la vez: el Modelo Unificado es el más rápido y el más eficiente,
 con $\approx 11\,364$\,J frente a $\approx 15\,320$\,J de MPS.
 
 Los experimentos de HPO exigen una lectura aparte, porque allí las
@@ -652,7 +666,11 @@ no hace que la placa tire más; el ahorro de energía es casi enteramente el de
 haber terminado antes, lo que explica que el logaritmo de la energía relativa
 y el del tiempo relativo correlacionen a $r = 0.89$.
 
-Las excepciones son pocas y todas del mismo tipo. En E09 Ray sostiene
+Las excepciones son pocas y de una sola clase. Sobre los once experimentos del
+banco la potencia relativa media queda en $0.99$--$1.00\times$ en los modelos
+grandes y en $1.01$--$1.02\times$ en los medianos para las tres estrategias, y
+solo en los pequeños se separa: $1.46\times$ en Ray, $1.25\times$ en MPS y
+$1.05\times$ en el Modelo Unificado. En E09 Ray sostiene
 $1.68\times$ la potencia del \emph{baseline} y MPS $1.56\times$; en E15,
 $1.51\times$ y $1.47\times$. Son cargas de modelos pequeños donde la
 concurrencia satura el dispositivo con trabajo de coordinación: la placa tira
@@ -693,14 +711,28 @@ que una estrategia concurrente pueda quedar marginalmente por debajo.
 \end{figure}
 
 Lo que la Figura~\ref{fig:vram_peak} muestra es que el \emph{overhead} de memoria
-de la concurrencia depende fuertemente de cómo se la implemente. MPS eleva el
-pico entre $1.35\times$ y $4.73\times$ respecto del \emph{baseline}, y Ray lo supera
-en 10 de los 15 experimentos por la memoria adicional de sus actores. El
-Modelo Unificado es el más económico de los tres en los quince, con picos
+de la concurrencia depende de cómo se la implemente y, a diferencia del
+tiempo, no depende de la clase de tamaño. MPS multiplica el pico del
+\emph{baseline} por $2.50$, $1.75$ y $2.00$ ---pequeños, medianos, grandes--- y
+Ray por $2.47$, $2.05$ y $2.68$, sin patrón por tamaño y con extremos de
+$1.35\times$ y $4.73\times$ sobre los quince experimentos; Ray supera a MPS en
+10 de ellos por la memoria adicional de sus actores. El Modelo Unificado se
+queda en $1.10$, $1.20$ y $1.15$, plano, y es el más económico de los tres en
+los quince, con picos
 entre el 22\,\% y el 81\,\% de los de MPS: al no replicar el contexto CUDA por
 proceso ---varios cientos de MB cada uno--- ni duplicar los búferes del
 DataLoader, su costo respecto del \emph{baseline} se mantiene entre $0.76\times$ y
 $1.83\times$ incluso con quince sub-modelos residentes.
+
+\begin{figure}[!ht]
+    \centering
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{hpo_nocompile/vram_peak.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{hpo_compile/vram_peak.png}}
+    \caption{Memoria pico en VRAM en los experimentos de HPO.}
+    \label{fig:vram_peak_hpo}
+\end{figure}
 
 El contraste más nítido es E06: MPS y Ray necesitan $\approx 2843$ y
 $\approx 2815$\,MB para los 15 MLP, mientras el Modelo Unificado usa
@@ -712,16 +744,6 @@ dimensión, y a diferencia de su ventaja en tiempo ---que se desvanece cuando
 $K$ es chico--- se sostiene sin compilación en los quince experimentos; con ella, en doce de
 los quince ---en E07, E08 y E10 MPS queda por debajo---. Qué habilita esa holgura se retoma en la
 síntesis de \S\ref{sec:exp:discussion}.
-
-\begin{figure}[!ht]
-    \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{hpo_nocompile/vram_peak.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{hpo_compile/vram_peak.png}}
-    \caption{Memoria pico en VRAM en los experimentos de HPO.}
-    \label{fig:vram_peak_hpo}
-\end{figure}
 
 En HPO el patrón se repite con la misma jerarquía
 (Figura~\ref{fig:vram_peak_hpo}), y con una consecuencia operativa más
@@ -782,9 +804,10 @@ La utilización temporal que reporta NVML~\cite{nvml_util} confirma la premisa
 de esta tesina y al mismo tiempo advierte contra usarla como métrica de
 rendimiento.
 
-La confirma en el \emph{baseline}: entrenando un modelo por vez, la GPU está activa
-apenas el 9\,\% del tiempo en E05 y E06 (MLP), un 25\,\% en E07 y entre el
-50\,\% y el 64\,\% en los experimentos con ResNet. Es exactamente el recurso
+La confirma en el \emph{baseline}: entrenando un modelo por vez, la GPU queda
+activa el 20\,\% del tiempo en la clase pequeña, el 54\,\% en la mediana y el
+56\,\% en la grande, con el piso en E05 y E06 ---un 9\,\%, un MLP--- y el
+techo en E10, con un 60\,\%. Es exactamente el recurso
 ocioso que motiva la concurrencia, y explica por qué el margen de mejora es
 mayor cuanto más pequeño es el modelo.
 
@@ -799,7 +822,14 @@ mayor cuanto más pequeño es el modelo.
 \end{figure}
 
 Pero la advertencia es igual de clara, y aparece al ordenar las estrategias
-de la Figura~\ref{fig:gpu_util} por utilización en lugar de por tiempo. En E11 ---cinco pliegues de
+de la Figura~\ref{fig:gpu_util} por utilización en lugar de por tiempo. Las
+tres elevan la ocupación sobre el \emph{baseline} y en el mismo orden en las
+tres clases: Ray primero ---el 61, el 86 y el 98\,\% en pequeños, medianos y
+grandes---, MPS después ---el 24, el 81 y el 96\,\%--- y el Modelo Unificado
+último ---el 23, el 71 y el 71\,\%---. Ese orden no es el del tiempo: en la
+clase pequeña el Modelo Unificado es a la vez el más rápido y el que menos
+ocupa el dispositivo, y en la grande Ray sostiene el 98\,\% para quedar por
+detrás de MPS, que ocupa el 96. En E11 ---cinco pliegues de
 ResNet-50, la carga más pesada del banco--- Ray es el que más ocupa el
 dispositivo, con un 99.1\,\%, y es a la vez el más lento de los tres
 ($1.45\times$ contra $1.79\times$ de MPS). El Modelo Unificado lo supera
@@ -1320,9 +1350,12 @@ Capítulo~\ref{sec:conclusions}.
 El \emph{ranking} energético diverge del \emph{ranking} de velocidad en un patrón predecible.
 Para modelos pequeños, el Modelo Unificado es el más eficiente en ambas
 dimensiones: reduce el tiempo y la energía simultáneamente, ya que opera la GPU
-durante un período mucho más corto a carga más sostenida. Para modelos grandes
-la concurrencia eleva la potencia instantánea, de modo que el ahorro de energía
-es menor que el ahorro de tiempo. Aun así la ejecución secuencial resulta la de
+durante un período mucho más corto a carga más sostenida. Es también la única
+clase donde la concurrencia eleva la potencia instantánea ---$1.46\times$ la
+del \emph{baseline} en Ray y $1.25\times$ en MPS---, de modo que para esas dos
+el ahorro de energía queda por debajo del de tiempo; en modelos medianos y
+grandes la potencia relativa vuelve a $1\times$ y la energía sigue al tiempo
+casi exactamente. Aun así la ejecución secuencial resulta la de
 mayor consumo en 25 de las 30 combinaciones medidas: las excepciones no
 corresponden a los modelos grandes como categoría sino a las configuraciones
 cuyo \emph{speedup} es escaso o nulo ---el Modelo Unificado en E03, Ray en E14, y en E07 con compilación tanto Ray
