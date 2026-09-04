@@ -206,13 +206,13 @@ cerrado, con el conjunto de trabajos fijado de antemano.
 \label{sec:exp:results}
 % -----------------------------------------------------------------------
 
-La Tabla~\ref{tab:base} presenta los resultados completos para E01--E11.
-Las celdas resaltadas indican la mejor estrategia por experimento y
-configuración de compilación.
+La Tabla~\ref{tab:base} reúne los resultados completos de E01--E11.
 
 \begin{table}[p]
 \caption{Resultados E01--E11: tiempo de grupo, utilización GPU y \emph{speedup}
-respecto del \emph{baseline} secuencial, con y sin \texttt{torch.compile}.}
+respecto del \emph{baseline} secuencial, con y sin \texttt{torch.compile}. Las
+celdas resaltadas marcan la mejor estrategia de cada experimento y
+configuración.}
 \label{tab:base}
 \input{src/table_base.tex}
 \end{table}
@@ -298,7 +298,9 @@ pregunta agregada, que un promedio contesta mal: una media alta puede venir de
 ganar mucho en dos cargas o poco en todas, y son cosas distintas para quien
 tiene que elegir una estrategia sin saber de antemano qué va a correr. La
 Figura~\ref{fig:profile_base} la responde por acumulación: para cada factor,
-en cuántos de los quince experimentos la estrategia lo alcanza.
+en cuántos de los quince experimentos la estrategia lo alcanza. Los cocientes
+van siempre contra el \emph{baseline} secuencial y nunca contra la mejor
+estrategia, de modo que agregar o quitar una no mueve las curvas de las demás.
 
 En el panel sin compilación, MPS baja del $0.9\times$ del tiempo secuencial en los quince
 experimentos y de $0.75\times$ en catorce; Ray, en quince y trece; el Modelo
@@ -319,10 +321,8 @@ cuál conviene depende de cuál de los dos recursos sea el que escasea.
         \includegraphics[width=\textwidth]{tradeoffs_compile/tradeoff_profile.png}}
     \caption{Perfil acumulado sobre los quince experimentos: para cada factor
     del eje horizontal, la fracción de experimentos en los que la estrategia lo
-    alcanza respecto de su propio \emph{baseline}. Los cocientes se toman siempre
-    contra el \emph{baseline} secuencial ---en su misma configuración de
-    compilación--- y nunca contra la mejor estrategia, de modo que agregar o
-    quitar una no mueve las curvas de las demás.}
+    alcanza respecto de su propio \emph{baseline} secuencial, en su misma
+    configuración de compilación.}
     \label{fig:profile_base}
 \end{figure}
 
@@ -331,9 +331,7 @@ cuál conviene depende de cuál de los dos recursos sea el que escasea.
 \label{sec:exp:hpo}
 % -----------------------------------------------------------------------
 
-La Tabla~\ref{tab:hpo} presenta los resultados para los experimentos de
-optimización de hiperparámetros E12--E15, incluyendo los cuatro
-planificadores de Ray Tune evaluados.
+La Tabla~\ref{tab:hpo} reúne los resultados de E12--E15.
 
 \begin{table}[!tp]
 \caption{Resultados E12--E15 (HPO): comparación de estrategias y
@@ -428,7 +426,7 @@ ser gratuita es un parámetro que esa extensión debería exponer.
     \subfloat[Con \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{hpo_compile/speedup.png}}
     \caption{\emph{Speedup} en los experimentos de HPO. Ray aparece con sus cuatro
-    planificadores; la distancia entre FIFO y ASHA mide lo que aporta la poda.}
+    planificadores.}
     \label{fig:speedup_hpo}
 \end{figure}
 
@@ -494,13 +492,15 @@ apartamiento dependiera de la estrategia no habría razón para que coincidieran
     \centering
     \includegraphics[width=\textwidth]{quality_loss.png}
     \caption{Cambio relativo de la pérdida de validación contra la ejecución
-    secuencial. Se grafica en términos relativos porque la pérdida absoluta va
-    de $\approx 0{,}3$ en E05 a $\approx 6{,}0$ en E11.}
+    secuencial, con la misma banda y el mismo criterio que la
+    Figura~\ref{fig:quality_acc}.}
     \label{fig:quality_loss}
 \end{figure}
 
 La pérdida de la Figura~\ref{fig:quality_loss} sirve para controlar ese
-resultado con una métrica más sensible. La \emph{accuracy} es discreta: solo cambia
+resultado con una métrica más sensible, graficada en términos relativos por la
+misma razón de escala: la absoluta va de $\approx 0{,}3$ en E05 a
+$\approx 6{,}0$ en E11. La \emph{accuracy} es discreta: solo cambia
 cuando una predicción cruza el umbral de decisión, de modo que un corrimiento
 en las probabilidades puede dejarla intacta. La pérdida lo registra siempre.
 Si la concurrencia estuviera degradando el entrenamiento de un modo que la
@@ -595,7 +595,7 @@ realizarlo con menos energía.
         \includegraphics[width=\textwidth]{hpo_nocompile/energy_efficiency.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{hpo_compile/energy_efficiency.png}}
-    \caption{Eficiencia energética (samples/J) en los experimentos de HPO. Al normalizar por muestra procesada, la poda de configuraciones deja de contar como ahorro.}
+    \caption{Eficiencia energética (samples/J) en los experimentos de HPO.}
     \label{fig:energy_eff_hpo}
 \end{figure}
 
@@ -632,21 +632,19 @@ ejecución secuencial paga en tiempo lo que ahorra en potencia.
         \includegraphics[width=\textwidth]{tradeoffs_compile/tradeoff_power_time.png}}
     \caption{Potencia media frente a tiempo, ambos relativos al \emph{baseline} de
     cada experimento en su misma configuración de compilación, con un panel por
-    clase de tamaño y los mismos ejes en los tres. Como la energía es el
-    producto de los dos ejes, un consumo relativo constante es una recta: las
-    diagonales grises son esas isocurvas, y cada trazo ---punteado, guionado,
-    continuo--- corresponde al múltiplo que la clave le asigna. El marcador
-    lleno grande promedia los experimentos de su clase por media geométrica.
-    Llevan nombre la mejor y la peor estrategia de cada panel, leídas sobre el
-    eje vertical.}
+    clase de tamaño y los mismos ejes en los tres. Las diagonales grises son
+    isocurvas de energía relativa constante, una por cada múltiplo de la clave.
+    El marcador lleno grande promedia los experimentos de su clase por media
+    geométrica; llevan nombre la mejor y la peor estrategia de cada panel,
+    leídas sobre el eje vertical.}
     \label{fig:power_time}
 \end{figure}
 
 Ese producto se puede abrir, y conviene hacerlo porque los dos factores no
-pesan igual. La Figura~\ref{fig:power_time} pone la potencia media contra el
-tiempo, ambos relativos al \emph{baseline}; como la energía es el producto de los dos
-ejes, un consumo relativo constante es una recta y esas rectas son las
-diagonales del fondo. El grueso de la campaña se apila sobre la horizontal de
+pesan igual. La Figura~\ref{fig:power_time} los separa: como la energía es el
+producto de los dos ejes, cada isocurva del fondo reúne a las configuraciones
+que gastan lo mismo por caminos distintos ---más potencia durante menos tiempo,
+o al revés---. El grueso de la campaña se apila sobre la horizontal de
 $1\times$: la mediana de la potencia media relativa es $1.03\times$ en MPS,
 $1.02\times$ en Ray y $1.00\times$ en el Modelo Unificado, y 28 de las 45
 combinaciones caen dentro del $\pm5$\,\% de la potencia secuencial. Concurrir
@@ -751,21 +749,19 @@ es el costo fijo de la vectorización repartido entre solo dos sub-modelos.
     posibles: $y = K$, cada \emph{job} paga su memoria entera; $y = 1$, el grupo
     cuesta lo que un solo \emph{job}. La recta de cada estrategia es un ajuste por
     mínimos cuadrados sobre los logaritmos, y su exponente aparece en la clave.
-    Llevan nombre la mejor y la peor estrategia de cada columna: la comparación
-    que tiene sentido acá es entre las que corrieron la misma cantidad de
-    \emph{jobs}, no entre columnas. Dos corridas de una columna que coinciden
-    en memoria se separan levemente sobre el eje horizontal para que ninguna
-    quede oculta detrás de la otra.}
+    Llevan nombre la mejor y la peor estrategia de cada columna; dentro de una
+    columna, las corridas que coinciden en memoria se separan levemente sobre
+    el eje horizontal para que ninguna quede oculta detrás de la otra.}
     \label{fig:vram_law}
 \end{figure}
 
 Los picos por experimento admiten además una lectura conjunta. Ordenados
 contra la cantidad de \emph{jobs} del grupo, los mismos puntos describen una ley
-(Figura~\ref{fig:vram_law}), y sus dos referencias son los extremos que
-delimitan lo posible: si cada \emph{job} pagara su memoria entera el pico crecería
-como $K$, y si el grupo costara lo que un solo \emph{job} se mantendría en $1\times$.
-Un ajuste por mínimos cuadrados sobre los logaritmos ubica a cada estrategia
-entre esos extremos. Sin compilación, MPS crece como $K^{0.63}$ y Ray como
+(Figura~\ref{fig:vram_law}), y el exponente del ajuste ubica a cada estrategia
+entre los dos extremos que delimitan lo posible: pagar la memoria de cada
+\emph{job} o pagar la de uno solo. La comparación que tiene sentido es dentro de
+cada columna, entre estrategias que corrieron la misma cantidad de
+\emph{jobs}. Sin compilación, MPS crece como $K^{0.63}$ y Ray como
 $K^{0.55}$: comparten parte de la memoria ---el contexto CUDA en MPS, los
 pesos del \emph{dataset} en ambos--- pero el costo sigue creciendo con el tamaño del
 grupo. El Modelo Unificado crece como $K^{0.21}$, casi plano, que es la
@@ -821,20 +817,15 @@ procesos, mientras que el Modelo Unificado despacha el mismo trabajo en menos
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{base_nocompile/scatter_util_vs_time.png}
-    \caption{Tiempo frente a ocupación temporal de la GPU sobre los once
-    experimentos del banco, un punto por par (experimento, estrategia) y un
+    \caption{Tiempo relativo al \emph{baseline} de cada experimento frente a su
+    ocupación temporal de la GPU, en porcentaje absoluto, sobre los once
+    experimentos del banco: un punto por par (experimento, estrategia) y un
     panel por clase de tamaño, con los mismos ejes en los tres para que sean
-    comparables entre sí. El eje vertical es el objetivo; el horizontal, cuánto
-    costó en ocupación alcanzarlo, de modo que la esquina deseable es la de
-    abajo a la izquierda: menos tiempo, y menos ocupación para conseguirlo. El
-    marcador lleno grande promedia los experimentos de su clase ---media
-    geométrica, por tratarse de cocientes--- y los pálidos son los experimentos
-    que lo componen. Llevan nombre la mejor y la peor estrategia de cada panel,
-    leídas sobre el eje vertical; el \emph{baseline} queda fuera de esa
-    elección, porque es la referencia contra la que se divide y sería el peor
-    por construcción. Sobre los once experimentos la ocupación y el tiempo
-    relativo apenas se relacionan ($R^2 = 0.05$), que es justamente lo que
-    sostiene el argumento.}
+    comparables entre sí. El marcador lleno grande promedia los experimentos de
+    su clase ---media geométrica, por tratarse de cocientes--- y los pálidos son
+    los que lo componen. Llevan nombre la mejor y la peor estrategia de cada
+    panel, leídas sobre el eje vertical; el \emph{baseline} queda fuera de esa
+    elección, porque es la referencia contra la que se divide.}
     \label{fig:scatter_util}
 \end{figure}
 
@@ -848,10 +839,11 @@ desperdicio que motiva toda esta tesina---. Cuando no lo compra, como en Ray
 sobre E06, la utilización alta no indica aprovechamiento sino \emph{overhead}: el
 dispositivo está ocupado coordinando procesos.
 
-La Figura~\ref{fig:scatter_util} lo muestra de forma directa, y separar por
-clase de tamaño agrega algo que la versión anterior ---cuatro experimentos
-elegidos a mano--- no podía mostrar: la nube entera se corre hacia la derecha
-panel a panel. En modelos pequeños el \emph{baseline} ocupa la GPU alrededor de
+La Figura~\ref{fig:scatter_util} lo muestra de forma directa: sobre los once
+experimentos la ocupación y el tiempo relativo apenas se relacionan
+($R^2 = 0.05$). Separar por clase de tamaño agrega además algo que la versión
+anterior ---cuatro experimentos elegidos a mano--- no podía mostrar: la nube
+entera se corre hacia la derecha panel a panel. En modelos pequeños el \emph{baseline} ocupa la GPU alrededor de
 un 25\,\% y hay margen de sobra; en los grandes todo se apelmaza contra el
 90--100\,\%, y es ahí donde la ganancia se agota. Casi todas las estrategias
 caen por debajo de su \emph{baseline} y a su derecha ---menos tiempo, más
@@ -1202,17 +1194,13 @@ fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{base_nocompile/energy_vs_vram.png}
-    \caption{Costo en memoria frente a costo en energía, relativos al \emph{baseline}
-    de cada experimento y en ejes logarítmicos, de modo que un factor y su
-    inverso quedan a la misma distancia de $1\times$. Un panel por clase de
-    tamaño, con los mismos ejes en los tres; la estrella es el \emph{baseline},
-    en $(1\times, 1\times)$ por construcción, y la esquina deseable es la de
-    abajo a la izquierda: menos memoria \emph{y} menos energía que ejecutando
-    los \emph{jobs} de a uno. El marcador lleno grande promedia los
-    experimentos de su clase por media geométrica, y los pálidos son los que lo
-    componen. Llevan nombre la mejor y la peor estrategia de cada panel, leídas
-    sobre el eje vertical. El Modelo Unificado se ordena sobre $x\approx1$ en
-    las tres clases, mientras MPS y Ray se despliegan hacia la derecha.}
+    \caption{Costo en energía, sobre el eje vertical, frente a costo en memoria,
+    sobre el horizontal: ambos relativos al \emph{baseline} de cada experimento
+    y en ejes logarítmicos, con un panel por clase de tamaño y los mismos ejes
+    en los tres. La estrella es el \emph{baseline}, en $(1\times, 1\times)$ por
+    construcción. El marcador lleno grande promedia los experimentos de su clase
+    por media geométrica y los pálidos son los que lo componen; llevan nombre la
+    mejor y la peor estrategia de cada panel, leídas sobre el eje vertical.}
     \label{fig:energy_vs_vram}
 \end{figure}
 
@@ -1223,8 +1211,9 @@ que determinan \emph{cuánto más} entra en el mismo acelerador. En memoria su
 pico mediano es $1.14\times$ el del \emph{baseline} y en ningún experimento pasa de
 $1.47\times$, contra medianas de $2.07\times$ en MPS y $2.20\times$ en Ray que
 llegan hasta $4.7\times$ en los dos casos: la Figura~\ref{fig:energy_vs_vram}
-muestra que esa concentración sobre $x\approx1$ es sistemática y no un
-promedio afortunado. En
+muestra que esa concentración sobre el $1\times$ de memoria es sistemática en
+las tres clases de tamaño y no un promedio afortunado, mientras MPS y Ray se
+despliegan hacia la derecha. En
 utilización deja el dispositivo libre el 44\,\% del tiempo, contra el 25\,\%
 de MPS y el 10\,\% de Ray.
 
