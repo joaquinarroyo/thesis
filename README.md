@@ -24,14 +24,14 @@ citando la fuente. El código de fugue y de chorus va bajo MIT, en sus repos.
 
 | Ruta | Qué hay |
 | --- | --- |
-| `src/` | Fuente LaTeX. `main.tex` es la raíz; los capítulos y las tablas generadas están en `src/src/`. |
+| `paper/` | Fuente LaTeX. `main.tex` es la raíz; los capítulos y las tablas generadas están en `paper/src/`. |
 | `figs/` | Figuras que compila el documento. Se sincronizan a mano desde fugue (ver abajo). |
-| `papers/` | Bibliografía en PDF. |
-| `examples/` | Tesinas de referencia, para formato y alcance. |
-| `slides/` | Presentación de la defensa. Vacía por ahora. |
-| `main.pdf` | **El documento compilado**, última versión. Es lo que se lee si no querés compilar nada. |
-| `proposal.pdf` | Propuesta de tesina presentada. |
-| `topic.pdf` | Definición del tópico. |
+| `docs/papers/` | Bibliografía en PDF. |
+| `docs/examples/` | Tesinas de referencia, para formato y alcance. |
+| `presentation/` | Presentación de la defensa. Vacía por ahora. |
+| `paper/main.pdf` | **El documento compilado**, última versión. Es lo que se lee si no querés compilar nada. |
+| `docs/proposal.pdf` | Propuesta de tesina presentada. |
+| `docs/topic.pdf` | Definición del tópico. |
 
 ## Compilar
 
@@ -51,16 +51,16 @@ mano, si preferís:
 brew install tectonic                                # macOS
 curl -fsSL https://drop-sh.fullyjustified.net | sh   # Linux (deja el binario en el cwd)
 
-cd src && tectonic -X compile main.tex --outdir ..   # -> main.pdf en la raíz
+cd paper && tectonic -X compile main.tex             # -> paper/main.pdf
 ```
 
-`--outdir ..` no es opcional: el PDF versionado vive en la raíz, no dentro de
-`src/`. Sin eso queda una segunda copia en `src/main.pdf` y la de la raíz se
-queda vieja sin que nada avise.
+Sin `--outdir`: el PDF versionado vive en `paper/`, al lado de sus fuentes, que
+es donde tectonic lo deja. Mandarlo a otro lado deja una segunda copia que se
+queda vieja sin que nada avise, y una lo hizo.
 
 Resuelve la bibliografía y las pasadas necesarias solo; no hace falta el
 `pdflatex` → `bibtex` → `pdflatex` → `pdflatex` a mano. Con una TeX Live ya
-instalada, `latexmk -pdf main.tex` desde `src/` hace lo mismo.
+instalada, `latexmk -pdf main.tex` desde `paper/` hace lo mismo.
 
 La compilación emite warnings de fuentes (`rm-lmri9`, `zplmia`) y de
 `\hbox` subllenos en la bibliografía. Son cosméticos y esperados.
@@ -74,7 +74,7 @@ Las figuras son derivadas: las genera fugue a partir de los CSV de las corridas
 (`fugue plots`), que escribe un render con timestamp. **La copia a `figs/` es
 manual** — se elige el render que corresponde y se copia acá, respetando la
 estructura de subdirectorios (`base_compile/`, `hpo_nocompile/`, `ablation/`,
-etc.). Lo mismo con las tablas generadas, que van a `src/src/table_*.tex`.
+etc.). Lo mismo con las tablas generadas, que van a `paper/src/table_*.tex`.
 
 Copiar el conjunto entero de un mismo render, no figuras sueltas de renders
 distintos: mezclar renders es cómo el documento termina citando números de una

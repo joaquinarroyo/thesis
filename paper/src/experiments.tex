@@ -631,10 +631,14 @@ ejecución secuencial paga en tiempo lo que ahorra en potencia.
     \subfloat[Con \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{tradeoffs_compile/tradeoff_power_time.png}}
     \caption{Potencia media frente a tiempo, ambos relativos al \emph{baseline} de
-    cada experimento en su misma configuración de compilación. Como la energía
-    es el producto de los dos ejes, un consumo relativo constante es una recta:
-    las diagonales grises son esas isocurvas. Se nombran los puntos cuya
-    potencia se aparta del resto por el criterio de caja habitual.}
+    cada experimento en su misma configuración de compilación, con un panel por
+    clase de tamaño y los mismos ejes en los tres. Como la energía es el
+    producto de los dos ejes, un consumo relativo constante es una recta: las
+    diagonales grises son esas isocurvas, y cada trazo ---punteado, guionado,
+    continuo--- corresponde al múltiplo que la clave le asigna. El marcador
+    lleno grande promedia los experimentos de su clase por media geométrica.
+    Llevan nombre la mejor y la peor estrategia de cada panel, leídas sobre el
+    eje vertical.}
     \label{fig:power_time}
 \end{figure}
 
@@ -746,8 +750,12 @@ es el costo fijo de la vectorización repartido entre solo dos sub-modelos.
     grupo, en ejes logarítmicos. Las dos referencias grises son los extremos
     posibles: $y = K$, cada \emph{job} paga su memoria entera; $y = 1$, el grupo
     cuesta lo que un solo \emph{job}. La recta de cada estrategia es un ajuste por
-    mínimos cuadrados sobre los logaritmos, y su exponente aparece en la
-    clave.}
+    mínimos cuadrados sobre los logaritmos, y su exponente aparece en la clave.
+    Llevan nombre la mejor y la peor estrategia de cada columna: la comparación
+    que tiene sentido acá es entre las que corrieron la misma cantidad de
+    \emph{jobs}, no entre columnas. Dos corridas de una columna que coinciden
+    en memoria se separan levemente sobre el eje horizontal para que ninguna
+    quede oculta detrás de la otra.}
     \label{fig:vram_law}
 \end{figure}
 
@@ -813,19 +821,20 @@ procesos, mientras que el Modelo Unificado despacha el mismo trabajo en menos
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{base_nocompile/scatter_util_vs_time.png}
-    \caption{Tiempo frente a ocupación temporal de la GPU en cuatro experimentos
-    representativos ---E06 y E09 (modelos pequeños), E01 (mediano) y E11
-    (grande)---, un punto por par (experimento, estrategia). El
-    eje vertical es el objetivo; el horizontal, cuánto costó en ocupación
-    alcanzarlo. La l\'{i}nea punteada une, dentro de cada experimento, las
-    estrategias que ninguna otra supera a la vez en tiempo y en ocupación; en
-    color apagado, las que sí quedan superadas en ambas. Los cuatro
-    experimentos son casos, no una muestra de la que leer una tendencia: se
-    eligieron para mostrar un régimen cada uno ---E06 y E09 pequeños, E01
-    mediano, E11 grande--- y porque E09 es el contraejemplo que ordena la
-    discusión de esta sección. Sobre los once experimentos del banco la
-    ocupación y el tiempo relativo apenas se relacionan ($R^2 = 0.05$), que es
-    justamente lo que sostiene el argumento.}
+    \caption{Tiempo frente a ocupación temporal de la GPU sobre los once
+    experimentos del banco, un punto por par (experimento, estrategia) y un
+    panel por clase de tamaño, con los mismos ejes en los tres para que sean
+    comparables entre sí. El eje vertical es el objetivo; el horizontal, cuánto
+    costó en ocupación alcanzarlo, de modo que la esquina deseable es la de
+    abajo a la izquierda: menos tiempo, y menos ocupación para conseguirlo. El
+    marcador lleno grande promedia los experimentos de su clase ---media
+    geométrica, por tratarse de cocientes--- y los pálidos son los experimentos
+    que lo componen. Llevan nombre la mejor y la peor estrategia de cada panel,
+    leídas sobre el eje vertical; el \emph{baseline} queda fuera de esa
+    elección, porque es la referencia contra la que se divide y sería el peor
+    por construcción. Sobre los once experimentos la ocupación y el tiempo
+    relativo apenas se relacionan ($R^2 = 0.05$), que es justamente lo que
+    sostiene el argumento.}
     \label{fig:scatter_util}
 \end{figure}
 
@@ -839,8 +848,13 @@ desperdicio que motiva toda esta tesina---. Cuando no lo compra, como en Ray
 sobre E06, la utilización alta no indica aprovechamiento sino \emph{overhead}: el
 dispositivo está ocupado coordinando procesos.
 
-La Figura~\ref{fig:scatter_util} lo muestra de forma directa. Casi todas las
-estrategias caen por debajo de su \emph{baseline} y a su derecha ---menos tiempo, más
+La Figura~\ref{fig:scatter_util} lo muestra de forma directa, y separar por
+clase de tamaño agrega algo que la versión anterior ---cuatro experimentos
+elegidos a mano--- no podía mostrar: la nube entera se corre hacia la derecha
+panel a panel. En modelos pequeños el \emph{baseline} ocupa la GPU alrededor de
+un 25\,\% y hay margen de sobra; en los grandes todo se apelmaza contra el
+90--100\,\%, y es ahí donde la ganancia se agota. Casi todas las estrategias
+caen por debajo de su \emph{baseline} y a su derecha ---menos tiempo, más
 utilización---, pero hay excepciones en las dos direcciones. En E09 el Modelo
 Unificado queda por debajo y a la \emph{izquierda} del \emph{baseline}: recorta el tiempo un
 40\,\% mientras su utilización baja del 37.2\,\% al 35.4\,\%. Lo mismo ocurre
@@ -1190,10 +1204,15 @@ fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
     \includegraphics[width=\textwidth]{base_nocompile/energy_vs_vram.png}
     \caption{Costo en memoria frente a costo en energía, relativos al \emph{baseline}
     de cada experimento y en ejes logarítmicos, de modo que un factor y su
-    inverso quedan a la misma distancia de $1\times$. Cada punto lleva su
-    experimento; en color pleno, las estrategias que ninguna otra del mismo
-    experimento supera en las dos métricas. El Modelo Unificado se ordena
-    sobre $x\approx1$ y MPS y Ray se despliegan hacia la derecha.}
+    inverso quedan a la misma distancia de $1\times$. Un panel por clase de
+    tamaño, con los mismos ejes en los tres; la estrella es el \emph{baseline},
+    en $(1\times, 1\times)$ por construcción, y la esquina deseable es la de
+    abajo a la izquierda: menos memoria \emph{y} menos energía que ejecutando
+    los \emph{jobs} de a uno. El marcador lleno grande promedia los
+    experimentos de su clase por media geométrica, y los pálidos son los que lo
+    componen. Llevan nombre la mejor y la peor estrategia de cada panel, leídas
+    sobre el eje vertical. El Modelo Unificado se ordena sobre $x\approx1$ en
+    las tres clases, mientras MPS y Ray se despliegan hacia la derecha.}
     \label{fig:energy_vs_vram}
 \end{figure}
 
