@@ -564,7 +564,11 @@ detectarlas.
         \includegraphics[width=\textwidth]{base_nocompile/energy_efficiency.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{base_compile/energy_efficiency.png}}
-    \caption{Eficiencia energética (samples/J) por estrategia y experimento. Valores más altos indican mayor eficiencia.}
+    \caption{Eficiencia energética de cada estrategia, relativa a la del
+    \emph{baseline} secuencial del mismo experimento: por encima de $1\times$ la
+    estrategia entrega más muestras por joule que ejecutar los \emph{jobs} de a
+    uno. La magnitud absoluta, en muestras por joule, está en la columna
+    \textbf{Ef.} del Cuadro~\ref{tab:base}.}
     \label{fig:energy_eff}
 \end{figure}
 
@@ -609,7 +613,9 @@ realizarlo con menos energía.
         \includegraphics[width=\textwidth]{hpo_nocompile/energy_efficiency.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{hpo_compile/energy_efficiency.png}}
-    \caption{Eficiencia energética (samples/J) en los experimentos de HPO.}
+    \caption{Eficiencia energética en los experimentos de HPO, relativa al
+    \emph{baseline} secuencial de cada uno. Los valores absolutos están en la
+    columna \textbf{Ef.} del Cuadro~\ref{tab:hpo}.}
     \label{fig:energy_eff_hpo}
 \end{figure}
 
