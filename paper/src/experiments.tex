@@ -817,9 +817,13 @@ procesos, mientras que el Modelo Unificado despacha el mismo trabajo en menos
     representativos ---E06 y E09 (modelos pequeños), E01 (mediano) y E11
     (grande)---, un punto por par (experimento, estrategia). El
     eje vertical es el objetivo; el horizontal, cuánto costó en ocupación
-    alcanzarlo. La l\'{i}nea punteada une, dentro de cada experimento, las
-    estrategias que ninguna otra supera a la vez en tiempo y en ocupación; en
-    color apagado, las que sí quedan superadas en ambas. Los cuatro
+    alcanzarlo. La l\'{i}nea gris une los puntos de un mismo experimento y no
+    dice nada más que eso: sirve para seguirlos, no para leer un camino. En
+    color pleno, las estrategias que ninguna otra del mismo experimento supera
+    a la vez en tiempo y en ocupación; en color apagado, las que sí quedan
+    superadas en ambas. La flecha marca la esquina hacia la que se quiere ir,
+    que es la de abajo a la izquierda: menos tiempo, y menos ocupación para
+    conseguirlo. Los cuatro
     experimentos son casos, no una muestra de la que leer una tendencia: se
     eligieron para mostrar un régimen cada uno ---E06 y E09 pequeños, E01
     mediano, E11 grande--- y porque E09 es el contraejemplo que ordena la
@@ -1191,8 +1195,11 @@ fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
     \caption{Costo en memoria frente a costo en energía, relativos al \emph{baseline}
     de cada experimento y en ejes logarítmicos, de modo que un factor y su
     inverso quedan a la misma distancia de $1\times$. Cada punto lleva su
-    experimento; en color pleno, las estrategias que ninguna otra del mismo
-    experimento supera en las dos métricas. El Modelo Unificado se ordena
+    experimento, y la línea gris une los de uno mismo, sólo para poder
+    seguirlos; en color pleno, las estrategias que ninguna otra del mismo
+    experimento supera en las dos métricas. El cuadrante sombreado es el de
+    gastar menos memoria \emph{y} menos energía que ejecutando los jobs de a
+    uno. El Modelo Unificado se ordena
     sobre $x\approx1$ y MPS y Ray se despliegan hacia la derecha.}
     \label{fig:energy_vs_vram}
 \end{figure}
