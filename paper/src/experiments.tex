@@ -1170,47 +1170,47 @@ juntas.
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{lcccc}
+\begin{tabular}{lccccc}
 \toprule
 & \textbf{\emph{Speedup}} & \textbf{Energía} & \textbf{VRAM} &
-\textbf{Utiliz.} \\
-& \small(mediana) & \small(rel.) & \small(rel.) & \small(\%) \\
+\textbf{Utiliz.} & \textbf{$\Delta$ \emph{accuracy}} \\
+& \small(mediana) & \small(rel.) & \small(rel.) & \small(\%) & \small(pp) \\
 \midrule
-\multicolumn{5}{@{}l}{\textit{\small Sin \texttt{torch.compile}}} \\
+\multicolumn{6}{@{}l}{\textit{\small Sin \texttt{torch.compile}}} \\
 \addlinespace[2pt]
-MPS             & \textbf{1.56} & \textbf{0.64} & 2.10 & 74.8 \\
+MPS             & \textbf{1.56} & \textbf{0.64} & 2.10 & 74.8 & $-0.17$ \\
                 & \scriptsize 1.31--2.48 & \scriptsize 0.56--0.85
-                & \scriptsize 1.35--4.73 & \\
+                & \scriptsize 1.35--4.73 & & \scriptsize $-1.98$--$+1.42$ \\
 \addlinespace[2pt]
-Ray (FIFO)      & 1.42 & 0.76 & 2.25 & 89.7 \\
+Ray (FIFO)      & 1.42 & 0.76 & 2.25 & 89.7 & $+0.19$ \\
                 & \scriptsize 1.22--2.46 & \scriptsize 0.67--1.21
-                & \scriptsize 1.57--4.69 & \\
+                & \scriptsize 1.57--4.69 & & \scriptsize $-1.62$--$+1.65$ \\
 \addlinespace[2pt]
-Ray (mejor plan.) & 1.48 & 0.71 & 2.33 & 83.6 \\
+Ray (mejor plan.) & 1.48 & 0.71 & 2.33 & 83.6 & --- \\
                 & \scriptsize 1.23--2.83 & \scriptsize 0.53--0.96
-                & \scriptsize 1.57--4.69 & \\
+                & \scriptsize 1.57--4.69 & & \\
 \addlinespace[2pt]
-Modelo Unif.    & 1.23 & 0.83 & \textbf{1.20} & \textbf{56.1} \\
+Modelo Unif.    & 1.23 & 0.83 & \textbf{1.20} & \textbf{56.1} & $-0.07$ \\
                 & \scriptsize 0.70--5.78 & \scriptsize 0.16--1.41
-                & \scriptsize 0.76--1.83 & \\
+                & \scriptsize 0.76--1.83 & & \scriptsize $-1.43$--$+1.45$ \\
 \midrule
-\multicolumn{5}{@{}l}{\textit{\small Con \texttt{torch.compile}}} \\
+\multicolumn{6}{@{}l}{\textit{\small Con \texttt{torch.compile}}} \\
 \addlinespace[2pt]
-MPS             & 1.43 & 0.76 & 2.23 & 53.6 \\
+MPS             & 1.43 & 0.76 & 2.23 & 53.6 & $+0.25$ \\
                 & \scriptsize 1.03--2.03 & \scriptsize 0.52--1.03
-                & \scriptsize 0.91--5.07 & \\
+                & \scriptsize 0.91--5.07 & & \scriptsize $-1.59$--$+2.34$ \\
 \addlinespace[2pt]
-Ray (FIFO)      & 1.39 & 0.79 & 2.60 & 70.9 \\
+Ray (FIFO)      & 1.39 & 0.79 & 2.60 & 70.9 & $+0.06$ \\
                 & \scriptsize 1.04--1.98 & \scriptsize 0.65--1.14
-                & \scriptsize 1.35--4.73 & \\
+                & \scriptsize 1.35--4.73 & & \scriptsize $-1.85$--$+1.19$ \\
 \addlinespace[2pt]
-Ray (mejor plan.) & 1.47 & 0.75 & 2.60 & 63.4 \\
+Ray (mejor plan.) & 1.47 & 0.75 & 2.60 & 63.4 & --- \\
                 & \scriptsize 1.04--2.12 & \scriptsize 0.50--1.07
-                & \scriptsize 1.35--4.73 & \\
+                & \scriptsize 1.35--4.73 & & \\
 \addlinespace[2pt]
-Modelo Unif.    & \textbf{1.48} & \textbf{0.64} & \textbf{1.73} & \textbf{52.9} \\
+Modelo Unif.    & \textbf{1.48} & \textbf{0.64} & \textbf{1.73} & \textbf{52.9} & $-0.13$ \\
                 & \scriptsize 0.72--6.89 & \scriptsize 0.14--1.46
-                & \scriptsize 0.87--2.54 & \\
+                & \scriptsize 0.87--2.54 & & \scriptsize $-3.54$--$+2.40$ \\
 \bottomrule
 \end{tabular}
 \caption{Síntesis por estrategia sobre E01--E15, en las dos configuraciones de
@@ -1218,10 +1218,11 @@ compilación. Mediana y, debajo, el rango; energía y VRAM son relativas al
 \emph{baseline} de cada experimento y en negrita el mejor valor de cada columna
 dentro de su bloque. Ray aparece dos veces: bajo FIFO, que entrena todas las
 configuraciones hasta el final y es la única fila comparable a igual trabajo, y
-bajo el planificador más rápido de cada experimento, que poda y por lo tanto
-hace menos trabajo que las demás. La \emph{accuracy} queda fuera porque no
-separa a ninguna: las tres caen dentro del ruido del \emph{baseline}
-(\S\ref{sec:exp:quality}).}
+bajo el planificador más rápido de cada experimento, que poda y hace menos
+trabajo que las demás; por eso esa fila no lleva \emph{accuracy}. La columna de
+\emph{accuracy} cubre los trece experimentos de clasificación ---E05 y E06 son
+de regresión y van por $R^2$ (\S\ref{sec:exp:quality})--- y no destaca a
+ninguna estrategia en ninguno de los dos bloques.}
 \label{tab:integral}
 \end{table}
 
