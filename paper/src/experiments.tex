@@ -1186,9 +1186,9 @@ Ray (FIFO)      & 1.42 & 0.76 & 2.25 & 89.7 & $+0.19$ \\
                 & \scriptsize 1.22--2.46 & \scriptsize 0.67--1.21
                 & \scriptsize 1.57--4.69 & & \scriptsize $-1.62$--$+1.65$ \\
 \addlinespace[2pt]
-Ray (mejor plan.) & 1.48 & 0.71 & 2.33 & 83.6 & --- \\
+Ray (mejor plan.) & 1.48 & 0.71 & 2.33 & 83.6 & $-0.76$ \\
                 & \scriptsize 1.23--2.83 & \scriptsize 0.53--0.96
-                & \scriptsize 1.57--4.69 & & \\
+                & \scriptsize 1.57--4.69 & & \scriptsize $-5.22$--$+0.66$ \\
 \addlinespace[2pt]
 Modelo Unif.    & 1.23 & 0.83 & \textbf{1.20} & \textbf{56.1} & $-0.07$ \\
                 & \scriptsize 0.70--5.78 & \scriptsize 0.16--1.41
@@ -1204,9 +1204,9 @@ Ray (FIFO)      & 1.39 & 0.79 & 2.60 & 70.9 & $+0.06$ \\
                 & \scriptsize 1.04--1.98 & \scriptsize 0.65--1.14
                 & \scriptsize 1.35--4.73 & & \scriptsize $-1.85$--$+1.19$ \\
 \addlinespace[2pt]
-Ray (mejor plan.) & 1.47 & 0.75 & 2.60 & 63.4 & --- \\
+Ray (mejor plan.) & 1.47 & 0.75 & 2.60 & 63.4 & $-0.21$ \\
                 & \scriptsize 1.04--2.12 & \scriptsize 0.50--1.07
-                & \scriptsize 1.35--4.73 & & \\
+                & \scriptsize 1.35--4.73 & & \scriptsize $-7.65$--$+1.19$ \\
 \addlinespace[2pt]
 Modelo Unif.    & \textbf{1.48} & \textbf{0.64} & \textbf{1.73} & \textbf{52.9} & $-0.13$ \\
                 & \scriptsize 0.72--6.89 & \scriptsize 0.14--1.46
@@ -1219,10 +1219,11 @@ compilación. Mediana y, debajo, el rango; energía y VRAM son relativas al
 dentro de su bloque. Ray aparece dos veces: bajo FIFO, que entrena todas las
 configuraciones hasta el final y es la única fila comparable a igual trabajo, y
 bajo el planificador más rápido de cada experimento, que poda y hace menos
-trabajo que las demás; por eso esa fila no lleva \emph{accuracy}. La columna de
-\emph{accuracy} cubre los trece experimentos de clasificación ---E05 y E06 son
-de regresión y van por $R^2$ (\S\ref{sec:exp:quality})--- y no destaca a
-ninguna estrategia en ninguno de los dos bloques.}
+trabajo que las demás: en esa fila la \emph{accuracy} ya no compara a igual
+trabajo, e incluye lo que cuesta la poda. La columna cubre los trece
+experimentos de clasificación ---E05 y E06 son de regresión y van por $R^2$
+(\S\ref{sec:exp:quality})--- y solo esa fila se aparta del ruido del
+\emph{baseline}.}
 \label{tab:integral}
 \end{table}
 
@@ -1231,7 +1232,12 @@ favorece a MPS: gana la mediana de tiempo y la de energía sin costo en
 calidad. Ray no lidera ninguna columna con ninguno de sus dos planificadores.
 Dejarlo podar ---la fila del más rápido de cada experimento--- lo mejora en
 las dos dimensiones donde compite, de $1.42$ a $1.48$ en tiempo y de $0.76$ a
-$0.71$ en energía, y no le alcanza. Esa fila responde una pregunta distinta de
+$0.71$ en energía, y no le alcanza. Lo que sí hace es aparecer en la única
+columna donde alguna estrategia se sale del ruido: su \emph{accuracy} mediana
+cae de $+0.19$ a $-0.76$ puntos, y el costo está concentrado donde el espacio
+de búsqueda es chico ---$4.0$ y $6.9$ puntos en E12 y E13, nada en E14 y E15
+(Tabla~\ref{tab:pruning-cost})---. Es el intercambio completo en una fila:
+gana tiempo, gana energía y paga calidad. Esa fila responde una pregunta distinta de
 las otras tres y conviene decirlo: ASHA e HyperBand descartan configuraciones a
 mitad de camino, de modo que el grupo entrena menos que bajo MPS o el Modelo
 Unificado. Una fila dice qué hace Ray usado como se lo usaría en serio y la
