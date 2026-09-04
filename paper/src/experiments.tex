@@ -871,9 +871,9 @@ dispositivo está ocupado coordinando procesos.
 
 La Figura~\ref{fig:scatter_util} lo muestra de forma directa: sobre los once
 experimentos la ocupación y el tiempo relativo apenas se relacionan
-($R^2 = 0.05$). Separar por clase de tamaño agrega además algo que la versión
-anterior ---cuatro experimentos elegidos a mano--- no podía mostrar: la nube
-entera se corre hacia la derecha panel a panel. En modelos pequeños el \emph{baseline} ocupa la GPU alrededor de
+($R^2 = 0.05$). Separar por clase de tamaño agrega además algo que el conjunto,
+mirado de una vez, no deja ver: la nube entera se corre hacia la derecha panel
+a panel. En modelos pequeños el \emph{baseline} ocupa la GPU alrededor de
 un 25\,\% y hay margen de sobra; en los grandes todo se apelmaza contra el
 90--100\,\%, y es ahí donde la ganancia se agota. Casi todas las estrategias
 caen por debajo de su \emph{baseline} y a su derecha ---menos tiempo, más
@@ -1334,13 +1334,10 @@ todavía potencial, y es independiente de su rendimiento.
 La segunda es lo que cada una regala. Ray trae los planificadores con poda sin
 costo de implementación, y esa es la razón por la que gana los cuatro
 experimentos de HPO sin compilación pese a no liderar ninguna columna de la
-Tabla~\ref{tab:integral}. MPS no exige modificar el código de entrenamiento: quien ya lanza varios
-trabajos en paralelo activa el servicio y sus procesos pasan a ser clientes
-sin cambiar una línea. Lo que sí exige es disponer de esa forma de lanzarlos y
-de permisos para levantar el \emph{daemon}. El Modelo Unificado es el
-inverso: no depende de infraestructura externa, pero requiere que el bucle de
-entrenamiento esté escrito contra él, y mientras no exista como biblioteca esa
-es su principal barrera de adopción.
+Tabla~\ref{tab:integral}. MPS regala el código: quien ya lanza varios trabajos
+en paralelo activa el servicio y sus procesos pasan a ser clientes sin cambiar
+una línea. El Modelo Unificado no regala nada, y es la contracara exacta de no
+pedir infraestructura: todo lo que ofrece hay que escribirlo contra él.
 
 La tercera es el aislamiento ante fallos, donde el orden se invierte respecto
 del resto de la sección. Ray es el único que aísla: cada \emph{trial} vive en su
@@ -1354,63 +1351,49 @@ entero. Es una fragilidad tolerable en el escenario supervisado que mide esta
 tesina ---una corrida que aborta se relanza--- pero es un argumento de peso en
 contra de las dos primeras en entornos desatendidos o de larga duración.
 
-\textbf{Modelos pequeños con $K$ grande.}
-El Modelo Unificado es la estrategia dominante en ensambles y validación
-cruzada con modelos ligeros, y por un margen que ninguna otra comparación de
-esta tesina reproduce. Al ejecutar todos los \emph{jobs} en un único contexto CUDA
-con un DataLoader compartido, elimina el \emph{overhead} de \emph{scheduling} entre procesos
-y amortiza el costo por paso sobre los $K$ sub-modelos. La ventaja escala con
-$K$: en E06 ($K=15$) alcanza $5.78\times$ sin compilación y $6.89\times$ con
-ella, mientras que MPS y Ray se mantienen por debajo de $2\times$; en E05
----mismo modelo y \emph{dataset} con $K=5$--- baja a $2.43\times$. Para grupos
-numerosos de modelos pequeños es superior tanto en tiempo como en energía.
+\textbf{Qué conviene en cada régimen.} Las secciones anteriores dan el detalle
+y la Tabla~\ref{tab:integral} el resumen; lo que sigue es la recomendación: la
+estrategia, la condición que la sostiene y el punto donde deja de valer.
 
-\textbf{Modelos medianos.}
-Aquí no hay una estrategia dominante y la respuesta depende de si se compila.
-Sin compilación MPS lidera los cuatro experimentos ($1.31$--$1.70\times$),
-seguido de Ray ($1.23$--$1.42\times$) y del Modelo Unificado
-($1.04$--$1.53\times$). Con compilación el orden se invierte y el Modelo
-Unificado pasa a liderar los cuatro, porque compila un grafo único en lugar de
-uno por proceso. En todos los casos los \emph{speedups} son moderados: \emph{jobs} de tamaño
-medio ya ocupan una fracción apreciable del acelerador por sí solos.
-La elección entre ellas depende también de factores operativos: MPS es más
-simple de configurar (una variable de entorno), Ray requiere gestionar el ciclo
-de vida del clúster, y el Modelo Unificado requiere que los modelos compartan
-arquitectura para aprovechar \texttt{vmap}.
+\textbf{Modelos pequeños con $K$ grande.} Es el único régimen donde una
+estrategia gana todas las dimensiones a la vez: el Modelo Unificado es el más
+rápido, el de menor energía y el de menor pico de memoria
+(\S\ref{sec:exp:results}, \S\ref{sec:exp:energy}, \S\ref{sec:exp:vram}), y
+llega ahí dejando además el dispositivo ocioso, que es la forma de ganar que
+deja lugar para un segundo grupo. La recomendación no tiene reservas mientras
+los sub-modelos compartan arquitectura y datos, que es lo que un ensamble y una
+validación cruzada dan por construcción.
 
-\textbf{Modelos grandes.}
-MPS es la estrategia más efectiva ($1.56\times$ en E03, $1.68\times$ en E04 y
-$1.79\times$ en E11). El Modelo Unificado se degrada cuando $K$ es pequeño: en
-E03, con solo dos ResNet-50, rinde $0.70\times$ ---la única configuración de
-toda la evaluación más lenta que el \emph{baseline}--- porque no hay entre qué
-repartir el costo fijo de la vectorización. La excepción es E11, donde con
-compilación y cinco pliegues alcanza $2.07\times$ y supera a MPS.
+\textbf{Modelos medianos.} No hay estrategia dominante y la decisión se reduce
+a si se compila: sin compilación conviene MPS y con compilación el Modelo
+Unificado (\S\ref{sec:exp:results}). Como en las dos configuraciones los
+\emph{speedups} de las tres son moderados, el desempate cae del lado de la
+memoria ---donde el Modelo Unificado tiene el margen más estable
+(\S\ref{sec:exp:vram})--- y del lado de lo que cada una le exige al usuario.
 
-\textbf{HPO.}
-Ray gana los cuatro experimentos de HPO sin compilación y tres de los cuatro
-con ella, y no por
-ejecutar más rápido sino por ejecutar menos. La comparación entre sus propios
-planificadores lo aísla: ASHA e HyperBand podan \emph{trials}
-($1.86\times$ y $1.80\times$ en E12) mientras que FIFO y \emph{median stopping}, que
-en la práctica entrenan todos los \emph{trials} hasta el final, quedan en
-$1.31$--$1.32\times$. Es decir que casi toda la ventaja de Ray sobre MPS
-($1.51\times$ en E12) proviene de la poda y no del mecanismo de concurrencia.
-Ni MPS ni el Modelo Unificado la implementan; para el segundo es una extensión
-natural y queda planteada como trabajo futuro en el
+\textbf{Modelos grandes.} MPS es la elección, y el Modelo Unificado deja de
+serlo por una razón que puede anticiparse antes de correr nada: necesita $K$
+suficiente para repartir el costo de la vectorización, y con $K=2$ pierde
+incluso contra el \emph{baseline} (\S\ref{sec:exp:results}). En E11, con cinco
+pliegues y compilación, lo revierte y supera a MPS, de modo que el criterio de
+elección no es el tamaño del modelo sino el producto entre tamaño y $K$.
+
+\textbf{HPO.} Conviene Ray, y conviene por sus planificadores y no por su
+mecanismo de concurrencia (\S\ref{sec:exp:hpo}). Eso vuelve la recomendación
+condicional en un sentido que las otras tres no son: si el espacio de búsqueda
+es chico la poda se cobra en calidad (Tabla~\ref{tab:pruning-cost}), y quien no
+pueda pagarla queda con MPS, que además es el más eficiente en energía por
+muestra de los cuatro experimentos (\S\ref{sec:exp:energy}). Es también el
+único de los cuatro regímenes donde la ventaja del ganador es trasladable:
+incorporar la poda al Modelo Unificado ---donde el enmascarado por época ya
+provee el mecanismo--- queda planteado como trabajo futuro en el
 Capítulo~\ref{sec:conclusions}.
 
-\textbf{Eficiencia energética.}
-El \emph{ranking} energético diverge del \emph{ranking} de velocidad en un patrón predecible.
-Para modelos pequeños, el Modelo Unificado es el más eficiente en ambas
-dimensiones: reduce el tiempo y la energía simultáneamente, ya que opera la GPU
-durante un período mucho más corto a carga más sostenida. Es también la única
-clase donde la concurrencia eleva la potencia instantánea ---$1.46\times$ la
-del \emph{baseline} en Ray y $1.25\times$ en MPS---, de modo que para esas dos
-el ahorro de energía queda por debajo del de tiempo; en modelos medianos y
-grandes la potencia relativa vuelve a $1\times$ y la energía sigue al tiempo
-casi exactamente. Aun así la ejecución secuencial resulta la de
-mayor consumo en 25 de las 30 combinaciones medidas: las excepciones no
-corresponden a los modelos grandes como categoría sino a las configuraciones
-cuyo \emph{speedup} es escaso o nulo ---el Modelo Unificado en E03, Ray en E14, y en E07 con compilación tanto Ray
-como MPS---,
-que sostienen mayor potencia sin acortar proporcionalmente el tiempo.
+Las cuatro tienen una forma común, y es lo que se traslada a cargas que esta
+evaluación no cubre: ninguna depende del tamaño del modelo por sí solo, sino de
+cuánto trabajo hay para repartir entre los sub-modelos de un grupo y de cuánto
+de ese trabajo puede compartirse ---el contexto CUDA, el \emph{loader}, el
+grafo compilado---. Donde se comparte mucho gana el Modelo Unificado; donde no
+se comparte nada, el mecanismo que menos coordina, que es MPS; y HPO se sale
+del eje porque allí la palanca no es cómo se ejecuta el trabajo sino cuánto
+trabajo se ejecuta.
