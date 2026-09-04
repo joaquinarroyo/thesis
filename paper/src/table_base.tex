@@ -1,11 +1,11 @@
 \begingroup
 \scriptsize
 \renewcommand{\arraystretch}{1.15}
-\setlength{\tabcolsep}{2.5pt}
+\setlength{\tabcolsep}{2.3pt}
 \begin{tabular}{@{} l l l c c l r r r r r r r r @{}}
 \toprule
- & & & & & & \multicolumn{3}{c}{\textbf{Sin \texttt{torch.compile}}} & \multicolumn{3}{c}{\textbf{Con \texttt{torch.compile}}} \\
-\cmidrule(lr){7-9}\cmidrule(lr){10-12}
+& & & & & & \multicolumn{4}{c}{\textbf{Sin \texttt{torch.compile}}} & \multicolumn{4}{c}{\textbf{Con \texttt{torch.compile}}} \\
+\cmidrule(lr){7-10}\cmidrule(lr){11-14}
 \textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tipo} & \textbf{$N$} & \textbf{Ejecutor} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.} & \textbf{Spd} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.} & \textbf{Spd} \\
 \midrule
 \multicolumn{14}{@{}l}{\textit{\small Modelos peque\~{n}os  ($18$--$88$\,MB/\emph{job})}} \\
