@@ -322,8 +322,7 @@ Las barras dan el detalle experimento por experimento y dejan abierta la
 pregunta agregada, que un promedio contesta mal: una media alta puede venir de
 ganar mucho en dos cargas o poco en todas, y son cosas distintas para quien
 tiene que elegir una estrategia sin saber de antemano qué va a correr. La
-Figura~\ref{fig:profile_base} la responde por acumulación: para cada factor,
-en cuántos de los quince experimentos la estrategia lo alcanza. Los cocientes
+Figura~\ref{fig:profile_base} la responde por acumulación. Los cocientes
 van siempre contra el \emph{baseline} secuencial y nunca contra la mejor
 estrategia, de modo que agregar o quitar una no mueve las curvas de las demás.
 
@@ -567,8 +566,8 @@ detectarlas.
     \caption{Eficiencia energética de cada estrategia, relativa a la del
     \emph{baseline} secuencial del mismo experimento: por encima de $1\times$ la
     estrategia entrega más muestras por joule que ejecutar los \emph{jobs} de a
-    uno. La magnitud absoluta, en muestras por joule, está en la columna
-    \textbf{Ef.} del Cuadro~\ref{tab:base}.}
+    uno. La magnitud absoluta está en la columna \textbf{Ef.} de la
+    Tabla~\ref{tab:base}.}
     \label{fig:energy_eff}
 \end{figure}
 
@@ -615,7 +614,7 @@ realizarlo con menos energía.
         \includegraphics[width=\textwidth]{hpo_compile/energy_efficiency.png}}
     \caption{Eficiencia energética en los experimentos de HPO, relativa al
     \emph{baseline} secuencial de cada uno. Los valores absolutos están en la
-    columna \textbf{Ef.} del Cuadro~\ref{tab:hpo}.}
+    columna \textbf{Ef.} de la Tabla~\ref{tab:hpo}.}
     \label{fig:energy_eff_hpo}
 \end{figure}
 
@@ -653,9 +652,9 @@ ejecución secuencial paga en tiempo lo que ahorra en potencia.
     \caption{Potencia media frente a tiempo, ambos relativos al \emph{baseline} de
     cada experimento en su misma configuración de compilación, con un panel por
     clase de tamaño y los mismos ejes en los tres. Las diagonales grises son
-    isocurvas de energía relativa constante, una por cada múltiplo de la clave.
-    El marcador lleno grande promedia los experimentos de su clase por media
-    geométrica; llevan nombre la mejor y la peor estrategia de cada panel,
+    isocurvas de energía relativa constante. El marcador lleno grande es la
+    media geométrica de su clase y los pálidos los experimentos que la
+    componen; llevan nombre la mejor y la peor estrategia de cada panel,
     leídas sobre el eje vertical.}
     \label{fig:power_time}
 \end{figure}
@@ -712,7 +711,7 @@ que una estrategia concurrente pueda quedar marginalmente por debajo.
         \includegraphics[width=\textwidth]{base_nocompile/vram_peak.png}}\\
     \subfloat[Con \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{base_compile/vram_peak.png}}
-    \caption{Memoria pico en VRAM por estrategia y experimento. Valores más bajos indican menor presión sobre el acelerador.}
+    \caption{Memoria pico en VRAM por estrategia y experimento.}
     \label{fig:vram_peak}
 \end{figure}
 
@@ -773,13 +772,11 @@ es el costo fijo de la vectorización repartido entre solo dos sub-modelos.
     \subfloat[Con \texttt{torch.compile}]{%
         \includegraphics[width=\textwidth]{tradeoffs_compile/tradeoff_vram_law.png}}
     \caption{Pico de VRAM relativo al \emph{baseline} frente a la cantidad de \emph{jobs} del
-    grupo, en ejes logarítmicos. Las dos referencias grises son los extremos
-    posibles: $y = K$, cada \emph{job} paga su memoria entera; $y = 1$, el grupo
-    cuesta lo que un solo \emph{job}. La recta de cada estrategia es un ajuste por
-    mínimos cuadrados sobre los logaritmos, y su exponente aparece en la clave.
-    Llevan nombre la mejor y la peor estrategia de cada columna; dentro de una
-    columna, las corridas que coinciden en memoria se separan levemente sobre
-    el eje horizontal para que ninguna quede oculta detrás de la otra.}
+    grupo, en ejes logarítmicos. Las dos rectas grises son los extremos $K^{1}$
+    y $K^{0}$; la de cada estrategia es un ajuste por mínimos cuadrados sobre
+    los logaritmos. Llevan nombre la mejor y la peor de cada columna, y las
+    corridas que coinciden en memoria se separan levemente sobre el eje
+    horizontal.}
     \label{fig:vram_law}
 \end{figure}
 
@@ -854,14 +851,11 @@ procesos, mientras que el Modelo Unificado despacha el mismo trabajo en menos
     \centering
     \includegraphics[width=\textwidth]{base_nocompile/scatter_util_vs_time.png}
     \caption{Tiempo relativo al \emph{baseline} de cada experimento frente a su
-    ocupación temporal de la GPU, en porcentaje absoluto, sobre los once
-    experimentos del banco: un punto por par (experimento, estrategia) y un
-    panel por clase de tamaño, con los mismos ejes en los tres para que sean
-    comparables entre sí. El marcador lleno grande promedia los experimentos de
-    su clase ---media geométrica, por tratarse de cocientes--- y los pálidos son
-    los que lo componen. Llevan nombre la mejor y la peor estrategia de cada
-    panel, leídas sobre el eje vertical; el \emph{baseline} queda fuera de esa
-    elección, porque es la referencia contra la que se divide.}
+    ocupación temporal de la GPU, en porcentaje absoluto: un punto por par
+    (experimento, estrategia) y un panel por clase de tamaño, con los mismos
+    ejes en los tres. Los marcadores siguen la convención de la
+    Figura~\ref{fig:power_time}; el \emph{baseline} aparece como una serie más y
+    queda fuera de la elección de nombres.}
     \label{fig:scatter_util}
 \end{figure}
 
@@ -1222,14 +1216,11 @@ Modelo Unif.    & \textbf{1.48} & \textbf{0.64} & \textbf{1.73} & \textbf{52.9} 
 \caption{Síntesis por estrategia sobre E01--E15, en las dos configuraciones de
 compilación. Mediana y, debajo, el rango; energía y VRAM son relativas al
 \emph{baseline} de cada experimento y en negrita el mejor valor de cada columna
-dentro de su bloque. Ray aparece dos veces: bajo FIFO, que entrena todas las
-configuraciones hasta el final y es la única fila comparable a igual trabajo, y
-bajo el planificador más rápido de cada experimento, que poda y hace menos
-trabajo que las demás: en esa fila la \emph{accuracy} ya no compara a igual
-trabajo, e incluye lo que cuesta la poda. La columna cubre los trece
-experimentos de clasificación ---E05 y E06 son de regresión y van por $R^2$
-(\S\ref{sec:exp:quality})--- y solo esa fila se aparta del ruido del
-\emph{baseline}.}
+dentro de su bloque. Ray aparece dos veces: bajo FIFO, la única fila comparable
+a igual trabajo, y bajo el planificador más rápido de cada experimento, que
+poda y por lo tanto no lo es. La columna de \emph{accuracy} cubre los trece
+experimentos de clasificación: E05 y E06 son de regresión y van por $R^2$
+(\S\ref{sec:exp:quality}).}
 \label{tab:integral}
 \end{table}
 
@@ -1290,10 +1281,8 @@ fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
     \caption{Costo en energía, sobre el eje vertical, frente a costo en memoria,
     sobre el horizontal: ambos relativos al \emph{baseline} de cada experimento
     y en ejes logarítmicos, con un panel por clase de tamaño y los mismos ejes
-    en los tres. La estrella es el \emph{baseline}, en $(1\times, 1\times)$ por
-    construcción. El marcador lleno grande promedia los experimentos de su clase
-    por media geométrica y los pálidos son los que lo componen; llevan nombre la
-    mejor y la peor estrategia de cada panel, leídas sobre el eje vertical.}
+    en los tres. Los marcadores siguen la convención de la
+    Figura~\ref{fig:power_time}, con la estrella en $(1\times, 1\times)$.}
     \label{fig:energy_vs_vram}
 \end{figure}
 
