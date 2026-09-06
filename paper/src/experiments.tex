@@ -165,18 +165,21 @@ frecuente incluso en revistas de primera línea.
 
 \textbf{Cómo leer las figuras del capítulo.} De lo anterior se sigue la
 convención, y se enuncia una sola vez acá para no repetirla en cada epígrafe.
-Las figuras llevan el factor \emph{dentro} del panel: cada estrategia aparece
-dos veces sobre un mismo eje, en el \textbf{tono oscuro sin compilar} y en el
-\textbf{claro compilando}. En las figuras de curvas la distinción va al trazo
----continuo sin compilar, punteado compilando---, porque una línea tiene un
-canal que una nube de puntos no tiene. Es la forma en que el trabajo más
-cercano reporta su propio factor transversal ---HFTA cruza precisión mixta
-contra FP32 en todos sus experimentos y la lleva al estilo de línea, no a un
-segundo panel--- y es lo que permite leer la comparación sin sostener una
-barra en la memoria mientras se busca la otra. Las excepciones son las dos
-dispersiones ---la de \S\ref{sec:exp:util} y la de \S\ref{sec:exp:discussion}---,
-donde los dos ejes ya están ocupados por métricas y el factor no tiene dónde
-entrar: de esas se reporta una sola configuración, y el epígrafe dice cuál.
+Las figuras de barras llevan el factor \emph{dentro} del panel: cada estrategia
+aparece dos veces sobre un mismo eje, en el \textbf{tono oscuro sin compilar} y
+en el \textbf{claro compilando}. Es la forma en que el trabajo más cercano
+reporta su propio factor transversal ---HFTA cruza precisión mixta contra FP32
+en todos sus experimentos y la lleva al estilo de línea, no a un segundo
+panel--- y es lo que permite leer la comparación sin sostener una barra en la
+memoria mientras se busca la otra.
+
+Las figuras de puntos y de curvas no pueden: sus dos ejes ya están ocupados por
+métricas y una segunda nube encima de la primera no es una comparación. Ésas
+conservan un panel por configuración, con los dos paneles sobre los mismos
+ejes, y son tres en todo el capítulo: una en \S\ref{sec:exp:results}, una en
+\S\ref{sec:exp:energy} y una en \S\ref{sec:exp:vram}. Las dos dispersiones de
+\S\ref{sec:exp:util} y \S\ref{sec:exp:discussion} ni siquiera eso: de ellas se
+reporta una sola configuración, y el epígrafe dice cuál.
 
 Con una salvedad, que también se enuncia una sola vez. En las figuras de HPO,
 Ray aparece con \textbf{un solo planificador por experimento}, el más rápido
@@ -369,13 +372,15 @@ tamaño y las dos configuraciones de compilación en cada una.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{tradeoffs/tradeoff_profile.png}
+    \subfloat[Sin \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{tradeoffs_nocompile/tradeoff_profile.png}}\\
+    \subfloat[Con \texttt{torch.compile}]{%
+        \includegraphics[width=\textwidth]{tradeoffs_compile/tradeoff_profile.png}}
     \caption{Perfil acumulado sobre los quince experimentos: para cada factor
     del eje horizontal, la fracción de experimentos en los que la estrategia lo
-    alcanza respecto del \emph{baseline} secuencial \emph{de su misma
-    configuración}. La distancia entre las dos curvas de un mismo color es
-    entonces lo que la estrategia gana o pierde contra un secuencial que
-    compila igual que ella, y no el efecto absoluto de compilar ---ese está en
+    alcanza respecto del \emph{baseline} secuencial de su misma configuración.
+    Los dos paneles comparten sus ejes. El efecto absoluto de compilar no se
+    lee acá ---cada panel se normaliza contra su propio secuencial--- sino en
     la Figura~\ref{fig:compile_effect}.}
     \label{fig:profile_base}
 \end{figure}
@@ -388,7 +393,7 @@ Figura~\ref{fig:profile_base} la responde por acumulación. Los cocientes
 van siempre contra el \emph{baseline} secuencial y nunca contra la mejor
 estrategia, de modo que agregar o quitar una no mueve las curvas de las demás.
 
-Siguiendo las curvas continuas del panel de tiempo, MPS baja del $0.9\times$
+En el panel sin compilación, MPS baja del $0.9\times$
 del tiempo secuencial en los quince
 experimentos y de $0.75\times$ en catorce; Ray, en quince y trece; el Modelo
 Unificado, en once y seis. Por debajo de la mitad del tiempo llegan dos
@@ -400,17 +405,16 @@ lecturas juntas son el resultado de esta tesina en una figura: MPS y Ray
 compran tiempo con memoria, el Modelo Unificado compra memoria con tiempo, y
 cuál conviene depende de cuál de los dos recursos sea el que escasea.
 
-Las curvas punteadas dicen qué le hace la compilación a ese intercambio.
-Conviene leerlas con cuidado: cada curva va contra el \emph{baseline} de su
-propia configuración, de modo que el corrimiento no mide cuánto acortó
-compilar sino cuánto terreno gana la estrategia contra un secuencial que
-también compila. Con esa lectura, el Modelo Unificado mejora su posición en
-tiempo ---la mediana pasa de $0.81\times$ a $0.67\times$--- y la empeora en
-memoria, de $1.20\times$ a $1.73\times$: el mismo canje de esta sección, un
-paso más en la misma dirección. MPS retrocede en las dos, de $0.64$ a
-$0.70\times$ y de $2.10$ a $2.23\times$; Ray no se mueve en tiempo
----$0.68\times$ en las dos configuraciones--- y retrocede en memoria, de
-$2.33$ a $2.60\times$.
+El panel con compilación mueve ese canje un paso más en la misma dirección
+para el Modelo Unificado, y en contra para las otras dos. Conviene leerlo con
+cuidado, porque cada panel se normaliza contra el secuencial de su propia
+configuración: lo que cambia entre paneles no es cuánto acortó compilar sino
+cuánto terreno gana cada estrategia contra un secuencial que también compila.
+Con esa lectura, la mediana del Modelo Unificado mejora en tiempo, de
+$0.81\times$ a $0.67\times$, y empeora en memoria, de $1.20\times$ a
+$1.73\times$; MPS retrocede en las dos, de $0.64$ a $0.70\times$ y de $2.10$ a
+$2.23\times$; y Ray no se mueve en tiempo ---$0.68\times$ en las dos--- y
+retrocede en memoria, de $2.33$ a $2.60\times$.
 
 % -----------------------------------------------------------------------
 \section{Evaluación en HPO}
