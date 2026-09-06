@@ -372,8 +372,11 @@ tamaño y las dos configuraciones de compilación en cada una.
     \includegraphics[width=\textwidth]{tradeoffs/tradeoff_profile.png}
     \caption{Perfil acumulado sobre los quince experimentos: para cada factor
     del eje horizontal, la fracción de experimentos en los que la estrategia lo
-    alcanza respecto del \emph{baseline} secuencial. La distancia entre las dos
-    curvas de un mismo color es el efecto de compilar sobre esa estrategia.}
+    alcanza respecto del \emph{baseline} secuencial \emph{de su misma
+    configuración}. La distancia entre las dos curvas de un mismo color es
+    entonces lo que la estrategia gana o pierde contra un secuencial que
+    compila igual que ella, y no el efecto absoluto de compilar ---ese está en
+    la Figura~\ref{fig:compile_effect}.}
     \label{fig:profile_base}
 \end{figure}
 
@@ -385,7 +388,8 @@ Figura~\ref{fig:profile_base} la responde por acumulación. Los cocientes
 van siempre contra el \emph{baseline} secuencial y nunca contra la mejor
 estrategia, de modo que agregar o quitar una no mueve las curvas de las demás.
 
-En el panel sin compilación, MPS baja del $0.9\times$ del tiempo secuencial en los quince
+Siguiendo las curvas continuas del panel de tiempo, MPS baja del $0.9\times$
+del tiempo secuencial en los quince
 experimentos y de $0.75\times$ en catorce; Ray, en quince y trece; el Modelo
 Unificado, en once y seis. Por debajo de la mitad del tiempo llegan dos
 experimentos en cada estrategia. El panel de memoria invierte el orden con la
@@ -395,6 +399,18 @@ mientras MPS lo consigue en uno y tres, y Ray en ninguno y uno. Las dos
 lecturas juntas son el resultado de esta tesina en una figura: MPS y Ray
 compran tiempo con memoria, el Modelo Unificado compra memoria con tiempo, y
 cuál conviene depende de cuál de los dos recursos sea el que escasea.
+
+Las curvas punteadas dicen qué le hace la compilación a ese intercambio.
+Conviene leerlas con cuidado: cada curva va contra el \emph{baseline} de su
+propia configuración, de modo que el corrimiento no mide cuánto acortó
+compilar sino cuánto terreno gana la estrategia contra un secuencial que
+también compila. Con esa lectura, el Modelo Unificado mejora su posición en
+tiempo ---la mediana pasa de $0.81\times$ a $0.67\times$--- y la empeora en
+memoria, de $1.20\times$ a $1.73\times$: el mismo canje de esta sección, un
+paso más en la misma dirección. MPS retrocede en las dos, de $0.64$ a
+$0.70\times$ y de $2.10$ a $2.23\times$; Ray no se mueve en tiempo
+---$0.68\times$ en las dos configuraciones--- y retrocede en memoria, de
+$2.33$ a $2.60\times$.
 
 % -----------------------------------------------------------------------
 \section{Evaluación en HPO}
