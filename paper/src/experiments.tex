@@ -163,13 +163,33 @@ se sigue de que uno sea significativo y el otro no, un error que
 \cite{gelman2006difference} y \cite{nieuwenhuis2011erroneous} documentan como
 frecuente incluso en revistas de primera línea.
 
-Por eso las figuras del capítulo llevan el factor \emph{dentro} del panel:
-cada estrategia aparece dos veces, en el tono oscuro sin compilar y en el
-claro compilando, sobre un mismo eje. Es la forma en que el trabajo más
+\textbf{Cómo leer las figuras del capítulo.} De lo anterior se sigue la
+convención, y se enuncia una sola vez acá para no repetirla en cada epígrafe.
+Las figuras llevan el factor \emph{dentro} del panel: cada estrategia aparece
+dos veces sobre un mismo eje, en el \textbf{tono oscuro sin compilar} y en el
+\textbf{claro compilando}. En las figuras de curvas la distinción va al trazo
+---continuo sin compilar, punteado compilando---, porque una línea tiene un
+canal que una nube de puntos no tiene. Es la forma en que el trabajo más
 cercano reporta su propio factor transversal ---HFTA cruza precisión mixta
 contra FP32 en todos sus experimentos y la lleva al estilo de línea, no a un
 segundo panel--- y es lo que permite leer la comparación sin sostener una
-barra en la memoria mientras se busca la otra.
+barra en la memoria mientras se busca la otra. Las excepciones son las dos
+dispersiones ---la de \S\ref{sec:exp:util} y la de \S\ref{sec:exp:discussion}---,
+donde los dos ejes ya están ocupados por métricas y el factor no tiene dónde
+entrar: de esas se reporta una sola configuración, y el epígrafe dice cuál.
+
+Con una salvedad, que también se enuncia una sola vez. En las figuras de HPO,
+Ray aparece con \textbf{un solo planificador por experimento}, el más rápido
+de los cuatro: con el factor adentro del panel, cuatro planificadores por dos
+configuraciones dan catorce entradas de clave y ninguna se lee. El
+planificador se elige sobre las corridas sin compilar y se sostiene en las dos
+barras, para que el par difiera en el factor y en nada más; la regla cuesta
+poco, porque el ganador coincide en las dos configuraciones en E12 y E14, y
+donde no coincide ---E13 y E15--- dibujar el elegido sin compilar en lugar del
+mejor disponible al compilar penaliza a Ray en un 0.7 y un 1.0\,\%, por debajo
+de la dispersión entre repeticiones. El desglose de los cuatro está completo
+en la Tabla~\ref{tab:hpo}, que es donde vive el dato granular: las figuras
+comparan estrategias y las tablas dan los números.
 
 \textbf{Los dos experimentos traídos del \emph{paper}.} E16 y E17 no siguen ese
 criterio: son los grupos A y B de UnifiedNN~\cite{unifiednn}, reproducidos con
@@ -325,10 +345,9 @@ tamaño y las dos configuraciones de compilación en cada una.
     \centering
     \includegraphics[width=\textwidth]{base/speedup_small.png}
     \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
-    compilar, en los experimentos de modelos pequeños. Cada estrategia aparece
-    dos veces: el tono oscuro sin \texttt{torch.compile} y el claro con él. La
-    referencia es la misma para las ocho barras, de modo que la barra clara del
-    \emph{baseline} mide qué le hizo compilar al propio secuencial.}
+    compilar, en los experimentos de modelos pequeños. La referencia es la
+    misma para las ocho barras, de modo que la barra clara del \emph{baseline}
+    mide qué le hizo compilar al propio secuencial.}
     \label{fig:speedup_small}
 \end{figure}
 
@@ -353,10 +372,8 @@ tamaño y las dos configuraciones de compilación en cada una.
     \includegraphics[width=\textwidth]{tradeoffs/tradeoff_profile.png}
     \caption{Perfil acumulado sobre los quince experimentos: para cada factor
     del eje horizontal, la fracción de experimentos en los que la estrategia lo
-    alcanza respecto del \emph{baseline} secuencial. El color es la estrategia
-    y el trazo la configuración ---continuo sin compilar, punteado
-    compilando---, de modo que la distancia entre las dos curvas de un mismo
-    color es el efecto de compilar sobre esa estrategia.}
+    alcanza respecto del \emph{baseline} secuencial. La distancia entre las dos
+    curvas de un mismo color es el efecto de compilar sobre esa estrategia.}
     \label{fig:profile_base}
 \end{figure}
 
@@ -397,11 +414,7 @@ planificadores de Ray Tune, con y sin \texttt{torch.compile}.}
     \centering
     \includegraphics[width=\textwidth]{hpo/speedup.png}
     \caption{\emph{Speedup} en los experimentos de HPO, con la referencia en el
-    \emph{baseline} secuencial sin compilar. Cada estrategia aparece dos veces,
-    en el tono oscuro sin \texttt{torch.compile} y en el claro con él. Ray
-    aparece con su mejor planificador por experimento, elegido sobre las
-    corridas sin compilar y sostenido en las dos barras; el desglose de los
-    cuatro está en la Tabla~\ref{tab:hpo}.}
+    \emph{baseline} secuencial sin compilar.}
     \label{fig:speedup_hpo}
 \end{figure}
 
@@ -440,16 +453,6 @@ responde con la comparación completa, y ahí Ray gana. Si la concurrencia
 degrada el entrenamiento se responde con todas las estrategias haciendo el
 mismo trabajo, y por eso el análisis de calidad de \S\ref{sec:exp:quality}
 restringe Ray a FIFO.
-
-Las figuras de esta sección dibujan a Ray con un solo planificador, el más
-rápido de cada experimento, porque con la compilación adentro del panel los
-cuatro darían catorce entradas de clave; el desglose completo se conserva en
-la Tabla~\ref{tab:hpo}. El planificador se elige sobre las corridas sin
-compilar y se sostiene en las dos barras, de manera que el par difiera en el
-factor y en nada más. La regla cuesta poco: el ganador coincide en las dos
-configuraciones en E12 y E14, y donde no coincide ---E13 y E15--- dibujar el
-elegido sin compilar en lugar del mejor disponible al compilar penaliza a Ray
-en un 0.7 y un 1.0\,\%, por debajo de la dispersión entre repeticiones.
 
 La pregunta complementaria ---qué cuesta la poda--- se responde comparando los
 planificadores de Ray entre sí, que es la única comparación donde todo lo
@@ -677,9 +680,7 @@ realizarlo con menos energía.
     \centering
     \includegraphics[width=\textwidth]{hpo/energy_efficiency.png}
     \caption{Eficiencia energética en los experimentos de HPO, relativa al
-    \emph{baseline} secuencial sin compilar de cada uno. Tono oscuro sin
-    \texttt{torch.compile}, claro con él; Ray, con su mejor planificador por
-    experimento (ver Figura~\ref{fig:speedup_hpo}). Los valores absolutos
+    \emph{baseline} secuencial sin compilar de cada uno. Los valores absolutos
     están en la columna \textbf{Ef.} de la Tabla~\ref{tab:hpo}.}
     \label{fig:energy_eff_hpo}
 \end{figure}
@@ -775,8 +776,7 @@ que una estrategia concurrente pueda quedar marginalmente por debajo.
     \centering
     \includegraphics[width=\textwidth]{base/vram_peak_small.png}
     \caption{Memoria pico en VRAM por estrategia, en los experimentos de
-    modelos pequeños. El tono oscuro es sin \texttt{torch.compile} y el claro
-    con él.}
+    modelos pequeños.}
     \label{fig:vram_peak_small}
 \end{figure}
 
@@ -812,9 +812,7 @@ $1.83\times$ incluso con quince sub-modelos residentes.
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{hpo/vram_peak.png}
-    \caption{Memoria pico en VRAM en los experimentos de HPO. Tono oscuro sin
-    \texttt{torch.compile}, claro con él; Ray, con su mejor planificador por
-    experimento (ver Figura~\ref{fig:speedup_hpo}).}
+    \caption{Memoria pico en VRAM en los experimentos de HPO.}
     \label{fig:vram_peak_hpo}
 \end{figure}
 
@@ -898,8 +896,7 @@ mayor cuanto más pequeño es el modelo.
     \includegraphics[width=\textwidth]{base/gpu_util_small.png}
     \caption{Utilización media de GPU por estrategia, en los experimentos de
     modelos pequeños, medida a nivel de grupo. Para \texttt{seq} se reporta el
-    promedio de las lecturas por trabajo. El tono oscuro es sin
-    \texttt{torch.compile} y el claro con él.}
+    promedio de las lecturas por trabajo.}
     \label{fig:gpu_util_small}
 \end{figure}
 
@@ -945,7 +942,8 @@ procesos, mientras que el Modelo Unificado despacha el mismo trabajo en menos
     \centering
     \includegraphics[width=\textwidth]{base_nocompile/scatter_util_vs_time.png}
     \caption{Tiempo relativo al \emph{baseline} de cada experimento frente a su
-    ocupación temporal de la GPU, en porcentaje absoluto: un punto por par
+    ocupación temporal de la GPU, en porcentaje absoluto, sin
+    \texttt{torch.compile}: un punto por par
     (experimento, estrategia) y un panel por clase de tamaño, con los mismos
     ejes en los tres. Los marcadores siguen la convención de la
     Figura~\ref{fig:power_time}; el \emph{baseline} aparece como una serie más y
@@ -988,9 +986,7 @@ $2.44\times$).
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{hpo/gpu_util.png}
-    \caption{Utilización media de GPU en los experimentos de HPO. Tono oscuro
-    sin \texttt{torch.compile}, claro con él; Ray, con su mejor planificador
-    por experimento (ver Figura~\ref{fig:speedup_hpo}).}
+    \caption{Utilización media de GPU en los experimentos de HPO.}
     \label{fig:gpu_util_hpo}
 \end{figure}
 
@@ -1469,7 +1465,8 @@ fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
     \includegraphics[width=\textwidth]{base_nocompile/energy_vs_vram.png}
     \caption{Costo en energía, sobre el eje vertical, frente a costo en memoria,
     sobre el horizontal: ambos relativos al \emph{baseline} de cada experimento
-    y en ejes logarítmicos, con un panel por clase de tamaño y los mismos ejes
+    y en ejes logarítmicos, sin \texttt{torch.compile}, con un panel por clase
+    de tamaño y los mismos ejes
     en los tres. Los marcadores siguen la convención de la
     Figura~\ref{fig:power_time}, con la estrella en $(1\times, 1\times)$.}
     \label{fig:energy_vs_vram}
