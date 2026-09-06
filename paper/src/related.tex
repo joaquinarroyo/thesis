@@ -207,8 +207,10 @@ iteraciones, \emph{CUDA Graphs} permite reproducir toda la secuencia de
 \emph{kernels} con una única llamada al \emph{driver}, eliminando el \emph{overhead} de lanzamiento.
 Tanto HFTA como UnifiedNN se evalúan sin este mecanismo, y ningún trabajo
 previo estudia cómo \texttt{torch.compile} interactúa con estrategias de
-concurrencia. Esta tesina cubre esa brecha comparando todas las estrategias
-con y sin compilación estática.
+concurrencia. Esta tesina cubre esa brecha con un diseño cruzado: las cuatro
+estrategias por las dos configuraciones de compilación sobre los mismos quince
+experimentos, que es lo que permite estimar el efecto de cada factor y su
+interacción en vez de comparar dos estudios paralelos.
 
 Sin embargo, el trabajo original de UnifiedNN presenta varias limitaciones que
 motivan la evaluación independiente de esta tesina. Primero, los puntos de

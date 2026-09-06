@@ -84,10 +84,13 @@ Las contribuciones principales de esta tesina son:
     que ninguna estrategia altere lo que el modelo aprende, contrastando
     \emph{accuracy} y pérdida contra el ruido propio del \emph{baseline}, algo que los
     trabajos previos rara vez reportan. Se evalúa cada estrategia con y sin
-    compilación estática (\texttt{torch.compile}), lo que revela una
-    interacción que ningún trabajo previo estudia: el efecto de la compilación
-    depende mucho más de la estrategia de concurrencia que del modelo, al
-    punto de invertir cuál conviene.
+    compilación estática (\texttt{torch.compile}), lo que revela un efecto que
+    ningún trabajo previo estudia: la compilación es un costo fijo que se
+    amortiza con la duración del entrenamiento, y lo hace a la misma tasa para
+    las cuatro estrategias. Lo que la estrategia cambia es el punto de
+    equilibrio ---cuánto tiene que durar una corrida para que compilar
+    convenga---, y ese punto separa al Modelo Unificado del resto por casi un
+    orden de magnitud.
 
     \item \textbf{Una implementación independiente del Modelo Unificado}
     propuesto por UnifiedNN~\cite{unifiednn}, dado que sus autores no
