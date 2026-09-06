@@ -1296,6 +1296,31 @@ Unificado mejora su posición relativa en casi todos los experimentos mientras
 MPS y Ray la empeoran, y lo mismo ocurre en las de eficiencia energética,
 memoria y utilización.
 
+\textbf{Qué implica para la guía de selección por tamaño.} La clase de tamaño
+no es la duración ---en este banco correlacionan apenas, con un $\rho$ de
+Spearman de $0.50$, y los modelos pequeños van de los 28\,s de E05 a los
+1819\,s de E15---, pero es la variable con la que la guía de
+\S\ref{sec:exp:results} está escrita, y conviene traducir la ley a ella. La
+mediana del cociente por clase ordena así: en modelos pequeños, 1.53 en MPS,
+1.39 en Ray y 1.23 en el secuencial contra 1.04 en el Modelo Unificado; en
+medianos, 1.32, 1.32 y 1.16 contra 1.00; en grandes, 0.94, 0.94 y 0.96 contra
+0.85.
+
+La conclusión no es que compilar convenga en los modelos pequeños ---no
+conviene en ninguna estrategia, porque son en promedio las corridas más
+cortas--- sino que allí el Modelo Unificado es el único al que \emph{no
+perjudica}: gana 2 de los 6 experimentos pequeños contra 0 de 6 de las otras
+tres. En los grandes, donde todas amortizan, la ventaja se borra: gana 2 de 4
+contra 3 de 4. El punto de equilibrio bajo no hace bueno a compilar en
+régimen corto; hace que una sola estrategia lo tolere.
+
+Dos reservas sobre este párrafo. La mediana de los pequeños del Modelo
+Unificado resume seis cocientes que van de 0.51 a 1.62, un rango de un factor
+de tres, mientras las otras columnas son bastante más compactas; y son entre
+cuatro y seis experimentos por celda. Es una tendencia consistente con la ley
+de la Figura~\ref{fig:compile_effect}, que es donde la afirmación está
+medida, y no una medición independiente de ella.
+
 En conjunto, \texttt{torch.compile} conviene cuando el entrenamiento es
 suficientemente largo para amortizar la compilación y cuando esa compilación
 puede compartirse entre varios modelos. Las dos condiciones son la misma:
