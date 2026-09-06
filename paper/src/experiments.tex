@@ -441,6 +441,16 @@ degrada el entrenamiento se responde con todas las estrategias haciendo el
 mismo trabajo, y por eso el análisis de calidad de \S\ref{sec:exp:quality}
 restringe Ray a FIFO.
 
+Las figuras de esta sección dibujan a Ray con un solo planificador, el más
+rápido de cada experimento, porque con la compilación adentro del panel los
+cuatro darían catorce entradas de clave; el desglose completo se conserva en
+la Tabla~\ref{tab:hpo}. El planificador se elige sobre las corridas sin
+compilar y se sostiene en las dos barras, de manera que el par difiera en el
+factor y en nada más. La regla cuesta poco: el ganador coincide en las dos
+configuraciones en E12 y E14, y donde no coincide ---E13 y E15--- dibujar el
+elegido sin compilar en lugar del mejor disponible al compilar penaliza a Ray
+en un 0.7 y un 1.0\,\%, por debajo de la dispersión entre repeticiones.
+
 La pregunta complementaria ---qué cuesta la poda--- se responde comparando los
 planificadores de Ray entre sí, que es la única comparación donde todo lo
 demás se mantiene fijo. Tomando la mejor configuración hallada, que es el
@@ -667,7 +677,9 @@ realizarlo con menos energía.
     \centering
     \includegraphics[width=\textwidth]{hpo/energy_efficiency.png}
     \caption{Eficiencia energética en los experimentos de HPO, relativa al
-    \emph{baseline} secuencial sin compilar de cada uno. Los valores absolutos
+    \emph{baseline} secuencial sin compilar de cada uno. Tono oscuro sin
+    \texttt{torch.compile}, claro con él; Ray, con su mejor planificador por
+    experimento (ver Figura~\ref{fig:speedup_hpo}). Los valores absolutos
     están en la columna \textbf{Ef.} de la Tabla~\ref{tab:hpo}.}
     \label{fig:energy_eff_hpo}
 \end{figure}
@@ -800,7 +812,9 @@ $1.83\times$ incluso con quince sub-modelos residentes.
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{hpo/vram_peak.png}
-    \caption{Memoria pico en VRAM en los experimentos de HPO.}
+    \caption{Memoria pico en VRAM en los experimentos de HPO. Tono oscuro sin
+    \texttt{torch.compile}, claro con él; Ray, con su mejor planificador por
+    experimento (ver Figura~\ref{fig:speedup_hpo}).}
     \label{fig:vram_peak_hpo}
 \end{figure}
 
@@ -974,7 +988,9 @@ $2.44\times$).
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{hpo/gpu_util.png}
-    \caption{Utilización media de GPU en los experimentos de HPO.}
+    \caption{Utilización media de GPU en los experimentos de HPO. Tono oscuro
+    sin \texttt{torch.compile}, claro con él; Ray, con su mejor planificador
+    por experimento (ver Figura~\ref{fig:speedup_hpo}).}
     \label{fig:gpu_util_hpo}
 \end{figure}
 
