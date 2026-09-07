@@ -92,6 +92,23 @@
 \newcommand{\ttee}{\tikz[baseline=0.1ex]{\draw[line width=0.4pt] (0,1ex+\tboxv) -- (0,-\tboxv);\draw[line width=0.4pt] (0,0.4ex) -- (\tboxh,0.4ex);}\hspace{0.15em}}
 \newcommand{\tvbar}{\tikz[baseline=0.1ex]{\draw[line width=0.4pt] (0,1ex+\tboxv) -- (0,-\tboxv);}\hspace{0.15em}}
 
+% Las dos ramas del estudio de ablación, definidas una sola vez y usadas por
+% nombre. Violeta y marrón porque el verde y el naranja ya están tomados: son
+% MPS y el Modelo Unificado en la paleta de ejecutores que usan las catorce
+% figuras anteriores del capítulo 5, y las dos ramas de la ablación son
+% configuraciones *del* Modelo Unificado. El rojo queda afuera por lo mismo,
+% que es Ray. Estos dos tonos no aparecen en ninguna otra figura.
+%
+% Los mismos seis valores están en fugue, `figs/studies/ablation.py`, para que
+% la Figura 5.15 (este árbol) y la 5.16 (el gráfico, que sale de ahí) pinten la
+% misma rama del mismo color. Cambiar uno sin el otro es lo que las descoordinó.
+% El terminal es el tono oscuro de su propia rama, en las dos.
+\definecolor{branchstreams}{HTML}{8172B2}
+\definecolor{branchstreamsdark}{HTML}{584277}
+\definecolor{branchcompile}{HTML}{937860}
+\definecolor{branchcompiledark}{HTML}{5F4B37}
+\definecolor{branchtrunk}{HTML}{555555}
+
 % Code c++
 \usepackage{listings}
 \usepackage{xcolor}
