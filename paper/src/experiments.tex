@@ -251,9 +251,18 @@ liberada permite admitir trabajos nuevos: aquí se reproduce el caso de lote
 cerrado, con el conjunto de trabajos fijado de antemano.
 
 % -----------------------------------------------------------------------
-\section{Comparación de estrategias}
+\section{Tiempo de ejecución}
 \label{sec:exp:results}
 % -----------------------------------------------------------------------
+
+El tiempo se lee en dos partes, y conviene decir por qué antes de partirlo.
+En ensamble y validación cruzada las cuatro estrategias reciben el mismo
+trabajo y la pregunta es cuál lo termina antes. En búsqueda de
+hiperparámetros aparece un eje que las otras dos no tienen ---el
+planificador--- y con él la comparación cambia de objeto: lo que distingue a
+un ejecutor deja de ser cómo reparte el trabajo y pasa a ser cuánto trabajo
+llega a ejecutarse. Es la misma métrica sobre dos preguntas distintas, así
+que va en una sección con dos apartados y no en dos secciones.
 
 La Tabla~\ref{tab:base} reúne los resultados completos de E01--E11.
 
@@ -272,117 +281,39 @@ Para el Modelo Unificado, recuérdese que las columnas sin y con
 para esta estrategia la compilación no es un cambio aislado sino la conmutación
 entre dos configuraciones completas.
 
-El resultado se lee primero agregado: la media geométrica del \emph{speedup}
-por clase de tamaño y por ejecutor, calculada sobre los experimentos de la
-Tabla~\ref{tab:base}. Las figuras que siguen muestran el detalle por
-experimento y no este promedio, que no está graficado.
-Sin compilación, en modelos pequeños las tres quedan cerca ---$1.76\times$
-MPS, $1.80\times$ Ray, $2.36\times$ el Modelo Unificado---; en medianos MPS
-lidera con $1.47\times$ contra $1.34\times$ y $1.26\times$; y en grandes la
-distancia se abre a su favor, $1.68\times$ contra $1.45\times$ y $1.09\times$.
-Compilar no reordena las tres clases por igual: el Modelo Unificado pasa a
-$2.34\times$, $1.31\times$ y $1.25\times$, MPS a $0.94\times$, $1.13\times$ y
-$1.71\times$, y Ray a $1.03\times$, $1.06\times$ y $1.50\times$. El orden se
-invierte en una sola clase, la de modelos medianos, donde el Modelo Unificado
-pasa a liderar; en los pequeños ya lideraba sin compilar y en los grandes MPS
-sigue adelante. Lo transversal es otra cosa, y es el signo: compilar baja el
-\emph{speedup} de MPS y de Ray en modelos pequeños y medianos ---hasta
-$0.94\times$ en MPS sobre modelos pequeños, es decir, más lento que el
-secuencial que no compila--- y solo lo mejora en modelos grandes, que son los
-que tienen épocas largas sobre las cuales amortizar el \emph{warm-up}.
-Los tres bloques que siguen bajan a los
-experimentos que explican esos promedios ---los extremos y los
-contraejemplos---, y no al recorrido completo, que está en la tabla.
+El resultado se lee primero agregado, en dos pasos: la media geométrica del
+\emph{speedup} por ejecutor sobre los quince experimentos, y esa misma media
+abierta por tipo de carga. Ninguno de los dos está graficado ---las figuras
+dan el detalle experimento por experimento--- y ambos salen de las
+Tablas~\ref{tab:base} y~\ref{tab:hpo}.
 
-\textbf{Modelos pequeños.} El Modelo Unificado domina en ensambles con
-modelos ligeros: en E06 (MLP, $K=15$) alcanza $5.78\times$ sin compilación y
-$5.30\times$ con ella, frente a $1.75\times$ de MPS y $1.81\times$ de Ray.
-La ventaja surge porque unificar 15 \emph{jobs} en un único contexto CUDA elimina el
-\emph{overhead} de \emph{scheduling} entre procesos y, en un ensamble, permite alimentar a
-los quince sub-modelos con un solo DataLoader: todos consumen exactamente la
-misma partición. Compartirlo entre trabajos \emph{simultáneos} no es una optimización que MPS
-o Ray hayan omitido, sino algo que su arquitectura impide: cada trabajo vive
-en un proceso distinto, con su propio espacio de direcciones, de modo que cada
-uno levanta sus procesos de carga y mantiene su propia copia del \emph{batch} en
-memoria de la GPU. Lo que sí hacen es reutilizarlos entre trabajos sucesivos
----el ejecutor basado en Ray mantiene una caché de \emph{loaders} dentro de cada
-actor--- pero eso ahorra el costo de reconstruirlos, no las copias
-concurrentes. Es el mismo motivo por el que MPS y Ray multiplican el pico de
-VRAM (\S\ref{sec:exp:vram}). Dentro del Modelo
-Unificado la economía tampoco es universal: en validación cruzada cada
-pliegue tiene su propia partición y necesita su propio \emph{loader}, y solo se
-comparte cuando los sub-modelos consumen los mismos datos. En E05
-el beneficio es del mismo signo pero menor ---$2.43\times$ sin compilación y
-$2.33\times$ con ella---, y la diferencia entre ambos experimentos es
-instructiva: son el mismo modelo sobre el mismo \emph{dataset}, y lo único que cambia
-es $K$, de 5 a 15. El rendimiento de la fusión crece con el número de
-sub-modelos que comparten el contexto, porque el costo fijo de lanzar cada
-\emph{kernel} se reparte entre más trabajo útil.
+Sobre los quince y sin compilar, MPS y Ray quedan indistinguibles
+---$1.64\times$ y $1.63\times$--- y el Modelo Unificado detrás, en
+$1.40\times$. Compilando se da vuelta: el Modelo Unificado sube a
+$1.55\times$ y los otros dos bajan a $1.26\times$ y $1.28\times$.
 
-En validación cruzada con modelos pequeños (E09, cinco pliegues), MPS y Ray
-obtienen $2.48\times$ y $2.46\times$ sin compilación, mientras el Modelo
-Unificado se queda en $1.67\times$. Al compilar, el orden se invierte: el
-Modelo Unificado escala a $2.99\times$ porque el compilador optimiza el grafo
-conjunto de los pliegues repetidos, y MPS y Ray bajan a $1.88\times$ y
-$1.84\times$.
+Ese promedio, sin embargo, corona a una estrategia que por sí sola no gana
+ninguna carga. Abierto por tipo y sin compilar, el Modelo Unificado lidera los
+ensambles con $1.64\times$ contra $1.56\times$ de MPS y $1.50\times$ de Ray;
+MPS lidera la validación cruzada con $1.71\times$ contra $1.55\times$ y
+$1.39\times$; y Ray lidera la búsqueda de hiperparámetros con $1.97\times$
+contra $1.69\times$ y $1.12\times$. Cada tipo de carga tiene un ganador
+distinto, y el $1.64\times$ de MPS ---el número más alto del agregado--- no le
+corresponde a ninguno de los tres. Compilar mueve el reparto pero no lo
+uniformiza: el Modelo Unificado pasa a liderar también la validación cruzada
+($1.60\times$ contra $1.23\times$ y $1.13\times$) y Ray retiene la búsqueda
+($1.68\times$ contra $1.51\times$ y $1.44\times$).
 
-\textbf{Modelos medianos.} Las tres estrategias son competitivas y ninguna
-domina: sin compilación MPS lidera en E01, E02, E08 y E10 con
-$1.31$--$1.70\times$, seguido de Ray con $1.23$--$1.42\times$ y del Modelo
-Unificado con $1.04$--$1.53\times$. La diferencia entre estrategias es menor
-que para modelos pequeños porque los \emph{jobs} ya saturan una fracción mayor de los
-SMs individualmente. Con \texttt{torch.compile} el orden se invierte y el
-Modelo Unificado pasa a liderar los cuatro ($0.94$--$1.97\times$). El rango
-cruza el $1\times$, y conviene leerlo con cuidado: liderar entre las
-configuraciones compiladas no es lo mismo que ganarle al secuencial que no
-compila. En E10 y E11 compilar mejora el tiempo absoluto de \emph{las cuatro}
-estrategias ---en E11, MPS pasa de 1063 a 891 segundos---, de modo que el
-\emph{speedup} de todas sube. En E08, en
-cambio, el Modelo Unificado queda en $0.94\times$: es la mejor de las cuatro
-configuraciones compiladas y aun así más lento que no haber compilado nada.
-Compilar un único grafo que cubre los $K$ sub-modelos amortiza el
-\emph{warm-up} una sola vez, mientras que MPS y Ray lo pagan en cada proceso;
-lo que decide si esa economía alcanza es si las épocas son lo bastante largas
-como para recuperar el \emph{warm-up} que queda.
+Que el agregado no le sirva a nadie es el resultado, no un defecto de la
+medición: es la forma cuantitativa de que ninguna estrategia domine.
 
-\textbf{Modelos grandes.} MPS es la estrategia más efectiva
-($1.56\times$ en E03, $1.68\times$ en E04 y $1.79\times$ en E11). El Modelo
-Unificado rinde \textit{por debajo del baseline secuencial} en E03
-($0.70\times$): con solo $K=2$ ResNet-50 no hay casi nada entre lo que repartir
-el costo de la vectorización, y el \emph{overhead} de agrupar dos modelos grandes
-supera a la ganancia. Para E04 y E11 ($K=5$) recupera \emph{speedups} positivos
-($1.22\times$ y $1.49\times$), aunque inferiores a MPS. Ray obtiene \emph{speedups}
-moderados en modelos grandes ($1.41$--$1.48\times$ sin compilación).
-
-Las Figuras~\ref{fig:speedup_small} a~\ref{fig:speedup_large} resumen
-visualmente los \emph{speedups} por experimento y estrategia, una por clase de
-tamaño y las dos configuraciones de compilación en cada una.
-
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{base/speedup_small.png}
-    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
-    compilar, en los experimentos de modelos pequeños. La referencia es la
-    misma para las ocho barras, de modo que la barra clara del \emph{baseline}
-    mide qué le hizo compilar al propio secuencial.}
-    \label{fig:speedup_small}
-\end{figure}
-
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{base/speedup_medium.png}
-    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
-    compilar, en los experimentos de modelos medianos.}
-    \label{fig:speedup_medium}
-\end{figure}
-
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{base/speedup_large.png}
-    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
-    compilar, en los experimentos de modelos grandes.}
-    \label{fig:speedup_large}
-\end{figure}
+Una media, sin embargo, contesta mal una pregunta que el lector sí tiene: una
+media alta puede venir de ganar mucho en dos cargas o poco en todas, y son
+cosas distintas para quien elige una estrategia sin saber de antemano qué va a
+correr. La Figura~\ref{fig:profile_base} la responde por acumulación, sobre
+los quince experimentos y sin promediarlos. Los cocientes van siempre contra
+el \emph{baseline} secuencial y nunca contra la mejor estrategia, de modo que
+agregar o quitar una no mueve las curvas de las demás.
 
 \begin{figure}[!ht]
     \centering
@@ -398,14 +329,6 @@ tamaño y las dos configuraciones de compilación en cada una.
     la Figura~\ref{fig:compile_effect}.}
     \label{fig:profile_base}
 \end{figure}
-
-Las barras dan el detalle experimento por experimento y dejan abierta la
-pregunta agregada, que un promedio contesta mal: una media alta puede venir de
-ganar mucho en dos cargas o poco en todas, y son cosas distintas para quien
-tiene que elegir una estrategia sin saber de antemano qué va a correr. La
-Figura~\ref{fig:profile_base} la responde por acumulación. Los cocientes
-van siempre contra el \emph{baseline} secuencial y nunca contra la mejor
-estrategia, de modo que agregar o quitar una no mueve las curvas de las demás.
 
 En el panel sin compilación, MPS baja del $0.9\times$
 del tiempo secuencial en los quince
@@ -430,8 +353,107 @@ $1.73\times$; MPS retrocede en las dos, de $0.64$ a $0.70\times$ y de $2.10$ a
 $2.23\times$; y Ray no se mueve en tiempo ---$0.68\times$ en las dos--- y
 retrocede en memoria, de $2.33$ a $2.60\times$.
 
+Los apartados que siguen bajan a los experimentos que explican esos promedios
+---los extremos y los contraejemplos---, y no al recorrido completo, que está
+en las tablas.
+
 % -----------------------------------------------------------------------
-\section{Evaluación en HPO}
+\subsection{Ensamble y validación cruzada}
+
+\textbf{Ensamble.} Es donde el Modelo Unificado rinde mejor, y donde el banco
+permite ver por qué. Los seis ensambles son tres pares que comparten modelo,
+\emph{dataset} y tipo de carga y difieren únicamente en $K$: E03 y E04 con
+ResNet-50, de 2 a 5; E01 y E02 con ResNet-18, de 3 a 7; y E05 y E06 con el
+MLP, de 5 a 15. En los tres pares el Modelo Unificado mejora al crecer $K$
+---de $0.70$ a $1.22\times$, de $1.15$ a $1.38\times$ y de $2.43$ a
+$5.78\times$--- mientras MPS apenas se mueve, de $1.56$ a $1.68$, de $1.43$ a
+$1.46$ y de $1.51$ a $1.75\times$. Es la única variable del banco que se puede
+aislar de a pares, y el efecto es del mismo signo en las tres clases de
+tamaño.
+
+El extremo superior es E06 (MLP, $K=15$), donde alcanza $5.78\times$ sin
+compilación y $5.30\times$ con ella, frente a $1.75\times$ de MPS y
+$1.81\times$ de Ray.
+La ventaja surge porque unificar 15 \emph{jobs} en un único contexto CUDA elimina el
+\emph{overhead} de \emph{scheduling} entre procesos y, en un ensamble, permite alimentar a
+los quince sub-modelos con un solo DataLoader: todos consumen exactamente la
+misma partición. Compartirlo entre trabajos \emph{simultáneos} no es una optimización que MPS
+o Ray hayan omitido, sino algo que su arquitectura impide: cada trabajo vive
+en un proceso distinto, con su propio espacio de direcciones, de modo que cada
+uno levanta sus procesos de carga y mantiene su propia copia del \emph{batch} en
+memoria de la GPU. Lo que sí hacen es reutilizarlos entre trabajos sucesivos
+---el ejecutor basado en Ray mantiene una caché de \emph{loaders} dentro de cada
+actor--- pero eso ahorra el costo de reconstruirlos, no las copias
+concurrentes. Es el mismo motivo por el que MPS y Ray multiplican el pico de
+VRAM (\S\ref{sec:exp:vram}). Dentro del Modelo
+Unificado la economía tampoco es universal: en validación cruzada cada
+pliegue tiene su propia partición y necesita su propio \emph{loader}, y solo se
+comparte cuando los sub-modelos consumen los mismos datos ---el apartado
+siguiente vuelve sobre eso---. En E05
+el beneficio es del mismo signo pero menor ---$2.43\times$ sin compilación y
+$2.33\times$ con ella---, y con el mismo modelo sobre el mismo \emph{dataset}:
+lo único que cambia es $K$. El rendimiento de la fusión crece con el número de
+sub-modelos que comparten el contexto, porque el costo fijo de lanzar cada
+\emph{kernel} se reparte entre más trabajo útil.
+
+El extremo opuesto es E03, el único ensamble donde el Modelo Unificado queda
+\textit{por debajo del baseline secuencial} ($0.70\times$): con solo $K=2$
+ResNet-50 no hay casi nada entre lo que repartir el costo de la
+vectorización, y el \emph{overhead} de agrupar dos modelos grandes supera a la
+ganancia. En los cuatro ensambles que no son el par del MLP ---E01, E02, E03 y
+E04--- la estrategia más efectiva sin compilar es MPS, con $1.43$, $1.46$,
+$1.56$ y $1.68\times$, y Ray queda algo por detrás en los cuatro.
+
+\textbf{Validación cruzada.} Acá el ahorro del \emph{loader} no está
+disponible, porque cada pliegue entrena sobre su propia partición, y con él se
+va la ventaja del Modelo Unificado: sin compilar, MPS lidera los cinco
+experimentos ---entre $1.31\times$ en E08 y $2.48\times$ en E09---, Ray lo
+sigue de cerca y el Modelo Unificado queda entre $1.04$ y $1.67\times$. Es el
+mismo mecanismo del apartado anterior leído al revés: lo que en un ensamble se
+comparte, en validación cruzada se replica.
+
+Compilar da vuelta ese resultado en los cinco. El Modelo Unificado pasa a
+liderar todos ---$0.81$, $0.94$, $2.99$, $1.97$ y $2.29\times$--- porque
+compilar un único grafo que cubre los $K$ sub-modelos amortiza el
+\emph{warm-up} una sola vez, mientras que MPS y Ray lo pagan en cada proceso.
+El caso más nítido es E09, donde MPS y Ray bajan de $2.48$ y $2.46$ a $1.88$ y
+$1.84\times$ mientras el Modelo Unificado sube de $1.67$ a $2.99\times$: el
+compilador aprovecha que los cinco pliegues repiten el mismo grafo.
+
+El rango de esos cinco cruza el $1\times$, y conviene leerlo con cuidado:
+liderar entre las configuraciones compiladas no es ganarle al secuencial que
+no compila. En E10 y E11 compilar mejora el tiempo absoluto de \emph{las
+cuatro} estrategias ---en E11, MPS pasa de 1063 a 891 segundos---, de modo que
+el \emph{speedup} de todas sube. En E07 y E08, en cambio, compilar hunde a las
+tres por debajo del secuencial sin compilar, y el $0.81\times$ y el
+$0.94\times$ del Modelo Unificado son el mejor de cuatro resultados malos. Lo
+que decide de qué lado cae cada experimento es si las épocas son lo bastante
+largas como para recuperar el \emph{warm-up} que queda.
+
+Las Figuras~\ref{fig:speedup_ensemble} y~\ref{fig:speedup_cv} dan el detalle
+por experimento y estrategia, con las dos configuraciones de compilación en
+cada una.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{workload/speedup_ensemble.png}
+    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
+    compilar, en los seis experimentos de ensamble. La referencia es la
+    misma para las ocho barras, de modo que la barra clara del \emph{baseline}
+    mide qué le hizo compilar al propio secuencial.}
+    \label{fig:speedup_ensemble}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{workload/speedup_cv.png}
+    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
+    compilar, en los cinco experimentos de validación cruzada.}
+    \label{fig:speedup_cv}
+\end{figure}
+
+% -----------------------------------------------------------------------
+\subsection{Búsqueda de hiperparámetros}
 \label{sec:exp:hpo}
 % -----------------------------------------------------------------------
 
@@ -446,7 +468,7 @@ planificadores de Ray Tune, con y sin \texttt{torch.compile}.}
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{hpo/speedup.png}
+    \includegraphics[width=\textwidth]{workload/speedup_hpo.png}
     \caption{\emph{Speedup} en los experimentos de HPO, con la referencia en el
     \emph{baseline} secuencial sin compilar.}
     \label{fig:speedup_hpo}
@@ -1396,7 +1418,7 @@ secuencias de longitud variable--- provoca recompilaciones durante el
 
 El contraste se lee dentro de cada figura del capítulo, en el par de barras de
 cada estrategia: la oscura sin compilar y la clara compilando. En las figuras
-de \emph{speedup} (\ref{fig:speedup_small} a~\ref{fig:speedup_hpo}) el Modelo
+de \emph{speedup} (\ref{fig:speedup_ensemble} a~\ref{fig:speedup_hpo}) el Modelo
 Unificado mejora su posición relativa en casi todos los experimentos mientras
 MPS y Ray la empeoran, y lo mismo ocurre en las de eficiencia energética,
 memoria y utilización.
