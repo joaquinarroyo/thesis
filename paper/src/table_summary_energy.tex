@@ -3,16 +3,16 @@
 \renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{6pt}
 \begin{adjustbox}{center}
-\begin{tabular}{@{} l c rrrr @{}}
+\begin{tabular}{@{} l rrrr @{}}
 \toprule
-\textbf{Ejecutor} & \textbf{Comp.} & \textbf{Todos} & \textbf{Ens.} & \textbf{CV} & \textbf{HPO} \\
+\textbf{Ejecutor} & \textbf{Todos} & \textbf{Ens.} & \textbf{CV} & \textbf{HPO} \\
 \midrule
-MPS & no & 0.67 & 0.66 & 0.67 & 0.67 \\
- & s\'{\i} & 0.78 & 0.85 & 0.80 & 0.68 \\
-Ray & no & 0.72 & 0.75 & 0.76 & \textbf{0.62} \\
- & s\'{\i} & 0.83 & 0.89 & 0.93 & 0.67 \\
-Modelo Unificado & no & 0.73 & \textbf{0.61} & 0.76 & 0.90 \\
- & s\'{\i} & \textbf{0.64} & 0.63 & \textbf{0.62} & 0.70 \\
+MPS & 0.67 & 0.66 & 0.67 & 0.67 \\
+\quad{\small +\,\texttt{compile}} & 0.78 & 0.85 & 0.80 & 0.68 \\
+Ray & 0.72 & 0.75 & 0.76 & \cellcolor{best}\textbf{0.62} \\
+\quad{\small +\,\texttt{compile}} & 0.83 & 0.89 & 0.93 & 0.67 \\
+Modelo Unificado & 0.73 & \cellcolor{best}\textbf{0.61} & 0.76 & 0.90 \\
+\quad{\small +\,\texttt{compile}} & \cellcolor{best}\textbf{0.64} & 0.63 & \cellcolor{best}\textbf{0.62} & 0.70 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}

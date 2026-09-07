@@ -3,16 +3,16 @@
 \renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{6pt}
 \begin{adjustbox}{center}
-\begin{tabular}{@{} l c rrrr @{}}
+\begin{tabular}{@{} l rrrr @{}}
 \toprule
-\textbf{Ejecutor} & \textbf{Comp.} & \textbf{Todos} & \textbf{Ens.} & \textbf{CV} & \textbf{HPO} \\
+\textbf{Ejecutor} & \textbf{Todos} & \textbf{Ens.} & \textbf{CV} & \textbf{HPO} \\
 \midrule
-MPS & no & \textbf{1.64} & 1.56 & \textbf{1.71} & 1.69 \\
- & s\'{\i} & 1.26 & 1.15 & 1.23 & 1.51 \\
-Ray & no & 1.63 & 1.50 & 1.55 & \textbf{1.97} \\
- & s\'{\i} & 1.28 & 1.18 & 1.13 & 1.68 \\
-Modelo Unificado & no & 1.40 & \textbf{1.64} & 1.39 & 1.12 \\
- & s\'{\i} & 1.55 & 1.59 & 1.60 & 1.44 \\
+MPS & \cellcolor{best}\textbf{1.64} & 1.56 & \cellcolor{best}\textbf{1.71} & 1.69 \\
+\quad{\small +\,\texttt{compile}} & 1.26 & 1.15 & 1.23 & 1.51 \\
+Ray & 1.63 & 1.50 & 1.55 & \cellcolor{best}\textbf{1.97} \\
+\quad{\small +\,\texttt{compile}} & 1.28 & 1.18 & 1.13 & 1.68 \\
+Modelo Unificado & 1.40 & \cellcolor{best}\textbf{1.64} & 1.39 & 1.12 \\
+\quad{\small +\,\texttt{compile}} & 1.55 & 1.59 & 1.60 & 1.44 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
