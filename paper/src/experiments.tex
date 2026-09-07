@@ -1070,9 +1070,9 @@ estructura de árbol que muestra la Figura~\ref{fig:ablation-tree}.
 \begin{tikzpicture}[
   trunk/.style={rectangle, draw=gray!70, fill=gray!12, rounded corners=5pt,
                 minimum width=3.0cm, minimum height=1.8cm, align=center},
-  snode/.style={rectangle, draw=branchstreams, fill=branchstreams!12, rounded corners=5pt,
+  snode/.style={rectangle, draw=branchstreams, fill=branchstreamsfill, rounded corners=5pt,
                 minimum width=3.4cm, minimum height=1.8cm, align=center},
-  cnode/.style={rectangle, draw=branchcompile, fill=branchcompile!12, rounded corners=5pt,
+  cnode/.style={rectangle, draw=branchcompile, fill=branchcompilefill, rounded corners=5pt,
                 minimum width=3.4cm, minimum height=1.8cm, align=center},
   term/.style={line width=2.2pt},
   arr/.style={->, >=latex, line width=1.4pt},
@@ -1088,18 +1088,18 @@ estructura de árbol que muestra la Figura~\ref{fig:ablation-tree}.
 \node[snode] (streams) at (10, 3.2)
   {\textbf{Streams}\\[4pt]\scriptsize vmap$\,\cdot\,$streams};
 
-\node[snode, term, draw=branchstreamsdark, fill=branchstreamsdark!12] (sfl) at (17, 3.2)
+\node[snode, term, draw=branchstreamsdark, fill=branchstreamsfilldark] (sfl) at (17, 3.2)
   {\textbf{fl}\\[4pt]%
    \scriptsize vmap$\,\cdot\,$streams$\,\cdot\,$fl};
 
 \node[cnode] (compile) at (10,-3.2)
   {\textbf{Compile}\\[4pt]\scriptsize vmap$\,\cdot\,$compile};
 
-\node[cnode, term, draw=branchcompiledark, fill=branchcompiledark!12] (dfl) at (17,-3.2)
+\node[cnode, term, draw=branchcompiledark, fill=branchcompilefilldark] (dfl) at (17,-3.2)
   {\textbf{fl}\\[4pt]%
    \scriptsize vmap$\,\cdot\,$compile$\,\cdot\,$fl};
 
-\draw[arr, branchtrunk!70] (base) -- (vmap)
+\draw[arr, branchtrunk] (base) -- (vmap)
   node[elabel, above, midway] {+vmap};
 
 \draw[arr, branchstreams] (vmap.north east) -- (streams.west)

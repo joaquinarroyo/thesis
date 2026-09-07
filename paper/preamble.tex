@@ -93,21 +93,26 @@
 \newcommand{\tvbar}{\tikz[baseline=0.1ex]{\draw[line width=0.4pt] (0,1ex+\tboxv) -- (0,-\tboxv);}\hspace{0.15em}}
 
 % Las dos ramas del estudio de ablación, definidas una sola vez y usadas por
-% nombre. Violeta y marrón porque el verde y el naranja ya están tomados: son
-% MPS y el Modelo Unificado en la paleta de ejecutores que usan las catorce
-% figuras anteriores del capítulo 5, y las dos ramas de la ablación son
-% configuraciones *del* Modelo Unificado. El rojo queda afuera por lo mismo,
-% que es Ray. Estos dos tonos no aparecen en ninguna otra figura.
+% nombre. Es el par de la Figura 4.1, que ya parte en dos con blue!20 y
+% green!22: las figuras tikz del documento están dibujadas en esa gramática
+% lavada y un par inventado afuera se lee como de otro documento. Los lavados
+% quedan además lejos de la paleta saturada de ejecutores, que es lo que hacía
+% que el verde dijera "MPS" y el naranja "Modelo Unificado".
 %
-% Los mismos seis valores están en fugue, `figs/studies/ablation.py`, para que
-% la Figura 5.15 (este árbol) y la 5.16 (el gráfico, que sale de ahí) pinten la
-% misma rama del mismo color. Cambiar uno sin el otro es lo que las descoordinó.
-% El terminal es el tono oscuro de su propia rama, en las dos.
-\definecolor{branchstreams}{HTML}{8172B2}
-\definecolor{branchstreamsdark}{HTML}{584277}
-\definecolor{branchcompile}{HTML}{937860}
-\definecolor{branchcompiledark}{HTML}{5F4B37}
-\definecolor{branchtrunk}{HTML}{555555}
+% El relleno es el de los nodos; el trazo, el que la 4.1 usa para sus flechas y
+% rótulos, porque un lavado que funciona como relleno desaparece como línea.
+% Los mismos valores están en fugue, `figs/studies/ablation.py`, para que la
+% Figura 5.23 (este árbol) y la 5.24 (el gráfico) pinten la misma rama del
+% mismo color. El terminal es el tono oscuro de su propia rama, en las dos.
+\colorlet{branchstreams}{blue!55}
+\colorlet{branchstreamsfill}{blue!20}
+\colorlet{branchstreamsdark}{blue!75!black}
+\colorlet{branchstreamsfilldark}{blue!38}
+\colorlet{branchcompile}{green!50!black}
+\colorlet{branchcompilefill}{green!22}
+\colorlet{branchcompiledark}{green!30!black}
+\colorlet{branchcompilefilldark}{green!45}
+\colorlet{branchtrunk}{black!67}
 
 % El rango que acompaña a un resumen, en la misma celda que el resumen. La
 % Tabla 5.6 lo tenía en un segundo renglón por estrategia, y leer una sola
