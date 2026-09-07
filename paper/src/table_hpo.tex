@@ -1,7 +1,8 @@
 \begingroup
 \scriptsize
 \renewcommand{\arraystretch}{1.15}
-\setlength{\tabcolsep}{1.0pt}
+\setlength{\tabcolsep}{4.0pt}
+\begin{adjustbox}{center}
 \begin{tabular}{@{} l l l c l r r r r r r r r @{}}
 \toprule
 & & & & & \multicolumn{4}{c}{\textbf{Sin \texttt{torch.compile}}} & \multicolumn{4}{c}{\textbf{Con \texttt{torch.compile}}} \\
@@ -47,6 +48,7 @@ E13 & ResNet-50 & CIFAR-10 & 6 & Baseline & 915 & 62.7 & 20.2 & --- & 903 & 59.4
  &  &  &  & Modelo Unificado & 865 & 60.1 & 21.3 & 1.06$\times$ & 609 & 71.3 & 33.6 & 1.50$\times$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 
 \vspace{6pt}
 \noindent{\scriptsize
