@@ -837,7 +837,12 @@ al \emph{default CUDA stream} y quedan serializados: aunque los
 \emph{buckets} son matemáticamente independientes, la GPU los procesa uno a la
 vez. Esta extensión asigna un \emph{ambient stream} propio~\cite{pytorch_compile}
 a cada \emph{bucket}, de modo que sus \emph{kernels} puedan ejecutarse de
-forma concurrente en los SMs de la GPU cuando los recursos lo permiten.
+forma concurrente en los SMs de la GPU cuando los recursos lo permiten. Ese
+"cuando" es restrictivo y conviene decirlo acá: hace falta que la GPU esté
+ocupada la mayor parte del tiempo y que cada \emph{kernel} por separado no la
+llene, porque un \emph{kernel} que ya satura los SMs no deja lugar a otro y el
+planificador lo serializa igual. De los seis experimentos de la ablación
+(\S\ref{sec:exp:ablation}) esa condición se cumple en uno.
 Un ambient \emph{stream} en PyTorch es un \emph{stream} CUDA que se activa para el hilo
 de Python mediante un gestor de contexto; cualquier \emph{kernel} PyTorch emitido
 dentro de ese contexto se encola en ese \emph{stream} sin dispatch explícito. Esto
@@ -908,9 +913,12 @@ la cantidad de lanzamientos que cada \emph{stream} debe encolar.
     \node[ko, minimum width=0.4cm] at (11.5, -0.2) {};
     \node[font=\scriptsize, anchor=west] at (12.0, -0.2) {Optim};
   \end{tikzpicture}}
-  \caption{Solapamiento \emph{inter-bucket} mediante \emph{ambient streams}: el \emph{paper}
-    serializa todos los \emph{kernels} en el default \emph{stream}; esta implementación asigna
-    un \emph{stream} propio a cada \emph{bucket}, permitiendo ejecución concurrente real en la GPU.}
+  \caption{Solapamiento \emph{inter-bucket} mediante \emph{ambient streams}, esquemático: el
+    \emph{paper} serializa todos los \emph{kernels} en el default \emph{stream}; esta
+    implementación asigna un \emph{stream} propio a cada \emph{bucket}, que el planificador
+    de la GPU \emph{puede} solapar. El dibujo muestra la condición favorable; cuánto
+    solapamiento se obtiene en la práctica, y sobre qué cargas, se mide en
+    \S\ref{sec:exp:ablation}.}
   \label{fig:diag-streams}
 \end{figure}
 

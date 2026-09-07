@@ -1195,6 +1195,16 @@ sin explotar. La condición para que aparezca queda acotada por el contraste
 con E16: hace falta que la GPU esté ocupada la mayor parte del tiempo y que
 cada \emph{kernel} por separado no la llene.
 
+Cabe una precisión sobre qué sostiene esa lectura. Lo medido acá es tiempo
+extremo a extremo, no ocupación simultánea de los SMs: no hay traza de
+\emph{kernels} que muestre dos \emph{buckets} ejecutándose a la vez. El
+$1{,}47\times$ de E17 es compatible con el solapamiento, y el mecanismo
+propuesto lo explica, pero también lo sería con una reducción de las burbujas
+entre lanzamientos sin superposición efectiva. La afirmación que la evidencia
+sostiene es la de la Figura~\ref{fig:diag-streams} leída como esquema ---qué
+habilita asignar un \emph{stream} por \emph{bucket}--- y no una medición
+directa de concurrencia en el dispositivo.
+
 \textbf{\texttt{torch.compile}.} La compilación introduce ganancias sostenidas cuando
 el entrenamiento es suficientemente largo para amortizar el \emph{warm-up} y
 los sub-modelos comparten grafo. En E15 (HPO, 10 épocas por configuración)
