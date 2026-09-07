@@ -838,7 +838,7 @@ al \emph{default CUDA stream} y quedan serializados: aunque los
 vez. Esta extensión asigna un \emph{ambient stream} propio~\cite{pytorch_compile}
 a cada \emph{bucket}, de modo que sus \emph{kernels} puedan ejecutarse de
 forma concurrente en los SMs de la GPU cuando los recursos lo permiten. Ese
-"cuando" es restrictivo y conviene decirlo acá: hace falta que la GPU esté
+``cuando'' es restrictivo y conviene decirlo acá: hace falta que la GPU esté
 ocupada la mayor parte del tiempo y que cada \emph{kernel} por separado no la
 llene, porque un \emph{kernel} que ya satura los SMs no deja lugar a otro y el
 planificador lo serializa igual. De los seis experimentos de la ablación
