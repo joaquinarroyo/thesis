@@ -163,8 +163,32 @@ se sigue de que uno sea significativo y el otro no, un error que
 \cite{gelman2006difference} y \cite{nieuwenhuis2011erroneous} documentan como
 frecuente incluso en revistas de primera línea.
 
-\textbf{Cómo leer las figuras del capítulo.} De lo anterior se sigue la
-convención, y se enuncia una sola vez acá para no repetirla en cada epígrafe.
+% -----------------------------------------------------------------------
+\subsection{Convenciones de lectura}
+\label{sec:exp:conventions}
+% -----------------------------------------------------------------------
+
+De lo anterior se siguen las convenciones del capítulo, y se enuncian una sola
+vez acá para no repetirlas en cada epígrafe.
+
+\textbf{Qué población cubre cada dimensión.} Salvo que se diga lo contrario,
+los quince experimentos. Las dos excepciones son explícitas y tienen motivo:
+la invariancia de la calidad excluye los planificadores que podan, porque
+entrenan menos y compararles la \emph{accuracy} sería comparar cantidades de
+trabajo distintas (\S\ref{sec:exp:quality}), y los dos experimentos de
+regresión, que no tienen \emph{accuracy} que comparar.
+
+\textbf{Por qué las figuras se cortan en cuatro.} Quince experimentos de ocho
+barras cada uno no entran legibles en un panel, así que hay que partirlos, y
+el corte es por tipo de carga: ensamble, validación cruzada y búsqueda de
+hiperparámetros. No es un criterio analítico sino una restricción de ancho
+resuelta por el eje que usan las explicaciones ---qué se puede compartir entre
+los trabajos de un grupo depende del tipo de carga y no del tamaño del
+modelo---. Las tablas, que no tienen ese problema, se agrupan por clase de
+tamaño, que es el eje en que está escrita la guía de
+selección (\S\ref{sec:exp:guide}).
+
+\textbf{El factor de compilación va adentro del panel.}
 Las figuras de barras llevan el factor \emph{dentro} del panel: cada estrategia
 aparece dos veces sobre un mismo eje, en el \textbf{tono oscuro sin compilar} y
 en el \textbf{claro compilando}. Es la forma en que el trabajo más cercano
@@ -181,7 +205,8 @@ ejes, y son tres en todo el capítulo: una en \S\ref{sec:exp:results}, una en
 \S\ref{sec:exp:util} y \S\ref{sec:exp:discussion} ni siquiera eso: de ellas se
 reporta una sola configuración, y el epígrafe dice cuál.
 
-Con una salvedad, que también se enuncia una sola vez. En las figuras de HPO,
+Con una salvedad, que también se enuncia una sola vez. En la figura de
+búsqueda de hiperparámetros,
 Ray aparece con \textbf{un solo planificador por experimento}, el más rápido
 de los cuatro: con el factor adentro del panel, cuatro planificadores por dos
 configuraciones dan catorce entradas de clave y ninguna se lee. El
@@ -712,47 +737,54 @@ varianza de referencia, donde el instrumento tiene resolución suficiente para
 detectarlas.
 
 % -----------------------------------------------------------------------
-\section{Análisis energético}
+\section{Eficiencia energética}
 \label{sec:exp:energy}
 % -----------------------------------------------------------------------
 
+La energía es potencia por tiempo, y los dos factores no tienen por qué
+moverse juntos: concurrir puede acortar la corrida sin que la placa consuma
+más por segundo, o puede subir la potencia y devolver en consumo lo que ahorró
+en reloj. Por eso esta dimensión se lee aparte del tiempo, y por eso conviene
+separar los dos factores antes de mirar ningún experimento.
+
+Sobre los quince y sin compilar, las tres estrategias consumen menos que
+ejecutar los trabajos de a uno: MPS el 67\,\% de la energía secuencial, Ray el
+72\,\% y el Modelo Unificado el 73\,\%. Abierto por tipo de carga, lo que
+aparece es que MPS es indiferente a lo que corre ---66, 67 y 67\,\% en
+ensamble, validación cruzada y búsqueda de hiperparámetros--- mientras el
+Modelo Unificado recorre el rango entero: 61\,\% en ensamble, que es el mejor
+resultado de la campaña, 76\,\% en validación cruzada y 90\,\% en búsqueda,
+donde apenas se despega del secuencial. Es el mecanismo que gobierna también
+el tiempo: la fusión reparte un costo fijo entre los sub-modelos del grupo, de
+modo que rinde donde hay mucho para repartir y no rinde donde cada trabajo ya
+llena el dispositivo por su cuenta.
+
+Compilar mueve el punto de partida además de las estrategias. El propio
+\emph{baseline} pasa a consumir un 10\,\% más que sin compilar, de modo que
+los cocientes de esta sección ---que van todos contra el secuencial que no
+compila--- bajan para las tres: MPS al 78\,\%, Ray al 83\,\% y el Modelo
+Unificado al 64\,\%, que es el único que mejora respecto de su propia marca
+sin compilar.
+
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{base/energy_efficiency_small.png}
-    \caption{Eficiencia energética de cada estrategia en los experimentos de
-    modelos pequeños, relativa a la del \emph{baseline} secuencial sin
+    \includegraphics[width=\textwidth]{workload/energy_efficiency_ensemble.png}
+    \caption{Eficiencia energética de cada estrategia en los seis experimentos
+    de ensamble, relativa a la del \emph{baseline} secuencial sin
     compilar del mismo experimento: por encima de $1\times$ la estrategia
     entrega más muestras por joule que ejecutar los \emph{jobs} de a uno. La
     magnitud absoluta está en la columna \textbf{Ef.} de la
     Tabla~\ref{tab:base}.}
-    \label{fig:energy_eff_small}
+    \label{fig:energy_eff_ensemble}
 \end{figure}
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{base/energy_efficiency_medium.png}
-    \caption{Eficiencia energética en los experimentos de modelos medianos,
-    relativa al \emph{baseline} secuencial sin compilar.}
-    \label{fig:energy_eff_medium}
+    \includegraphics[width=\textwidth]{workload/energy_efficiency_cv.png}
+    \caption{Eficiencia energética en los cinco experimentos de validación
+    cruzada, relativa al \emph{baseline} secuencial sin compilar.}
+    \label{fig:energy_eff_cv}
 \end{figure}
-
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{base/energy_efficiency_large.png}
-    \caption{Eficiencia energética en los experimentos de modelos grandes,
-    relativa al \emph{baseline} secuencial sin compilar.}
-    \label{fig:energy_eff_large}
-\end{figure}
-
-La energía relativa al \emph{baseline} ordena a las estrategias por clase de
-tamaño, y no en el mismo orden que el tiempo. Sin compilación, en modelos
-pequeños el Modelo Unificado consume el 45\,\% de la energía secuencial contra
-el 71\,\% de MPS y el 81\,\% de Ray; en medianos las tres se juntan ---69\,\%,
-76\,\% y 81\,\%--- y en grandes el orden se da vuelta: MPS baja al 59\,\%, Ray
-al 69\,\% y el Modelo Unificado se queda en el 92\,\%. El mecanismo es el que
-gobierna también el tiempo: la fusión reparte un costo fijo entre los
-sub-modelos del grupo, de modo que rinde donde hay muchos y chicos y no rinde
-donde cada uno ya llena el dispositivo por su cuenta.
 
 Los dos extremos de la campaña son del Modelo Unificado y están en las puntas
 de ese mismo eje. En E06 consume $\approx 403$\,J sin compilación frente a
@@ -781,7 +813,7 @@ realizarlo con menos energía.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{hpo/energy_efficiency.png}
+    \includegraphics[width=\textwidth]{workload/energy_efficiency_hpo.png}
     \caption{Eficiencia energética en los experimentos de HPO, relativa al
     \emph{baseline} secuencial sin compilar de cada uno. Los valores absolutos
     están en la columna \textbf{Ef.} de la Tabla~\ref{tab:hpo}.}
@@ -877,27 +909,21 @@ que una estrategia concurrente pueda quedar marginalmente por debajo.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{base/vram_peak_small.png}
-    \caption{Memoria pico en VRAM por estrategia, en los experimentos de
-    modelos pequeños.}
-    \label{fig:vram_peak_small}
+    \includegraphics[width=\textwidth]{workload/vram_peak_ensemble.png}
+    \caption{Memoria pico en VRAM por estrategia, en los seis experimentos de
+    ensamble.}
+    \label{fig:vram_peak_ensemble}
 \end{figure}
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{base/vram_peak_medium.png}
-    \caption{Memoria pico en VRAM en los experimentos de modelos medianos.}
-    \label{fig:vram_peak_medium}
+    \includegraphics[width=\textwidth]{workload/vram_peak_cv.png}
+    \caption{Memoria pico en VRAM en los cinco experimentos de validación
+    cruzada.}
+    \label{fig:vram_peak_cv}
 \end{figure}
 
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{base/vram_peak_large.png}
-    \caption{Memoria pico en VRAM en los experimentos de modelos grandes.}
-    \label{fig:vram_peak_large}
-\end{figure}
-
-Lo que las Figuras~\ref{fig:vram_peak_small} a~\ref{fig:vram_peak_large}
+Lo que las Figuras~\ref{fig:vram_peak_ensemble} a~\ref{fig:vram_peak_hpo}
 muestran es que el \emph{overhead} de memoria
 de la concurrencia depende de cómo se la implemente y, a diferencia del
 tiempo, no depende de la clase de tamaño. MPS multiplica el pico del
@@ -914,7 +940,7 @@ $1.83\times$ incluso con quince sub-modelos residentes.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{hpo/vram_peak.png}
+    \includegraphics[width=\textwidth]{workload/vram_peak_hpo.png}
     \caption{Memoria pico en VRAM en los experimentos de HPO.}
     \label{fig:vram_peak_hpo}
 \end{figure}
@@ -996,37 +1022,31 @@ mayor cuanto más pequeño es el modelo.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{base/gpu_util_small.png}
-    \caption{Utilización media de GPU por estrategia, en los experimentos de
-    modelos pequeños, medida a nivel de grupo. Para \texttt{seq} se reporta el
+    \includegraphics[width=\textwidth]{workload/gpu_util_ensemble.png}
+    \caption{Utilización media de GPU por estrategia, en los seis experimentos
+    de ensamble, medida a nivel de grupo. Para \texttt{seq} se reporta el
     promedio de las lecturas por trabajo.}
-    \label{fig:gpu_util_small}
+    \label{fig:gpu_util_ensemble}
 \end{figure}
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{base/gpu_util_medium.png}
-    \caption{Utilización media de GPU en los experimentos de modelos medianos.}
-    \label{fig:gpu_util_medium}
-\end{figure}
-
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{base/gpu_util_large.png}
-    \caption{Utilización media de GPU en los experimentos de modelos grandes.}
-    \label{fig:gpu_util_large}
+    \includegraphics[width=\textwidth]{workload/gpu_util_cv.png}
+    \caption{Utilización media de GPU en los cinco experimentos de validación
+    cruzada.}
+    \label{fig:gpu_util_cv}
 \end{figure}
 
 Pero la advertencia es igual de clara, y aparece al ordenar las estrategias
-de las Figuras~\ref{fig:gpu_util_small} a~\ref{fig:gpu_util_large} por
+de las Figuras~\ref{fig:gpu_util_ensemble} a~\ref{fig:gpu_util_hpo} por
 utilización en lugar de por tiempo. Las
-tres elevan la ocupación sobre el \emph{baseline} y en el mismo orden en las
-tres clases: Ray primero ---el 61, el 86 y el 98\,\% en pequeños, medianos y
-grandes---, MPS después ---el 24, el 81 y el 96\,\%--- y el Modelo Unificado
-último ---el 23, el 71 y el 71\,\%---. Ese orden no es el del tiempo: en la
-clase pequeña el Modelo Unificado es a la vez el más rápido y el que menos
-ocupa el dispositivo, y en la grande Ray sostiene el 98\,\% para quedar por
-detrás de MPS, que ocupa el 96. En E11 ---cinco pliegues de
+tres elevan la ocupación sobre el \emph{baseline} ---que promedia un 44\,\%
+sobre los quince--- y en el mismo orden cualquiera sea la carga: Ray primero
+---el 78, el 84 y el 73\,\% en ensamble, validación cruzada y búsqueda---,
+MPS después ---el 62, el 68 y el 66\,\%--- y el Modelo Unificado último ---el
+54, el 52 y el 46\,\%---. Ese orden no es el del tiempo: el Modelo Unificado
+gana los ensambles siendo el que menos ocupa el dispositivo, y Ray, que es el
+que más ocupa en las tres cargas, gana una sola. En E11 ---cinco pliegues de
 ResNet-50, la carga más pesada del banco--- Ray es el que más ocupa el
 dispositivo, con un 99.1\,\%, y es a la vez el más lento de los tres
 ($1.45\times$ contra $1.79\times$ de MPS). El Modelo Unificado lo supera
@@ -1043,7 +1063,7 @@ procesos, mientras que el Modelo Unificado despacha el mismo trabajo en menos
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{base_nocompile/scatter_util_vs_time.png}
+    \includegraphics[width=\textwidth]{workload_nocompile/scatter_util_vs_time.png}
     \caption{Tiempo relativo al \emph{baseline} de cada experimento frente a su
     ocupación temporal de la GPU, en porcentaje absoluto, sin
     \texttt{torch.compile}: un punto por par
@@ -1088,7 +1108,7 @@ $2.44\times$).
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{hpo/gpu_util.png}
+    \includegraphics[width=\textwidth]{workload/gpu_util_hpo.png}
     \caption{Utilización media de GPU en los experimentos de HPO.}
     \label{fig:gpu_util_hpo}
 \end{figure}
@@ -1458,11 +1478,38 @@ perjudicial, y lo es especialmente cuando cada trabajo debe compilar por su
 cuenta.
 
 % -----------------------------------------------------------------------
-\section{Discusión}
+\section{Síntesis de resultados}
 \label{sec:exp:discussion}
 % -----------------------------------------------------------------------
 
-Las secciones anteriores analizaron una dimensión por vez. Esta las cruza,
+Antes de cruzar las dimensiones conviene decir qué variable explica qué,
+porque el capítulo agrupó los resultados de tres maneras ---por tipo de carga
+en las figuras, por clase de tamaño en las tablas y por $K$ en las leyes de
+escala--- y las tres no están al mismo nivel de evidencia.
+
+La que el banco aísla es $K$. Los seis ensambles forman tres pares que
+comparten modelo, \emph{dataset} y tipo de carga y difieren únicamente en él
+(\S\ref{sec:exp:results}), y en los tres el Modelo Unificado mejora al crecer
+$K$ mientras MPS apenas se mueve. Ajustando sobre los quince experimentos, su
+\emph{speedup} escala como $K^{0.61}$ contra $K^{0.13}$ de MPS y $K^{0.18}$ de
+Ray, y su pico de memoria como $K^{0.21}$ contra $K^{0.63}$ y $K^{0.55}$
+(\S\ref{sec:exp:vram}). Los dos exponentes juntos son el resultado central de
+esta evaluación: el Modelo Unificado compra tiempo a $K^{0.61}$ pagando
+memoria a $K^{0.21}$, y MPS hace exactamente lo inverso.
+
+El tamaño y el tipo de carga son agrupamientos que difieren, y conviene no
+leerlos como causas. El diseño no los separa de $K$: los modelos pequeños se
+corrieron con grupos de $7.5$ trabajos en promedio contra $4.5$ de los
+grandes, de modo que buena parte de lo que se atribuye al tamaño puede ser el
+tamaño del grupo. Los dos pares que controlan todo lo demás y sólo cambian de
+modelo no coinciden ---en E09 contra E11 hay efecto y en E12 contra E13 no---
+y el único par que aísla el tipo de carga, E04 contra E11, apunta al revés del
+promedio. Es una limitación del diseño y no de las mediciones, y queda
+planteada como trabajo futuro en el Capítulo~\ref{sec:conclusions}: separar
+tamaño de $K$ pide una grilla que cruce ambos, que es lo que se ve después de
+tener los resultados y no antes.
+
+Con eso dicho, esta sección cruza las dimensiones,
 porque la elección de estrategia no se hace sobre una sola y porque el
 resultado más interesante de la evaluación aparece únicamente al mirarlas
 juntas.
@@ -1567,7 +1614,7 @@ fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textwidth]{base_nocompile/energy_vs_vram.png}
+    \includegraphics[width=\textwidth]{workload_nocompile/energy_vs_vram.png}
     \caption{Costo en energía, sobre el eje vertical, frente a costo en memoria,
     sobre el horizontal: ambos relativos al \emph{baseline} de cada experimento
     y en ejes logarítmicos, sin \texttt{torch.compile}, con un panel por clase
@@ -1642,9 +1689,17 @@ entero. Es una fragilidad tolerable en el escenario supervisado que mide esta
 tesina ---una corrida que aborta se relanza--- pero es un argumento de peso en
 contra de las dos primeras en entornos desatendidos o de larga duración.
 
-\textbf{Qué conviene en cada régimen.} Las secciones anteriores dan el detalle
+% -----------------------------------------------------------------------
+\section{Guía de selección por régimen}
+\label{sec:exp:guide}
+% -----------------------------------------------------------------------
+
+Las secciones anteriores dan el detalle
 y la Tabla~\ref{tab:integral} el resumen; lo que sigue es la recomendación: la
-estrategia, la condición que la sostiene y el punto donde deja de valer.
+estrategia, la condición que la sostiene y el punto donde deja de valer. Los
+cuatro regímenes son los mismos cuatro grupos en que el capítulo viene
+cortando las figuras, con el tamaño del modelo y el tamaño del grupo leídos
+juntos, que es como el análisis de la sección anterior los deja.
 
 \textbf{Modelos pequeños con $K$ grande.} Es el único régimen donde una
 estrategia gana todas las dimensiones a la vez: el Modelo Unificado es el más
