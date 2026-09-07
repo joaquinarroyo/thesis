@@ -494,9 +494,12 @@ E14 ($K=8$) & 63.5 & $-0.1$ & $-0.3$ & $+0.3$ \\
 E15 ($K=9$) & 23.4 & $+0.1$ & $-1.4$ & $+0.1$ \\
 \bottomrule
 \end{tabular}
-\caption{Costo de la poda en calidad: \emph{accuracy} de la mejor configuración
-hallada. Absoluta (\%) para FIFO, y en puntos porcentuales contra FIFO para
-el resto. Sin \texttt{torch.compile}, media de tres corridas.}
+\caption{Costo en calidad de podar, comparado entre los planificadores de Ray:
+\emph{accuracy} de la mejor configuración hallada. Absoluta (\%) para FIFO, y en
+puntos porcentuales contra FIFO para el resto. Es una comparación interna a
+Ray, la única donde todo lo demás queda fijo, y por eso queda fuera del
+análisis de calidad de \S\ref{sec:exp:quality}, que exige igual trabajo. Sin
+\texttt{torch.compile}, media de tres corridas.}
 \label{tab:pruning-cost}
 \end{table}
 
@@ -556,8 +559,9 @@ miembros integran el resultado y la métrica es su media. Ray aparece aquí
 únicamente con el planificador FIFO, que es el único de los cuatro que entrena
 todas las configuraciones hasta el final, igual que las demás estrategias:
 compararse contra un planificador que poda sería comparar cantidades de
-trabajo distintas, y ese compromiso se analiza por separado en
-\S\ref{sec:exp:hpo}. Y las figuras se construyen sobre la
+trabajo distintas, y ese compromiso se analiza por separado en la
+Tabla~\ref{tab:pruning-cost} (\S\ref{sec:exp:hpo}), comparando los
+planificadores de Ray entre sí. Y las figuras se construyen sobre la
 rama \textbf{sin} \texttt{torch.compile}: la compilación cambia la numérica
 ---captura del CUDA Graph, y en el Modelo Unificado además la omisión de los
 \emph{ambient streams} (\S\ref{sec:method:unified})---, de modo que fijar una
