@@ -302,28 +302,27 @@ Para el Modelo Unificado, recuérdese que las columnas sin y con
 para esta estrategia la compilación no es un cambio aislado sino la conmutación
 entre dos configuraciones completas.
 
-El resultado se lee primero agregado, en dos pasos: la media geométrica del
-\emph{speedup} por ejecutor sobre los quince experimentos, y esa misma media
-abierta por tipo de carga. Ninguno de los dos está graficado ---las figuras
-dan el detalle experimento por experimento--- y ambos salen de las
-Tablas~\ref{tab:base} y~\ref{tab:hpo}.
+El resultado se lee primero agregado. La Tabla~\ref{tab:summary_speedup} da la
+media geométrica del \emph{speedup} por ejecutor sobre los quince
+experimentos, y la misma media abierta por tipo de carga.
 
-Sobre los quince y sin compilar, MPS y Ray quedan indistinguibles
----$1.64\times$ y $1.63\times$--- y el Modelo Unificado detrás, en
-$1.40\times$. Compilando se da vuelta: el Modelo Unificado sube a
-$1.55\times$ y los otros dos bajan a $1.26\times$ y $1.28\times$.
+\begin{table}[!ht]
+\caption{\emph{Speedup} agregado por estrategia: media geométrica sobre los
+quince experimentos y sobre cada tipo de carga, contra el \emph{baseline}
+secuencial sin compilar. En negrita el mejor de cada columna.}
+\label{tab:summary_speedup}
+\input{src/table_summary_speedup.tex}
+\end{table}
 
-Ese promedio, sin embargo, corona a una estrategia que por sí sola no gana
-ninguna carga. Abierto por tipo y sin compilar, el Modelo Unificado lidera los
-ensambles con $1.64\times$ contra $1.56\times$ de MPS y $1.50\times$ de Ray;
-MPS lidera la validación cruzada con $1.71\times$ contra $1.55\times$ y
-$1.39\times$; y Ray lidera la búsqueda de hiperparámetros con $1.97\times$
-contra $1.69\times$ y $1.12\times$. Cada tipo de carga tiene un ganador
-distinto, y el $1.64\times$ de MPS ---el número más alto del agregado--- no le
-corresponde a ninguno de los tres. Compilar mueve el reparto pero no lo
-uniformiza: el Modelo Unificado pasa a liderar también la validación cruzada
-($1.60\times$ contra $1.23\times$ y $1.13\times$) y Ray retiene la búsqueda
-($1.68\times$ contra $1.51\times$ y $1.44\times$).
+La columna de todos los experimentos dice poco y lo dice mal: sin compilar,
+MPS y Ray quedan indistinguibles y el Modelo Unificado detrás, y compilando se
+da vuelta. Pero el número más alto de esa columna es el $1.64\times$ de MPS,
+y \textbf{MPS no gana ningún tipo de carga por sí sola}. Las otras tres
+columnas muestran por qué: el Modelo Unificado lidera los ensambles, MPS la
+validación cruzada y Ray la búsqueda de hiperparámetros. Compilar mueve el
+reparto sin uniformizarlo ---el Modelo Unificado pasa a liderar también la
+validación cruzada y Ray retiene la búsqueda--- pero no produce un ganador
+único en ninguna de las dos configuraciones.
 
 Que el agregado no le sirva a nadie es el resultado, no un defecto de la
 medición: es la forma cuantitativa de que ninguna estrategia domine.
@@ -1512,59 +1511,20 @@ juntas.
 
 \begin{table}[H]
 \centering
-\small
-\begin{tabular}{lccccc}
-\toprule
-& \textbf{\emph{Speedup}} & \textbf{Energía} & \textbf{VRAM} &
-\textbf{Utiliz.} & \textbf{$\Delta$ \emph{accuracy}} \\
-& & \small(rel.) & \small(rel.) & \small(\%) & \small(pp) \\
-\midrule
-\multicolumn{6}{@{}l}{\textit{\small Sin \texttt{torch.compile}}} \\
-\addlinespace[2pt]
-MPS             & \textbf{1.56} \rg{1.31}{2.48} & \textbf{0.64} \rg{0.56}{0.85}
-                & 2.10 \rg{1.35}{4.73} & 74.8 & $-0.17$ \rg{$-1.98$}{$+1.42$} \\
-Ray (FIFO)      & 1.42 \rg{1.22}{2.46} & 0.76 \rg{0.67}{1.21}
-                & 2.25 \rg{1.57}{4.69} & 89.7 & $+0.19$ \rg{$-1.62$}{$+1.65$} \\
-Ray (mejor plan.) & 1.48 \rg{1.23}{2.83} & 0.71 \rg{0.53}{0.96}
-                & 2.33 \rg{1.57}{4.69} & 83.6 & $-0.76$ \rg{$-5.22$}{$+0.66$} \\
-Modelo Unif.    & 1.23 \rg{0.70}{5.78} & 0.83 \rg{0.16}{1.41}
-                & \textbf{1.20} \rg{0.76}{1.83} & \textbf{56.1} & $-0.07$ \rg{$-1.43$}{$+1.45$} \\
-\midrule
-\multicolumn{6}{@{}l}{\textit{\small Con \texttt{torch.compile}}} \\
-\addlinespace[2pt]
-MPS             & 1.43 \rg{1.03}{2.03} & 0.76 \rg{0.52}{1.03}
-                & 2.23 \rg{0.91}{5.07} & 53.6 & $+0.25$ \rg{$-1.59$}{$+2.34$} \\
-Ray (FIFO)      & 1.39 \rg{1.04}{1.98} & 0.79 \rg{0.65}{1.14}
-                & 2.60 \rg{1.35}{4.73} & 70.9 & $+0.06$ \rg{$-1.85$}{$+1.19$} \\
-Ray (mejor plan.) & 1.47 \rg{1.04}{2.12} & 0.75 \rg{0.50}{1.07}
-                & 2.60 \rg{1.35}{4.73} & 63.4 & $-0.21$ \rg{$-7.65$}{$+1.19$} \\
-Modelo Unif.    & \textbf{1.48} \rg{0.72}{6.89} & \textbf{0.64} \rg{0.14}{1.46}
-                & \textbf{1.73} \rg{0.87}{2.54} & \textbf{52.9} & $-0.13$ \rg{$-3.54$}{$+2.40$} \\
-\bottomrule
-\end{tabular}
-\caption{Síntesis por estrategia sobre E01--E15, en las dos configuraciones de
-compilación. Cada celda es la \textbf{mediana} y, entre corchetes, el rango
-mínimo--máximo sobre los quince experimentos; energía y VRAM son relativas al
-\emph{baseline} de cada experimento y en negrita el mejor valor de cada columna
-dentro de su bloque. La mediana, y no la media geométrica con que
-\S\ref{sec:exp:results} resume el \emph{speedup} por clase de tamaño, porque la
-distribución del Modelo Unificado es fuertemente asimétrica ---su rango va de
-$0{,}70$ a $5{,}78$--- y la geométrica la resume peor. Ray aparece dos veces:
-bajo FIFO, la única fila comparable a igual trabajo, y bajo el planificador
-más rápido de cada experimento, que poda y por lo tanto no lo es. La columna
-de \emph{accuracy} cubre los trece experimentos de clasificación: E05 y E06
-son de regresión y van por $R^2$ (\S\ref{sec:exp:quality}).}
+\caption{Síntesis por estrategia sobre E01--E15, en las dos configuraciones
+de compilación.}
 \label{tab:integral}
+\input{src/table_integral.tex}
 \end{table}
 
 Leída fila por fila, la mitad sin compilación de la Tabla~\ref{tab:integral}
 favorece a MPS: gana la mediana de tiempo y la de energía sin costo en
 calidad. Ray no lidera ninguna columna con ninguno de sus dos planificadores.
 Dejarlo podar ---la fila del más rápido de cada experimento--- lo mejora en
-las dos dimensiones donde compite, de $1.42$ a $1.48$ en tiempo y de $0.76$ a
+las dos dimensiones donde compite, de $1.32$ a $1.48$ en tiempo y de $0.77$ a
 $0.71$ en energía, y no le alcanza. Lo que sí hace es aparecer en la única
 columna donde alguna estrategia se sale del ruido: su \emph{accuracy} mediana
-cae de $+0.19$ a $-0.76$ puntos, y el costo está concentrado donde el espacio
+cae de $-0.1$ a $-0.9$ puntos y llega a $-7.1$ en el peor caso, y el costo está concentrado donde el espacio
 de búsqueda es chico ---$4.0$ y $6.9$ puntos en E12 y E13, nada en E14 y E15
 (Tabla~\ref{tab:pruning-cost})---. Es el intercambio completo en una fila:
 gana tiempo, gana energía y paga calidad. Esa fila responde una pregunta distinta de
@@ -1576,11 +1536,12 @@ distintas, y no dos respuestas a la misma. El Modelo Unificado, en ese bloque,
 queda tercero en tiempo y en energía.
 
 Compilar da vuelta la tabla. En el bloque de abajo el Modelo Unificado gana las
-cuatro columnas ---$1.48\times$ de mediana contra $1.43\times$ de MPS, $0.64$
-de energía contra $0.76$, $1.73$ de memoria contra $2.23$ y la utilización más
-baja--- y el vuelco viene de las dos puntas a la vez: su mediana sube de $1.23$
-a $1.48$ y su energía baja de $0.83$ a $0.64$, mientras MPS retrocede en ambas,
-de $1.56$ a $1.43$ y de $0.64$ a $0.76$. El mecanismo es el de
+tres columnas que se resaltan ---$1.38\times$ de mediana contra $1.24\times$ de
+MPS, $0.75$ de energía contra $0.79$ y $1.41$ de memoria contra $1.96$--- y lo
+hace además con la utilización más baja. El vuelco viene de las dos puntas a la
+vez: su mediana de tiempo sube de $1.23$ a $1.38$ y su energía baja de $0.83$ a
+$0.75$, mientras MPS retrocede en ambas, de $1.56$ a $1.24$ y de $0.64$ a
+$0.79$. El mecanismo es el de
 \S\ref{sec:exp:compile}: el \emph{warm-up} se paga una vez sobre el grafo
 fusionado y $K$ veces cuando cada trabajo compila en su propio proceso.
 Ninguna estrategia mejora su memoria al compilar ---la del Modelo Unificado
