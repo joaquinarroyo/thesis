@@ -6,7 +6,7 @@
 \toprule
 & & & & & \multicolumn{4}{c}{\textbf{Sin \texttt{torch.compile}}} & \multicolumn{4}{c}{\textbf{Con \texttt{torch.compile}}} \\
 \cmidrule(lr){6-9}\cmidrule(lr){10-13}
-\textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{$N$} & \textbf{Ejecutor} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.} & \textbf{Spd} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.} & \textbf{Spd} \\
+\textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{$N$} & \textbf{Ejecutor} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{Spd} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{Spd} \\
 \midrule
 \multicolumn{13}{@{}l}{\textit{\small Modelos peque\~{n}os  ($18$--$88$\,MB/\emph{job})}} \\
 \addlinespace[2pt]
@@ -53,7 +53,7 @@ E13 & ResNet-50 & CIFAR-10 & 6 & Baseline & 915 & 62.7 & 20.2 & --- & 903 & 59.4
 \textbf{$N$}: n\'{u}mero de \emph{trials} HPO.
 \quad\textbf{Tiempo}\,(s): tiempo total del grupo.
 \quad\textbf{$U$}\,(\%): utilizaci\'{o}n media del dispositivo GPU.
-\quad\textbf{Ef.}: eficiencia energ\'{e}tica del grupo, en muestras por joule.
+\quad\textbf{Ef.}: eficiencia energ\'{e}tica del grupo, muestras procesadas sobre energ\'{i}a consumida.
 \quad\textbf{Spd}\,$=T_{\text{base}}/T_{\text{ejec}}$.
 \quad\textbf{MPS}: procesos paralelos con servicio CUDA MPS activo, \emph{scheduler} na\"{i}ve.
 \quad\textbf{FIFO}: Ray \emph{First In First Out}.

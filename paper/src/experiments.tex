@@ -9,7 +9,7 @@ y un análisis de ablación sobre los componentes del Modelo Unificado.
 % -----------------------------------------------------------------------
 
 \textbf{Hardware.} Los experimentos E01--E15 se ejecutaron sobre una instancia
-de Google \emph{Cloud} Platform equipada con una GPU NVIDIA T4 (arquitectura Turing,
+de \emph{Google Cloud Platform} equipada con una GPU NVIDIA T4 (arquitectura Turing,
 16\,GB GDDR6, 320\,GB/s de ancho de banda de memoria). Los experimentos
 E16--E17, que reproducen las cargas de trabajo del \emph{paper}
 UnifiedNN~\cite{unifiednn}, junto con el estudio de ablación ---que además de
@@ -494,9 +494,12 @@ E14 ($K=8$) & 63.5 & $-0.1$ & $-0.3$ & $+0.3$ \\
 E15 ($K=9$) & 23.4 & $+0.1$ & $-1.4$ & $+0.1$ \\
 \bottomrule
 \end{tabular}
-\caption{Costo de la poda en calidad: \emph{accuracy} de la mejor configuración
-hallada. Absoluta (\%) para FIFO, y en puntos porcentuales contra FIFO para
-el resto. Sin \texttt{torch.compile}, media de tres corridas.}
+\caption{Costo en calidad de podar, comparado entre los planificadores de Ray:
+\emph{accuracy} de la mejor configuración hallada. Absoluta (\%) para FIFO, y en
+puntos porcentuales contra FIFO para el resto. Es una comparación interna a
+Ray, la única donde todo lo demás queda fijo, y por eso queda fuera del
+análisis de calidad de \S\ref{sec:exp:quality}, que exige igual trabajo. Sin
+\texttt{torch.compile}, media de tres corridas.}
 \label{tab:pruning-cost}
 \end{table}
 
@@ -556,10 +559,16 @@ miembros integran el resultado y la métrica es su media. Ray aparece aquí
 únicamente con el planificador FIFO, que es el único de los cuatro que entrena
 todas las configuraciones hasta el final, igual que las demás estrategias:
 compararse contra un planificador que poda sería comparar cantidades de
-trabajo distintas, y ese compromiso se analiza por separado en
-\S\ref{sec:exp:hpo}. Por último, con tres corridas la desviación estimada es
-gruesa: la banda funciona como referencia de magnitud y no como prueba de
-hipótesis.
+trabajo distintas, y ese compromiso se analiza por separado en la
+Tabla~\ref{tab:pruning-cost} (\S\ref{sec:exp:hpo}), comparando los
+planificadores de Ray entre sí. Y las figuras se construyen sobre la
+rama \textbf{sin} \texttt{torch.compile}: la compilación cambia la numérica
+---captura del CUDA Graph, y en el Modelo Unificado además la omisión de los
+\emph{ambient streams} (\S\ref{sec:method:unified})---, de modo que fijar una
+sola configuración deja la comparación a cargo de la estrategia y de nada más.
+Más abajo se reporta qué da la otra. Por último, con tres corridas la
+desviación estimada es gruesa: la banda funciona como referencia de magnitud y
+no como prueba de hipótesis.
 
 De las 39 comparaciones ---trece experimentos por tres estrategias---
 \textbf{34 caen dentro de la banda}. Las cinco restantes se concentran en dos
@@ -598,6 +607,44 @@ la \emph{accuracy}, y las siete incluyen a esas cinco: agrega MPS en E03 y el Mo
 Unificado en E07. Es decir que la métrica más sensible encuentra lo mismo, más
 dos casos igualmente aislados, y no un patrón que la \emph{accuracy} estuviera
 ocultando.
+
+\textbf{La rama compilada.} La conclusión no se traslada sola, porque la
+compilación cambia la numérica, así que el mismo criterio se aplica sobre el
+corte con \texttt{torch.compile} en las Figuras~\ref{fig:quality_acc_compile}
+y~\ref{fig:quality_loss_compile}. Las dos comparten escala con sus pares sin
+compilar, de modo que una barra más alta es una desviación más grande y no un
+eje distinto. Se sostiene: 32 de 39 celdas dentro de banda en \emph{accuracy} y
+33 de 39 en pérdida, contra 34 y 32 sin compilar. El apartamiento tampoco tiene
+signo ---hay celdas por encima y por debajo del \emph{baseline} en ambas
+métricas---, que es lo que distingue el ruido de una degradación.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{quality_accuracy_compile.png}
+    \caption{Diferencia de \emph{accuracy} contra la ejecución secuencial con
+    \texttt{torch.compile} activo, en la misma escala que la
+    Figura~\ref{fig:quality_acc}.}
+    \label{fig:quality_acc_compile}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{quality_loss_compile.png}
+    \caption{Cambio relativo de la pérdida de validación con
+    \texttt{torch.compile} activo, en la misma escala que la
+    Figura~\ref{fig:quality_loss}.}
+    \label{fig:quality_loss_compile}
+\end{figure}
+
+Lo que sí cambia es dónde caen. Sin compilar las celdas fuera de banda se
+reparten entre las tres estrategias; con compilación se concentran en el
+Modelo Unificado, que aparece en cuatro de las siete de \emph{accuracy} y en
+cinco de las seis de pérdida, con E11 marcando el apartamiento mayor de todo
+el conjunto (un 30\,\% de pérdida relativa contra una banda de $\pm 9{,}4$).
+Es el resultado esperable: de las tres estrategias, es la única cuya numérica
+la compilación altera, y es la que más se aparta. La invariancia vale
+entonces en las dos configuraciones, con el margen algo más ancho en la
+compilada y concentrado donde el mecanismo predice.
 
 La evidencia más contundente proviene de los dos experimentos de regresión,
 que quedan fuera de las figuras porque su métrica es el $R^2$ y no una tasa de
@@ -1043,9 +1090,9 @@ estructura de árbol que muestra la Figura~\ref{fig:ablation-tree}.
 \begin{tikzpicture}[
   trunk/.style={rectangle, draw=gray!70, fill=gray!12, rounded corners=5pt,
                 minimum width=3.0cm, minimum height=1.8cm, align=center},
-  snode/.style={rectangle, draw=green!55!black, fill=green!10, rounded corners=5pt,
+  snode/.style={rectangle, draw=branchstreams, fill=branchstreamsfill, rounded corners=5pt,
                 minimum width=3.4cm, minimum height=1.8cm, align=center},
-  cnode/.style={rectangle, draw=orange!70!black, fill=orange!10, rounded corners=5pt,
+  cnode/.style={rectangle, draw=branchcompile, fill=branchcompilefill, rounded corners=5pt,
                 minimum width=3.4cm, minimum height=1.8cm, align=center},
   term/.style={line width=2.2pt},
   arr/.style={->, >=latex, line width=1.4pt},
@@ -1061,40 +1108,42 @@ estructura de árbol que muestra la Figura~\ref{fig:ablation-tree}.
 \node[snode] (streams) at (10, 3.2)
   {\textbf{Streams}\\[4pt]\scriptsize vmap$\,\cdot\,$streams};
 
-\node[snode, term] (sfl) at (17, 3.2)
+\node[snode, term, draw=branchstreamsdark, fill=branchstreamsfilldark] (sfl) at (17, 3.2)
   {\textbf{fl}\\[4pt]%
    \scriptsize vmap$\,\cdot\,$streams$\,\cdot\,$fl};
 
 \node[cnode] (compile) at (10,-3.2)
   {\textbf{Compile}\\[4pt]\scriptsize vmap$\,\cdot\,$compile};
 
-\node[cnode, term] (dfl) at (17,-3.2)
+\node[cnode, term, draw=branchcompiledark, fill=branchcompilefilldark] (dfl) at (17,-3.2)
   {\textbf{fl}\\[4pt]%
    \scriptsize vmap$\,\cdot\,$compile$\,\cdot\,$fl};
 
-\draw[arr, gray!60] (base) -- (vmap)
+\draw[arr, branchtrunk] (base) -- (vmap)
   node[elabel, above, midway] {+vmap};
 
-\draw[arr, green!55!black] (vmap.north east) -- (streams.west)
+\draw[arr, branchstreams] (vmap.north east) -- (streams.west)
   node[elabel, above, sloped, midway] {+streams};
-\draw[arr, green!55!black] (streams) -- (sfl)
+\draw[arr, branchstreamsdark] (streams) -- (sfl)
   node[elabel, above, midway] {+fl};
 
-\draw[arr, orange!70!black] (vmap.south east) -- (compile.west)
+\draw[arr, branchcompile] (vmap.south east) -- (compile.west)
   node[elabel, below, sloped, midway] {+compile};
-\draw[arr, orange!70!black] (compile) -- (dfl)
+\draw[arr, branchcompiledark] (compile) -- (dfl)
   node[elabel, below, midway] {+fl};
 
-\node[green!55!black,  font=\normalsize\bfseries\itshape] at (13.5, 4.6)
+\node[branchstreams, font=\normalsize\bfseries\itshape] at (13.5, 4.6)
   {Rama streams};
-\node[orange!70!black, font=\normalsize\bfseries\itshape] at (13.5,-4.6)
+\node[branchcompile, font=\normalsize\bfseries\itshape] at (13.5,-4.6)
   {Rama compile};
 
 \end{tikzpicture}%
 }
 \caption{Configuraciones del estudio de ablación del Modelo Unificado. Las
   dos ramas son mutuamente excluyentes; \emph{fl} (\emph{fused loss}) cierra ambas.
-  Borde grueso: configuración terminal de cada rama.}
+  La configuración terminal de cada rama va en el tono oscuro de su propia rama
+  y con borde grueso, y en ese tono la marca también la
+  Figura~\ref{fig:ablation}.}
 \label{fig:ablation-tree}
 \end{figure}
 
@@ -1192,6 +1241,16 @@ reimplementación, sino que estaba disponible en el planteo original y quedó
 sin explotar. La condición para que aparezca queda acotada por el contraste
 con E16: hace falta que la GPU esté ocupada la mayor parte del tiempo y que
 cada \emph{kernel} por separado no la llene.
+
+Cabe una precisión sobre qué sostiene esa lectura. Lo medido acá es tiempo
+extremo a extremo, no ocupación simultánea de los SMs: no hay traza de
+\emph{kernels} que muestre dos \emph{buckets} ejecutándose a la vez. El
+$1{,}47\times$ de E17 es compatible con el solapamiento, y el mecanismo
+propuesto lo explica, pero también lo sería con una reducción de las burbujas
+entre lanzamientos sin superposición efectiva. La afirmación que la evidencia
+sostiene es la de la Figura~\ref{fig:diag-streams} leída como esquema ---qué
+habilita asignar un \emph{stream} por \emph{bucket}--- y no una medición
+directa de concurrencia en el dispositivo.
 
 \textbf{\texttt{torch.compile}.} La compilación introduce ganancias sostenidas cuando
 el entrenamiento es suficientemente largo para amortizar el \emph{warm-up} y
@@ -1379,53 +1438,43 @@ juntas.
 \toprule
 & \textbf{\emph{Speedup}} & \textbf{Energía} & \textbf{VRAM} &
 \textbf{Utiliz.} & \textbf{$\Delta$ \emph{accuracy}} \\
-& \small(mediana) & \small(rel.) & \small(rel.) & \small(\%) & \small(pp) \\
+& & \small(rel.) & \small(rel.) & \small(\%) & \small(pp) \\
 \midrule
 \multicolumn{6}{@{}l}{\textit{\small Sin \texttt{torch.compile}}} \\
 \addlinespace[2pt]
-MPS             & \textbf{1.56} & \textbf{0.64} & 2.10 & 74.8 & $-0.17$ \\
-                & \scriptsize 1.31--2.48 & \scriptsize 0.56--0.85
-                & \scriptsize 1.35--4.73 & & \scriptsize $-1.98$--$+1.42$ \\
-\addlinespace[2pt]
-Ray (FIFO)      & 1.42 & 0.76 & 2.25 & 89.7 & $+0.19$ \\
-                & \scriptsize 1.22--2.46 & \scriptsize 0.67--1.21
-                & \scriptsize 1.57--4.69 & & \scriptsize $-1.62$--$+1.65$ \\
-\addlinespace[2pt]
-Ray (mejor plan.) & 1.48 & 0.71 & 2.33 & 83.6 & $-0.76$ \\
-                & \scriptsize 1.23--2.83 & \scriptsize 0.53--0.96
-                & \scriptsize 1.57--4.69 & & \scriptsize $-5.22$--$+0.66$ \\
-\addlinespace[2pt]
-Modelo Unif.    & 1.23 & 0.83 & \textbf{1.20} & \textbf{56.1} & $-0.07$ \\
-                & \scriptsize 0.70--5.78 & \scriptsize 0.16--1.41
-                & \scriptsize 0.76--1.83 & & \scriptsize $-1.43$--$+1.45$ \\
+MPS             & \textbf{1.56} \rg{1.31}{2.48} & \textbf{0.64} \rg{0.56}{0.85}
+                & 2.10 \rg{1.35}{4.73} & 74.8 & $-0.17$ \rg{$-1.98$}{$+1.42$} \\
+Ray (FIFO)      & 1.42 \rg{1.22}{2.46} & 0.76 \rg{0.67}{1.21}
+                & 2.25 \rg{1.57}{4.69} & 89.7 & $+0.19$ \rg{$-1.62$}{$+1.65$} \\
+Ray (mejor plan.) & 1.48 \rg{1.23}{2.83} & 0.71 \rg{0.53}{0.96}
+                & 2.33 \rg{1.57}{4.69} & 83.6 & $-0.76$ \rg{$-5.22$}{$+0.66$} \\
+Modelo Unif.    & 1.23 \rg{0.70}{5.78} & 0.83 \rg{0.16}{1.41}
+                & \textbf{1.20} \rg{0.76}{1.83} & \textbf{56.1} & $-0.07$ \rg{$-1.43$}{$+1.45$} \\
 \midrule
 \multicolumn{6}{@{}l}{\textit{\small Con \texttt{torch.compile}}} \\
 \addlinespace[2pt]
-MPS             & 1.43 & 0.76 & 2.23 & 53.6 & $+0.25$ \\
-                & \scriptsize 1.03--2.03 & \scriptsize 0.52--1.03
-                & \scriptsize 0.91--5.07 & & \scriptsize $-1.59$--$+2.34$ \\
-\addlinespace[2pt]
-Ray (FIFO)      & 1.39 & 0.79 & 2.60 & 70.9 & $+0.06$ \\
-                & \scriptsize 1.04--1.98 & \scriptsize 0.65--1.14
-                & \scriptsize 1.35--4.73 & & \scriptsize $-1.85$--$+1.19$ \\
-\addlinespace[2pt]
-Ray (mejor plan.) & 1.47 & 0.75 & 2.60 & 63.4 & $-0.21$ \\
-                & \scriptsize 1.04--2.12 & \scriptsize 0.50--1.07
-                & \scriptsize 1.35--4.73 & & \scriptsize $-7.65$--$+1.19$ \\
-\addlinespace[2pt]
-Modelo Unif.    & \textbf{1.48} & \textbf{0.64} & \textbf{1.73} & \textbf{52.9} & $-0.13$ \\
-                & \scriptsize 0.72--6.89 & \scriptsize 0.14--1.46
-                & \scriptsize 0.87--2.54 & & \scriptsize $-3.54$--$+2.40$ \\
+MPS             & 1.43 \rg{1.03}{2.03} & 0.76 \rg{0.52}{1.03}
+                & 2.23 \rg{0.91}{5.07} & 53.6 & $+0.25$ \rg{$-1.59$}{$+2.34$} \\
+Ray (FIFO)      & 1.39 \rg{1.04}{1.98} & 0.79 \rg{0.65}{1.14}
+                & 2.60 \rg{1.35}{4.73} & 70.9 & $+0.06$ \rg{$-1.85$}{$+1.19$} \\
+Ray (mejor plan.) & 1.47 \rg{1.04}{2.12} & 0.75 \rg{0.50}{1.07}
+                & 2.60 \rg{1.35}{4.73} & 63.4 & $-0.21$ \rg{$-7.65$}{$+1.19$} \\
+Modelo Unif.    & \textbf{1.48} \rg{0.72}{6.89} & \textbf{0.64} \rg{0.14}{1.46}
+                & \textbf{1.73} \rg{0.87}{2.54} & \textbf{52.9} & $-0.13$ \rg{$-3.54$}{$+2.40$} \\
 \bottomrule
 \end{tabular}
 \caption{Síntesis por estrategia sobre E01--E15, en las dos configuraciones de
-compilación. Mediana y, debajo, el rango; energía y VRAM son relativas al
+compilación. Cada celda es la \textbf{mediana} y, entre corchetes, el rango
+mínimo--máximo sobre los quince experimentos; energía y VRAM son relativas al
 \emph{baseline} de cada experimento y en negrita el mejor valor de cada columna
-dentro de su bloque. Ray aparece dos veces: bajo FIFO, la única fila comparable
-a igual trabajo, y bajo el planificador más rápido de cada experimento, que
-poda y por lo tanto no lo es. La columna de \emph{accuracy} cubre los trece
-experimentos de clasificación: E05 y E06 son de regresión y van por $R^2$
-(\S\ref{sec:exp:quality}).}
+dentro de su bloque. La mediana, y no la media geométrica con que
+\S\ref{sec:exp:results} resume el \emph{speedup} por clase de tamaño, porque la
+distribución del Modelo Unificado es fuertemente asimétrica ---su rango va de
+$0{,}70$ a $5{,}78$--- y la geométrica la resume peor. Ray aparece dos veces:
+bajo FIFO, la única fila comparable a igual trabajo, y bajo el planificador
+más rápido de cada experimento, que poda y por lo tanto no lo es. La columna
+de \emph{accuracy} cubre los trece experimentos de clasificación: E05 y E06
+son de regresión y van por $R^2$ (\S\ref{sec:exp:quality}).}
 \label{tab:integral}
 \end{table}
 

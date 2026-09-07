@@ -177,8 +177,7 @@ mismo servidor.
   % ===== (a) Lote fijo =====
   % El título arriba de todo; el bracket de T_lote va debajo del eje, como en
   % (b), para que los dos tiempos se comparen a la misma altura de lectura.
-  \node[ttl] at (0.8, 6.6)
-    {(a)~Lote fijo ($k^*{=}3$): espera al más lento antes de lanzar el siguiente lote};
+  \node[ttl] at (0.8, 6.6) {(a)~Lote fijo};
 
   \node[lbl] at (0.7, 5.2) {slot 1};
   \node[lbl] at (0.7, 4.2) {slot 2};
@@ -214,8 +213,7 @@ mismo servidor.
 
   % ===== (b) Ventana deslizante =====
   % Separación entre bloques: bracket de (a) en y=2.30, título de (b) en y=1.2
-  \node[ttl] at (0.8, 1.2)
-    {(b)~Ventana deslizante ($k^*{=}3$): cada slot se rellena en cuanto termina su job};
+  \node[ttl] at (0.8, 1.2) {(b)~Ventana deslizante};
 
   \node[lbl] at (0.7, 0.4) {slot 1};
   \node[lbl] at (0.7,-0.6) {slot 2};
@@ -354,26 +352,6 @@ dos combinaciones completas de orquestador y mecanismo de compartición, que es
 la forma en que cada una se despliega en la práctica. Ejecutar Ray sobre MPS
 es posible y queda como una variante no evaluada.
 
-\textbf{Ventaja y límites de la estrategia.} Hecha esa salvedad, la ventaja de
-Ray no reside en el mecanismo de compartición sino en lo que aporta
-alrededor:
-una interfaz uniforme para declarar los recursos que consume cada trabajo y,
-sobre todo, las estrategias de poda que Ray Tune trae incorporadas. ASHA,
-HyperBand y \emph{Median Stopping} están disponibles como opciones de configuración,
-de modo que detener anticipadamente los \emph{trials} poco prometedores no exige
-implementar ni validar esa lógica. Ninguna de las otras tres estrategias
-evaluadas ofrece un equivalente.
-
-El límite es el \emph{overhead}, y es el más alto de las tres estrategias
-concurrentes. Además de los procesos de entrenamiento, Ray mantiene un
-coordinador propio, un inventario de recursos y la maquinaria de comunicación
-con el planificador, que consumen RAM y núcleos de CPU que dejan de estar
-disponibles para los \emph{jobs}. Frente a MPS, cuyo único costo adicional es el
-servidor y una cola entre procesos, o frente al Modelo Unificado, que opera
-dentro de un único proceso, ese consumo es sustancialmente mayor. En cargas
-donde no hay nada que podar ---ensambles y validación cruzada, donde todos
-los trabajos deben completarse--- se paga sin contrapartida alguna.
-
 La Figura~\ref{fig:ray-modes} resume los dos modos de operación de la
 estrategia.
 
@@ -445,6 +423,27 @@ estrategia.
     antes de que agoten sus épocas.}
   \label{fig:ray-modes}
 \end{figure}
+
+\textbf{Ventaja y límites de la estrategia.} Hecha esa salvedad, la ventaja de
+Ray no reside en el mecanismo de compartición sino en lo que aporta
+alrededor:
+una interfaz uniforme para declarar los recursos que consume cada trabajo y,
+sobre todo, las estrategias de poda que Ray Tune trae incorporadas. ASHA,
+HyperBand y \emph{Median Stopping} están disponibles como opciones de configuración,
+de modo que detener anticipadamente los \emph{trials} poco prometedores no exige
+implementar ni validar esa lógica. Ninguna de las otras tres estrategias
+evaluadas ofrece un equivalente.
+
+El límite es el \emph{overhead}, y es el más alto de las tres estrategias
+concurrentes. Además de los procesos de entrenamiento, Ray mantiene un
+coordinador propio, un inventario de recursos y la maquinaria de comunicación
+con el planificador, que consumen RAM y núcleos de CPU que dejan de estar
+disponibles para los \emph{jobs}. Frente a MPS, cuyo único costo adicional es el
+servidor y una cola entre procesos, o frente al Modelo Unificado, que opera
+dentro de un único proceso, ese consumo es sustancialmente mayor. En cargas
+donde no hay nada que podar ---ensambles y validación cruzada, donde todos
+los trabajos deben completarse--- se paga sin contrapartida alguna.
+
 
 % -----------------------------------------------------------------------
 \section{Modelo Unificado}
@@ -709,10 +708,13 @@ La Figura~\ref{fig:diag-vmap} ilustra la diferencia entre el enfoque del
   \node[outn, minimum width=3.2cm] (Y) at (22.0, 0.0)
     {$\hat{Y}\!\in\!\mathbb{R}^{K\times\mathit{BS}\times\cdots}$};
 
-  % Flechas curvas convergentes hacia el centro del lado west de vmap
-  \draw[->] (P.east) to[out=0, in=140] (vmap.west);
-  \draw[->] (B.east) -- (vmap.west);
-  \draw[->] (X.east) to[out=0, in=220] (vmap.west);
+  % Cada entrada entra derecho a la altura a la que está, en vez de curvarse
+  % hacia el centro del lado west: las tres convergían al mismo punto y se
+  % encimaban. El bloque mide 2.0 cm y las entradas están en y = 0,7, 0 y -0,7,
+  % así que las tres aterrizan dentro del borde oeste sin tocarse.
+  \draw[->] (P.east) -- (P.east -| vmap.west);
+  \draw[->] (B.east) -- (B.east -| vmap.west);
+  \draw[->] (X.east) -- (X.east -| vmap.west);
   \draw[->] (vmap.east) -- (Y.west);
 
   \end{tikzpicture}}
@@ -835,7 +837,12 @@ al \emph{default CUDA stream} y quedan serializados: aunque los
 \emph{buckets} son matemáticamente independientes, la GPU los procesa uno a la
 vez. Esta extensión asigna un \emph{ambient stream} propio~\cite{pytorch_compile}
 a cada \emph{bucket}, de modo que sus \emph{kernels} puedan ejecutarse de
-forma concurrente en los SMs de la GPU cuando los recursos lo permiten.
+forma concurrente en los SMs de la GPU cuando los recursos lo permiten. Ese
+``cuando'' es restrictivo y conviene decirlo acá: hace falta que la GPU esté
+ocupada la mayor parte del tiempo y que cada \emph{kernel} por separado no la
+llene, porque un \emph{kernel} que ya satura los SMs no deja lugar a otro y el
+planificador lo serializa igual. De los seis experimentos de la ablación
+(\S\ref{sec:exp:ablation}) esa condición se cumple en uno.
 Un ambient \emph{stream} en PyTorch es un \emph{stream} CUDA que se activa para el hilo
 de Python mediante un gestor de contexto; cualquier \emph{kernel} PyTorch emitido
 dentro de ese contexto se encola en ese \emph{stream} sin dispatch explícito. Esto
@@ -906,9 +913,12 @@ la cantidad de lanzamientos que cada \emph{stream} debe encolar.
     \node[ko, minimum width=0.4cm] at (11.5, -0.2) {};
     \node[font=\scriptsize, anchor=west] at (12.0, -0.2) {Optim};
   \end{tikzpicture}}
-  \caption{Solapamiento \emph{inter-bucket} mediante \emph{ambient streams}: el \emph{paper}
-    serializa todos los \emph{kernels} en el default \emph{stream}; esta implementación asigna
-    un \emph{stream} propio a cada \emph{bucket}, permitiendo ejecución concurrente real en la GPU.}
+  \caption{Solapamiento \emph{inter-bucket} mediante \emph{ambient streams}, esquemático: el
+    \emph{paper} serializa todos los \emph{kernels} en el default \emph{stream}; esta
+    implementación asigna un \emph{stream} propio a cada \emph{bucket}, que el planificador
+    de la GPU \emph{puede} solapar. El dibujo muestra la condición favorable; cuánto
+    solapamiento se obtiene en la práctica, y sobre qué cargas, se mide en
+    \S\ref{sec:exp:ablation}.}
   \label{fig:diag-streams}
 \end{figure}
 
@@ -1215,8 +1225,9 @@ Las métricas primarias de comparación entre estrategias son:
     del beneficio en latencia de la concurrencia.
     \item \emph{Throughput agregado}: muestras por segundo del sistema
     completo, independientemente de cuántos \emph{jobs} corren en paralelo.
-    \item \emph{Eficiencia energética}: cociente entre el \emph{throughput} agregado
-    y la energía consumida (samples/J), que captura el compromiso entre
-    velocidad y costo energético (véase \S\ref{sec:prev:energy}).
+    \item \emph{Eficiencia energética}: cociente entre las muestras procesadas
+    por el grupo y la energía que consumió (muestras/J), que captura el
+    compromiso entre velocidad y costo energético (véase
+    \S\ref{sec:prev:energy}).
 \end{itemize}
 
