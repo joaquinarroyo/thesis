@@ -138,33 +138,45 @@ dos, el paréntesis indica las épocas asignadas a cada modelo.}
 \end{table}
 
 \textbf{Criterio de selección.} Los quince primeros experimentos barren las
-tres cargas de trabajo contra las tres categorías de tamaño, variando $K$
-dentro de cada combinación para poder separar el efecto del tamaño del modelo
-del efecto de la cantidad de trabajos. Varios pares comparten modelo y \emph{dataset}
-y difieren solo en $K$ ---E05/E06, E01/E02, E03/E04, E08/E10--- porque es la
-única forma de aislar cómo escala cada estrategia con el número de trabajos
-concurrentes sin que cambie nada más.
+tres cargas de trabajo contra las tres categorías de tamaño. La intención era
+separar el efecto del tamaño del modelo del de la cantidad de trabajos, y para
+el segundo alcanzó: varios pares comparten modelo y \emph{dataset} y difieren
+solo en $K$ ---E05/E06, E01/E02, E03/E04, E08/E10---, que es la única forma de
+aislar cómo escala cada estrategia con el número de trabajos concurrentes sin
+que cambie nada más. Para el primero alcanzó en parte, y el apartado siguiente
+dice hasta dónde.
 
-\textbf{Una limitación del diseño de los experimentos.} La grilla cruza estrategia y
-compilación, y esos dos factores quedan aislados. Las otras tres variables que
-el capítulo usa para agrupar ---tipo de carga, tamaño del modelo y $K$--- no
-están cruzadas entre sí, y conviene decir cuánto de cada una el banco puede
-atribuir.
+\textbf{Qué separa esta grilla.} Cruza estrategia y compilación, y esos dos
+factores quedan aislados. De las otras tres variables con que el capítulo
+agrupa, dos se sostienen y una lo hace a medias, y conviene decir cuál es cuál
+antes de usarlas para explicar nada.
 
-$K$ es la que queda aislada: los seis ensambles forman tres pares que comparten
-modelo, \emph{dataset} y tipo de carga y difieren sólo en él, uno por clase de
-tamaño. El tamaño y el tipo, en cambio, son agrupamientos que difieren sin que
-el diseño los separe de $K$: los modelos pequeños se corrieron con grupos de
-$7.5$ trabajos en promedio contra $4.5$ de los grandes, de modo que parte de lo
-que se atribuya al tamaño puede ser el tamaño del grupo. De los pares que
-controlan todo lo demás y sólo cambian de modelo, uno muestra efecto (E09
-contra E11) y el otro no (E12 contra E13); y el único que aísla el tipo de
-carga, E04 contra E11, apunta al revés del promedio de su clase.
+$K$ queda aislada por construcción: los seis ensambles forman tres pares que
+comparten modelo, \emph{dataset} y tipo de carga y difieren sólo en el tamaño
+del grupo ---E03/E04, E01/E02 y E05/E06, uno por clase de tamaño de modelo---
+y los tres se mueven en el mismo sentido.
 
-Por eso el capítulo agrupa por tipo y por tamaño para \emph{presentar}, y
-atribuye a $K$ para \emph{explicar}. Cruzar tamaño con $K$ pide una grilla que
-esta campaña no tiene, y queda planteado como trabajo futuro en el
-Capítulo~\ref{sec:conclusions}.
+El \textbf{tipo de carga} no necesita un contraste, porque no es una variable
+medida sino una propiedad de la definición: en un ensamble los $K$ trabajos
+consumen la misma partición y en una validación cruzada cada pliegue tiene la
+suya, de modo que lo que puede compartirse dentro de un grupo se sigue de qué
+carga es.
+
+El \textbf{tamaño del modelo} sí se mide, y la grilla lo permite en cuatro
+lugares: los grupos de igual tipo e igual $K$ que contienen más de una clase
+---E07/E08 y E09/E10/E11 en validación cruzada, E05/E04 en ensamble y E12/E13
+en búsqueda---. Para el Modelo Unificado los cuatro apuntan en la misma
+dirección, su ventaja se achica al crecer el modelo, y la magnitud acompaña al
+salto: el contraste entre un MLP y un ResNet-50 le cuesta de $2.43\times$ a
+$1.22\times$, y el que va de ResNet-18 a ResNet-50 no le mueve nada
+($1.07\times$ contra $1.06\times$). Para MPS y Ray los cuatro no coinciden, de
+modo que el tamaño ordena a una de las tres estrategias y no a las otras dos.
+
+Queda un reparo, y es de esta grilla y no de las mediciones: en tres de esos
+cuatro contrastes cambia también el \emph{dataset}, y el único donde no cambia
+es justamente el del salto de tamaño más chico. Separar las dos cosas pide
+repetir la escalera de tamaños sobre un mismo \emph{dataset}, que queda
+planteado como trabajo futuro en el Capítulo~\ref{sec:conclusions}.
 
 \textbf{Un diseño cruzado, con la compilación como segundo factor.} Cada uno
 de esos quince experimentos se ejecuta con las cuatro estrategias y, para cada

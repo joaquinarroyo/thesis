@@ -21,7 +21,8 @@ utilización de GPU y, para verificar que la concurrencia no degrada lo que el
 modelo aprende, la \emph{accuracy} y la pérdida de validación de cada entrenamiento.
 
 Los resultados muestran que ninguna estrategia domina, y que la elección
-depende del tamaño del modelo y del tipo de carga. MPS es la más robusta,
+depende del tipo de carga, del tamaño del modelo y de cuántos trabajos tenga
+el grupo. MPS es la más robusta,
 con aceleraciones de hasta $2.5\times$
 respecto del secuencial en cargas de modelos pequeños y hasta $2.1\times$ en
 medianos y grandes, mientras que Ray gana los cuatro experimentos de HPO sin
@@ -39,7 +40,7 @@ cuales amortizar su costo fijo, que los \emph{streams} CUDA aportan
 tiene efecto medible sobre el rendimiento.
 Finalmente, el análisis energético revela que maximizar el rendimiento y
 minimizar la energía no siempre coinciden, y que el punto óptimo depende
-del tamaño del modelo y del tipo de carga.
+del tipo de carga y del tamaño del modelo y del grupo.
 
 \medskip
 \noindent\textbf{Palabras clave:} GPU, concurrencia, compartición de GPU,
