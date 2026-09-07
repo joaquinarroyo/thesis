@@ -1418,53 +1418,43 @@ juntas.
 \toprule
 & \textbf{\emph{Speedup}} & \textbf{Energía} & \textbf{VRAM} &
 \textbf{Utiliz.} & \textbf{$\Delta$ \emph{accuracy}} \\
-& \small(mediana) & \small(rel.) & \small(rel.) & \small(\%) & \small(pp) \\
+& & \small(rel.) & \small(rel.) & \small(\%) & \small(pp) \\
 \midrule
 \multicolumn{6}{@{}l}{\textit{\small Sin \texttt{torch.compile}}} \\
 \addlinespace[2pt]
-MPS             & \textbf{1.56} & \textbf{0.64} & 2.10 & 74.8 & $-0.17$ \\
-                & \scriptsize 1.31--2.48 & \scriptsize 0.56--0.85
-                & \scriptsize 1.35--4.73 & & \scriptsize $-1.98$--$+1.42$ \\
-\addlinespace[2pt]
-Ray (FIFO)      & 1.42 & 0.76 & 2.25 & 89.7 & $+0.19$ \\
-                & \scriptsize 1.22--2.46 & \scriptsize 0.67--1.21
-                & \scriptsize 1.57--4.69 & & \scriptsize $-1.62$--$+1.65$ \\
-\addlinespace[2pt]
-Ray (mejor plan.) & 1.48 & 0.71 & 2.33 & 83.6 & $-0.76$ \\
-                & \scriptsize 1.23--2.83 & \scriptsize 0.53--0.96
-                & \scriptsize 1.57--4.69 & & \scriptsize $-5.22$--$+0.66$ \\
-\addlinespace[2pt]
-Modelo Unif.    & 1.23 & 0.83 & \textbf{1.20} & \textbf{56.1} & $-0.07$ \\
-                & \scriptsize 0.70--5.78 & \scriptsize 0.16--1.41
-                & \scriptsize 0.76--1.83 & & \scriptsize $-1.43$--$+1.45$ \\
+MPS             & \textbf{1.56} \rg{1.31}{2.48} & \textbf{0.64} \rg{0.56}{0.85}
+                & 2.10 \rg{1.35}{4.73} & 74.8 & $-0.17$ \rg{$-1.98$}{$+1.42$} \\
+Ray (FIFO)      & 1.42 \rg{1.22}{2.46} & 0.76 \rg{0.67}{1.21}
+                & 2.25 \rg{1.57}{4.69} & 89.7 & $+0.19$ \rg{$-1.62$}{$+1.65$} \\
+Ray (mejor plan.) & 1.48 \rg{1.23}{2.83} & 0.71 \rg{0.53}{0.96}
+                & 2.33 \rg{1.57}{4.69} & 83.6 & $-0.76$ \rg{$-5.22$}{$+0.66$} \\
+Modelo Unif.    & 1.23 \rg{0.70}{5.78} & 0.83 \rg{0.16}{1.41}
+                & \textbf{1.20} \rg{0.76}{1.83} & \textbf{56.1} & $-0.07$ \rg{$-1.43$}{$+1.45$} \\
 \midrule
 \multicolumn{6}{@{}l}{\textit{\small Con \texttt{torch.compile}}} \\
 \addlinespace[2pt]
-MPS             & 1.43 & 0.76 & 2.23 & 53.6 & $+0.25$ \\
-                & \scriptsize 1.03--2.03 & \scriptsize 0.52--1.03
-                & \scriptsize 0.91--5.07 & & \scriptsize $-1.59$--$+2.34$ \\
-\addlinespace[2pt]
-Ray (FIFO)      & 1.39 & 0.79 & 2.60 & 70.9 & $+0.06$ \\
-                & \scriptsize 1.04--1.98 & \scriptsize 0.65--1.14
-                & \scriptsize 1.35--4.73 & & \scriptsize $-1.85$--$+1.19$ \\
-\addlinespace[2pt]
-Ray (mejor plan.) & 1.47 & 0.75 & 2.60 & 63.4 & $-0.21$ \\
-                & \scriptsize 1.04--2.12 & \scriptsize 0.50--1.07
-                & \scriptsize 1.35--4.73 & & \scriptsize $-7.65$--$+1.19$ \\
-\addlinespace[2pt]
-Modelo Unif.    & \textbf{1.48} & \textbf{0.64} & \textbf{1.73} & \textbf{52.9} & $-0.13$ \\
-                & \scriptsize 0.72--6.89 & \scriptsize 0.14--1.46
-                & \scriptsize 0.87--2.54 & & \scriptsize $-3.54$--$+2.40$ \\
+MPS             & 1.43 \rg{1.03}{2.03} & 0.76 \rg{0.52}{1.03}
+                & 2.23 \rg{0.91}{5.07} & 53.6 & $+0.25$ \rg{$-1.59$}{$+2.34$} \\
+Ray (FIFO)      & 1.39 \rg{1.04}{1.98} & 0.79 \rg{0.65}{1.14}
+                & 2.60 \rg{1.35}{4.73} & 70.9 & $+0.06$ \rg{$-1.85$}{$+1.19$} \\
+Ray (mejor plan.) & 1.47 \rg{1.04}{2.12} & 0.75 \rg{0.50}{1.07}
+                & 2.60 \rg{1.35}{4.73} & 63.4 & $-0.21$ \rg{$-7.65$}{$+1.19$} \\
+Modelo Unif.    & \textbf{1.48} \rg{0.72}{6.89} & \textbf{0.64} \rg{0.14}{1.46}
+                & \textbf{1.73} \rg{0.87}{2.54} & \textbf{52.9} & $-0.13$ \rg{$-3.54$}{$+2.40$} \\
 \bottomrule
 \end{tabular}
 \caption{Síntesis por estrategia sobre E01--E15, en las dos configuraciones de
-compilación. Mediana y, debajo, el rango; energía y VRAM son relativas al
+compilación. Cada celda es la \textbf{mediana} y, entre corchetes, el rango
+mínimo--máximo sobre los quince experimentos; energía y VRAM son relativas al
 \emph{baseline} de cada experimento y en negrita el mejor valor de cada columna
-dentro de su bloque. Ray aparece dos veces: bajo FIFO, la única fila comparable
-a igual trabajo, y bajo el planificador más rápido de cada experimento, que
-poda y por lo tanto no lo es. La columna de \emph{accuracy} cubre los trece
-experimentos de clasificación: E05 y E06 son de regresión y van por $R^2$
-(\S\ref{sec:exp:quality}).}
+dentro de su bloque. La mediana, y no la media geométrica con que
+\S\ref{sec:exp:results} resume el \emph{speedup} por clase de tamaño, porque la
+distribución del Modelo Unificado es fuertemente asimétrica ---su rango va de
+$0{,}70$ a $5{,}78$--- y la geométrica la resume peor. Ray aparece dos veces:
+bajo FIFO, la única fila comparable a igual trabajo, y bajo el planificador
+más rápido de cada experimento, que poda y por lo tanto no lo es. La columna
+de \emph{accuracy} cubre los trece experimentos de clasificación: E05 y E06
+son de regresión y van por $R^2$ (\S\ref{sec:exp:quality}).}
 \label{tab:integral}
 \end{table}
 
