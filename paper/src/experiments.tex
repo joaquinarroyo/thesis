@@ -609,12 +609,32 @@ dos casos igualmente aislados, y no un patrón que la \emph{accuracy} estuviera
 ocultando.
 
 \textbf{La rama compilada.} La conclusión no se traslada sola, porque la
-compilación cambia la numérica, así que se computó el mismo criterio sobre el
-corte con \texttt{torch.compile}. Se sostiene: 32 de 39 celdas dentro de banda
-en \emph{accuracy} y 33 de 39 en pérdida, contra 34 y 32 sin compilar. El
-apartamiento tampoco tiene signo ---hay celdas por encima y por debajo del
-\emph{baseline} en ambas métricas---, que es lo que distingue el ruido de una
-degradación.
+compilación cambia la numérica, así que el mismo criterio se aplica sobre el
+corte con \texttt{torch.compile} en las Figuras~\ref{fig:quality_acc_compile}
+y~\ref{fig:quality_loss_compile}. Las dos comparten escala con sus pares sin
+compilar, de modo que una barra más alta es una desviación más grande y no un
+eje distinto. Se sostiene: 32 de 39 celdas dentro de banda en \emph{accuracy} y
+33 de 39 en pérdida, contra 34 y 32 sin compilar. El apartamiento tampoco tiene
+signo ---hay celdas por encima y por debajo del \emph{baseline} en ambas
+métricas---, que es lo que distingue el ruido de una degradación.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{quality_accuracy_compile.png}
+    \caption{Diferencia de \emph{accuracy} contra la ejecución secuencial con
+    \texttt{torch.compile} activo, en la misma escala que la
+    Figura~\ref{fig:quality_acc}.}
+    \label{fig:quality_acc_compile}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{quality_loss_compile.png}
+    \caption{Cambio relativo de la pérdida de validación con
+    \texttt{torch.compile} activo, en la misma escala que la
+    Figura~\ref{fig:quality_loss}.}
+    \label{fig:quality_loss_compile}
+\end{figure}
 
 Lo que sí cambia es dónde caen. Sin compilar las celdas fuera de banda se
 reparten entre las tres estrategias; con compilación se concentran en el
