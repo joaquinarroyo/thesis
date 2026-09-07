@@ -2,6 +2,7 @@
 \small
 \renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{center}
 \begin{tabular}{@{} l rrrrrrrr @{}}
 \toprule
 & \multicolumn{4}{c}{\textbf{Sin \texttt{torch.compile}}} & \multicolumn{4}{c}{\textbf{Con \texttt{torch.compile}}} \\
@@ -13,6 +14,7 @@ Ray & 0.72 & 0.75 & 0.76 & \textbf{0.62} & 0.83 & 0.89 & 0.93 & \textbf{0.67} \\
 Modelo Unificado & 0.73 & \textbf{0.61} & 0.76 & 0.90 & \textbf{0.64} & \textbf{0.63} & \textbf{0.62} & 0.70 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 
 \vspace{6pt}
 \noindent{\scriptsize
