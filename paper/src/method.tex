@@ -352,26 +352,6 @@ dos combinaciones completas de orquestador y mecanismo de compartición, que es
 la forma en que cada una se despliega en la práctica. Ejecutar Ray sobre MPS
 es posible y queda como una variante no evaluada.
 
-\textbf{Ventaja y límites de la estrategia.} Hecha esa salvedad, la ventaja de
-Ray no reside en el mecanismo de compartición sino en lo que aporta
-alrededor:
-una interfaz uniforme para declarar los recursos que consume cada trabajo y,
-sobre todo, las estrategias de poda que Ray Tune trae incorporadas. ASHA,
-HyperBand y \emph{Median Stopping} están disponibles como opciones de configuración,
-de modo que detener anticipadamente los \emph{trials} poco prometedores no exige
-implementar ni validar esa lógica. Ninguna de las otras tres estrategias
-evaluadas ofrece un equivalente.
-
-El límite es el \emph{overhead}, y es el más alto de las tres estrategias
-concurrentes. Además de los procesos de entrenamiento, Ray mantiene un
-coordinador propio, un inventario de recursos y la maquinaria de comunicación
-con el planificador, que consumen RAM y núcleos de CPU que dejan de estar
-disponibles para los \emph{jobs}. Frente a MPS, cuyo único costo adicional es el
-servidor y una cola entre procesos, o frente al Modelo Unificado, que opera
-dentro de un único proceso, ese consumo es sustancialmente mayor. En cargas
-donde no hay nada que podar ---ensambles y validación cruzada, donde todos
-los trabajos deben completarse--- se paga sin contrapartida alguna.
-
 La Figura~\ref{fig:ray-modes} resume los dos modos de operación de la
 estrategia.
 
@@ -443,6 +423,27 @@ estrategia.
     antes de que agoten sus épocas.}
   \label{fig:ray-modes}
 \end{figure}
+
+\textbf{Ventaja y límites de la estrategia.} Hecha esa salvedad, la ventaja de
+Ray no reside en el mecanismo de compartición sino en lo que aporta
+alrededor:
+una interfaz uniforme para declarar los recursos que consume cada trabajo y,
+sobre todo, las estrategias de poda que Ray Tune trae incorporadas. ASHA,
+HyperBand y \emph{Median Stopping} están disponibles como opciones de configuración,
+de modo que detener anticipadamente los \emph{trials} poco prometedores no exige
+implementar ni validar esa lógica. Ninguna de las otras tres estrategias
+evaluadas ofrece un equivalente.
+
+El límite es el \emph{overhead}, y es el más alto de las tres estrategias
+concurrentes. Además de los procesos de entrenamiento, Ray mantiene un
+coordinador propio, un inventario de recursos y la maquinaria de comunicación
+con el planificador, que consumen RAM y núcleos de CPU que dejan de estar
+disponibles para los \emph{jobs}. Frente a MPS, cuyo único costo adicional es el
+servidor y una cola entre procesos, o frente al Modelo Unificado, que opera
+dentro de un único proceso, ese consumo es sustancialmente mayor. En cargas
+donde no hay nada que podar ---ensambles y validación cruzada, donde todos
+los trabajos deben completarse--- se paga sin contrapartida alguna.
+
 
 % -----------------------------------------------------------------------
 \section{Modelo Unificado}
