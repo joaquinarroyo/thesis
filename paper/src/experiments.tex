@@ -228,10 +228,7 @@ donde queda disponible para la guía de selección
 \textbf{El factor de compilación va adentro del panel.}
 Las figuras de barras llevan el factor \emph{dentro} del panel: cada estrategia
 aparece dos veces sobre un mismo eje, en el \textbf{tono oscuro sin compilar} y
-en el \textbf{claro compilando}. Es la forma en que el trabajo más cercano
-reporta su propio factor transversal ---HFTA cruza precisión mixta contra FP32
-en todos sus experimentos y la lleva al estilo de línea, no a un segundo
-panel--- y es lo que permite leer la comparación sin sostener una barra en la
+en el \textbf{claro compilando}. Y es lo que permite leer la comparación sin sostener una barra en la
 memoria mientras se busca la otra.
 
 Las figuras de puntos y de curvas no pueden: sus dos ejes ya están ocupados por
@@ -386,32 +383,26 @@ agregar o quitar una no mueve las curvas de las demás.
 
 \begin{figure}[!ht]
     \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.49\textwidth]{tradeoffs_nocompile/tradeoff_profile_time.png}}\hfill
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.49\textwidth]{tradeoffs_compile/tradeoff_profile_time.png}}
+    \includegraphics[width=\textwidth]{tradeoff_profile_time.png}
     \caption{Perfil acumulado del tiempo sobre los quince experimentos: para
-    cada factor del eje horizontal, la fracción de experimentos en los que la
+    cada factor del eje horizontal, la fracción de las corridas en las que la
     estrategia lo alcanza respecto del \emph{baseline} secuencial de su misma
-    configuración. Los dos paneles comparten sus ejes. El efecto absoluto de
-    compilar no se lee acá ---cada panel se normaliza contra su propio
-    secuencial--- sino en la Figura~\ref{fig:compile_effect}. El perfil de
-    memoria es la Figura~\ref{fig:profile_vram}.}
+    configuración. Las dos configuraciones de compilación entran en la misma
+    curva, de modo que la fracción es sobre las treinta corridas de la campaña;
+    qué le hace compilar a cada estrategia es la
+    Figura~\ref{fig:compile_effect}. El perfil de memoria es la
+    Figura~\ref{fig:profile_vram}.}
     \label{fig:profile_base}
 \end{figure}
 
-En el panel sin compilación, MPS baja del $0.9\times$
-del tiempo secuencial en los quince
-experimentos y de $0.75\times$ en catorce; Ray, en quince y trece; el Modelo
-Unificado, en once y seis. Por debajo de la mitad del tiempo llegan dos
-experimentos en cada estrategia.
-
-Conviene leer el par con cuidado, porque cada panel se normaliza contra el
-secuencial de su propia configuración: lo que cambia entre paneles no es cuánto
-acortó compilar sino cuánto terreno gana cada estrategia contra un secuencial
-que también compila. Con esa lectura, la mediana del Modelo Unificado mejora de
-$0.81\times$ a $0.67\times$, MPS retrocede de $0.64$ a $0.70\times$ y Ray no se
-mueve ---$0.68\times$ en las dos---.
+Sobre las treinta corridas de la campaña, MPS baja del $0.9\times$ del tiempo
+secuencial en 25 y del $0.75\times$ en 21; Ray, en 26 y 20; el Modelo
+Unificado, en 21 y 14. Las curvas se cruzan más abajo: por debajo de la
+\emph{mitad} del tiempo llegan cuatro corridas de MPS y tres de Ray contra
+siete del Modelo Unificado, que es la lectura que un promedio no da. MPS y Ray
+ganan más seguido y el Modelo Unificado gana más fuerte, y cuál de las dos
+cosas conviene depende de si lo que se busca es acortar una corrida concreta o
+acortar la cola de todas.
 
 Una última lectura agregada, y es la que más adelante sostiene la síntesis:
 qué le pasa al \emph{speedup} cuando crece el tamaño del grupo. La
@@ -569,15 +560,14 @@ hasta el final y los demás no. En E12, ASHA tarda 134 segundos contra
 MPS queda segundo con $1.41$--$2.44\times$ sin compilación, por delante del
 Modelo Unificado en los cuatro experimentos.
 
-El \emph{speedup} premia a Ray por hacer menos trabajo, y el \emph{throughput}
-es la métrica que lo corrige: en los otros once experimentos las cuatro
-estrategias procesan exactamente las mismas muestras y muestras por segundo es
-el inverso del tiempo, de modo que no agrega nada; acá no. Ray entrena
-1\,013\,333 muestras en E12 contra 1\,200\,000 de las demás, 2\,770\,000 en
-E14 contra 3\,200\,000 y 3\,126\,666 en E15 contra 3\,600\,000. Medido por
-unidad de trabajo su ventaja se reduce, y lo que queda de ella es lo que
-corresponde a su mecanismo de concurrencia y no a su planificador. El costo en
-calidad de esa poda se salda al cierre de \S\ref{sec:exp:quality}.
+El \emph{speedup} premia a Ray por hacer menos trabajo, y la columna
+\textbf{Thr.} de la Tabla~\ref{tab:hpo} lo corrige. Es la única tabla que la
+lleva, porque es el único régimen donde las estrategias no procesan la misma
+cantidad de trabajo: en los otros once experimentos las cuatro corren las
+mismas muestras y el \emph{throughput} es el inverso del tiempo. Leída ahí, la
+ventaja de Ray se reduce a lo que corresponde a su mecanismo de concurrencia y
+no a su planificador. El costo en calidad de esa poda se salda al cierre de
+\S\ref{sec:exp:quality}.
 
 \textbf{El Modelo Unificado obtiene sus peores resultados aquí}
 ($1.06$--$1.23\times$ sin compilación). La causa es estructural y no
@@ -742,10 +732,7 @@ ejecución secuencial paga en tiempo lo que ahorra en potencia.
 
 \begin{figure}[!ht]
     \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{tradeoffs_nocompile/tradeoff_power_time.png}}\\
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=\textwidth]{tradeoffs_compile/tradeoff_power_time.png}}
+    \includegraphics[width=\textwidth]{tradeoff_power_time.png}
     \caption{Potencia media frente a tiempo, ambos relativos al \emph{baseline} de
     cada experimento en su misma configuración de compilación, con un panel por
     clase de tamaño y los mismos ejes en los tres. Las diagonales grises son
@@ -868,24 +855,21 @@ es el costo fijo de la vectorización repartido entre solo dos sub-modelos.
 
 \begin{figure}[!ht]
     \centering
-    \subfloat[Sin \texttt{torch.compile}]{%
-        \includegraphics[width=0.49\textwidth]{tradeoffs_nocompile/tradeoff_profile_vram.png}}\hfill
-    \subfloat[Con \texttt{torch.compile}]{%
-        \includegraphics[width=0.49\textwidth]{tradeoffs_compile/tradeoff_profile_vram.png}}
+    \includegraphics[width=\textwidth]{tradeoff_profile_vram.png}
     \caption{Perfil acumulado de la memoria sobre los quince experimentos:
-    para cada factor del eje horizontal, la fracción de experimentos en los que
-    la estrategia se mantiene por debajo de él. Es el par que acompaña al del
-    tiempo (Figura~\ref{fig:profile_base}); las dos lecturas se cruzan en
+    para cada factor del eje horizontal, la fracción de las corridas en las que
+    la estrategia se mantiene por debajo de él. Acompaña al perfil del tiempo
+    (Figura~\ref{fig:profile_base}); las dos lecturas se cruzan en
     \S\ref{sec:exp:discussion}.}
     \label{fig:profile_vram}
 \end{figure}
 
 El perfil de la Figura~\ref{fig:profile_vram} dice lo mismo por acumulación y
-en el orden inverso al del tiempo: el Modelo Unificado se mantiene por debajo
-de $1.25\times$ el pico del \emph{baseline} en once de los quince experimentos
-y por debajo de $1.5\times$ en catorce, mientras MPS lo consigue en uno y tres,
-y Ray en ninguno y uno. Compilando, su mediana empeora de $1.20\times$ a
-$1.73\times$, MPS de $2.10$ a $2.23\times$ y Ray de $2.33$ a $2.60\times$.
+en el orden inverso al del tiempo. Sobre las treinta corridas, el Modelo
+Unificado se mantiene por debajo de $1.25\times$ el pico del \emph{baseline} en
+16 y por debajo de $1.5\times$ en 24, mientras MPS lo consigue en 2 y 8, y Ray
+en ninguna y una. Es la separación más limpia de todo el capítulo: no hay
+solapamiento entre las curvas.
 
 \begin{figure}[!ht]
     \centering

@@ -3,63 +3,63 @@
 \renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{5pt}
 \begin{adjustbox}{center}
-\begin{tabular}{@{} l l l c c l r r r r @{}}
+\begin{tabular}{@{} l l l c c l c r r r r @{}}
 \toprule
-\textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tam.} & \textbf{$N$} & \textbf{Ejecutor} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{Spd} \\
+\textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tam.} & \textbf{$N$} & \textbf{Ejecutor} & \textbf{Compilado} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{Spd} \\
 \midrule
-E01 & ResNet-18 & CIFAR-10 & Med. & 3 & Baseline & 207 & 49.8 & 117 & --- \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 246 & 41.3 & 106 & 0.84$\times$ \\
- &  &  &  &  & \textbf{MPS} & \cellcolor{best}\textbf{145} & \cellcolor{best}\textbf{74.8} & \cellcolor{best}\textbf{166} & \cellcolor{best}\textbf{1.43$\times$} \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 200 & 53.6 & 136 & 1.04$\times$ \\
- &  &  &  &  & Ray & 156 & 83.6 & 153 & 1.33$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 208 & 60.3 & 129 & 1.00$\times$ \\
- &  &  &  &  & Modelo Unificado & 181 & 71.5 & 127 & 1.15$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 184 & 70.8 & 125 & 1.13$\times$ \\
+E01 & ResNet-18 & CIFAR-10 & Med. & 3 & Baseline & $\times$ & 207 & 49.8 & 117 & --- \\
+ &  &  &  &  & Baseline & $\checkmark$ & 246 & 41.3 & 106 & 0.84$\times$ \\
+ &  &  &  &  & \cellcolor{best}\textbf{MPS} & \cellcolor{best}\textbf{$\times$} & \cellcolor{best}\textbf{145} & \cellcolor{best}\textbf{74.8} & \cellcolor{best}\textbf{166} & \cellcolor{best}\textbf{1.43$\times$} \\
+ &  &  &  &  & \textbf{MPS} & $\checkmark$ & 200 & 53.6 & 136 & 1.04$\times$ \\
+ &  &  &  &  & Ray & $\times$ & 156 & 83.6 & 153 & 1.33$\times$ \\
+ &  &  &  &  & Ray & $\checkmark$ & 208 & 60.3 & 129 & 1.00$\times$ \\
+ &  &  &  &  & Modelo Unificado & $\times$ & 181 & 71.5 & 127 & 1.15$\times$ \\
+ &  &  &  &  & Modelo Unificado & $\checkmark$ & 184 & 70.8 & 125 & 1.13$\times$ \\
 \addlinespace[2pt]
-E02 & ResNet-18 & CIFAR-10 & Med. & 7 & Baseline & 478 & 50.3 & 116 & --- \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 507 & 45.9 & 114 & 0.94$\times$ \\
- &  &  &  &  & \textbf{MPS} & \cellcolor{best}\textbf{328} & \cellcolor{best}\textbf{78.6} & \cellcolor{best}\textbf{167} & \cellcolor{best}\textbf{1.46$\times$} \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 409 & 60.3 & 147 & 1.17$\times$ \\
- &  &  &  &  & Ray & 344 & 88.8 & 158 & 1.39$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 419 & 70.9 & 142 & 1.14$\times$ \\
- &  &  &  &  & Modelo Unificado & 345 & 88.1 & 154 & 1.38$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 346 & 87.9 & 153 & 1.38$\times$ \\
+E02 & ResNet-18 & CIFAR-10 & Med. & 7 & Baseline & $\times$ & 478 & 50.3 & 116 & --- \\
+ &  &  &  &  & Baseline & $\checkmark$ & 507 & 45.9 & 114 & 0.94$\times$ \\
+ &  &  &  &  & \cellcolor{best}\textbf{MPS} & \cellcolor{best}\textbf{$\times$} & \cellcolor{best}\textbf{328} & \cellcolor{best}\textbf{78.6} & \cellcolor{best}\textbf{167} & \cellcolor{best}\textbf{1.46$\times$} \\
+ &  &  &  &  & \textbf{MPS} & $\checkmark$ & 409 & 60.3 & 147 & 1.17$\times$ \\
+ &  &  &  &  & Ray & $\times$ & 344 & 88.8 & 158 & 1.39$\times$ \\
+ &  &  &  &  & Ray & $\checkmark$ & 419 & 70.9 & 142 & 1.14$\times$ \\
+ &  &  &  &  & Modelo Unificado & $\times$ & 345 & 88.1 & 154 & 1.38$\times$ \\
+ &  &  &  &  & Modelo Unificado & $\checkmark$ & 346 & 87.9 & 153 & 1.38$\times$ \\
 \addlinespace[2pt]
-E03 & ResNet-50 & CIFAR-100 & Gr. & 2 & Baseline & 686 & 55.4 & 33.1 & --- \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 710 & 49.1 & 34.2 & 0.97$\times$ \\
- &  &  &  &  & \textbf{MPS} & \cellcolor{best}\textbf{439} & \cellcolor{best}\textbf{91.3} & \cellcolor{best}\textbf{52.8} & \cellcolor{best}\textbf{1.56$\times$} \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 494 & 72.3 & 51.9 & 1.39$\times$ \\
- &  &  &  &  & Ray & 485 & 96.1 & 47.3 & 1.41$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 533 & 78.1 & 47.3 & 1.29$\times$ \\
- &  &  &  &  & Modelo Unificado & 976 & 53.8 & 23.5 & 0.70$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 983 & 53.6 & 23.4 & 0.70$\times$ \\
+E03 & ResNet-50 & CIFAR-100 & Gr. & 2 & Baseline & $\times$ & 686 & 55.4 & 33.1 & --- \\
+ &  &  &  &  & Baseline & $\checkmark$ & 710 & 49.1 & 34.2 & 0.97$\times$ \\
+ &  &  &  &  & \cellcolor{best}\textbf{MPS} & \cellcolor{best}\textbf{$\times$} & \cellcolor{best}\textbf{439} & \cellcolor{best}\textbf{91.3} & \cellcolor{best}\textbf{52.8} & \cellcolor{best}\textbf{1.56$\times$} \\
+ &  &  &  &  & \textbf{MPS} & $\checkmark$ & 494 & 72.3 & 51.9 & 1.39$\times$ \\
+ &  &  &  &  & Ray & $\times$ & 485 & 96.1 & 47.3 & 1.41$\times$ \\
+ &  &  &  &  & Ray & $\checkmark$ & 533 & 78.1 & 47.3 & 1.29$\times$ \\
+ &  &  &  &  & Modelo Unificado & $\times$ & 976 & 53.8 & 23.5 & 0.70$\times$ \\
+ &  &  &  &  & Modelo Unificado & $\checkmark$ & 983 & 53.6 & 23.4 & 0.70$\times$ \\
 \addlinespace[2pt]
-E04 & ResNet-50 & CIFAR-100 & Gr. & 5 & Baseline & 1717 & 55.2 & 32.9 & --- \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 1604 & 53.9 & 36.4 & 1.07$\times$ \\
- &  &  &  &  & \textbf{MPS} & 1023 & 98.4 & 56.2 & 1.68$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & \cellcolor{best}\textbf{1021} & \cellcolor{best}\textbf{88.1} & \cellcolor{best}\textbf{58.7} & \cellcolor{best}\textbf{1.68$\times$} \\
- &  &  &  &  & Ray & 1162 & 98.8 & 48.8 & 1.48$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 1136 & 90.0 & 52.2 & 1.51$\times$ \\
- &  &  &  &  & Modelo Unificado & 1404 & 92.8 & 39.8 & 1.22$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 1409 & 92.6 & 39.8 & 1.22$\times$ \\
+E04 & ResNet-50 & CIFAR-100 & Gr. & 5 & Baseline & $\times$ & 1717 & 55.2 & 32.9 & --- \\
+ &  &  &  &  & Baseline & $\checkmark$ & 1604 & 53.9 & 36.4 & 1.07$\times$ \\
+ &  &  &  &  & \textbf{MPS} & $\times$ & 1023 & 98.4 & 56.2 & 1.68$\times$ \\
+ &  &  &  &  & \cellcolor{best}\textbf{MPS} & \cellcolor{best}\textbf{$\checkmark$} & \cellcolor{best}\textbf{1021} & \cellcolor{best}\textbf{88.1} & \cellcolor{best}\textbf{58.7} & \cellcolor{best}\textbf{1.68$\times$} \\
+ &  &  &  &  & Ray & $\times$ & 1162 & 98.8 & 48.8 & 1.48$\times$ \\
+ &  &  &  &  & Ray & $\checkmark$ & 1136 & 90.0 & 52.2 & 1.51$\times$ \\
+ &  &  &  &  & Modelo Unificado & $\times$ & 1404 & 92.8 & 39.8 & 1.22$\times$ \\
+ &  &  &  &  & Modelo Unificado & $\checkmark$ & 1409 & 92.6 & 39.8 & 1.22$\times$ \\
 \addlinespace[2pt]
-E05 & MLP & Cal.\ Housing & Peq. & 5 & Baseline & 27.6 & 9.0 & 2.56k & --- \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 40.5 & 6.1 & 1.70k & 0.68$\times$ \\
- &  &  &  &  & MPS & 18.3 & 12.5 & 3.46k & 1.51$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 31.8 & 8.0 & 1.95k & 0.87$\times$ \\
- &  &  &  &  & Ray & 16.6 & 47.2 & 2.93k & 1.66$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 29.1 & 32.0 & 1.75k & 0.95$\times$ \\
- &  &  &  &  & \textbf{Modelo Unificado} & \cellcolor{best}\textbf{11.4} & \cellcolor{best}\textbf{9.3} & \cellcolor{best}\textbf{6.27k} & \cellcolor{best}\textbf{2.43$\times$} \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 11.8 & 8.3 & 5.95k & 2.33$\times$ \\
+E05 & MLP & Cal.\ Housing & Peq. & 5 & Baseline & $\times$ & 27.6 & 9.0 & 2.56k & --- \\
+ &  &  &  &  & Baseline & $\checkmark$ & 40.5 & 6.1 & 1.70k & 0.68$\times$ \\
+ &  &  &  &  & MPS & $\times$ & 18.3 & 12.5 & 3.46k & 1.51$\times$ \\
+ &  &  &  &  & MPS & $\checkmark$ & 31.8 & 8.0 & 1.95k & 0.87$\times$ \\
+ &  &  &  &  & Ray & $\times$ & 16.6 & 47.2 & 2.93k & 1.66$\times$ \\
+ &  &  &  &  & Ray & $\checkmark$ & 29.1 & 32.0 & 1.75k & 0.95$\times$ \\
+ &  &  &  &  & \cellcolor{best}\textbf{Modelo Unificado} & \cellcolor{best}\textbf{$\times$} & \cellcolor{best}\textbf{11.4} & \cellcolor{best}\textbf{9.3} & \cellcolor{best}\textbf{6.27k} & \cellcolor{best}\textbf{2.43$\times$} \\
+ &  &  &  &  & \textbf{Modelo Unificado} & $\checkmark$ & 11.8 & 8.3 & 5.95k & 2.33$\times$ \\
 \addlinespace[2pt]
-E06 & MLP & Cal.\ Housing & Peq. & 15 & Baseline & 78.7 & 9.3 & 2.51k & --- \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 102 & 6.7 & 1.91k & 0.77$\times$ \\
- &  &  &  &  & MPS & 44.9 & 15.3 & 3.97k & 1.75$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 82.9 & 8.7 & 2.17k & 0.95$\times$ \\
- &  &  &  &  & Ray & 43.6 & 50.8 & 3.19k & 1.81$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 62.6 & 32.2 & 2.46k & 1.26$\times$ \\
- &  &  &  &  & \textbf{Modelo Unificado} & \cellcolor{best}\textbf{13.6} & \cellcolor{best}\textbf{10.8} & \cellcolor{best}\textbf{15.4k} & \cellcolor{best}\textbf{5.78$\times$} \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 14.8 & 9.8 & 14.1k & 5.30$\times$ \\
+E06 & MLP & Cal.\ Housing & Peq. & 15 & Baseline & $\times$ & 78.7 & 9.3 & 2.51k & --- \\
+ &  &  &  &  & Baseline & $\checkmark$ & 102 & 6.7 & 1.91k & 0.77$\times$ \\
+ &  &  &  &  & MPS & $\times$ & 44.9 & 15.3 & 3.97k & 1.75$\times$ \\
+ &  &  &  &  & MPS & $\checkmark$ & 82.9 & 8.7 & 2.17k & 0.95$\times$ \\
+ &  &  &  &  & Ray & $\times$ & 43.6 & 50.8 & 3.19k & 1.81$\times$ \\
+ &  &  &  &  & Ray & $\checkmark$ & 62.6 & 32.2 & 2.46k & 1.26$\times$ \\
+ &  &  &  &  & \cellcolor{best}\textbf{Modelo Unificado} & \cellcolor{best}\textbf{$\times$} & \cellcolor{best}\textbf{13.6} & \cellcolor{best}\textbf{10.8} & \cellcolor{best}\textbf{15.4k} & \cellcolor{best}\textbf{5.78$\times$} \\
+ &  &  &  &  & \textbf{Modelo Unificado} & $\checkmark$ & 14.8 & 9.8 & 14.1k & 5.30$\times$ \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}

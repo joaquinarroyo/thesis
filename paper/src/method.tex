@@ -165,7 +165,11 @@ mismo servidor.
 
 \begin{figure}[!ht]
   \centering
-  \resizebox{\linewidth}{!}{%
+  % A 0.68 del ancho, no a \linewidth: el dibujo es alto y angosto, de modo
+  % que escalarlo al ancho de la caja lo estira a cinco pulgadas de alto y la
+  % figura se queda sola en su página. Con este factor el par apilado entra en
+  % las 2.5 pulgadas por panel que el capítulo se fija, y deja lugar al texto.
+  \resizebox{0.68\linewidth}{!}{%
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
     jb/.style={draw, fill=blue!20,  minimum height=0.65cm, inner sep=5pt, anchor=west},

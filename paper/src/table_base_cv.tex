@@ -3,54 +3,54 @@
 \renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{5pt}
 \begin{adjustbox}{center}
-\begin{tabular}{@{} l l l c c l r r r r @{}}
+\begin{tabular}{@{} l l l c c l c r r r r @{}}
 \toprule
-\textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tam.} & \textbf{$N$} & \textbf{Ejecutor} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{Spd} \\
+\textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tam.} & \textbf{$N$} & \textbf{Ejecutor} & \textbf{Compilado} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{Spd} \\
 \midrule
-E07 & MobileNetV3-S & CIFAR-10 & Peq. & 3 & Baseline & 105 & 24.1 & 117 & --- \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 210 & 13.3 & 61.4 & 0.50$\times$ \\
- &  &  &  &  & \textbf{MPS} & \cellcolor{best}\textbf{71.2} & \cellcolor{best}\textbf{28.9} & \cellcolor{best}\textbf{138} & \cellcolor{best}\textbf{1.47$\times$} \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 204 & 15.5 & 59.4 & 0.51$\times$ \\
- &  &  &  &  & Ray & 72.9 & 52.9 & 130 & 1.44$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 202 & 25.1 & 57.5 & 0.52$\times$ \\
- &  &  &  &  & Modelo Unificado & 79.5 & 35.4 & 126 & 1.32$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 129 & 20.8 & 101 & 0.81$\times$ \\
+E07 & MobileNetV3-S & CIFAR-10 & Peq. & 3 & Baseline & $\times$ & 105 & 24.1 & 117 & --- \\
+ &  &  &  &  & Baseline & $\checkmark$ & 210 & 13.3 & 61.4 & 0.50$\times$ \\
+ &  &  &  &  & \cellcolor{best}\textbf{MPS} & \cellcolor{best}\textbf{$\times$} & \cellcolor{best}\textbf{71.2} & \cellcolor{best}\textbf{28.9} & \cellcolor{best}\textbf{138} & \cellcolor{best}\textbf{1.47$\times$} \\
+ &  &  &  &  & \textbf{MPS} & $\checkmark$ & 204 & 15.5 & 59.4 & 0.51$\times$ \\
+ &  &  &  &  & Ray & $\times$ & 72.9 & 52.9 & 130 & 1.44$\times$ \\
+ &  &  &  &  & Ray & $\checkmark$ & 202 & 25.1 & 57.5 & 0.52$\times$ \\
+ &  &  &  &  & Modelo Unificado & $\times$ & 79.5 & 35.4 & 126 & 1.32$\times$ \\
+ &  &  &  &  & Modelo Unificado & $\checkmark$ & 129 & 20.8 & 101 & 0.81$\times$ \\
 \addlinespace[2pt]
-E08 & ResNet-18 & CIFAR-100 & Med. & 3 & Baseline & 89.9 & 56.0 & 98.2 & --- \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 133 & 36.6 & 76.8 & 0.67$\times$ \\
- &  &  &  &  & \textbf{MPS} & \cellcolor{best}\textbf{68.4} & \cellcolor{best}\textbf{72.7} & \cellcolor{best}\textbf{124} & \cellcolor{best}\textbf{1.31$\times$} \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 124 & 41.5 & 83.7 & 0.73$\times$ \\
- &  &  &  &  & Ray & 73.3 & 75.7 & 115 & 1.23$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 124 & 44.9 & 81.8 & 0.72$\times$ \\
- &  &  &  &  & Modelo Unificado & 86.0 & 56.1 & 103 & 1.04$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 95.1 & 44.8 & 112 & 0.94$\times$ \\
+E08 & ResNet-18 & CIFAR-100 & Med. & 3 & Baseline & $\times$ & 89.9 & 56.0 & 98.2 & --- \\
+ &  &  &  &  & Baseline & $\checkmark$ & 133 & 36.6 & 76.8 & 0.67$\times$ \\
+ &  &  &  &  & \cellcolor{best}\textbf{MPS} & \cellcolor{best}\textbf{$\times$} & \cellcolor{best}\textbf{68.4} & \cellcolor{best}\textbf{72.7} & \cellcolor{best}\textbf{124} & \cellcolor{best}\textbf{1.31$\times$} \\
+ &  &  &  &  & \textbf{MPS} & $\checkmark$ & 124 & 41.5 & 83.7 & 0.73$\times$ \\
+ &  &  &  &  & Ray & $\times$ & 73.3 & 75.7 & 115 & 1.23$\times$ \\
+ &  &  &  &  & Ray & $\checkmark$ & 124 & 44.9 & 81.8 & 0.72$\times$ \\
+ &  &  &  &  & Modelo Unificado & $\times$ & 86.0 & 56.1 & 103 & 1.04$\times$ \\
+ &  &  &  &  & Modelo Unificado & $\checkmark$ & 95.1 & 44.8 & 112 & 0.94$\times$ \\
 \addlinespace[2pt]
-E09 & MobileNetV3-S & CIFAR-100 & Peq. & 5 & Baseline & 706 & 37.2 & 61.8 & --- \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 761 & 21.4 & 59.5 & 0.93$\times$ \\
- &  &  &  &  & MPS & 285 & 41.0 & 98.5 & 2.48$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 375 & 29.3 & 104 & 1.88$\times$ \\
- &  &  &  &  & Ray & 288 & 93.0 & 90.2 & 2.46$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 383 & 73.0 & 79.0 & 1.84$\times$ \\
- &  &  &  &  & \textbf{Modelo Unificado} & 423 & 35.4 & 96.5 & 1.67$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & \cellcolor{best}\textbf{236} & \cellcolor{best}\textbf{41.8} & \cellcolor{best}\textbf{141} & \cellcolor{best}\textbf{2.99$\times$} \\
+E09 & MobileNetV3-S & CIFAR-100 & Peq. & 5 & Baseline & $\times$ & 706 & 37.2 & 61.8 & --- \\
+ &  &  &  &  & Baseline & $\checkmark$ & 761 & 21.4 & 59.5 & 0.93$\times$ \\
+ &  &  &  &  & MPS & $\times$ & 285 & 41.0 & 98.5 & 2.48$\times$ \\
+ &  &  &  &  & MPS & $\checkmark$ & 375 & 29.3 & 104 & 1.88$\times$ \\
+ &  &  &  &  & Ray & $\times$ & 288 & 93.0 & 90.2 & 2.46$\times$ \\
+ &  &  &  &  & Ray & $\checkmark$ & 383 & 73.0 & 79.0 & 1.84$\times$ \\
+ &  &  &  &  & \textbf{Modelo Unificado} & $\times$ & 423 & 35.4 & 96.5 & 1.67$\times$ \\
+ &  &  &  &  & \cellcolor{best}\textbf{Modelo Unificado} & \cellcolor{best}\textbf{$\checkmark$} & \cellcolor{best}\textbf{236} & \cellcolor{best}\textbf{41.8} & \cellcolor{best}\textbf{141} & \cellcolor{best}\textbf{2.99$\times$} \\
 \addlinespace[2pt]
-E10 & ResNet-18 & CIFAR-10 & Med. & 5 & Baseline & 715 & 59.7 & 34.2 & --- \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 707 & 51.7 & 35.9 & 1.01$\times$ \\
- &  &  &  &  & MPS & 422 & 96.6 & 58.3 & 1.70$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 387 & 85.9 & 66.5 & 1.85$\times$ \\
- &  &  &  &  & Ray & 504 & 97.7 & 48.1 & 1.42$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 465 & 89.4 & 54.3 & 1.54$\times$ \\
- &  &  &  &  & \textbf{Modelo Unificado} & 469 & 66.9 & 52.0 & 1.53$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & \cellcolor{best}\textbf{363} & \cellcolor{best}\textbf{79.9} & \cellcolor{best}\textbf{71.2} & \cellcolor{best}\textbf{1.97$\times$} \\
+E10 & ResNet-18 & CIFAR-10 & Med. & 5 & Baseline & $\times$ & 715 & 59.7 & 34.2 & --- \\
+ &  &  &  &  & Baseline & $\checkmark$ & 707 & 51.7 & 35.9 & 1.01$\times$ \\
+ &  &  &  &  & MPS & $\times$ & 422 & 96.6 & 58.3 & 1.70$\times$ \\
+ &  &  &  &  & MPS & $\checkmark$ & 387 & 85.9 & 66.5 & 1.85$\times$ \\
+ &  &  &  &  & Ray & $\times$ & 504 & 97.7 & 48.1 & 1.42$\times$ \\
+ &  &  &  &  & Ray & $\checkmark$ & 465 & 89.4 & 54.3 & 1.54$\times$ \\
+ &  &  &  &  & \textbf{Modelo Unificado} & $\times$ & 469 & 66.9 & 52.0 & 1.53$\times$ \\
+ &  &  &  &  & \cellcolor{best}\textbf{Modelo Unificado} & \cellcolor{best}\textbf{$\checkmark$} & \cellcolor{best}\textbf{363} & \cellcolor{best}\textbf{79.9} & \cellcolor{best}\textbf{71.2} & \cellcolor{best}\textbf{1.97$\times$} \\
 \addlinespace[2pt]
-E11 & ResNet-50 & CIFAR-100 & Gr. & 5 & Baseline & 1904 & 58.5 & 8.0 & --- \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 1722 & 52.6 & 9.2 & 1.11$\times$ \\
- &  &  &  &  & MPS & 1063 & 98.6 & 14.3 & 1.79$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 891 & 92.1 & 17.7 & 2.14$\times$ \\
- &  &  &  &  & Ray & 1311 & 99.1 & 11.6 & 1.45$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & 1100 & 94.1 & 14.1 & 1.73$\times$ \\
- &  &  &  &  & \textbf{Modelo Unificado} & 1278 & 65.2 & 11.8 & 1.49$\times$ \\
- &  &  &  &  & \quad{\small +\,\texttt{compile}} & \cellcolor{best}\textbf{831} & \cellcolor{best}\textbf{84.0} & \cellcolor{best}\textbf{18.9} & \cellcolor{best}\textbf{2.29$\times$} \\
+E11 & ResNet-50 & CIFAR-100 & Gr. & 5 & Baseline & $\times$ & 1904 & 58.5 & 8.0 & --- \\
+ &  &  &  &  & Baseline & $\checkmark$ & 1722 & 52.6 & 9.2 & 1.11$\times$ \\
+ &  &  &  &  & MPS & $\times$ & 1063 & 98.6 & 14.3 & 1.79$\times$ \\
+ &  &  &  &  & MPS & $\checkmark$ & 891 & 92.1 & 17.7 & 2.14$\times$ \\
+ &  &  &  &  & Ray & $\times$ & 1311 & 99.1 & 11.6 & 1.45$\times$ \\
+ &  &  &  &  & Ray & $\checkmark$ & 1100 & 94.1 & 14.1 & 1.73$\times$ \\
+ &  &  &  &  & \textbf{Modelo Unificado} & $\times$ & 1278 & 65.2 & 11.8 & 1.49$\times$ \\
+ &  &  &  &  & \cellcolor{best}\textbf{Modelo Unificado} & \cellcolor{best}\textbf{$\checkmark$} & \cellcolor{best}\textbf{831} & \cellcolor{best}\textbf{84.0} & \cellcolor{best}\textbf{18.9} & \cellcolor{best}\textbf{2.29$\times$} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
