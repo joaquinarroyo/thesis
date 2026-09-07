@@ -707,10 +707,13 @@ La Figura~\ref{fig:diag-vmap} ilustra la diferencia entre el enfoque del
   \node[outn, minimum width=3.2cm] (Y) at (22.0, 0.0)
     {$\hat{Y}\!\in\!\mathbb{R}^{K\times\mathit{BS}\times\cdots}$};
 
-  % Flechas curvas convergentes hacia el centro del lado west de vmap
-  \draw[->] (P.east) to[out=0, in=140] (vmap.west);
-  \draw[->] (B.east) -- (vmap.west);
-  \draw[->] (X.east) to[out=0, in=220] (vmap.west);
+  % Cada entrada entra derecho a la altura a la que está, en vez de curvarse
+  % hacia el centro del lado west: las tres convergían al mismo punto y se
+  % encimaban. El bloque mide 2.0 cm y las entradas están en y = 0,7, 0 y -0,7,
+  % así que las tres aterrizan dentro del borde oeste sin tocarse.
+  \draw[->] (P.east) -- (P.east -| vmap.west);
+  \draw[->] (B.east) -- (B.east -| vmap.west);
+  \draw[->] (X.east) -- (X.east -| vmap.west);
   \draw[->] (vmap.east) -- (Y.west);
 
   \end{tikzpicture}}
