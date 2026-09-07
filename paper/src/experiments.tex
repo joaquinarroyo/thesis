@@ -147,20 +147,14 @@ que cambie nada más. Para el primero alcanzó en parte, y el apartado siguiente
 dice hasta dónde.
 
 \textbf{Qué separa esta grilla.} Cruza estrategia y compilación, y esos dos
-factores quedan aislados. De las otras tres variables con que el capítulo
-agrupa, dos se sostienen y una lo hace a medias, y conviene decir cuál es cuál
-antes de usarlas para explicar nada.
+factores quedan aislados. De las dos variables que el capítulo mide para
+explicar ---el tamaño del grupo y el del modelo--- conviene decir hasta dónde
+llega cada una antes de usarlas.
 
 $K$ queda aislada por construcción: los seis ensambles forman tres pares que
 comparten modelo, \emph{dataset} y tipo de carga y difieren sólo en el tamaño
 del grupo ---E03/E04, E01/E02 y E05/E06, uno por clase de tamaño de modelo---
 y los tres se mueven en el mismo sentido.
-
-El \textbf{tipo de carga} no necesita un contraste, porque no es una variable
-medida sino una propiedad de la definición: en un ensamble los $K$ trabajos
-consumen la misma partición y en una validación cruzada cada pliegue tiene la
-suya, de modo que lo que puede compartirse dentro de un grupo se sigue de qué
-carga es.
 
 El \textbf{tamaño del modelo} sí se mide, y la grilla lo permite en cuatro
 lugares: los grupos de igual tipo e igual $K$ que contienen más de una clase
@@ -574,6 +568,16 @@ hasta el final y los demás no. En E12, ASHA tarda 134 segundos contra
 MPS queda segundo con $1.41$--$2.44\times$ sin compilación, por delante del
 Modelo Unificado en los cuatro experimentos.
 
+El \emph{speedup} premia a Ray por hacer menos trabajo, y el \emph{throughput}
+es la métrica que lo corrige: en los otros once experimentos las cuatro
+estrategias procesan exactamente las mismas muestras y muestras por segundo es
+el inverso del tiempo, de modo que no agrega nada; acá no. Ray entrena
+1\,013\,333 muestras en E12 contra 1\,200\,000 de las demás, 2\,770\,000 en
+E14 contra 3\,200\,000 y 3\,126\,666 en E15 contra 3\,600\,000. Medido por
+unidad de trabajo su ventaja se reduce, y lo que queda de ella es lo que
+corresponde a su mecanismo de concurrencia y no a su planificador. El costo en
+calidad de esa poda se salda al cierre de \S\ref{sec:exp:quality}.
+
 \textbf{El Modelo Unificado obtiene sus peores resultados aquí}
 ($1.06$--$1.23\times$ sin compilación). La causa es estructural y no
 accidental: el agrupamiento exige que los sub-modelos compartan arquitectura,
@@ -607,199 +611,6 @@ reconoce a la poda queda condicionada a lo que allí se mida.
 
 
 % -----------------------------------------------------------------------
-\section{Invariancia de la calidad del entrenamiento}
-\label{sec:exp:quality}
-% -----------------------------------------------------------------------
-
-
-
-Las secciones anteriores cuantifican cuánto se acelera el entrenamiento al
-ejecutar varios modelos de forma concurrente. Queda por responder si esa
-aceleración cuesta algo en lo que los modelos efectivamente aprenden. La
-pregunta no es retórica: compartir la GPU altera el orden de las operaciones,
-la planificación de los \emph{kernels} y, en el caso del Modelo Unificado, la
-propia forma en que se calculan las actualizaciones de los parámetros.
-
-Comparar accuracies absolutas entre experimentos no sirve para responderla,
-porque sus escalas van de $0{,}13$ en E11 a $0{,}77$ en E06 y una diferencia
-de un punto resulta invisible. La Figura~\ref{fig:quality_acc} grafica en
-cambio la diferencia contra la ejecución secuencial, sobre una banda que
-representa cuánto varía el propio \emph{baseline} entre repeticiones de la
-misma configuración. El criterio que habilita esa construcción es más exigente
-que la mera cercanía de los valores: una estrategia no degrada el
-entrenamiento si su diferencia contra el \emph{baseline} es menor que la que
-el \emph{baseline} muestra consigo mismo.
-
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{quality_accuracy.png}
-    \caption{Diferencia de \emph{accuracy} contra la ejecución secuencial, en puntos
-    porcentuales. La banda gris abarca $\pm 2$ desviaciones estándar del
-    \emph{baseline}; el asterisco marca las barras que la superan.}
-    \label{fig:quality_acc}
-\end{figure}
-
-Tres decisiones de medición condicionan la lectura de la figura y conviene
-explicitarlas. En HPO la métrica es el \textbf{mejor \emph{trial}}, porque el
-resultado de una búsqueda es la configuración que encuentra y no el promedio
-de las que descarta; en ensamble y validación cruzada, en cambio, todos los
-miembros integran el resultado y la métrica es su media. Ray aparece aquí
-únicamente con el planificador FIFO, que es el único de los cuatro que entrena
-todas las configuraciones hasta el final, igual que las demás estrategias:
-compararse contra un planificador que poda sería comparar cantidades de
-trabajo distintas. Por eso todo lo que sigue toma a Ray bajo FIFO, que entrena
-cada configuración hasta el final; la única excepción es el apartado final de
-esta sección, que compara los planificadores de Ray entre sí para medir
-justamente lo que la poda cuesta (Tabla~\ref{tab:pruning-cost}). Y las figuras se construyen sobre la
-rama \textbf{sin} \texttt{torch.compile}: la compilación cambia la numérica
----captura del CUDA Graph, y en el Modelo Unificado además la omisión de los
-\emph{ambient streams} (\S\ref{sec:method:unified})---, de modo que fijar una
-sola configuración deja la comparación a cargo de la estrategia y de nada más.
-Más abajo se reporta qué da la otra. Por último, con tres corridas la
-desviación estimada es gruesa: la banda funciona como referencia de magnitud y
-no como prueba de hipótesis.
-
-De las 39 comparaciones ---trece experimentos por tres estrategias---
-\textbf{34 caen dentro de la banda}. Las cinco restantes se concentran en dos
-experimentos: en E01, MPS y Ray pierden $1{,}9$ y $1{,}3$ puntos frente a una
-banda de $\pm 0{,}77$; en E14, las tres estrategias pierden entre $0{,}7$ y
-$1{,}4$ puntos frente a una banda de $\pm 0{,}57$. Son justamente los dos
-experimentos donde el \emph{baseline} resulta más estable ---sus bandas son
-las dos más angostas del conjunto, contra valores de hasta $\pm 6{,}7$ en el
-resto---, y por eso donde una diferencia pequeña alcanza a ser medible. Que
-las cinco celdas se concentren donde la banda es más angosta, y no repartidas
-entre los trece experimentos, indica que lo que cambia no es el efecto sino la
-capacidad de detectarlo. En E14 lo refuerza el hecho de que las tres
-estrategias se desvían por igual, entre $0{,}7$ y $1{,}4$ puntos: si el
-apartamiento dependiera de la estrategia no habría razón para que coincidieran.
-
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{quality_loss.png}
-    \caption{Cambio relativo de la pérdida de validación contra la ejecución
-    secuencial, con la misma banda y el mismo criterio que la
-    Figura~\ref{fig:quality_acc}.}
-    \label{fig:quality_loss}
-\end{figure}
-
-La pérdida de la Figura~\ref{fig:quality_loss} sirve para controlar ese
-resultado con una métrica más sensible, graficada en términos relativos por la
-misma razón de escala: la absoluta va de $\approx 0{,}3$ en E05 a
-$\approx 6{,}0$ en E11. La \emph{accuracy} es discreta: solo cambia
-cuando una predicción cruza el umbral de decisión, de modo que un corrimiento
-en las probabilidades puede dejarla intacta. La pérdida lo registra siempre.
-Si la concurrencia estuviera degradando el entrenamiento de un modo que la
-\emph{accuracy} no alcanza a ver, es en la pérdida donde debería aparecer.
-
-No aparece. La pérdida marca siete celdas fuera de banda contra las cinco de
-la \emph{accuracy}, y las siete incluyen a esas cinco: agrega MPS en E03 y el Modelo
-Unificado en E07. Es decir que la métrica más sensible encuentra lo mismo, más
-dos casos igualmente aislados, y no un patrón que la \emph{accuracy} estuviera
-ocultando.
-
-\textbf{La rama compilada.} La conclusión no se traslada sola, porque la
-compilación cambia la numérica, así que el mismo criterio se aplica sobre el
-corte con \texttt{torch.compile} en las Figuras~\ref{fig:quality_acc_compile}
-y~\ref{fig:quality_loss_compile}. Las dos comparten escala con sus pares sin
-compilar, de modo que una barra más alta es una desviación más grande y no un
-eje distinto. Se sostiene: 32 de 39 celdas dentro de banda en \emph{accuracy} y
-33 de 39 en pérdida, contra 34 y 32 sin compilar. El apartamiento tampoco tiene
-signo ---hay celdas por encima y por debajo del \emph{baseline} en ambas
-métricas---, que es lo que distingue el ruido de una degradación.
-
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{quality_accuracy_compile.png}
-    \caption{Diferencia de \emph{accuracy} contra la ejecución secuencial con
-    \texttt{torch.compile} activo, en la misma escala que la
-    Figura~\ref{fig:quality_acc}.}
-    \label{fig:quality_acc_compile}
-\end{figure}
-
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{quality_loss_compile.png}
-    \caption{Cambio relativo de la pérdida de validación con
-    \texttt{torch.compile} activo, en la misma escala que la
-    Figura~\ref{fig:quality_loss}.}
-    \label{fig:quality_loss_compile}
-\end{figure}
-
-Lo que sí cambia es dónde caen. Sin compilar las celdas fuera de banda se
-reparten entre las tres estrategias; con compilación se concentran en el
-Modelo Unificado, que aparece en cuatro de las siete de \emph{accuracy} y en
-cinco de las seis de pérdida, con E11 marcando el apartamiento mayor de todo
-el conjunto (un 30\,\% de pérdida relativa contra una banda de $\pm 9{,}4$).
-Es el resultado esperable: de las tres estrategias, es la única cuya numérica
-la compilación altera, y es la que más se aparta. La invariancia vale
-entonces en las dos configuraciones, con el margen algo más ancho en la
-compilada y concentrado donde el mecanismo predice.
-
-La evidencia más contundente proviene de los dos experimentos de regresión,
-que quedan fuera de las figuras porque su métrica es el $R^2$ y no una tasa de
-acierto. En E05 y E06 el entrenamiento resulta determinista bit a bit: la
-ejecución secuencial, MPS y Ray devuelven \emph{el mismo} $R^2$ hasta el
-décimo decimal, con idénticos mínimo y máximo entre miembros y la misma
-pérdida. No se trata de una
-diferencia pequeña sino de su ausencia: las tres estrategias producen
-literalmente los mismos pesos. El Modelo Unificado se aparta de ese valor en
-$0{,}08$ puntos porcentuales, y el motivo es identificable: la vectorización
-mediante \texttt{vmap} agrupa los $K$ sub-modelos en operaciones por lotes y
-altera el orden de las reducciones, de modo que la suma en punto flotante no
-asocia igual. Es el mismo cómputo con otro orden de sumas.
-
-Que la igualdad exacta aparezca solo aquí no responde a que la tarea sea más
-fácil sino a la numérica de la carga: E05 y E06 entrenan un MLP en precisión
-simple, cuyo orden de reducción es fijo. Los demás usan precisión mixta y
-\texttt{cudnn.benchmark}, que elige el algoritmo de convolución midiendo en
-tiempo de ejecución y acumula gradientes con operaciones atómicas. Por eso ni
-la propia ejecución secuencial se reproduce a sí misma en esos experimentos
----su desviación entre corridas va de $0{,}28$ a $3{,}34$ puntos---, y por eso
-el par de regresión funciona como el control más limpio del conjunto: es el
-único donde cualquier diferencia es atribuible a la estrategia y a nada más.
-
-En conjunto, los resultados sostienen que las tres estrategias de concurrencia
-preservan la calidad del entrenamiento. Las excepciones son escasas, acotadas
-a uno o dos puntos porcentuales, y se concentran en los experimentos con menor
-varianza de referencia, donde el instrumento tiene resolución suficiente para
-detectarlas.
-
-\subsection*{El costo de podar}
-
-Queda por saldar la salvedad anunciada en \S\ref{sec:exp:hpo}. Todo lo
-anterior de esta sección se apoya en Ray con FIFO, que entrena cada
-configuración hasta el final y es por lo tanto la única fila comparable a igual
-trabajo. Los planificadores que podan quedaron fuera por eso mismo, y su costo
-se mide acá, dentro de Ray, donde todo lo demás queda fijo y la diferencia es
-la poda.
-
-\begin{table}[!ht]
-\centering
-\caption{Costo en calidad de podar, comparado entre los planificadores de Ray:
-\emph{accuracy} de la mejor configuración hallada, promediada sobre las tres
-corridas.}
-\label{tab:pruning-cost}
-\input{src/table_pruning_cost.tex}
-\end{table}
-
-La Tabla~\ref{tab:pruning-cost} separa dos regímenes. En E14 y E15 la poda
-es gratuita: las diferencias no superan la dispersión
-entre corridas del propio FIFO. En E12 y E13, en cambio, cuesta entre 3 y 7
-puntos porcentuales, muy por encima de esa dispersión. Lo que separa a ambos
-grupos es el tamaño del espacio de búsqueda: con seis configuraciones,
-descartar temprano las que van peor en las primeras épocas elimina a la que
-habría ganado al final; con ocho o nueve queda redundancia suficiente para
-absorber ese error. \emph{Median stopping}, que en la práctica casi no poda, no paga
-ese costo pero tampoco obtiene la ganancia de tiempo.
-
-La conclusión que se sostiene es que la poda es la palanca más efectiva en
-HPO, pero que su ventaja en tiempo se compra con calidad cuando el espacio de
-búsqueda es chico. Su incorporación al Modelo Unificado ---donde el
-enmascarado por época ya provee el mecanismo--- sigue siendo la extensión de
-mayor retorno esperable, y el umbral de $K$ a partir del cual la poda deja de
-ser gratuita es un parámetro que esa extensión debería exponer.
-
-% -----------------------------------------------------------------------
 \section{Eficiencia energética}
 \label{sec:exp:energy}
 % -----------------------------------------------------------------------
@@ -828,6 +639,25 @@ los cocientes de esta sección ---que van todos contra el secuencial que no
 compila--- bajan para las tres: MPS al 78\,\%, Ray al 83\,\% y el Modelo
 Unificado al 64\,\%, que es el único que mejora respecto de su propia marca
 sin compilar.
+
+La eficiencia también tiene su ley de escala, y es la que cierra el argumento
+de esta sección. La Figura~\ref{fig:energy_law} la ajusta contra el tamaño del
+grupo: el Modelo Unificado convierte $K$ en eficiencia a $K^{0.66}$, casi el
+mismo exponente con que lo convierte en tiempo (\S\ref{sec:exp:results}),
+mientras MPS y Ray se quedan en $K^{0.06}$ y $K^{0.07}$, es decir en nada. Que
+los dos exponentes del Modelo Unificado coincidan es la forma cuantitativa de
+lo que el párrafo anterior dice con medianas: su ahorro de energía es su ahorro
+de tiempo, no un ahorro de potencia.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{tradeoff_energy_law.png}
+    \caption{Eficiencia energética frente a la cantidad de \emph{jobs} del
+    grupo, en ejes logarítmicos y con las dos configuraciones de compilación en
+    el mismo panel. Es la tercera de las leyes de escala, junto a las de tiempo
+    (Figura~\ref{fig:time_law}) y memoria (Figura~\ref{fig:vram_law}).}
+    \label{fig:energy_law}
+\end{figure}
 
 \begin{figure}[!ht]
     \centering
@@ -1182,6 +1012,24 @@ menos ocupa el dispositivo. Por eso la utilización no puede usarse como
 sustituto del tiempo para ordenar estrategias ---no es que sea una mala
 medición, es que mide otra cosa---.
 
+Esta dimensión es la única de las cuatro que no tiene ley de escala. Ajustada
+contra el tamaño del grupo, la ocupación de las tres estrategias cae ---
+$K^{-0.54}$ en MPS y en el Modelo Unificado, $K^{-0.19}$ en Ray--- pero con
+correlaciones de entre $-0.32$ y $-0.40$, que sobre quince puntos no sostienen
+una ley. Es coherente con lo anterior: si la ocupación no ordena estrategias a
+$K$ fijo, tampoco hay razón para que escale con $K$ de forma limpia.
+
+La utilización \emph{máxima}, que \S\ref{sec:method:metrics} promete junto a
+la media, ordena a las tres estrategias igual que ella y con más distancia:
+Ray promedia un pico del 94.8\,\%, MPS del 79.0\,\% y el Modelo Unificado del
+74.5\,\%, con mínimos de 62, 25 y 15\,\%. La mitad de las celdas llega a rozar
+el 100\,\% y la otra mitad no se acerca, de modo que el pico no es una
+propiedad del dispositivo sino de cómo cada estrategia lo carga. No cambia
+ninguna conclusión ---el orden es el mismo y sigue sin ser el del tiempo--- y
+por eso no lleva figura propia, pero conviene reportarla: es la lectura donde
+la distancia entre Ray y el Modelo Unificado es más grande, y sigue siendo Ray
+el que ocupa más y termina más tarde.
+
 El mismo contraste aparece en HPO (Figura~\ref{fig:gpu_util_hpo}): en E15 Ray
 sostiene un 95.3\,\% de utilización contra el 40.8\,\% de MPS y, con el mismo
 planificador FIFO que el resto, es más lento ($2.31\times$ contra
@@ -1209,6 +1057,202 @@ moneda que su bajo consumo de memoria: termina antes dejando el dispositivo
 ocioso, en vez de mantenerlo ocupado más tiempo. La
 \S\ref{sec:exp:discussion} cruza ambas dimensiones y argumenta que son las dos
 que determinan cuánto trabajo adicional admite el mismo acelerador.
+
+% -----------------------------------------------------------------------
+\section{Invariancia de la calidad del entrenamiento}
+\label{sec:exp:quality}
+% -----------------------------------------------------------------------
+
+
+
+Las cuatro secciones anteriores cuantifican qué cuesta y qué rinde ejecutar
+varios modelos de forma concurrente, en tiempo, energía, memoria y ocupación
+del dispositivo. Todas dan por sentado algo que todavía no se verificó: que los
+modelos entrenados así aprenden lo mismo. Esta sección lo verifica, y por eso
+va después de las cuatro y no antes de ninguna: si no se sostuviera, los
+números anteriores no medirían una aceleración sino un atajo. La
+pregunta no es retórica: compartir la GPU altera el orden de las operaciones,
+la planificación de los \emph{kernels} y, en el caso del Modelo Unificado, la
+propia forma en que se calculan las actualizaciones de los parámetros.
+
+Comparar accuracies absolutas entre experimentos no sirve para responderla,
+porque sus escalas van de $0{,}13$ en E11 a $0{,}77$ en E06 y una diferencia
+de un punto resulta invisible. La Figura~\ref{fig:quality_acc} grafica en
+cambio la diferencia contra la ejecución secuencial, sobre una banda que
+representa cuánto varía el propio \emph{baseline} entre repeticiones de la
+misma configuración. El criterio que habilita esa construcción es más exigente
+que la mera cercanía de los valores: una estrategia no degrada el
+entrenamiento si su diferencia contra el \emph{baseline} es menor que la que
+el \emph{baseline} muestra consigo mismo.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{quality_accuracy.png}
+    \caption{Diferencia de \emph{accuracy} contra la ejecución secuencial, en puntos
+    porcentuales. La banda gris abarca $\pm 2$ desviaciones estándar del
+    \emph{baseline}; el asterisco marca las barras que la superan.}
+    \label{fig:quality_acc}
+\end{figure}
+
+Tres decisiones de medición condicionan la lectura de la figura y conviene
+explicitarlas. En HPO la métrica es el \textbf{mejor \emph{trial}}, porque el
+resultado de una búsqueda es la configuración que encuentra y no el promedio
+de las que descarta; en ensamble y validación cruzada, en cambio, todos los
+miembros integran el resultado y la métrica es su media. Ray aparece aquí
+únicamente con el planificador FIFO, que es el único de los cuatro que entrena
+todas las configuraciones hasta el final, igual que las demás estrategias:
+compararse contra un planificador que poda sería comparar cantidades de
+trabajo distintas. Por eso todo lo que sigue toma a Ray bajo FIFO, que entrena
+cada configuración hasta el final; la única excepción es el apartado final de
+esta sección, que compara los planificadores de Ray entre sí para medir
+justamente lo que la poda cuesta (Tabla~\ref{tab:pruning-cost}). Y las figuras se construyen sobre la
+rama \textbf{sin} \texttt{torch.compile}: la compilación cambia la numérica
+---captura del CUDA Graph, y en el Modelo Unificado además la omisión de los
+\emph{ambient streams} (\S\ref{sec:method:unified})---, de modo que fijar una
+sola configuración deja la comparación a cargo de la estrategia y de nada más.
+Más abajo se reporta qué da la otra. Por último, con tres corridas la
+desviación estimada es gruesa: la banda funciona como referencia de magnitud y
+no como prueba de hipótesis.
+
+De las 39 comparaciones ---trece experimentos por tres estrategias---
+\textbf{34 caen dentro de la banda}. Las cinco restantes se concentran en dos
+experimentos: en E01, MPS y Ray pierden $1{,}9$ y $1{,}3$ puntos frente a una
+banda de $\pm 0{,}77$; en E14, las tres estrategias pierden entre $0{,}7$ y
+$1{,}4$ puntos frente a una banda de $\pm 0{,}57$. Son justamente los dos
+experimentos donde el \emph{baseline} resulta más estable ---sus bandas son
+las dos más angostas del conjunto, contra valores de hasta $\pm 6{,}7$ en el
+resto---, y por eso donde una diferencia pequeña alcanza a ser medible. Que
+las cinco celdas se concentren donde la banda es más angosta, y no repartidas
+entre los trece experimentos, indica que lo que cambia no es el efecto sino la
+capacidad de detectarlo. En E14 lo refuerza el hecho de que las tres
+estrategias se desvían por igual, entre $0{,}7$ y $1{,}4$ puntos: si el
+apartamiento dependiera de la estrategia no habría razón para que coincidieran.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{quality_loss.png}
+    \caption{Cambio relativo de la pérdida de validación contra la ejecución
+    secuencial, con la misma banda y el mismo criterio que la
+    Figura~\ref{fig:quality_acc}.}
+    \label{fig:quality_loss}
+\end{figure}
+
+La pérdida de la Figura~\ref{fig:quality_loss} sirve para controlar ese
+resultado con una métrica más sensible, graficada en términos relativos por la
+misma razón de escala: la absoluta va de $\approx 0{,}3$ en E05 a
+$\approx 6{,}0$ en E11. La \emph{accuracy} es discreta: solo cambia
+cuando una predicción cruza el umbral de decisión, de modo que un corrimiento
+en las probabilidades puede dejarla intacta. La pérdida lo registra siempre.
+Si la concurrencia estuviera degradando el entrenamiento de un modo que la
+\emph{accuracy} no alcanza a ver, es en la pérdida donde debería aparecer.
+
+No aparece. La pérdida marca siete celdas fuera de banda contra las cinco de
+la \emph{accuracy}, y las siete incluyen a esas cinco: agrega MPS en E03 y el Modelo
+Unificado en E07. Es decir que la métrica más sensible encuentra lo mismo, más
+dos casos igualmente aislados, y no un patrón que la \emph{accuracy} estuviera
+ocultando.
+
+\textbf{La rama compilada.} La conclusión no se traslada sola, porque la
+compilación cambia la numérica, así que el mismo criterio se aplica sobre el
+corte con \texttt{torch.compile} en las Figuras~\ref{fig:quality_acc_compile}
+y~\ref{fig:quality_loss_compile}. Las dos comparten escala con sus pares sin
+compilar, de modo que una barra más alta es una desviación más grande y no un
+eje distinto. Se sostiene: 32 de 39 celdas dentro de banda en \emph{accuracy} y
+33 de 39 en pérdida, contra 34 y 32 sin compilar. El apartamiento tampoco tiene
+signo ---hay celdas por encima y por debajo del \emph{baseline} en ambas
+métricas---, que es lo que distingue el ruido de una degradación.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{quality_accuracy_compile.png}
+    \caption{Diferencia de \emph{accuracy} contra la ejecución secuencial con
+    \texttt{torch.compile} activo, en la misma escala que la
+    Figura~\ref{fig:quality_acc}.}
+    \label{fig:quality_acc_compile}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{quality_loss_compile.png}
+    \caption{Cambio relativo de la pérdida de validación con
+    \texttt{torch.compile} activo, en la misma escala que la
+    Figura~\ref{fig:quality_loss}.}
+    \label{fig:quality_loss_compile}
+\end{figure}
+
+Lo que sí cambia es dónde caen. Sin compilar las celdas fuera de banda se
+reparten entre las tres estrategias; con compilación se concentran en el
+Modelo Unificado, que aparece en cuatro de las siete de \emph{accuracy} y en
+cinco de las seis de pérdida, con E11 marcando el apartamiento mayor de todo
+el conjunto (un 30\,\% de pérdida relativa contra una banda de $\pm 9{,}4$).
+Es el resultado esperable: de las tres estrategias, es la única cuya numérica
+la compilación altera, y es la que más se aparta. La invariancia vale
+entonces en las dos configuraciones, con el margen algo más ancho en la
+compilada y concentrado donde el mecanismo predice.
+
+La evidencia más contundente proviene de los dos experimentos de regresión,
+que quedan fuera de las figuras porque su métrica es el $R^2$ y no una tasa de
+acierto. En E05 y E06 el entrenamiento resulta determinista bit a bit: la
+ejecución secuencial, MPS y Ray devuelven \emph{el mismo} $R^2$ hasta el
+décimo decimal, con idénticos mínimo y máximo entre miembros y la misma
+pérdida. No se trata de una
+diferencia pequeña sino de su ausencia: las tres estrategias producen
+literalmente los mismos pesos. El Modelo Unificado se aparta de ese valor en
+$0{,}08$ puntos porcentuales, y el motivo es identificable: la vectorización
+mediante \texttt{vmap} agrupa los $K$ sub-modelos en operaciones por lotes y
+altera el orden de las reducciones, de modo que la suma en punto flotante no
+asocia igual. Es el mismo cómputo con otro orden de sumas.
+
+Que la igualdad exacta aparezca solo aquí no responde a que la tarea sea más
+fácil sino a la numérica de la carga: E05 y E06 entrenan un MLP en precisión
+simple, cuyo orden de reducción es fijo. Los demás usan precisión mixta y
+\texttt{cudnn.benchmark}, que elige el algoritmo de convolución midiendo en
+tiempo de ejecución y acumula gradientes con operaciones atómicas. Por eso ni
+la propia ejecución secuencial se reproduce a sí misma en esos experimentos
+---su desviación entre corridas va de $0{,}28$ a $3{,}34$ puntos---, y por eso
+el par de regresión funciona como el control más limpio del conjunto: es el
+único donde cualquier diferencia es atribuible a la estrategia y a nada más.
+
+En conjunto, los resultados sostienen que las tres estrategias de concurrencia
+preservan la calidad del entrenamiento. Las excepciones son escasas, acotadas
+a uno o dos puntos porcentuales, y se concentran en los experimentos con menor
+varianza de referencia, donde el instrumento tiene resolución suficiente para
+detectarlas.
+
+\subsection*{El costo de podar}
+
+Queda por saldar la salvedad anunciada en \S\ref{sec:exp:hpo}. Todo lo
+anterior de esta sección se apoya en Ray con FIFO, que entrena cada
+configuración hasta el final y es por lo tanto la única fila comparable a igual
+trabajo. Los planificadores que podan quedaron fuera por eso mismo, y su costo
+se mide acá, dentro de Ray, donde todo lo demás queda fijo y la diferencia es
+la poda.
+
+\begin{table}[!ht]
+\centering
+\caption{Costo en calidad de podar, comparado entre los planificadores de Ray:
+\emph{accuracy} de la mejor configuración hallada, promediada sobre las tres
+corridas.}
+\label{tab:pruning-cost}
+\input{src/table_pruning_cost.tex}
+\end{table}
+
+La Tabla~\ref{tab:pruning-cost} separa dos regímenes. En E14 y E15 la poda
+es gratuita: las diferencias no superan la dispersión
+entre corridas del propio FIFO. En E12 y E13, en cambio, cuesta entre 3 y 7
+puntos porcentuales, muy por encima de esa dispersión. Lo que separa a ambos
+grupos es el tamaño del espacio de búsqueda: con seis configuraciones,
+descartar temprano las que van peor en las primeras épocas elimina a la que
+habría ganado al final; con ocho o nueve queda redundancia suficiente para
+absorber ese error. \emph{Median stopping}, que en la práctica casi no poda, no paga
+ese costo pero tampoco obtiene la ganancia de tiempo.
+
+La conclusión que se sostiene es que la poda es la palanca más efectiva en
+HPO, pero que su ventaja en tiempo se compra con calidad cuando el espacio de
+búsqueda es chico. Su incorporación al Modelo Unificado ---donde el
+enmascarado por época ya provee el mecanismo--- sigue siendo la extensión de
+mayor retorno esperable, y el umbral de $K$ a partir del cual la poda deja de
+ser gratuita es un parámetro que esa extensión debería exponer.
 
 % -----------------------------------------------------------------------
 \section{Ablación del Modelo Unificado}
@@ -1577,10 +1621,26 @@ $K^{0.24}$ de Ray, y compilar empina los tres. Su pico de memoria, en la figura 
 \S\ref{sec:exp:vram}, crece como $K^{0.21}$ contra $K^{0.63}$ y $K^{0.55}$.
 
 
-Los dos exponentes juntos son el resultado central de esta evaluación: el
-Modelo Unificado compra tiempo a $K^{0.61}$ pagando memoria a $K^{0.21}$, y
-MPS hace exactamente lo inverso, paga memoria a $K^{0.63}$ para comprar tiempo
-a $K^{0.13}$. Ahí es donde el canje que los perfiles de
+Las tres leyes juntas son el resultado central de esta evaluación. Ordenadas
+por estrategia, y sin compilar:
+
+\begin{center}\small
+\begin{tabular}{@{} l c c c @{}}
+\toprule
+& \textbf{Tiempo} & \textbf{Energía} & \textbf{Memoria} \\
+\midrule
+MPS & $K^{0.13}$ & $K^{0.06}$ & $K^{0.67}$ \\
+Ray & $K^{0.24}$ & $K^{0.07}$ & $K^{0.59}$ \\
+Modelo Unificado & $K^{0.61}$ & $K^{0.66}$ & $K^{0.25}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Leídas por filas dicen dos estrategias y no tres. El Modelo Unificado convierte
+el tamaño del grupo en tiempo y en energía casi al mismo ritmo, y paga por él
+un cuarto de exponente en memoria. MPS y Ray son su espejo: pagan memoria a
+$K^{0.6}$ y no reciben a cambio ni tiempo ni energía. Un grupo más grande los
+encuentra igual de rápidos y bastante más caros en memoria. Ahí es donde el canje que los perfiles de
 \S\ref{sec:exp:results} y \S\ref{sec:exp:vram} muestran por separado queda
 dicho como una sola cosa: MPS y Ray compran tiempo con memoria, el Modelo
 Unificado compra memoria con tiempo, y cuál conviene depende de cuál de los dos
