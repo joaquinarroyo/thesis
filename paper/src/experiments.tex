@@ -287,14 +287,11 @@ Tabla~\ref{tab:hpo}.
 \label{sec:exp:results}
 % -----------------------------------------------------------------------
 
-El tiempo se lee en dos partes, y conviene decir por qué antes de partirlo.
-En ensamble y validación cruzada las cuatro estrategias reciben el mismo
-trabajo y la pregunta es cuál lo termina antes. En búsqueda de
-hiperparámetros aparece un eje que las otras dos no tienen ---el
-planificador--- y con él la comparación cambia de objeto: lo que distingue a
-un ejecutor deja de ser cómo reparte el trabajo y pasa a ser cuánto trabajo
-llega a ejecutarse. Es la misma métrica sobre dos preguntas distintas, así
-que va en una sección con dos apartados y no en dos secciones.
+El tiempo se lee en dos partes. En ensamble y validación cruzada las cuatro
+estrategias reciben el mismo trabajo y la pregunta es cuál lo termina antes; en
+búsqueda de hiperparámetros el planificador cambia el objeto de la comparación,
+porque lo que distingue a un ejecutor deja de ser cómo reparte el trabajo y
+pasa a ser cuánto llega a ejecutarse.
 
 
 Para el Modelo Unificado las dos columnas no son un \emph{flag} sino los dos
@@ -1065,12 +1062,9 @@ que determinan cuánto trabajo adicional admite el mismo acelerador.
 
 
 
-Las cuatro secciones anteriores cuantifican qué cuesta y qué rinde ejecutar
-varios modelos de forma concurrente, en tiempo, energía, memoria y ocupación
-del dispositivo. Todas dan por sentado algo que todavía no se verificó: que los
-modelos entrenados así aprenden lo mismo. Esta sección lo verifica, y por eso
-va después de las cuatro y no antes de ninguna: si no se sostuviera, los
-números anteriores no medirían una aceleración sino un atajo. La
+Las cuatro secciones anteriores dan por sentado algo que todavía no se
+verificó: que los modelos entrenados de forma concurrente aprenden lo mismo. Si
+no se sostuviera, sus números no medirían una aceleración sino un atajo. Y la
 pregunta no es retórica: compartir la GPU altera el orden de las operaciones,
 la planificación de los \emph{kernels} y, en el caso del Modelo Unificado, la
 propia forma en que se calculan las actualizaciones de los parámetros.
@@ -1231,12 +1225,6 @@ la propia ejecución secuencial se reproduce a sí misma en esos experimentos
 ---su desviación entre corridas va de $0{,}28$ a $3{,}34$ puntos---, y por eso
 el par de regresión funciona como el control más limpio del conjunto: es el
 único donde cualquier diferencia es atribuible a la estrategia y a nada más.
-
-En conjunto, los resultados sostienen que las tres estrategias de concurrencia
-preservan la calidad del entrenamiento. Las excepciones son escasas, acotadas
-a uno o dos puntos porcentuales, y se concentran en los experimentos con menor
-varianza de referencia, donde el instrumento tiene resolución suficiente para
-detectarlas.
 
 \subsection*{El costo de podar}
 
@@ -1417,12 +1405,10 @@ E17, además, la presencia de XLM-RoBERTa ---con atención dinámica sobre
 secuencias de longitud variable--- provoca recompilaciones durante el
 \emph{warm-up}.
 
-El contraste se lee dentro de cada figura del capítulo, en el par de barras de
-cada estrategia: la oscura sin compilar y la clara compilando. En las figuras
-de \emph{speedup} (\ref{fig:speedup_ensemble} a~\ref{fig:speedup_hpo}) el Modelo
-Unificado mejora su posición relativa en casi todos los experimentos mientras
-MPS y Ray la empeoran, y lo mismo ocurre en las de eficiencia energética,
-memoria y utilización.
+En las figuras de \emph{speedup} (\ref{fig:speedup_ensemble}
+a~\ref{fig:speedup_hpo}) el Modelo Unificado mejora su posición relativa en
+casi todos los experimentos mientras MPS y Ray la empeoran, y lo mismo ocurre
+en las de eficiencia energética, memoria y utilización.
 
 \textbf{Qué implica para la guía de selección por tamaño.} La clase de tamaño
 no es la duración ---en este banco correlacionan apenas, con un $\rho$ de
@@ -1453,14 +1439,10 @@ cuatro y seis experimentos por celda. Es una tendencia consistente con la ley
 de la Figura~\ref{fig:compile_effect}, que es donde la afirmación está
 medida, y no una medición independiente de ella.
 
-En conjunto, \texttt{torch.compile} conviene cuando el entrenamiento es
-suficientemente largo para amortizar la compilación y cuando esa compilación
-puede compartirse entre varios modelos. Las dos condiciones son la misma:
-compartir el grafo entre $K$ sub-modelos divide el costo fijo por $K$, que es
-lo que corre la recta hacia abajo y adelanta el punto de equilibrio de unos
-1300\,s a unos 270. Por debajo de ese punto compilar es indiferente o
-perjudicial, y lo es especialmente cuando cada trabajo debe compilar por su
-cuenta.
+Las dos condiciones ---que el entrenamiento dure lo suficiente y que la
+compilación pueda compartirse--- son en realidad una sola: compartir el grafo
+entre $K$ sub-modelos divide el costo fijo por $K$, y eso es lo que adelanta el
+punto de equilibrio de unos 1300\,s a unos 270.
 
 % -----------------------------------------------------------------------
 \section{Ablación del Modelo Unificado}

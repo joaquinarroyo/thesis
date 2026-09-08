@@ -147,19 +147,15 @@ Lo que sí ilustra es que alternar trabajos sobre una misma GPU tiene un costo
 lo bastante alto como para justificar mecanismos dedicados a evitarlo.
 
 En conjunto, los sistemas de planificación de la literatura operan \emph{desde
-adentro} del \emph{stack}: se ubican por debajo del \emph{framework} y asumen ellos mismos
-la gestión de la memoria y el despacho del cómputo. Salus reemplaza el
-servicio de ejecución del \emph{framework} para planificar a granularidad de
-iteración; Zico sustituye el asignador por un \emph{memory manager} unificado
-que atiende a todos los entrenamientos a la vez; PipeSwitch controla el
-traslado de los pesos capa por capa. Esa posición les da tres capacidades
-concretas: preemptar un entrenamiento en el límite de una iteración, reasignar
-memoria entre \emph{jobs} en función de su fase, y solapar transferencias con cómputo
-conociendo la estructura del modelo. MPS y
-Ray, en cambio, operan desde afuera: no ven las reservas de memoria del
-\emph{framework}, no pueden interrumpir un \emph{job} en curso ni conocen la estructura
-interna del modelo, y a cambio son aplicables sin modificación a cualquier
-código PyTorch existente. Esa diferencia arquitectural es la que hace que sus
+adentro} del \emph{stack}: se ubican por debajo del \emph{framework} y asumen
+ellos mismos la gestión de la memoria y el despacho del cómputo, lo que les
+permite expropiar un entrenamiento en el límite de una iteración, reasignar
+memoria entre \emph{jobs} según su fase y solapar transferencias con cómputo
+conociendo la estructura del modelo. MPS y Ray, en cambio, operan desde afuera:
+no ven las reservas de memoria del \emph{framework}, no pueden interrumpir un
+\emph{job} en curso ni conocen la estructura interna del modelo, y a cambio son
+aplicables sin modificación a cualquier código PyTorch existente. Esa
+diferencia arquitectural es la que hace que sus
 cifras no se comparen directamente con las de aquí: Salus mide tiempo medio de
 completitud sobre una cola con expropiación y Zico, memoria compartida entre
 trabajos que se alternan, mientras este banco mide el tiempo de un grupo fijo
