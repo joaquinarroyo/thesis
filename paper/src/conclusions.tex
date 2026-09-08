@@ -87,8 +87,9 @@ concretadas:
     Se comparó, bajo condiciones idénticas de hardware y carga, el \emph{baseline} secuencial contra
     CUDA MPS, Ray y el Modelo Unificado, con y sin compilación estática, sobre tiempo,
     energía, memoria y utilización, verificando además que ninguna estrategia degrade la
-    calidad del entrenamiento. De ahí se desprende la guía de selección por tamaño de modelo
-    y tipo de carga, y el hallazgo de que la compilación estática se amortiza con la
+    calidad del entrenamiento. De ahí se desprende la guía de selección por régimen
+    ---el tamaño del modelo y el del grupo leídos juntos--- y por tipo de carga,
+    y el hallazgo de que la compilación estática se amortiza con la
     duración del entrenamiento sin que el banco detecte que esa tasa dependa de la
     estrategia: lo que la estrategia fija no es cuánto rinde compilar, sino cuánto
     tiene que durar la corrida para que empiece a rendir.
