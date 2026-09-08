@@ -168,11 +168,12 @@ mismo servidor.
 
 \begin{figure}[!ht]
   \centering
-  % A 0.68 del ancho, no a \linewidth: el dibujo es alto y angosto, de modo
-  % que escalarlo al ancho de la caja lo estira a cinco pulgadas de alto y la
-  % figura se queda sola en su página. Con este factor el par apilado entra en
-  % las 2.5 pulgadas por panel que el capítulo se fija, y deja lugar al texto.
-  \resizebox{0.68\linewidth}{!}{%
+  % Los dos paneles van lado a lado y el dibujo no se escala. Apilados medían
+  % 6.5 unidades de ancho por 10 de alto, de modo que cualquier factor que los
+  % hiciera entrar a lo ancho los estiraba a media página de alto; el remedio
+  % de achicar el factor pagaba en tamaño de letra. Al costado el dibujo mide
+  % 14 por 5, entra en los 16 cm de la caja a tamaño natural, y la letra queda
+  % en su cuerpo real.
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
     jb/.style={draw, fill=blue!20,  minimum height=0.65cm, inner sep=5pt, anchor=west},
@@ -219,34 +220,35 @@ mismo servidor.
   \node[font=\normalsize, blue!65, below] at (3.0, 2.30) {$T_{\text{lote}}$};
 
   % ===== (b) Ventana deslizante =====
-  % Separación entre bloques: bracket de (a) en y=2.30, título de (b) en y=1.2
-  \node[ttl] at (0.8, 1.2) {(b)~Ventana deslizante};
+  % Al costado de (a) y sobre sus mismas filas: los dos ejes de tiempo quedan a
+  % la misma altura, que es lo que hace comparables los dos brackets.
+  \node[ttl] at (8.3, 6.6) {(b)~Ventana deslizante};
 
-  \node[lbl] at (0.7, 0.4) {slot 1};
-  \node[lbl] at (0.7,-0.6) {slot 2};
-  \node[lbl] at (0.7,-1.6) {slot 3};
+  \node[lbl] at (8.2, 5.2) {slot 1};
+  \node[lbl] at (8.2, 4.2) {slot 2};
+  \node[lbl] at (8.2, 3.2) {slot 3};
 
-  % Slot 1: J1(0.8→2.4) + J5(2.4→3.8)
-  \node[jg, minimum width=1.6cm] at (0.8,  0.4) {Job 1};
-  \node[jg, minimum width=1.4cm] at (2.4,  0.4) {Job 5};
+  % Slot 1: J1 + J5
+  \node[jg, minimum width=1.6cm] at (8.3, 5.2) {Job 1};
+  \node[jg, minimum width=1.4cm] at (9.9, 5.2) {Job 5};
 
-  % Slot 2: J2(0.8→3.2) + J6(3.2→4.8)
-  \node[jg, minimum width=2.4cm] at (0.8, -0.6) {Job 2};
-  \node[jg, minimum width=1.6cm] at (3.2, -0.6) {Job 6};
+  % Slot 2: J2 + J6
+  \node[jg, minimum width=2.4cm] at (8.3, 4.2) {Job 2};
+  \node[jg, minimum width=1.6cm] at (10.7, 4.2) {Job 6};
 
-  % Slot 3: J3(0.8→2.0) + J4(2.0→4.0)
-  \node[jg, minimum width=1.2cm] at (0.8, -1.6) {Job 3};
-  \node[jg, minimum width=2.0cm] at (2.0, -1.6) {Job 4};
+  % Slot 3: J3 + J4
+  \node[jg, minimum width=1.2cm] at (8.3, 3.2) {Job 3};
+  \node[jg, minimum width=2.0cm] at (9.5, 3.2) {Job 4};
 
-  % Eje tiempo (b)
-  \draw[->] (0.7, -2.15) -- (5.5, -2.15) node[right] {tiempo};
+  % Eje tiempo (b), a la altura del de (a)
+  \draw[->] (8.2, 2.75) -- (13.0, 2.75) node[right] {tiempo};
 
-  % Bracket T_ventana DEBAJO del eje de tiempo (sin interferencia)
-  \draw[<->, green!50!black, line width=1pt] (0.8, -2.65) -- (4.8, -2.65);
-  \node[font=\normalsize, green!50!black, below] at (2.8, -2.65)
+  % Bracket T_ventana, a la altura del de (a)
+  \draw[<->, green!50!black, line width=1pt] (8.3, 2.30) -- (12.3, 2.30);
+  \node[font=\normalsize, green!50!black, below] at (10.3, 2.30)
     {$T_{\text{ventana}} < T_{\text{lote}}$};
 
-  \end{tikzpicture}}
+  \end{tikzpicture}
   \caption{Lote fijo frente a ventana deslizante ($k^*{=}3$). En (a) la
     barrera deja \emph{slots} ociosos esperando al \emph{job} más lento; en (b) cada \emph{slot}
     toma el siguiente \emph{job} de inmediato.}
