@@ -55,10 +55,7 @@ el costo de \emph{warm-up} se paga una vez por \emph{job}, se acumula linealment
 no sufre contención de CPU ni de GPU con otras compilaciones en curso. Esto
 la convierte en el punto de referencia para interpretar el costo de compilar
 bajo las demás estrategias, donde varios procesos compilan de forma
-simultánea. Para entrenamientos de duración suficiente el ahorro por
-iteración amortiza el \emph{warm-up}; en experimentos cortos puede aumentar el
-tiempo total. La interacción se evalúa de forma explícita en el capítulo
-siguiente.
+simultánea.
 
 % -----------------------------------------------------------------------
 \section{Ejecución con MPS}
@@ -261,10 +258,6 @@ el tipo de carga, por razones que responden a la naturaleza de cada \emph{worklo
     agoten sus épocas, concentrando los recursos en los más prometedores.
 \end{itemize}
 
-Esta distinción es importante: usar el planificador de Ray Tune en cargas de
-ensamble o CV sería incorrecto, porque esos planificadores eliminarían \emph{jobs}
-válidos basándose en métricas intermedias de entrenamiento que en ese
-contexto no tienen valor de selección.
 
 \textbf{Declaración de recursos y concurrencia.} Cada \emph{job} declara una
 fracción de GPU y un número de núcleos de CPU. Ray utiliza estas
@@ -319,25 +312,12 @@ el \emph{overhead} de Ray puede superar su beneficio en comparación con MPS; Ra
 gana terreno cuando la flexibilidad del planificador (\emph{early stopping} en HPO)
 compensa ese costo.
 
-\textbf{Compartición del dispositivo: una diferencia que conviene declarar.}
-Ray y MPS son ambas estrategias multiproceso, pero no comparten la GPU del
-mismo modo, y la campaña las ejecutó bajo configuraciones distintas del
-dispositivo. Los experimentos con MPS levantan el daemon
-\texttt{nvidia-cuda-mps-server} y ponen la GPU en modo de cómputo
-\emph{exclusive process}, de manera que los procesos cliente comparten un
-único contexto CUDA y sus \emph{kernels} pueden residir simultáneamente en distintos
-SMs. Los experimentos con Ray, en cambio, dejan la GPU en modo \emph{default}
-y no emplean MPS: cada \emph{worker} abre su propio contexto y el planificador del
-\emph{driver} los multiplexa en el tiempo, alternando contextos en lugar de repartir
-SMs. La consecuencia es que Ray no obtiene solapamiento espacial de \emph{kernels} y
-paga un cambio de contexto por alternancia, mientras que MPS sí lo obtiene
-pero queda sujeto al reparto estático de
-\texttt{CUDA\_MPS\_ACTIVE\_THREAD\_PERCENTAGE}. Las comparaciones entre ambas
-que aparecen en el Capítulo~\ref{sec:experiments} deben leerse con esa
-diferencia presente: no aíslan el efecto del orquestador, sino que contrastan
-dos combinaciones completas de orquestador y mecanismo de compartición, que es
-la forma en que cada una se despliega en la práctica. Ejecutar Ray sobre MPS
-es posible y queda como una variante no evaluada.
+\textbf{Compartición del dispositivo.} Los experimentos con Ray dejan la GPU en
+modo \emph{default} y sin MPS, de manera que cada \emph{worker} abre su propio
+contexto y el \emph{driver} los multiplexa en el tiempo. La comparación con MPS
+contrasta entonces dos combinaciones completas de orquestador y mecanismo de
+compartición, y no dos orquestadores (\S\ref{sec:exp:setup}). Ejecutar Ray
+sobre MPS queda como variante no evaluada.
 
 La Figura~\ref{fig:ray-modes} resume los dos modos de operación de la
 estrategia.
@@ -479,12 +459,6 @@ simultánea de múltiples solicitudes de entrenamiento ---está pensado para un
 proveedor de nube--- y no contempla el entrenamiento de un modelo individual.
 Las cuatro extensiones descritas a continuación abordan directamente (i),
 (ii) y (iii).
-
-A partir de aquí el capítulo deja de describir el trabajo original y pasa a la
-implementación propia. Se presenta primero el mecanismo que la organiza ---la
-agrupación de trabajos en \emph{buckets}---, luego las cuatro extensiones que
-operan sobre esos \emph{buckets}, y por último los componentes auxiliares que
-completan la estrategia.
 
 \textbf{Agrupación por homogeneidad.} Los $K$ \emph{jobs} se clasifican en
 \emph{buckets} según su homogeneidad estructural: dos \emph{jobs} pertenecen al
@@ -694,31 +668,19 @@ La Figura~\ref{fig:diag-vmap} ilustra la diferencia entre el enfoque del
   \label{fig:diag-vmap}
 \end{figure}
 
-\textbf{Precisión mixta.} Antes de continuar conviene fijar una decisión de
-configuración que atraviesa todo el banco y que condiciona lo que sigue. El
-entrenamiento en \emph{precisión mixta} ejecuta las operaciones dominantes
----multiplicaciones de matrices y convoluciones--- en media precisión, mientras
-conserva en 32~bits una copia maestra de los pesos y el estado del optimizador,
-y escala la pérdida antes del \emph{backward} para que los gradientes pequeños
-no se hundan bajo el mínimo representable~\cite{micikevicius2018mixed}. En
-aceleradores con unidades de cómputo dedicadas a media precisión ---las
-arquitecturas Turing y Ada Lovelace utilizadas aquí lo son--- la práctica
-reduce la huella de memoria y acorta el tiempo de entrenamiento sin pérdida de
-exactitud, y es hoy la configuración recomendada por
-PyTorch~\cite{pytorch_amp_blog}.
-
-Por esa razón se la deja activada en todos los experimentos del banco excepto
-en los dos que entrenan un MLP sobre un problema de regresión, donde el modelo
-es demasiado pequeño para que el cambio de precisión rinda. Al ser un atributo
-de cada trabajo, la precisión mixta forma parte de la clave de homogeneidad, de
-modo que todos los sub-modelos de un mismo \emph{bucket} comparten esa configuración.
-Esta tesina no mide el efecto de activarla ---no forma parte de las variables
-del diseño experimental--- pero sí debe hacerse cargo de una consecuencia
-suya: con precisión mixta los estadísticos acumulados de las capas de
-normalización quedan en un tipo distinto del de las activaciones, y esa
-combinación, que fuera de \texttt{vmap} el \emph{kernel} nativo admite sin
-problema, deja de funcionar al atravesar la vectorización. Es el objeto del
-apartado siguiente.
+\textbf{Precisión mixta.} El entrenamiento en precisión
+mixta~\cite{micikevicius2018mixed} está activado en todos los experimentos del
+banco salvo los dos que entrenan un MLP sobre un problema de regresión, donde
+el modelo es demasiado chico para que el cambio de precisión rinda. Es la
+configuración que PyTorch recomienda~\cite{pytorch_amp_blog} y esta tesina no
+mide el efecto de activarla: no es una variable del diseño experimental. Sí
+tiene dos consecuencias de las que hay que hacerse cargo. Al ser un atributo de
+cada trabajo, forma parte de la clave de homogeneidad, de modo que los
+sub-modelos de un \emph{bucket} la comparten. Y deja los estadísticos
+acumulados de las capas de normalización en un tipo distinto del de las
+activaciones, una combinación que fuera de \texttt{vmap} el \emph{kernel} nativo
+admite sin problema y que al atravesar la vectorización deja de funcionar. Es
+el objeto del apartado siguiente.
 
 \textbf{Por qué fusionar no acopla a los sub-modelos.} Antes de seguir
 conviene despejar la objeción natural a este diseño: si los $K$ modelos comparten
@@ -740,28 +702,16 @@ no---, e incluye la justificación de dos decisiones que de él se desprenden:
 sumar las pérdidas en lugar de promediarlas, y el orden en que se aparean
 predicciones y etiquetas al aplanar el tensor apilado.
 
-\textbf{La condición que impone \texttt{vmap}, y qué cuesta satisfacerla.}
-La vectorización no es gratuita en términos de qué código admite. Conviene
-enunciar la condición con precisión, porque de ella se sigue el único
-tratamiento no trivial que requirió esta implementación.
-
-\texttt{vmap} ejecuta la función transformada \textbf{una sola vez}, sobre
-tensores que ocultan la dimensión $K$, y para hacerlo sustituye cada operación
-por una regla de \emph{batching} equivalente: no hay bucle, sino un
-re-despacho operación por operación a una implementación registrada que trata
-la dimensión $K$ como una dimensión más del tensor ---$K$ productos
-matriciales pasan a ser un único producto por lotes, y $K$ convoluciones sobre
-pesos apilados, una convolución agrupada---. Esa sustitución garantiza el
-\emph{valor devuelto}: el resultado es el mismo que se obtendría ejecutando la
-función $K$ veces. Lo que no garantiza son los \emph{efectos laterales}. Una
-función que además de retornar un valor escribe sobre memoria que no le
-pertenece tiene un segundo canal de salida, y la regla de \emph{batching} es libre de
-reemplazar el \emph{kernel}, plegar dimensiones o reconciliar tipos, cualquiera de
-las cuales puede interponer un tensor temporal entre esa escritura y su
-destino. La documentación de PyTorch lo acota parcialmente: \texttt{vmap}
-tolera las operaciones in-place y solo rechaza aquellas cuyas formas no
-encajan~\cite{functorch_ux}. Las funciones puras, en cambio, están cubiertas
-por completo, porque su único canal es el retorno.
+\textbf{La condición que impone \texttt{vmap}.} \texttt{vmap} no itera:
+ejecuta la función transformada \textbf{una sola vez} y sustituye cada
+operación por una regla de \emph{batching} que trata la dimensión $K$ como una
+dimensión más del tensor ---$K$ productos matriciales pasan a ser un único
+producto por lotes, y $K$ convoluciones sobre pesos apilados, una convolución
+agrupada---. Eso garantiza el \emph{valor devuelto}, no los \emph{efectos
+laterales}: una función que además escribe sobre memoria que no le pertenece
+tiene un segundo canal de salida, y la regla de \emph{batching} puede reemplazar
+el \emph{kernel}, plegar dimensiones o reconciliar tipos e interponer un tensor
+temporal entre esa escritura y su destino~\cite{functorch_ux}.
 
 En los modelos de este trabajo la única construcción que cae fuera de esa
 cobertura es la normalización por lotes. BatchNorm mantiene dos estadísticos
@@ -791,12 +741,11 @@ donde $\hat\sigma^2_{\mathrm{u}} = (\texttt{save\_invstd}^{-2} - \varepsilon)\,
 n/(n-1)$ reconstruye la varianza insesgada a partir de lo que el \emph{kernel}
 devuelve, con $n$ el número de elementos por canal.
 
-Conviene ser preciso sobre qué logra esto: la función \textbf{no se vuelve
-pura}, sigue escribiendo los \emph{buffers} in place. Lo que cambia es que la
-escritura deja de ocurrir dentro de un \emph{kernel} opaco y pasa a expresarse en
-operaciones elemento a elemento, cuya regla de \emph{batching} no puede interponer
-copias porque la dimensión $K$ es, para ellas, simplemente más elementos. La
-impureza no desaparece: se vuelve auditable.
+La función no se vuelve pura ---sigue escribiendo los \emph{buffers} in
+place---, pero la escritura deja de ocurrir dentro de un \emph{kernel} opaco y
+pasa a expresarse en operaciones elemento a elemento, cuya regla de
+\emph{batching} no puede interponer copias porque para ellas la dimensión $K$
+es simplemente más elementos.
 
 El tratamiento se aplica por sustitución recursiva a las capas de BatchNorm y
 LayerNorm, y con eso queda cubierta la totalidad de lo evaluado: de los cinco
@@ -939,13 +888,6 @@ ocurre igual en ambos casos. Su efecto esperado era reducir de $K$ a $1$ los
 despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$.
 La Figura~\ref{fig:diag-loss} ilustra la operación.
 
-Conviene adelantar que ese ahorro no se materializa. La evaluación no detecta
-ningún aporte atribuible a esta extensión en ninguno de los seis experimentos
-de la ablación (\S\ref{sec:exp:ablation}): el costo de despacho que buscaba
-eliminar es del orden de decenas de microsegundos por paso, despreciable
-frente a pasos que duran milisegundos. Se documenta aquí por completitud del
-diseño y porque simplifica el paso de la pérdida, no como una optimización de
-rendimiento.
 
 \begin{figure}[!ht]
   \centering
@@ -999,16 +941,13 @@ original no la contempla: no menciona los \emph{streams} en ningún momento y, d
 hecho, no razona en ningún punto sobre la ejecución de \emph{kernels}, sino
 exclusivamente sobre consumo de memoria y turnos de planificación entre
 sub-modelos. Es la única de las cuatro extensiones que habría beneficiado
-directamente al sistema original, y la ablación del
-Capítulo~\ref{sec:experiments} lo confirma: sobre la carga heterogénea E17
----la más parecida al escenario para el que UnifiedNN fue diseñado--- los
-\emph{streams} por \emph{bucket} rinden un \emph{speedup} de $1.47\times$ sobre la configuración
-equivalente al \emph{paper}, con un 33\,\% menos de energía, mientras que
-\texttt{vmap} no aporta mejora alguna.
+directamente al sistema original, y la ablación lo confirma sobre E17, la
+carga más parecida al escenario para el que UnifiedNN fue diseñado
+(\S\ref{sec:exp:ablation}).
 
-\textbf{Tres piezas que no son extensiones.} Lo que sigue no forma parte de la
-ablación. Son componentes de la implementación, activos en todas sus
-configuraciones, que se describen acá porque condicionan lo que se mide.
+Las tres piezas que siguen no son extensiones y no entran en la ablación: son
+componentes activos en todas las configuraciones, que se describen acá porque
+condicionan lo que se mide.
 
 \textbf{DataLoader compartido.} Dentro de un \emph{bucket}, todos los \emph{jobs} comparten
 el mismo objeto DataLoader cuando sus configuraciones de split coinciden.
@@ -1226,25 +1165,14 @@ concurrencia efectivamente alcanzado ($\mathit{max\_parallel}$ y número de
 nivel de grupo: bajo MPS la utilización y la memoria se atribuyen al proceso
 servidor y no a los clientes (\S\ref{sec:method:mps}).
 
-Las métricas primarias de comparación entre estrategias son las cinco
-dimensiones que analiza el Capítulo~\ref{sec:experiments}:
-
-\begin{itemize}
-    \item $T_{\text{group}}$: tiempo de completitud del grupo, medida directa
-    del beneficio en latencia de la concurrencia.
-    \item \emph{Eficiencia energética}: cociente entre las muestras procesadas
-    por el grupo y la energía que consumió (muestras/J), que captura el
-    compromiso entre velocidad y costo energético (véase
-    \S\ref{sec:prev:energy}).
-    \item \emph{Pico de VRAM del grupo}: decide si el grupo entra en el
-    dispositivo y, con ello, cuántos trabajos pueden lanzarse a la vez.
-    \item \emph{Utilización de GPU}: diagnostica ociosidad. No ordena
-    estrategias por rendimiento, de modo que se la lee junto a las demás y no
-    en lugar de ellas (\S\ref{sec:exp:util}).
-    \item \emph{Accuracy} y pérdida de validación: verifican que la
-    concurrencia no altere lo que el modelo aprende
-    (\S\ref{sec:exp:quality}).
-\end{itemize}
+Las cinco dimensiones de comparación entre estrategias son el tiempo de
+completitud del grupo $T_{\text{group}}$, la eficiencia energética ---muestras
+procesadas por julio consumido (\S\ref{sec:prev:energy})---, el pico de VRAM
+del grupo, la utilización de GPU y la calidad del entrenamiento medida por
+\emph{accuracy} y pérdida. Cada una se analiza en su propia sección del
+Capítulo~\ref{sec:experiments}, que es también donde se argumenta qué responde
+y qué no: la utilización, en particular, diagnostica ociosidad y no ordena
+estrategias por rendimiento (\S\ref{sec:exp:util}).
 
 El \emph{throughput} agregado se registra en todos los experimentos, pero solo
 informa en los de búsqueda de hiperparámetros. En los demás las cuatro
