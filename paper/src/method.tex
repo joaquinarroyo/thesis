@@ -1,9 +1,3 @@
-Este capítulo describe el \emph{framework} de \emph{benchmarking} desarrollado para
-comparar estrategias de ejecución concurrente sobre una única GPU. Se
-presentan la organización general del sistema, el \emph{baseline} secuencial y
-las tres estrategias de ejecución concurrente implementadas, el mecanismo
-de estimación de paralelismo y el esquema de métricas empleado.
-
 % -----------------------------------------------------------------------
 \section{Organización del \texorpdfstring{\emph{framework}}{\emph{framework}}}
 \label{sec:method:arch}
@@ -27,13 +21,9 @@ tipo de carga se identifican con los códigos E01--E17 y se definen en
 
 Cada \emph{job} se especifica por un conjunto fijo de parámetros: modelo, \emph{dataset},
 número de épocas, tamaño de \emph{minibatch}, número de \emph{workers} del DataLoader y
-semilla de aleatoriedad. Al finalizar, el ciclo de entrenamiento registra el
-mismo conjunto de métricas que se emplea en todo el trabajo: tiempo total,
-\emph{throughput} en muestras por segundo, utilización de GPU ---media y
-máxima---, memoria pico en VRAM, energía consumida y, por cada \emph{job}, la
-\emph{accuracy} y la pérdida finales sobre los conjuntos de entrenamiento y de
-validación, que son las que permiten verificar que la concurrencia no degrade
-lo que el modelo aprende.
+semilla de aleatoriedad. Al finalizar, el ciclo registra el mismo
+conjunto de métricas que se emplea en todo el trabajo, detallado en
+\S\ref{sec:method:metrics}.
 
 % -----------------------------------------------------------------------
 \section{Ejecución secuencial}
@@ -141,13 +131,9 @@ métricas de entrenamiento (\emph{throughput}, utilización de GPU, energía) y 
 devuelve al proceso coordinador al finalizar. La monitorización de GPU
 durante la ejecución concurrente se realiza desde el proceso coordinador
 mediante un hilo de fondo que muestrea la interfaz NVML a intervalos
-regulares. Es importante notar que NVML reporta la utilización de GPU como
-una métrica \emph{agregada a nivel de dispositivo} --- la fracción de
-tiempo en que el dispositivo tenía al menos un warp activo, sumando sobre
-todos los clientes MPS ---. No atribuye utilización a procesos individuales,
-razón por la que en los resultados de esta tesina el campo
-\texttt{gpu\_util\_mean} de la estrategia MPS refleja la utilización combinada
-del grupo y no puede desagregarse por \emph{job} sin instrumentación adicional.
+regulares. Como NVML mide a nivel de dispositivo y no
+por proceso (\S\ref{sec:exp:setup}), la utilización que MPS reporta es la del
+grupo entero.
 
 \textbf{Interacción con \texttt{torch.compile}.} Cada proceso hijo compila
 su modelo de forma independiente. El \emph{warm-up} de compilación se solapa
@@ -155,16 +141,6 @@ temporalmente con el de los otros procesos activos, por lo que su costo se
 amortiza de manera diferente que en la ejecución secuencial: la GPU puede
 estar sirviendo \emph{kernels} de entrenamiento de otros procesos mientras uno de
 ellos atraviesa la fase de compilación.
-
-\textbf{Ventaja y límites de la estrategia.} MPS beneficia principalmente a
-\emph{jobs} que, individualmente, no saturan los SMs de la GPU: al ejecutarlos en
-paralelo se eleva la ocupación agregada del acelerador y se reduce el tiempo
-total del grupo. Sin embargo, cuando los \emph{jobs} son grandes (e.g., ResNet-50),
-cada uno ya ocupa una fracción sustancial de los SMs y la concurrencia
-adicional aporta poco o incluso introduce presión de VRAM que degrada el
-rendimiento. Además, MPS no ofrece aislamiento de fallos entre clientes: un
-error en un proceso puede afectar al resto de los procesos activos bajo el
-mismo servidor.
 
 \begin{figure}[!ht]
   \centering
@@ -324,6 +300,8 @@ referencia no adaptativa; los demás introducen \emph{early stopping} y pueden
 reducir el tiempo total al evitar ejecutar épocas adicionales en \emph{trials} que
 ya muestran bajo rendimiento. El planificador se selecciona por experimento;
 para ensamble y CV se usa siempre FIFO, dado que la poda de \emph{jobs} no aplica.
+Ninguna de las otras tres estrategias evaluadas ofrece un equivalente, y es la
+única capacidad de Ray que no proviene de su mecanismo de concurrencia.
 
 \textbf{Interacción con \texttt{torch.compile}.} Cada actor o \emph{trial} compila
 su modelo de forma independiente, al igual que en la estrategia MPS. El
@@ -432,26 +410,6 @@ estrategia.
     antes de que agoten sus épocas.}
   \label{fig:ray-modes}
 \end{figure}
-
-\textbf{Ventaja y límites de la estrategia.} Hecha esa salvedad, la ventaja de
-Ray no reside en el mecanismo de compartición sino en lo que aporta
-alrededor:
-una interfaz uniforme para declarar los recursos que consume cada trabajo y,
-sobre todo, las estrategias de poda que Ray Tune trae incorporadas. ASHA,
-HyperBand y \emph{Median Stopping} están disponibles como opciones de configuración,
-de modo que detener anticipadamente los \emph{trials} poco prometedores no exige
-implementar ni validar esa lógica. Ninguna de las otras tres estrategias
-evaluadas ofrece un equivalente.
-
-El límite es el \emph{overhead}, y es el más alto de las tres estrategias
-concurrentes. Además de los procesos de entrenamiento, Ray mantiene un
-coordinador propio, un inventario de recursos y la maquinaria de comunicación
-con el planificador, que consumen RAM y núcleos de CPU que dejan de estar
-disponibles para los \emph{jobs}. Frente a MPS, cuyo único costo adicional es el
-servidor y una cola entre procesos, o frente al Modelo Unificado, que opera
-dentro de un único proceso, ese consumo es sustancialmente mayor. En cargas
-donde no hay nada que podar ---ensambles y validación cruzada, donde todos
-los trabajos deben completarse--- se paga sin contrapartida alguna.
 
 
 % -----------------------------------------------------------------------
@@ -1106,19 +1064,6 @@ cada \emph{bucket} contiene un único \emph{job} ($K = 1$), y la pérdida fusion
 tiene sobre qué fusionar; la ganancia proviene exclusivamente de los
 \emph{streams}.
 
-\textbf{Ventaja y límites de la estrategia.} La principal ventaja del Modelo
-Unificado es la eliminación de toda comunicación entre procesos y la
-compartición directa de la VRAM sin fragmentación: un único contexto CUDA
-gestiona la memoria de todos los sub-modelos, lo que elimina el \emph{overhead} de
-inicialización por proceso que tienen MPS y Ray. Este beneficio es más
-pronunciado en cargas con muchos \emph{jobs} pequeños ($K$ grande, modelos ligeros),
-donde el \emph{overhead} por proceso domina el tiempo total. Por el contrario, en
-cargas con modelos grandes que ya saturan la VRAM individualmente, la
-necesidad de mantener todos los pesos en memoria simultáneamente puede
-superar la VRAM disponible, degradando el rendimiento o impidiendo la
-ejecución. En cargas heterogéneas, además, la compilación puede introducir latencia
-adicional sin compensación suficiente.
-
 La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el \emph{paper}
 original y esta implementación, e identifica con~$(\star)$ las dos
 limitaciones de esta implementación respecto del \emph{paper} original.
@@ -1173,16 +1118,12 @@ Sub-modelos terminados $(\star)$
 \end{tabular}
 \end{table}
 
-A diferencia del \emph{paper} original, que libera progresivamente la VRAM de cada
-sub-modelo al terminar (copiando el híbrido a CPU), esta implementación
-mantiene todos los parámetros en VRAM hasta que el grupo completo finaliza,
-de modo que el pico de VRAM no decrece durante el entrenamiento. Esta
-decisión es coherente con el escenario objetivo: el \emph{offload} a CPU cobra
-sentido en un contexto \emph{cloud} donde sub-modelos de distintos usuarios terminan
-en momentos muy dispares y conviene retornar los pesos al cliente cuanto
-antes; en las cargas homogéneas naturalmente paralelizables que abarca esta
-tesina, los sub-modelos terminan aproximadamente al mismo tiempo y la
-diferencia de VRAM pico respecto de la implementación original es marginal.
+La primera de las dos limitaciones marcadas con $(\star)$ es una decisión y no
+un olvido: el \emph{offload} a CPU cobra sentido en el contexto \emph{cloud} del
+diseño original, donde sub-modelos de distintos usuarios terminan en momentos
+muy dispares, y en las cargas homogéneas que abarca esta tesina todos terminan
+casi a la vez. Lo que eso sesga, y en qué dirección, se discute en
+\S\ref{sec:exp:design}.
 
 
 % -----------------------------------------------------------------------

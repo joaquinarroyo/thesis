@@ -1,8 +1,3 @@
-Este capítulo presenta la evaluación empírica de las tres estrategias de
-ejecución concurrente y el \emph{baseline} secuencial. Se detalla la configuración del hardware, el diseño
-de los experimentos, los resultados principales de rendimiento y energía,
-y un análisis de ablación sobre los componentes del Modelo Unificado.
-
 % -----------------------------------------------------------------------
 \section{Configuración experimental}
 \label{sec:exp:setup}
@@ -127,25 +122,17 @@ dos, el paréntesis indica las épocas asignadas a cada modelo.}
 \label{tab:experiments}
 \end{table}
 
-\textbf{Criterio de selección.} Los quince primeros experimentos barren las
-tres cargas de trabajo contra las tres categorías de tamaño. La intención era
-separar el efecto del tamaño del modelo del de la cantidad de trabajos, y para
-el segundo alcanzó: varios pares comparten modelo y \emph{dataset} y difieren
-solo en $K$ ---E05/E06, E01/E02, E03/E04, E08/E10---, que es la única forma de
-aislar cómo escala cada estrategia con el número de trabajos concurrentes sin
-que cambie nada más. Para el primero alcanzó en parte, y el apartado siguiente
-dice hasta dónde.
+\textbf{Criterio de selección, y qué separa la grilla.} Los quince primeros
+experimentos barren las tres cargas de trabajo contra las tres categorías de
+tamaño, y la grilla cruza estrategia y compilación, de modo que esos dos
+factores quedan aislados. La intención era separar además el efecto del tamaño
+del modelo del de la cantidad de trabajos.
 
-\textbf{Qué separa esta grilla.} Cruza estrategia y compilación, y esos dos
-factores quedan aislados. De las dos variables que el capítulo mide para
-explicar ---el tamaño del grupo y el del modelo--- conviene decir hasta dónde
-llega cada una antes de usarlas.
-
-El \textbf{tamaño del grupo} ---la cantidad $K$ de trabajos que se lanzan
-juntos--- queda aislado por construcción: los seis ensambles forman tres pares
-que comparten modelo, \emph{dataset} y tipo de carga y difieren sólo en él
----E03/E04 con $K$ de 2 a 5, E01/E02 de 3 a 7 y E05/E06 de 5 a 15, uno por
-clase de tamaño de modelo--- y los tres se mueven en el mismo sentido.
+Para el \textbf{tamaño del grupo} ---la cantidad $K$ de trabajos que se lanzan
+juntos--- alcanzó, y queda aislado por construcción: los seis ensambles forman
+tres pares que comparten modelo, \emph{dataset} y tipo de carga y difieren sólo
+en él ---E03/E04 con $K$ de 2 a 5, E01/E02 de 3 a 7 y E05/E06 de 5 a 15, uno
+por clase de tamaño de modelo--- y los tres se mueven en el mismo sentido.
 
 El \textbf{tamaño del modelo} sí se mide, y la grilla lo permite en cuatro
 lugares: los grupos de igual tipo e igual $K$ que contienen más de una clase
@@ -1632,24 +1619,15 @@ se vuelve despreciable frente a pasos de entrenamiento que duran milisegundos.
 La conclusión que se sostiene es que la pérdida fusionada no perjudica y
 simplifica el paso de la pérdida, pero no es una optimización de rendimiento.
 
-Conviene no confundirla con el mecanismo que sostiene la condición de la que
-depende la compilación, y que no es una extensión sino parte del diseño base:
-la \textbf{máscara de época}. Los $K$ sub-modelos de un grupo iteran siempre,
-incluso los que ya agotaron su presupuesto de épocas, y la máscara anula su
-contribución a la pérdida y congela su tasa de aprendizaje en cero. Gracias a
-eso la forma de los tensores despachados no cambia en ninguna iteración del
-entrenamiento, que es exactamente la condición que necesita la captura del
-CUDA Graph: si el grupo se encogiera al terminar cada sub-modelo, el grafo se
-invalidaría y habría que recapturarlo. En E01--E17 esa condición se cumpliría
-igual sin la máscara, porque todos los sub-modelos de un \emph{bucket} comparten
-presupuesto de épocas y terminan a la vez; lo que aporta es garantizarla por
-construcción y no por composición del \emph{bucket}, de modo que un \emph{bucket} con
-presupuestos mixtos ---el caso para el que la clave de \emph{bucketing} deja
-\texttt{epochs} afuera--- no invalide la compilación. El
-Apéndice~\ref{sec:apx:algebra} precisa qué exige ese congelamiento. La forma estática es lo que habilita compilar; la fusión de la
-pérdida es solo la manera más natural de escribirla, y la ablación es
-consistente con esa lectura: con la pérdida fusionada desactivada, la
-compilación sigue rindiendo $2.25\times$ en E15.
+No hay que confundirla con la \textbf{máscara de época}
+(\S\ref{sec:method:unified}), que no es una extensión sino parte del diseño
+base y es lo que sostiene la condición de la que depende compilar: la forma de
+los tensores no cambia en ninguna iteración. En E01--E17 esa condición se
+cumpliría igual sin la máscara, porque los sub-modelos de un \emph{bucket}
+comparten presupuesto de épocas y terminan a la vez; lo que la máscara aporta
+es garantizarla por construcción. La ablación es consistente con esa lectura:
+con la pérdida fusionada desactivada, la compilación sigue rindiendo
+$2.25\times$ en E15.
 
 \textbf{Vmap.} Su aporte depende del tamaño del grupo, y el contraste entre
 E06 y E01 lo aísla con nitidez porque ambos son homogéneos y solo difieren en

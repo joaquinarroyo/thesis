@@ -1,13 +1,3 @@
-Este capítulo presenta los conceptos necesarios para comprender el diseño y
-los resultados de los capítulos siguientes, y los ordena de lo particular a lo
-compuesto: primero la arquitectura de las GPU modernas y el modelo de
-ejecución CUDA, después qué es un entrenamiento ---su bucle, su carga de datos
-y la compilación estática que PyTorch le aplica---, luego los tipos de carga
-de trabajo que agrupan varios entrenamientos y los planificadores de HPO que
-uno de ellos admite, a continuación los tres mecanismos con que esos grupos
-pueden compartir una misma GPU ---MPS, Ray y la fusión de modelos en un único
-contexto--- y, por último, los métodos de medición de energía empleados.
-
 % -----------------------------------------------------------------------
 \section{GPU y modelo de ejecución CUDA}
 \label{sec:prev:gpu}

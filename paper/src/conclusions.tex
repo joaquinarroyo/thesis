@@ -71,36 +71,14 @@ llegan de forma continua, es la diferencia entre admitirlos y rechazarlos. A
 cambio, es la más frágil ante fallos, la que exige más del código de quien la
 adopta y la única que puede resultar más lenta que no hacer nada.
 
-\textbf{Contribuciones alcanzadas.}
-Las tres contribuciones enunciadas en el Capítulo~\ref{sec:introduction} fueron
-concretadas:
-
-\begin{enumerate}
-    \item \emph{Marco de \emph{benchmarking} reutilizable.}
-    Se diseñó e implementó un banco que desacopla cargas de estrategias, con un estimador de
-    paralelismo que decide la concurrencia admisible a partir de perfiles empíricos, y sobre
-    él se ejecutaron 17 experimentos (E01--E17) que cubren ensambles, validación cruzada,
-    HPO y cargas multi-modelo heterogéneas, con modelos desde un MLP hasta ResNet-50, VGG16 y
-    Transformers, sobre hardware T4 y L4.
-
-    \item \emph{Primera comparación directa.}
-    Se comparó, bajo condiciones idénticas de hardware y carga, el \emph{baseline} secuencial contra
-    CUDA MPS, Ray y el Modelo Unificado, con y sin compilación estática, sobre tiempo,
-    energía, memoria y utilización, verificando además que ninguna estrategia degrade la
-    calidad del entrenamiento. De ahí se desprende la guía de selección por régimen
-    ---el tamaño del modelo y el del grupo leídos juntos--- y por tipo de carga,
-    y el hallazgo de que la compilación estática se amortiza con la
-    duración del entrenamiento sin que el banco detecte que esa tasa dependa de la
-    estrategia: lo que la estrategia fija no es cuánto rinde compilar, sino cuánto
-    tiene que durar la corrida para que empiece a rendir.
-
-    \item \emph{Implementación independiente del Modelo Unificado.}
-    Se implementó desde cero el enfoque propuesto por \cite{unifiednn} ---cuyos autores no
-    publicaron código---, se lo evaluó sobre sus propias cargas de referencia (grupos A y B,
-    aquí E16 y E17) en hardware equivalente, se lo extendió a las cargas homogéneas que el
-    trabajo original no considera y se cuantificó por ablación el aporte de cada componente,
-    identificando en los \emph{streams} por \emph{bucket} una mejora aplicable al diseño original.
-\end{enumerate}
+\textbf{Contribuciones alcanzadas.} Las tres contribuciones enunciadas en el
+Capítulo~\ref{sec:introduction} fueron concretadas: el marco de \emph{benchmarking}
+con su estimador de paralelismo, sobre el que corrieron los diecisiete
+experimentos; la comparación directa de las cuatro estrategias en cinco
+dimensiones y en las dos configuraciones de compilación, de la que se desprende
+la guía de selección por régimen; y la implementación independiente del Modelo
+Unificado, con su ablación y con la mejora que de ella se desprende, los
+\emph{streams} por \emph{bucket}, que el diseño original no contempla.
 
 % -----------------------------------------------------------------------
 % Limitaciones
@@ -114,29 +92,23 @@ caracterización limitada de la variabilidad, y el estudio de ablación ---cuyo 
 las trece horas de GPU por pasada--- se ejecutó con dos corridas por configuración, de modo
 que allí las diferencias de pocos puntos porcentuales no se distinguen del ruido entre
 corridas.
-Una segunda salvedad afecta específicamente a MPS: los procesos cliente se
-ejecutan con un tope de $\lfloor 100/k^* \rfloor$ por ciento de los
-\emph{streaming multiprocessors}, en lugar de la configuración por defecto, que
-no impone ninguno. El tope hace explícito el nivel de concurrencia, pero no
-redistribuye la capacidad no utilizada y se vuelve estrecho cuando $k^*$ crece.
-Como la configuración sin tope no se midió, los resultados de MPS deben
-interpretarse como una cota inferior en los experimentos de mayor concurrencia.
-Contrastar ambas configuraciones es una verificación de bajo costo que queda
-pendiente.
+Una segunda salvedad afecta específicamente a MPS: sus clientes corren con el
+tope de \emph{streaming multiprocessors} que describe
+\S\ref{sec:method:mps}, y no con la configuración por defecto, que no impone
+ninguno. Como esa configuración no se midió, los resultados de MPS deben
+leerse como una cota inferior en los experimentos de mayor concurrencia;
+contrastar ambas es una verificación de bajo costo que queda pendiente.
 
-Los experimentos se realizaron además sobre una GPU sin carga externa de otros procesos, lo
-que representa un escenario de laboratorio: en producción, la contención de memoria y la
-temperatura de operación pueden degradar el rendimiento de las estrategias concurrentes de
-formas que este banco no captura. Los experimentos de HPO usan espacios de búsqueda acotados
-($K \leq 9$ configuraciones); en búsquedas mayores el costo de coordinación de Ray se
-amortizaría más favorablemente frente a MPS.
-
-El banco de experimentos cubre un rango amplio de cargas, pero permanece en el dominio del
-entrenamiento supervisado estándar: arquitecturas de visión clásicas y \emph{datasets} de mediana
-escala.
-El escenario es de laboratorio con un único usuario y una única GPU; en producción, la
-presencia de múltiples usuarios concurrentes introduciría contención e interferencia no
-modeladas.
+Los experimentos se realizaron además sobre una GPU sin carga externa, con un
+único usuario y un único dispositivo: es un escenario de laboratorio, y en
+producción la contención de memoria, la temperatura de operación y la presencia
+de otros usuarios degradarían el rendimiento de las estrategias concurrentes de
+formas que este banco no captura. El banco cubre un rango amplio de cargas pero
+permanece en el dominio del entrenamiento supervisado estándar ---arquitecturas
+de visión clásicas y \emph{datasets} de mediana escala--- y los experimentos de
+HPO usan espacios de búsqueda acotados ($K \leq 9$ configuraciones); en
+búsquedas mayores el costo de coordinación de Ray se amortizaría más
+favorablemente frente a MPS.
 Finalmente, las conclusiones son directamente aplicables a GPUs NVIDIA con soporte CUDA MPS
 (disponible desde la arquitectura Kepler, con aislamiento por cliente desde Volta); la transferibilidad a otras arquitecturas o a GPUs de otros
 fabricantes requiere validación adicional \cite{nvidia_mps}.
