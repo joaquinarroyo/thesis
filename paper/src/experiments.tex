@@ -16,7 +16,7 @@ su reproducción.
 
 \textbf{Software.} La campaña principal (E01--E15 sobre la T4) se ejecutó con
 Python~3.13.15, PyTorch~2.11.0 (\emph{build} \texttt{cu130}), CUDA~13.0 y
-\emph{driver} NVIDIA~610.57.04; el executor basado en Ray~Tune emplea
+\emph{driver} NVIDIA~610.57.04; la estrategia basada en Ray~Tune emplea
 Ray~2.53.0. La energía se mide mediante NVML (\texttt{pynvml}), cuyo
 procedimiento se detalla en \S\ref{sec:prev:energy}. El estudio de ablación
 (\S\ref{sec:exp:ablation}) y las reproducciones E16--E17, ejecutados sobre la
@@ -126,9 +126,9 @@ dos, el paréntesis indica las épocas asignadas a cada modelo.}
 experimentos barren las tres cargas de trabajo contra las tres categorías de
 tamaño, y la grilla cruza estrategia y compilación, de modo que esos dos
 factores quedan aislados. La intención era separar además el efecto del tamaño
-del modelo del de la cantidad de trabajos.
+del modelo del de la cantidad de \emph{jobs}.
 
-Para el \textbf{tamaño del grupo} ---la cantidad $K$ de trabajos que se lanzan
+Para el \textbf{tamaño del grupo} ---la cantidad $K$ de \emph{jobs} que se lanzan
 juntos--- alcanzó, y queda aislado por construcción: los seis ensambles forman
 tres pares que comparten modelo, \emph{dataset} y tipo de carga y difieren sólo
 en él ---E03/E04 con $K$ de 2 a 5, E01/E02 de 3 a 7 y E05/E06 de 5 a 15, uno
@@ -170,7 +170,7 @@ criterio: son los grupos A y B de UnifiedNN~\cite{unifiednn}, reproducidos con
 sus modelos, \emph{datasets} y presupuestos de épocas originales. Se incluyen porque
 son el único punto de contacto directo con el trabajo que esta tesina toma
 como referencia, y porque aportan el régimen que los quince anteriores no
-cubren: cargas \emph{multi-modelo heterogéneas}, donde cada trabajo del grupo
+cubren: cargas \emph{multi-modelo heterogéneas}, donde cada \emph{job} del grupo
 tiene arquitectura, \emph{dataset} y duración distintos. Por eso no participan de la
 comparación entre estrategias ---no hay un \emph{baseline} secuencial equivalente
 para ellos--- sino únicamente del estudio de ablación
@@ -218,8 +218,8 @@ $\approx 13.9$\,GB del grupo los que quedan retenidos sin uso durante la
 segunda mitad de la corrida. Y lo que definitivamente queda fuera del alcance
 es el escenario
 multi-inquilino para el que el separador fue concebido, donde la memoria
-liberada permite admitir trabajos nuevos: aquí se reproduce el caso de lote
-cerrado, con el conjunto de trabajos fijado de antemano.
+liberada permite admitir \emph{jobs} nuevos: aquí se reproduce el caso de lote
+cerrado, con el conjunto de \emph{jobs} fijado de antemano.
 
 % -----------------------------------------------------------------------
 \subsection{Convenciones de lectura}
@@ -254,7 +254,7 @@ y ninguno es tácito:
 
 \textbf{Todo se agrupa por tipo de carga} ---ensamble, validación cruzada y
 búsqueda de hiperparámetros--- porque de eso depende qué puede compartirse
-entre los trabajos de un grupo, que es el mecanismo que las secciones explican.
+entre los \emph{jobs} de un grupo, que es el mecanismo que las secciones explican.
 Las figuras lo hacen partiéndose en una por tipo y las tablas en bloques de
 filas. El tamaño del modelo viaja como columna de las tablas, disponible para la
 guía de selección (\S\ref{sec:exp:guide}) sin organizar nada.
@@ -284,7 +284,7 @@ Tabla~\ref{tab:hpo}.
 El tiempo se lee en dos partes. En ensamble y validación cruzada las cuatro
 estrategias reciben el mismo trabajo y la pregunta es cuál lo termina antes; en
 búsqueda de hiperparámetros el planificador cambia el objeto de la comparación,
-porque lo que distingue a un ejecutor deja de ser cómo reparte el trabajo y
+porque lo que distingue a una estrategia deja de ser cómo reparte el trabajo y
 pasa a ser cuánto llega a ejecutarse.
 
 
@@ -295,7 +295,7 @@ Qué implica eso para leer su cociente se retoma en \S\ref{sec:exp:compile},
 que es donde la comparación lo necesita.
 
 El resultado se lee primero agregado. La Tabla~\ref{tab:summary_speedup} da la
-media geométrica del \emph{speedup} por ejecutor sobre los quince
+media geométrica del \emph{speedup} por estrategia sobre los quince
 experimentos, y la misma media abierta por tipo de carga.
 
 
@@ -419,12 +419,12 @@ $1.81\times$ de Ray.
 La ventaja surge porque unificar 15 \emph{jobs} en un único contexto CUDA elimina el
 \emph{overhead} de \emph{scheduling} entre procesos y, en un ensamble, permite alimentar a
 los quince sub-modelos con un solo DataLoader: todos consumen exactamente la
-misma partición. Compartirlo entre trabajos \emph{simultáneos} no es una optimización que MPS
-o Ray hayan omitido, sino algo que su arquitectura impide: cada trabajo vive
+misma partición. Compartirlo entre \emph{jobs} \emph{simultáneos} no es una optimización que MPS
+o Ray hayan omitido, sino algo que su arquitectura impide: cada \emph{job} vive
 en un proceso distinto, con su propio espacio de direcciones, de modo que cada
 uno levanta sus procesos de carga y mantiene su propia copia del \emph{batch} en
-memoria de la GPU. Lo que sí hacen es reutilizarlos entre trabajos sucesivos
----el ejecutor basado en Ray mantiene una caché de \emph{loaders} dentro de cada
+memoria de la GPU. Lo que sí hacen es reutilizarlos entre \emph{jobs} sucesivos
+---la estrategia basada en Ray mantiene una caché de \emph{loaders} dentro de cada
 actor--- pero eso ahorra el costo de reconstruirlos, no las copias
 concurrentes. Es el mismo motivo por el que MPS y Ray multiplican el pico de
 VRAM (\S\ref{sec:exp:vram}). Dentro del Modelo
@@ -487,7 +487,7 @@ cada una.
 
 La búsqueda de hiperparámetros se separa de las dos cargas anteriores por una
 razón que no es de tamaño ni de forma: es la única donde una estrategia puede
-decidir \emph{no} terminar un trabajo. Los planificadores de Ray descartan
+decidir \emph{no} terminar un \emph{job}. Los planificadores de Ray descartan
 tempranamente las configuraciones que no prometen, de modo que el grupo que
 llega al final no es el que empezó, y la comparación deja de ser entre
 mecanismos de concurrencia para incluir cuánto trabajo se ejecuta. Eso obliga a
@@ -746,7 +746,7 @@ normalizar por muestra confunden ambos efectos.
 \label{sec:exp:vram}
 % -----------------------------------------------------------------------
 
-La memoria decide si un grupo de trabajos \emph{entra} en el acelerador, y por
+La memoria decide si un grupo de \emph{jobs} \emph{entra} en el acelerador, y por
 eso se lee aparte del tiempo: una estrategia que no entra no tiene
 \emph{speedup} que reportar. Lo que decide eso es el máximo, y es lo que dan
 las figuras de esta sección: el pico de cada corrida. La
@@ -764,9 +764,9 @@ Cabe esperar que la ejecución secuencial marque el piso, porque nunca hay más
 de un modelo residente, y así ocurre en 87 de las 90 combinaciones medidas.
 Las tres excepciones ---el Modelo Unificado en E03 con y sin compilación, y MPS
 en E03 con compilación--- son un artefacto del asignador de memoria y conviene aclararlo
-antes de leer la figura. El ejecutor secuencial recorre los $K$ trabajos
+antes de leer la figura. La ejecución secuencial recorre los $K$ \emph{jobs}
 dentro de un mismo proceso, de modo que la reserva del \emph{caching
-allocator} de PyTorch se arrastra de un trabajo al siguiente: lo que se mide
+allocator} de PyTorch se arrastra de un \emph{job} al siguiente: lo que se mide
 como pico del \emph{baseline} no es la huella de un modelo aislado sino la marca de
 agua del proceso completo. Es una cota conservadora, no un error, pero explica
 que una estrategia concurrente pueda quedar marginalmente por debajo.
@@ -924,7 +924,7 @@ mayor cuanto más pequeño es el modelo.
     \includegraphics[width=\textwidth]{workload/gpu_util_ensemble.png}
     \caption{Utilización media de GPU por estrategia, en los seis experimentos
     de ensamble, medida a nivel de grupo. Para \texttt{seq} se reporta el
-    promedio de las lecturas por trabajo.}
+    promedio de las lecturas por \emph{job}.}
     \label{fig:gpu_util_ensemble}
 \end{figure}
 
@@ -1330,7 +1330,7 @@ $0.06$ y los cuatro intervalos cruzando el cero. Contra la duración, en cambio,
 el mismo ajuste explica entre el 56 y el 76\,\% de la varianza. Y no es un
 artefacto de que las dos variables estén ligadas: en este banco $\log K$ y
 $\log T$ correlacionan a $0.06$, es decir prácticamente nada. Lo que decide si
-compilar conviene es cuánto dura la corrida, no cuántos trabajos tiene el
+compilar conviene es cuánto dura la corrida, no cuántos \emph{jobs} tiene el
 grupo; el tamaño del grupo entra por la otra puerta, moviendo la ordenada, y de
 ahí el factor de cinco entre el punto de equilibrio del Modelo Unificado y el
 de las demás.
@@ -1349,7 +1349,7 @@ $p < 0.0001$ contra un nulo de permutación.
 
 La explicación del costo fijo es estructural. El costo de \texttt{torch.compile} es un
 \emph{warm-up}: trazar el grafo, generar los \emph{kernels} y compilarlos. En
-MPS y Ray cada trabajo vive en su propio proceso y compila su propio modelo,
+MPS y Ray cada \emph{job} vive en su propio proceso y compila su propio modelo,
 de modo que ese costo se paga $K$ veces y se amortiza sobre $1/K$ del trabajo.
 En el Modelo Unificado, \texttt{vmap} fusiona los $K$ sub-modelos en un único
 grafo y la compilación ocurre \emph{una sola vez} para todos. La ventaja no
@@ -1735,7 +1735,7 @@ tres columnas y lo hace además con la utilización más baja. El vuelco viene d
 las dos puntas a la vez: su mediana de tiempo sube de $1.23$ a $1.44\times$
 mientras la de MPS retrocede de $1.56$ a $1.24$, y lo mismo en energía. El
 mecanismo es el de \S\ref{sec:exp:compile}: el \emph{warm-up} se paga una vez
-sobre el grafo fusionado y $K$ veces cuando cada trabajo compila en su propio
+sobre el grafo fusionado y $K$ veces cuando cada \emph{job} compila en su propio
 proceso. En memoria compilar encarece a las tres y no mueve el orden entre
 ellas.
 
@@ -1804,7 +1804,7 @@ Capítulo~\ref{sec:conclusions}---, pero el orden de magnitud de la diferencia
 no depende de esa corrección. Dicho de otro modo: MPS y Ray usan mejor la GPU
 que tienen, y el Modelo Unificado deja lugar para una GPU más grande de la que
 necesita. En un escenario de un solo grupo por vez, que es el que mide esta
-tesina, esa holgura no se cobra; en uno donde llegan trabajos de forma
+tesina, esa holgura no se cobra; en uno donde llegan \emph{jobs} de forma
 continua, es la diferencia entre admitirlos y rechazarlos.
 
 \textbf{Cuánto acelerador consumió cada una.} Las dos observaciones anteriores
@@ -1850,7 +1850,7 @@ todavía potencial, y es independiente de su rendimiento.
 La segunda es lo que cada una regala. Ray trae los planificadores con poda sin
 costo de implementación, y esa es la razón por la que gana los cuatro
 experimentos de HPO sin compilación pese a no liderar ninguna columna de la
-Tabla~\ref{tab:integral}. MPS regala el código: quien ya lanza varios trabajos
+Tabla~\ref{tab:integral}. MPS regala el código: quien ya lanza varios \emph{jobs}
 en paralelo activa el servicio y sus procesos pasan a ser clientes sin cambiar
 una línea. El Modelo Unificado no regala nada, y es la contracara exacta de no
 pedir infraestructura: todo lo que ofrece hay que escribirlo contra él.

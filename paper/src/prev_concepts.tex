@@ -78,7 +78,7 @@ gradientes, el estado del optimizador y, sobre todo, las activaciones
 intermedias que el \emph{backward pass} necesita retener, que dependen del
 tamaño del \emph{minibatch} y de la profundidad de la red. En la práctica, un
 modelo como ResNet-50 ocupa aproximadamente 5~GB de VRAM
-por \emph{job} con $b=32$ y optimizador Adam; un MLP de $10^5$ parámetros apenas
+por \emph{job} con un \emph{minibatch} de $B=32$ y optimizador Adam; un MLP de $10^5$ parámetros apenas
 supera los 50~MB. Esta diferencia de dos órdenes de magnitud explica por qué
 el número máximo de \emph{jobs} paralelos que caben en la GPU varía drásticamente
 con el tamaño del modelo.
@@ -225,8 +225,8 @@ duraciones son heterogéneas (\emph{straggler problem}).
 \textbf{ASHA~\cite{asha}.} Li et al.\ (2020) proponen el
 \emph{Asynchronous Successive Halving Algorithm} para eliminar la
 sincronización de HyperBand. Los \emph{trials} se organizan en rungs a niveles
-de recurso $r_i = r_{\mathrm{min}}\cdot\eta^{\,i}$. Cuando un \emph{trial} alcanza un rung,
-es promovido de inmediato si su métrica está en el top $1/\eta$ de todos
+de recurso $r_i = r_{\mathrm{min}}\cdot s^{\,i}$. Cuando un \emph{trial} alcanza un rung,
+es promovido de inmediato si su métrica está en el top $1/s$ de todos
 los \emph{trials} que ya llegaron a ese rung, sin esperar a los \emph{stragglers}. Los
 eliminados liberan sus recursos; los promovidos continúan al siguiente rung.
 Este mecanismo asincrónico evita que un \emph{trial} lento bloquee la promoción de
@@ -404,10 +404,10 @@ La energía consumida durante un intervalo $[t_0, t_1]$ se estima integrando
 numéricamente la señal de potencia muestreada:
 
 \begin{equation}
-    E = \sum_{i} P_i \cdot \Delta t_i \quad \text{[J]}
+    E = \sum_{i} W_i \cdot \Delta t_i \quad \text{[J]}
 \end{equation}
 
-donde $P_i$ es la potencia medida en la muestra $i$ y $\Delta t_i$ es el
+donde $W_i$ es la potencia medida en la muestra $i$ y $\Delta t_i$ es el
 intervalo entre muestras consecutivas. La frecuencia de muestreo determina
 la precisión de la estimación: frecuencias bajas pueden perder variaciones
 rápidas de potencia, mientras que frecuencias muy altas introducen \emph{overhead}

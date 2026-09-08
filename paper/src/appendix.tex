@@ -16,8 +16,8 @@ se preserva y qué no; el resto del apéndice lo justifica.
 
 \begin{table}[!tp]
 \centering\small
-\caption{Alcance de la equivalencia entre el Modelo Unificado y los ejecutores
-  basados en procesos.}
+\caption{Alcance de la equivalencia entre el Modelo Unificado y las estrategias
+  basadas en procesos.}
 \label{tab:apx:alcance}
 \begin{tabular}{p{5.2cm} p{8.6cm}}
 \toprule
@@ -233,14 +233,14 @@ gradiente antes de las recurrencias, y entonces
 promediar equivale a bajar la tasa \emph{y} multiplicar el decaimiento efectivo
 por $K$. La restricción es sobre $\lambda$, no sobre $\mu$.
 
-(2) Adam acumula $m_t = \beta_1 m_{t-1} + (1-\beta_1)g_t$ y
+(2) Adam acumula $s_t = \beta_1 s_{t-1} + (1-\beta_1)g_t$ y
 $v_t = \beta_2 v_{t-1} + (1-\beta_2)g_t^2$. Ambas recurrencias son lineales en
 sus entradas, de modo que sustituir $g_t \mapsto c\,g_t$ para todo $t$, con
-estado inicial nulo, da $m_t \mapsto c\,m_t$ y $v_t \mapsto c^2 v_t$; la
+estado inicial nulo, da $s_t \mapsto c\,s_t$ y $v_t \mapsto c^2 v_t$; la
 corrección de sesgo es un escalar y preserva esa homogeneidad. El paso queda
 \[
-  \frac{c\,\hat m_t}{\sqrt{c^2 \hat v_t} + \varepsilon}
-  \;=\; \frac{\hat m_t}{\sqrt{\hat v_t} + \varepsilon/c},
+  \frac{c\,\hat s_t}{\sqrt{c^2 \hat v_t} + \varepsilon}
+  \;=\; \frac{\hat s_t}{\sqrt{\hat v_t} + \varepsilon/c},
 \]
 que es el paso original con $\varepsilon$ reemplazado por $\varepsilon/c$.
 
@@ -345,7 +345,7 @@ porque $\eta$ aparece como factor en todos los términos anteriores.
 Todas las afirmaciones se obtienen sustituyendo gradiente nulo en las
 recurrencias respectivas. Para (2), $b_t = \mu b_{t-1}$ da
 $b_{t_0+k} = \mu^k b_{t_0}$ y el desplazamiento es la serie geométrica de razón
-$\mu < 1$. Para (3), $m_t = \beta_1 m_{t-1}$ y $v_t = \beta_2 v_{t-1}$, de modo
+$\mu < 1$. Para (3), $s_t = \beta_1 s_{t-1}$ y $v_t = \beta_2 v_{t-1}$, de modo
 que mientras $\sqrt{\hat v_t} \gg \varepsilon$ el cociente se comporta como
 $(\beta_1/\sqrt{\beta_2})^k$ veces el paso inicial. Para (4), la recurrencia
 $\theta_{t+1} = \theta_t(1-\eta\lambda)$ se resuelve por iteración. La última

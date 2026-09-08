@@ -176,15 +176,15 @@ HFTA~\cite{hfta} (\emph{Horizontally Fused Training Array}) introduce la
 arquitecturas neuronales (\emph{neural architecture search}, NAS) suelen
 entrenar el mismo modelo con distintos hiperparámetros, HFTA fusiona los
 operadores
-del mismo tipo y forma de $N$ modelos en un único operador procesado en lote que
-equivale matemáticamente a las $N$ operaciones individuales pero que aprovecha
+del mismo tipo y forma de $K$ modelos en un único operador procesado en lote que
+equivale matemáticamente a las $K$ operaciones individuales pero que aprovecha
 las primitivas optimizadas del hardware (e.g., una única convolución de
-$N \cdot b$ muestras en lugar de $N$ convoluciones de $b$ muestras). Evaluado
+$K \cdot B$ muestras en lugar de $K$ convoluciones de $B$ muestras). Evaluado
 sobre seis arquitecturas de aprendizaje profundo en GPUs y TPUs, HFTA reporta
 aceleraciones de hasta
 $15.1\times$ respecto de la ejecución secuencial de cada \emph{job} en el mismo acelerador. La
 limitación principal del enfoque es su restricción a \emph{workloads}
-\emph{homogéneos}: los $N$ modelos deben tener exactamente el mismo tipo y
+\emph{homogéneos}: los $K$ modelos deben tener exactamente el mismo tipo y
 dimensiones de operadores, lo que excluye escenarios de validación cruzada con
 distintas arquitecturas o HPO que modifique la topología de la red. Además,
 HFTA requiere adaptar el código del modelo para exponer los operadores que
@@ -193,8 +193,8 @@ serán fusionados, lo que implica una inversión de integración no trivial.
 UnifiedNN~\cite{unifiednn} aborda el mismo problema ---el entrenamiento
 concurrente de múltiples modelos en una GPU--- desde una arquitectura
 distinta. A diferencia de HFTA, que fusiona matemáticamente los operadores de
-$N$ modelos idénticos en un único operador procesado en lote, Taki et al.\
-proponen encapsular $N$ modelos de arquitecturas distintas en un contenedor
+$K$ modelos idénticos en un único operador procesado en lote, Taki et al.\
+proponen encapsular $K$ modelos de arquitecturas distintas en un contenedor
 compartido ---un ``modelo híbrido unificado''--- donde cada sub-modelo
 conserva su propio optimizador y función de pérdida pero comparte un único
 contexto CUDA con tensores y allocations de memoria comunes. El trabajo reporta hasta un
