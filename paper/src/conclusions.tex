@@ -172,11 +172,32 @@ búsqueda es chico (\S\ref{sec:exp:hpo}).
 % -----------------------------------------------------------------------
 % Cierre
 % -----------------------------------------------------------------------
-El mensaje central de este trabajo es que la concurrencia en GPU no requiere infraestructura
-distribuida: con las estrategias adecuadas ---en particular CUDA MPS para modelos medianos y
-grandes, y el Modelo Unificado para cargas homogéneas de modelos pequeños--- es posible
-obtener reducciones de tiempo de hasta $5.8\times$ y de energía de hasta $6\times$ sobre una única GPU de gama media, haciendo más accesible el entrenamiento intensivo
-de redes neuronales para equipos con recursos de cómputo acotados.
+Lo que este trabajo deja no es una estrategia ganadora sino un criterio. Las
+cuatro formas de ejecutar un grupo de entrenamientos en una sola GPU se ordenan
+por cuánto de su trabajo pueden compartir ---el contexto CUDA, el
+\emph{pipeline} de datos, el grafo compilado--- y no por cómo se reparten el
+dispositivo entre ellas. La ejecución secuencial no comparte nada y tampoco
+concurre; Ray concurre y no comparte, y paga la coordinación en memoria y en
+potencia; MPS comparte el contexto, que es lo que puede compartirse sin tocar
+el código; y el Modelo Unificado comparte todo lo compartible, y por eso rinde
+en proporción a cuánto haya para repartir y pierde cuando no hay con quién.
+
+Ese único criterio explica los tres resultados cruzados de esta evaluación, que
+mirados de a uno parecen anomalías. Que el ahorro de energía sea casi
+enteramente el de haber terminado antes, porque ninguna estrategia sube la
+potencia de la placa. Que la utilización ordene a las estrategias al revés que
+el tiempo, porque mide ocupación y no trabajo compartido. Y que compilar cambie
+de signo según la estrategia, porque lo que cambia no es a qué tasa se amortiza
+sino cuántas veces hay que pagarlo. Los tres son el mismo mecanismo visto desde
+tres métricas.
+
+Y tiene una consecuencia que excede al banco. Sobre una GPU de gama media, sin
+infraestructura adicional y sin tocar el \emph{stack} CUDA, un grupo de quince
+entrenamientos pequeños se completa en menos de una quinta parte del tiempo que
+cuesta ejecutarlos de a uno, con una sexta parte de la energía y ocupando la
+memoria de uno solo. Lo que hace falta para llegar ahí no es más hardware: es
+reconocer, en la carga que se tiene, qué parte del trabajo es la misma para
+todos.
 
 
 % -----------------------------------------------------------------------
