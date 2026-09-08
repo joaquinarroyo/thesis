@@ -430,7 +430,7 @@ $1.33$ a $1.39$ y de $1.66$ a $1.81\times$. Es la única variable del banco que 
 aislar de a pares, y el efecto es del mismo signo en las tres clases de
 tamaño.
 El extremo superior es E06 (MLP, $K=15$), donde alcanza $5.78\times$ sin
-compilación y $5.30\times$ con ella, frente a $1.75\times$ de MPS y
+compilación y $3.69\times$ con ella, frente a $1.75\times$ de MPS y
 $1.81\times$ de Ray.
 La ventaja surge porque unificar 15 \emph{jobs} en un único contexto CUDA elimina el
 \emph{overhead} de \emph{scheduling} entre procesos y, en un ensamble, permite alimentar a
@@ -449,7 +449,7 @@ pliegue tiene su propia partición y necesita su propio \emph{loader}, y solo se
 comparte cuando los sub-modelos consumen los mismos datos ---el apartado
 siguiente vuelve sobre eso---. En E05
 el beneficio es del mismo signo pero menor ---$2.43\times$ sin compilación y
-$2.33\times$ con ella---, y con el mismo modelo sobre el mismo \emph{dataset}:
+$1.49\times$ con ella---, y con el mismo modelo sobre el mismo \emph{dataset}:
 lo único que cambia es $K$. El rendimiento de la fusión crece con el número de
 sub-modelos que comparten el contexto, porque el costo fijo de lanzar cada
 \emph{kernel} se reparte entre más trabajo útil.
@@ -457,7 +457,13 @@ El extremo opuesto es E03, el único ensamble donde el Modelo Unificado queda
 \textit{por debajo del baseline secuencial} ($0.70\times$): con solo $K=2$
 ResNet-50 no hay casi nada entre lo que repartir el costo de la
 vectorización, y el \emph{overhead} de agrupar dos modelos grandes supera a la
-ganancia. En los cuatro ensambles que no son el par del MLP ---E01, E02, E03 y
+ganancia. Es además el ensamble donde compilar más lo mejora: el mismo grupo
+pasa a $1.13\times$, por encima del \emph{baseline}, porque sus 976\,s están
+muy por encima del punto de equilibrio de esta estrategia
+(\S\ref{sec:exp:compile}). Los dos hechos son el mismo: con $K=2$ hay poco
+entre lo que repartir el costo de vectorizar, y en cambio sobra corrida sobre
+la cual amortizar el de compilar.
+En los cuatro ensambles que no son el par del MLP ---E01, E02, E03 y
 E04--- la estrategia más efectiva sin compilar es MPS, con $1.43$, $1.46$,
 $1.56$ y $1.68\times$, y Ray queda algo por detrás en los cuatro.
 
@@ -1252,18 +1258,16 @@ ser gratuita es un parámetro que esa extensión debería exponer.
 
 \texttt{torch.compile} es un costo fijo que se paga por adelantado y se
 recupera a lo largo del entrenamiento, y el resultado central de esta sección
-es que se recupera \emph{a la misma tasa para las cuatro estrategias}. Lo que
-la estrategia decide no es cuánto rinde compilar, sino cuánto tiene que durar
-la corrida para que empiece a rendir.
+es que lo que la estrategia decide no es a qué tasa se recupera, sino cuánto
+tiene que durar la corrida para que empiece a rendir.
 
 Tomando la mediana sobre E01--E15, compilar \emph{encarece} el tiempo total en
-todas las estrategias basadas en procesos ---un 24.9\,\% en MPS, un 20.7\,\%
-en Ray y un 7.7\,\% en la ejecución secuencial--- y resulta prácticamente
-neutral en el Modelo Unificado, con un 0.3\,\%. Pero esas medianas esconden lo
-que las produce: sobre las sesenta celdas del cruce, la duración del
-experimento explica el 46\,\% de la varianza del cociente en escala
-logarítmica, contra un 21\,\% de la estrategia y un 19\,\% del tamaño del
-modelo.
+todas las estrategias basadas en procesos ---un 24.9\,\% en MPS, un 21.6\,\%
+en Ray y un 7.7\,\% en la ejecución secuencial--- y sólo lo \emph{abarata} en
+el Modelo Unificado, con un 2.1\,\%. Pero esas medianas esconden lo que las
+produce: sobre las sesenta celdas del cruce, la duración del experimento
+explica el 54\,\% de la varianza del cociente en escala logarítmica, contra un
+25\,\% del tamaño del modelo y un 17\,\% de la estrategia.
 
 \begin{figure}[!ht]
     \centering
@@ -1274,20 +1278,25 @@ modelo.
     estrategia, de modo que por debajo de $1\times$ compilar acortó la corrida
     y por encima la alargó. La duración del eje horizontal es la del
     \emph{baseline} secuencial sin compilar del experimento, una medición
-    independiente del denominador de cada cociente. Las cuatro rectas son
-    paralelas y la clave da el punto en que cada una cruza $1\times$.}
+    independiente del denominador de cada cociente. La recta punteada es la ley
+    común, de la que las cuatro son copias desplazadas; la clave da el punto en
+    que cada una cruza $1\times$.}
     \label{fig:compile_effect}
 \end{figure}
 
 La Figura~\ref{fig:compile_effect} lo muestra. El ajuste de mínimos cuadrados
-sobre el logaritmo de ambos ejes tiene pendiente $-0.17$: cada vez que la
+sobre el logaritmo de ambos ejes tiene pendiente $-0.20$: cada vez que la
 corrida se hace diez veces más larga, el cociente cae a dos tercios. Dejar que
-cada estrategia tenga su propia pendiente agrega 0.9 puntos de $R^2$ y da
-$F(3,52) = 0.49$, muy lejos de cualquier umbral de significancia, así que la
-ley de amortización es una sola. Lo que separa a las estrategias es el
-desplazamiento vertical de su recta, es decir el tamaño del costo fijo, y se
-lee como el punto de equilibrio: 193\,s en el Modelo Unificado contra
-1008\,s en el secuencial, 1322\,s en Ray y 1325\,s en MPS.
+cada estrategia tenga su propia pendiente agrega 2.4 puntos de $R^2$ y da
+$F(3,52) = 1.60$, con $p = 0.20$: los datos \emph{no muestran} que la tasa de
+amortización dependa de la estrategia, que no es lo mismo que mostrar que no
+depende. Con quince celdas por recta, las pendientes individuales van de
+$-0.14$ en el secuencial a $-0.26$ en el Modelo Unificado y sus intervalos se
+solapan, de modo que lo que el banco descarta es una diferencia de tasa mayor
+que ese ancho, y no toda diferencia. Lo que sí queda establecido, porque se
+separa con holgura, es el desplazamiento vertical de las rectas ---el tamaño
+del costo fijo---, y se lee como el punto de equilibrio: 268\,s en el Modelo
+Unificado contra 1008\,s en el secuencial, 1322\,s en Ray y 1325\,s en MPS.
 
 Conviene ser explícito sobre la regla del eje horizontal. El cociente es
 $T_{\text{compilando}} / T_{\text{sin compilar}}$ de \emph{cada estrategia
@@ -1375,20 +1384,24 @@ Spearman de $0.50$, y los modelos pequeños van de los 28\,s de E05 a los
 1819\,s de E15---, pero es la variable con la que la guía de
 \S\ref{sec:exp:results} está escrita, y conviene traducir la ley a ella. La
 mediana del cociente por clase ordena así: en modelos pequeños, 1.53 en MPS,
-1.39 en Ray y 1.23 en el secuencial contra 1.04 en el Modelo Unificado; en
-medianos, 1.32, 1.32 y 1.16 contra 1.00; en grandes, 0.94, 0.94 y 0.96 contra
-0.85.
+1.39 en Ray y 1.23 en el secuencial contra 1.30 en el Modelo Unificado; en
+medianos, 1.32, 1.32 y 1.16 contra 1.04; en grandes, 0.94, 0.94 y 0.96 contra
+0.68.
 
-La conclusión no es que compilar convenga en los modelos pequeños ---no
-conviene en ninguna estrategia, porque son en promedio las corridas más
-cortas--- sino que allí el Modelo Unificado es el único al que \emph{no
-perjudica}: gana 2 de los 6 experimentos pequeños contra 0 de 6 de las otras
-tres. En los grandes, donde todas amortizan, la ventaja se borra: gana 2 de 4
-contra 3 de 4. El punto de equilibrio bajo no hace bueno a compilar en
-régimen corto; hace que una sola estrategia lo tolere.
+La conclusión no es que compilar convenga en los modelos pequeños: no conviene
+en ninguna estrategia, porque son en promedio las corridas más cortas, y el
+Modelo Unificado no es la excepción ---su mediana de 1.30 cae entre la de Ray y
+la del secuencial---. Rinde sólo en 2 de los 6 experimentos pequeños, que son
+los dos más largos de la clase, contra 0 de 6 en MPS y Ray y 1 de 6 en el
+secuencial. Donde la ventaja aparece es en los grandes, que es donde todas
+amortizan: allí compilar rinde en las cuatro estrategias, pero al Modelo
+Unificado le rinde en los cuatro experimentos y con la mediana más baja con
+diferencia, 0.68 contra 0.94, 0.94 y 0.96. El punto de equilibrio bajo no hace
+bueno a compilar en régimen corto; hace que la ventaja sea mayor cuando el
+régimen es lo bastante largo para que compilar convenga.
 
 Dos reservas sobre este párrafo. La mediana de los pequeños del Modelo
-Unificado resume seis cocientes que van de 0.51 a 1.62, un rango de un factor
+Unificado resume seis cocientes que van de 0.51 a 1.64, un rango de un factor
 de tres, mientras las otras columnas son bastante más compactas; y son entre
 cuatro y seis experimentos por celda. Es una tendencia consistente con la ley
 de la Figura~\ref{fig:compile_effect}, que es donde la afirmación está
@@ -1399,7 +1412,7 @@ suficientemente largo para amortizar la compilación y cuando esa compilación
 puede compartirse entre varios modelos. Las dos condiciones son la misma:
 compartir el grafo entre $K$ sub-modelos divide el costo fijo por $K$, que es
 lo que corre la recta hacia abajo y adelanta el punto de equilibrio de unos
-1300\,s a unos 200. Por debajo de ese punto compilar es indiferente o
+1300\,s a unos 270. Por debajo de ese punto compilar es indiferente o
 perjudicial, y lo es especialmente cuando cada trabajo debe compilar por su
 cuenta.
 

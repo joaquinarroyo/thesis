@@ -88,11 +88,11 @@ Las contribuciones principales de esta tesina son:
     trabajos previos rara vez reportan. Se evalúa cada estrategia con y sin
     compilación estática (\texttt{torch.compile}), lo que revela un efecto que
     ningún trabajo previo estudia: la compilación es un costo fijo que se
-    amortiza con la duración del entrenamiento, y lo hace a la misma tasa para
-    las cuatro estrategias. Lo que la estrategia cambia es el punto de
-    equilibrio ---cuánto tiene que durar una corrida para que compilar
-    convenga---, y ese punto separa al Modelo Unificado del resto por casi un
-    orden de magnitud.
+    amortiza con la duración del entrenamiento, y el banco no detecta que la
+    tasa a la que se amortiza dependa de la estrategia. Lo que la estrategia
+    cambia es el punto de equilibrio ---cuánto tiene que durar una corrida para
+    que compilar convenga---, y ese punto separa al Modelo Unificado del resto
+    por un factor de cinco.
 
     \item \textbf{Una implementación independiente del Modelo Unificado}
     propuesto por UnifiedNN \cite{unifiednn}, dado que sus autores no

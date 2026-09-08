@@ -43,10 +43,11 @@ concurrencia no ahorra energía ---el consumo es potencia por tiempo, y el
 utilización de GPU que reportan las herramientas habituales no sirve para
 ordenar estrategias: en la carga más pesada del banco, la que más ocupa el
 dispositivo es la más lenta. Y la tercera es que la compilación estática no
-es una mejora uniforme sino que interactúa con la estrategia, encareciendo el
-tiempo en las basadas en procesos ---que pagan el \emph{warm-up} una vez por
-proceso--- y siendo neutral en la que compila un único grafo para todo el
-grupo.
+es una mejora uniforme: encarece el tiempo en las estrategias basadas en
+procesos ---que pagan el \emph{warm-up} una vez por proceso--- y lo abarata en
+la que compila un único grafo para todo el grupo. Lo que cambia entre ellas no
+es la tasa a la que se amortiza sino cuánto hay que amortizar, y por lo tanto
+a partir de qué duración conviene.
 
 \textbf{Dónde queda el Modelo Unificado.} Leídas por columnas y no por filas,
 las mediciones muestran que la fusión no compite en el mismo eje que las
@@ -78,9 +79,9 @@ concretadas:
     energía, memoria y utilización, verificando además que ninguna estrategia degrade la
     calidad del entrenamiento. De ahí se desprende la guía de selección por tamaño de modelo
     y tipo de carga, y el hallazgo de que la compilación estática se amortiza con la
-    duración del entrenamiento a la misma tasa para las cuatro estrategias: lo que la
-    estrategia fija no es cuánto rinde compilar, sino cuánto tiene que durar la corrida
-    para que empiece a rendir.
+    duración del entrenamiento sin que el banco detecte que esa tasa dependa de la
+    estrategia: lo que la estrategia fija no es cuánto rinde compilar, sino cuánto
+    tiene que durar la corrida para que empiece a rendir.
 
     \item \emph{Implementación independiente del Modelo Unificado.}
     Se implementó desde cero el enfoque propuesto por \cite{unifiednn} ---cuyos autores no
