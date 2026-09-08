@@ -191,68 +191,6 @@ se sigue de que uno sea significativo y el otro no, un error que
 \cite{gelman2006difference} y \cite{nieuwenhuis2011erroneous} documentan como
 frecuente incluso en revistas de primera línea.
 
-% -----------------------------------------------------------------------
-\subsection{Convenciones de lectura}
-\label{sec:exp:conventions}
-% -----------------------------------------------------------------------
-
-De lo anterior se siguen las convenciones del capítulo, y se enuncian una sola
-vez acá para no repetirlas en cada epígrafe.
-
-\textbf{Qué población cubre cada dimensión.} Las cinco dimensiones cubren los
-mismos quince experimentos, E01--E15, todos sobre la T4. Hay tres apartamientos
-y ninguno es tácito:
-
-\begin{itemize}\itemsep2pt
-  \item La \textbf{ablación} (\S\ref{sec:exp:ablation}) no es un subconjunto de
-  esos quince sino una campaña propia sobre la L4: seis experimentos, que son
-  E16 y E17 más repeticiones de E01, E06, E12 y E15 sobre esa misma instancia.
-  Sus números no se comparan contra los del resto del capítulo, y por eso vive
-  en una sección aparte.
-  \item La \textbf{invariancia de la calidad} (\S\ref{sec:exp:quality}) excluye
-  los planificadores que podan: entrenan menos, y compararles la
-  \emph{accuracy} sería comparar cantidades de trabajo distintas.
-  \item Esa misma sección deja fuera los \textbf{dos experimentos de
-  regresión}, que no tienen \emph{accuracy} que comparar y se informan por
-  $R^2$.
-\end{itemize}
-
-\textbf{Todo se agrupa por tipo de carga} ---ensamble, validación cruzada y
-búsqueda de hiperparámetros--- porque de eso depende qué puede compartirse
-entre los trabajos de un grupo, que es el mecanismo que las secciones explican.
-Las figuras lo hacen partiéndose en una por tipo y las tablas en bloques de
-filas. El tamaño del modelo no organiza nada: viaja como columna de las tablas,
-donde queda disponible para la guía de selección
-(\S\ref{sec:exp:guide}) sin imponerle al capítulo un segundo eje.
-
-\textbf{El factor de compilación va adentro del panel.}
-Las figuras de barras llevan el factor \emph{dentro} del panel: cada estrategia
-aparece dos veces sobre un mismo eje, en el \textbf{tono oscuro sin compilar} y
-en el \textbf{claro compilando}. Y es lo que permite leer la comparación sin sostener una barra en la
-memoria mientras se busca la otra.
-
-Las figuras de puntos y de curvas no pueden: sus dos ejes ya están ocupados por
-métricas y una segunda nube encima de la primera no es una comparación. Ésas
-conservan un panel por configuración, con los dos paneles sobre los mismos
-ejes, y son tres en todo el capítulo: una en \S\ref{sec:exp:results}, una en
-\S\ref{sec:exp:energy} y una en \S\ref{sec:exp:vram}. Las dos dispersiones de
-\S\ref{sec:exp:util} y \S\ref{sec:exp:discussion} ni siquiera eso: de ellas se
-reporta una sola configuración, y el epígrafe dice cuál.
-
-Con una salvedad, que también se enuncia una sola vez. En la figura de
-búsqueda de hiperparámetros,
-Ray aparece con \textbf{un solo planificador por experimento}, el más rápido
-de los cuatro: con el factor adentro del panel, cuatro planificadores por dos
-configuraciones dan catorce entradas de clave y ninguna se lee. El
-planificador se elige sobre las corridas sin compilar y se sostiene en las dos
-barras, para que el par difiera en el factor y en nada más; la regla cuesta
-poco, porque el ganador coincide en las dos configuraciones en E12 y E14, y
-donde no coincide ---E13 y E15--- dibujar el elegido sin compilar en lugar del
-mejor disponible al compilar penaliza a Ray en un 0.7 y un 1.0\,\%, por debajo
-de la dispersión entre repeticiones. El desglose de los cuatro está completo
-en la Tabla~\ref{tab:hpo}, que es donde vive el dato granular: las figuras
-comparan estrategias y las tablas dan los números.
-
 \textbf{Los dos experimentos traídos del \emph{paper}.} E16 y E17 no siguen ese
 criterio: son los grupos A y B de UnifiedNN~\cite{unifiednn}, reproducidos con
 sus modelos, \emph{datasets} y presupuestos de épocas originales. Se incluyen porque
@@ -308,6 +246,61 @@ es el escenario
 multi-inquilino para el que el separador fue concebido, donde la memoria
 liberada permite admitir trabajos nuevos: aquí se reproduce el caso de lote
 cerrado, con el conjunto de trabajos fijado de antemano.
+
+% -----------------------------------------------------------------------
+\subsection{Convenciones de lectura}
+\label{sec:exp:conventions}
+% -----------------------------------------------------------------------
+
+De lo anterior se siguen las convenciones del capítulo, y se enuncian una sola
+vez acá para no repetirlas en cada epígrafe.
+
+\textbf{Qué población cubre cada dimensión.} Las cinco dimensiones cubren los
+mismos quince experimentos, E01--E15, todos sobre la T4. Hay tres apartamientos
+y ninguno es tácito:
+
+\begin{itemize}\itemsep2pt
+  \item La \textbf{ablación} (\S\ref{sec:exp:ablation}) no es un subconjunto de
+  esos quince sino una campaña propia sobre la L4: seis experimentos, que son
+  E16 y E17 más repeticiones de E01, E06, E12 y E15 sobre esa misma instancia.
+  Sus números no se comparan contra los del resto del capítulo, y por eso vive
+  en una sección aparte.
+  \item La \textbf{invariancia de la calidad} (\S\ref{sec:exp:quality}) excluye
+  los planificadores que podan: entrenan menos, y compararles la
+  \emph{accuracy} sería comparar cantidades de trabajo distintas.
+  \item Esa misma sección deja fuera los \textbf{dos experimentos de
+  regresión}, que no tienen \emph{accuracy} que comparar y se informan por
+  $R^2$.
+\end{itemize}
+
+\textbf{Todo se agrupa por tipo de carga} ---ensamble, validación cruzada y
+búsqueda de hiperparámetros--- porque de eso depende qué puede compartirse
+entre los trabajos de un grupo, que es el mecanismo que las secciones explican.
+Las figuras lo hacen partiéndose en una por tipo y las tablas en bloques de
+filas. El tamaño del modelo viaja como columna de las tablas, disponible para la
+guía de selección (\S\ref{sec:exp:guide}) sin organizar nada.
+
+\textbf{El factor de compilación va adentro del panel.}
+Las figuras de barras llevan el factor \emph{dentro} del panel: cada estrategia
+aparece dos veces sobre un mismo eje, en el \textbf{tono oscuro sin compilar} y
+en el \textbf{claro compilando}.
+
+Las figuras de puntos y de curvas no tienen dónde poner un tono, así que
+llevan las dos configuraciones en la misma nube y distinguen la compilada por
+el relleno. Las dos dispersiones de \S\ref{sec:exp:util} y
+\S\ref{sec:exp:discussion} reportan una sola configuración, y el epígrafe dice
+cuál.
+
+Con una salvedad, que también se enuncia una sola vez. En la figura de
+búsqueda de hiperparámetros,
+Ray aparece con \textbf{un solo planificador por experimento}, el más rápido
+de los cuatro: con el factor adentro del panel, cuatro planificadores por dos
+configuraciones dan catorce entradas de clave y ninguna se lee. El
+planificador se elige sobre las corridas sin compilar y se sostiene en las dos
+barras. La regla cuesta poco: donde el ganador no coincide entre
+configuraciones ---E13 y E15--- dibujar el elegido sin compilar penaliza a Ray
+en un 0.7 y un 1.0\,\%, por debajo de la dispersión entre repeticiones. El
+desglose de los cuatro está en la Tabla~\ref{tab:hpo}.
 
 % -----------------------------------------------------------------------
 \section{Tiempo de ejecución}
