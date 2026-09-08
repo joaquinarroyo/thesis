@@ -361,7 +361,7 @@ agregar o quitar una no mueve las curvas de las demás.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.72\textwidth]{tradeoff_profile_time.png}
+    \includegraphics[width=0.62\textwidth]{tradeoff_profile_time.png}
     \caption{Perfil acumulado del tiempo: para cada factor del eje horizontal,
     la fracción de las treinta corridas en las que la estrategia lo alcanza
     respecto del \emph{baseline} secuencial de su misma configuración.}
@@ -409,7 +409,25 @@ en las tablas.
 Las Tablas~\ref{tab:base_ensemble} y~\ref{tab:base_cv} reúnen los resultados
 completos de E01--E11, una por tipo de carga.
 
-\begin{table}[p]
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{workload/speedup_ensemble.png}
+    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
+    compilar, en los seis experimentos de ensamble. La referencia es la
+    misma para las ocho barras, de modo que la barra clara del \emph{baseline}
+    mide qué le hizo compilar al propio secuencial.}
+    \label{fig:speedup_ensemble}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{workload/speedup_cv.png}
+    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
+    compilar, en los cinco experimentos de validación cruzada.}
+    \label{fig:speedup_cv}
+\end{figure}
+
+\begin{table}[!t]
 \caption{Resultados de los seis experimentos de ensamble: tiempo de grupo,
 utilización GPU y \emph{speedup} respecto del \emph{baseline} secuencial sin
 compilar.}
@@ -417,7 +435,7 @@ compilar.}
 \input{src/table_base_ensemble.tex}
 \end{table}
 
-\begin{table}[p]
+\begin{table}[!t]
 \caption{Resultados de los cinco experimentos de validación cruzada, en la
 misma forma que la Tabla~\ref{tab:base_ensemble}.}
 \label{tab:base_cv}
@@ -434,7 +452,6 @@ $5.78\times$--- mientras MPS apenas se mueve, de $1.56$ a $1.68$, de $1.43$ a
 $1.46$ y de $1.51$ a $1.75\times$. Es la única variable del banco que se puede
 aislar de a pares, y el efecto es del mismo signo en las tres clases de
 tamaño.
-
 El extremo superior es E06 (MLP, $K=15$), donde alcanza $5.78\times$ sin
 compilación y $5.30\times$ con ella, frente a $1.75\times$ de MPS y
 $1.81\times$ de Ray.
@@ -459,7 +476,6 @@ $2.33\times$ con ella---, y con el mismo modelo sobre el mismo \emph{dataset}:
 lo único que cambia es $K$. El rendimiento de la fusión crece con el número de
 sub-modelos que comparten el contexto, porque el costo fijo de lanzar cada
 \emph{kernel} se reparte entre más trabajo útil.
-
 El extremo opuesto es E03, el único ensamble donde el Modelo Unificado queda
 \textit{por debajo del baseline secuencial} ($0.70\times$): con solo $K=2$
 ResNet-50 no hay casi nada entre lo que repartir el costo de la
@@ -467,7 +483,6 @@ vectorización, y el \emph{overhead} de agrupar dos modelos grandes supera a la
 ganancia. En los cuatro ensambles que no son el par del MLP ---E01, E02, E03 y
 E04--- la estrategia más efectiva sin compilar es MPS, con $1.43$, $1.46$,
 $1.56$ y $1.68\times$, y Ray queda algo por detrás en los cuatro.
-
 \textbf{Validación cruzada.} Acá el ahorro del \emph{loader} no está
 disponible, porque cada pliegue entrena sobre su propia partición, y con él se
 va la ventaja del Modelo Unificado: sin compilar, MPS lidera los cinco
@@ -475,7 +490,6 @@ experimentos ---entre $1.31\times$ en E08 y $2.48\times$ en E09---, Ray lo
 sigue de cerca y el Modelo Unificado queda entre $1.04$ y $1.67\times$. Es el
 mismo mecanismo del apartado anterior leído al revés: lo que en un ensamble se
 comparte, en validación cruzada se replica.
-
 Compilar da vuelta ese resultado en los cinco. El Modelo Unificado pasa a
 liderar todos ---$0.81$, $0.94$, $2.99$, $1.97$ y $2.29\times$--- porque
 compilar un único grafo que cubre los $K$ sub-modelos amortiza el
@@ -483,7 +497,6 @@ compilar un único grafo que cubre los $K$ sub-modelos amortiza el
 El caso más nítido es E09, donde MPS y Ray bajan de $2.48$ y $2.46$ a $1.88$ y
 $1.84\times$ mientras el Modelo Unificado sube de $1.67$ a $2.99\times$: el
 compilador aprovecha que los cinco pliegues repiten el mismo grafo.
-
 El rango de esos cinco cruza el $1\times$, y conviene leerlo con cuidado:
 liderar entre las configuraciones compiladas no es ganarle al secuencial que
 no compila. En E10 y E11 compilar mejora el tiempo absoluto de \emph{las
@@ -493,28 +506,11 @@ tres por debajo del secuencial sin compilar, y el $0.81\times$ y el
 $0.94\times$ del Modelo Unificado son el mejor de cuatro resultados malos. Lo
 que decide de qué lado cae cada experimento es si las épocas son lo bastante
 largas como para recuperar el \emph{warm-up} que queda.
-
 Las Figuras~\ref{fig:speedup_ensemble} y~\ref{fig:speedup_cv} dan el detalle
 por experimento y estrategia, con las dos configuraciones de compilación en
 cada una.
 
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{workload/speedup_ensemble.png}
-    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
-    compilar, en los seis experimentos de ensamble. La referencia es la
-    misma para las ocho barras, de modo que la barra clara del \emph{baseline}
-    mide qué le hizo compilar al propio secuencial.}
-    \label{fig:speedup_ensemble}
-\end{figure}
 
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{workload/speedup_cv.png}
-    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
-    compilar, en los cinco experimentos de validación cruzada.}
-    \label{fig:speedup_cv}
-\end{figure}
 
 % -----------------------------------------------------------------------
 \subsection{Búsqueda de hiperparámetros}
@@ -898,7 +894,7 @@ formulación cuantitativa de lo que las barras muestran caso por caso.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.72\textwidth]{tradeoff_profile_vram.png}
+    \includegraphics[width=0.62\textwidth]{tradeoff_profile_vram.png}
     \caption{Perfil acumulado de la memoria, en la misma forma que el del
     tiempo (Figura~\ref{fig:profile_base}): la fracción de las corridas en las
     que la estrategia se mantiene por debajo de cada factor.}
@@ -1656,7 +1652,7 @@ porque la elección de estrategia no se hace sobre una sola y porque el
 resultado más interesante de la evaluación aparece únicamente al mirarlas
 juntas.
 
-\begin{table}[H]
+\begin{table}[!t]
 \centering
 \caption{Síntesis por estrategia sobre E01--E15, en las dos configuraciones
 de compilación.}
