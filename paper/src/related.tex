@@ -204,15 +204,10 @@ de reducción, respectivamente, frente a PipeDream~\cite{pipedream} y
 DropIT~\cite{dropit}.
 
 Un aspecto que ninguno de estos trabajos aborda es la interacción entre la
-concurrencia y la compilación estática de modelos.
-PyTorch 2.0 introdujo \texttt{torch.compile}~\cite{ansel2024pytorch2}, que usa
-\emph{TorchDynamo} para capturar el grafo de cómputo y \emph{TorchInductor}
-para generar \emph{kernels} CUDA fusionados; cuando el grafo es estático entre
-iteraciones, \emph{CUDA Graphs} permite reproducir toda la secuencia de
-\emph{kernels} con una única llamada al \emph{driver}, eliminando el \emph{overhead} de lanzamiento.
-Tanto HFTA como UnifiedNN se evalúan sin este mecanismo, y ningún trabajo
-previo estudia cómo \texttt{torch.compile} interactúa con estrategias de
-concurrencia. Esta tesina cubre esa brecha con un diseño cruzado: las cuatro
+concurrencia y la compilación estática de modelos
+(\S\ref{sec:prev:pytorch}). Tanto HFTA como UnifiedNN se evalúan sin ella, y
+ningún trabajo previo estudia cómo \texttt{torch.compile} interactúa con
+estrategias de concurrencia. Esta tesina cubre esa brecha con un diseño cruzado: las cuatro
 estrategias por las dos configuraciones de compilación sobre los mismos quince
 experimentos, que es lo que permite estimar el efecto de cada factor y su
 interacción en vez de comparar dos estudios paralelos.

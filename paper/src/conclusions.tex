@@ -195,9 +195,8 @@ cambiarían un resultado de esta tesina y no sólo la implementación.
     experimentos de HPO, y no por ejecutar más rápido sino por
     \emph{ejecutar menos}: sus planificadores descartan tempranamente las
     configuraciones que no prometen. La comparación dentro del propio Ray lo
-    aísla ---en E12, ASHA tarda 134 s contra 190 s de
-    FIFO---, de modo que la poda aporta más que toda la diferencia entre
-    estrategias de concurrencia. Incorporarla al Modelo Unificado es
+    aísla (\S\ref{sec:exp:hpo}), de modo que la poda aporta más que toda la
+    diferencia entre estrategias de concurrencia. Incorporarla al Modelo Unificado es
     ortogonal a la fusión y ambas se componen: el enmascarado por época que
     ya congela sub-modelos terminados sirve, sin modificaciones, para dar de
     baja una configuración en el paso que decida el planificador, y el \emph{bucket}
@@ -250,19 +249,15 @@ cambiarían un resultado de esta tesina y no sólo la implementación.
     por el \emph{pipeline} de datos. Tiene una contrapartida y una simetría, y ninguna
     de las dos está explorada.
 
-    La contrapartida es que los $K$ miembros consumen el mismo tensor: comparten
-    la permutación y también las transformaciones de aumento. Por la
-    Observación~\ref{rem:apx:order} eso correlaciona sus errores y solo puede
-    restarle calidad al comité, aunque la exactitud individual no se mueva y el
-    efecto sea previsiblemente chico, porque la inicialización ---la fuente de
-    diversidad de mayor peso--- se conserva distinta. Recuperar la diversidad que aporta el
-    aumento es barato: alcanza con aplicarlo por miembro sobre el \emph{batch} ya
-    cargado, de modo que cada sub-modelo reciba su propio recorte de las mismas
-    imágenes, sin tocar la decodificación. Recuperar la del orden es caro,
-    porque qué muestras caen juntas en un \emph{batch} es propiedad del muestreo y
-    exige un \emph{loader} por miembro, que es precisamente lo que se quiso evitar.
-    Evaluar el punto medio requiere medir la calidad del comité agregado, que
-    este trabajo no calcula.
+    La contrapartida es que los $K$ miembros consumen el mismo tensor y
+    comparten la permutación y el aumento, lo que correlaciona sus errores
+    (Observación~\ref{rem:apx:order}). Recuperar la diversidad que aporta el
+    aumento es barato ---alcanza con aplicarlo por miembro sobre el \emph{batch}
+    ya cargado, sin tocar la decodificación---; recuperar la del orden es caro,
+    porque qué muestras caen juntas es propiedad del muestreo y exige un
+    \emph{loader} por miembro, que es lo que se quiso evitar. Evaluar el punto
+    medio requiere medir la calidad del comité agregado, que este trabajo no
+    calcula.
 
     La simetría está en validación cruzada, donde las particiones difieren y por
     eso se construyen $K$ \emph{loaders}. Con cinco pliegues los conjuntos de

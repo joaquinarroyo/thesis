@@ -21,22 +21,12 @@ trabajo, al no saturar la GPU, deja recursos ociosos que podrían destinarse a
 otro entrenamiento en paralelo. Existen diversos mecanismos para explotar esta
 capacidad remanente, pero elegir entre ellos no es trivial.
 
-Por un lado, cada mecanismo introduce sus propias fuentes de \emph{overhead}.
-MPS~\cite{nvidia_mps} habilita ejecución concurrente real de \emph{kernels}
-entre procesos al compartir un único conjunto de recursos de \emph{scheduling}
-entre todos sus clientes~\cite{nvidia_mps}, pero los procesos clientes
-siguen compitiendo por la memoria de la GPU. Ray~\cite{ray} ofrece una
-interfaz uniforme para lanzar entrenamientos concurrentes y declarar qué
-fracción de la GPU consume cada uno, y su biblioteca Ray Tune~\cite{raytune}
-suma planificadores de HPO nativos; ambas comodidades se pagan con el
-\emph{overhead} de sus procesos de coordinación.
-Trabajos como HFTA~\cite{hfta} proponen fusionar varios
-modelos en un único contexto para minimizar ese \emph{overhead}, aunque
-acoplan la implementación de los modelos y restringen la heterogeneidad
-de las cargas. Por otro lado,
-la cantidad de trabajos que caben en paralelo depende de forma no obvia del
-tamaño del modelo, del consumo de memoria por trabajo y de los recursos de CPU
-disponibles para la carga de datos.
+Por un lado, cada mecanismo ---MPS~\cite{nvidia_mps}, Ray~\cite{ray}, la
+fusión de modelos en un único contexto~\cite{hfta}--- introduce sus propias
+fuentes de \emph{overhead}, que el Capítulo~\ref{sec:prev_concepts} detalla. Por
+otro, la cantidad de trabajos que caben en paralelo depende de forma no obvia
+del tamaño del modelo, del consumo de memoria por trabajo y de los recursos de
+CPU disponibles para la carga de datos.
 
 A esto se suma una dimensión frecuentemente ignorada en las comparaciones de
 rendimiento: el \emph{consumo energético}. Una estrategia que reduce el tiempo

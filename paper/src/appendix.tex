@@ -1,15 +1,10 @@
 \chapter{Equivalencia algebraica del Modelo Unificado}
 \label{sec:apx:algebra}
 
-Todo el Capítulo~\ref{sec:experiments} compara tiempos de pared entre
-estrategias de ejecución, y esa comparación solo tiene sentido si todas
-computan la misma función. Si el Modelo Unificado resultara más rápido porque
-hace \emph{menos} trabajo, o trabajo distinto, los \emph{speedups} reportados no
-medirían nada. La objeción natural es directa: apilar $K$ modelos, sumar sus
-pérdidas y retropropagar una sola vez, ¿no los acopla entre sí?
-
-Este apéndice responde que no, y precisa el alcance de esa respuesta: dónde hay
-igualdad exacta con el entrenamiento aislado, dónde la igualdad es solo en
+La objeción natural al Modelo Unificado es directa: apilar $K$ modelos, sumar
+sus pérdidas y retropropagar una sola vez, ¿no los acopla entre sí? Este
+apéndice responde que no, y precisa el alcance de esa respuesta: dónde hay
+igualdad exacta con el entrenamiento aislado, dónde la igualdad es sólo en
 distribución y dónde directamente no la hay.
 
 % -----------------------------------------------------------------------
@@ -376,12 +371,11 @@ En ambos casos los sub-modelos de un \emph{bucket} terminan simultáneamente y l
 máscara nunca toma un valor distinto de uno.
 
 Que la campaña no atraviese ese caso explica por qué ningún número publicado
-depende de él, pero no sería razón suficiente para dar la equivalencia por
-buena: el mecanismo forma parte del diseño y la clave de \emph{bucketing} deja
-\texttt{epochs} deliberadamente afuera precisamente para admitir \emph{buckets} con
-presupuestos mixtos. Por eso la propiedad se verifica de forma directa y al
-margen de la campaña, con casos construidos para el efecto sobre las cuatro
-familias de la Proposición~\ref{prop:apx:freeze}: se comprueba que un
+depende de él, pero el mecanismo forma parte del diseño y la clave de
+\emph{bucketing} deja \texttt{epochs} afuera precisamente para admitir
+\emph{buckets} con presupuestos mixtos. Por eso la propiedad se verifica al
+margen de la campaña, con casos construidos sobre las cuatro familias de la
+Proposición~\ref{prop:apx:freeze}: se comprueba que un
 gradiente nulo por sí solo \emph{no} detiene a un sub-modelo con momento
 ---la contraparte empírica de los puntos (2) a (4)---, que anular su tasa de
 aprendizaje lo deja exactamente inmóvil mientras los demás siguen entrenando,
@@ -413,25 +407,17 @@ conjunta: esas fuentes de azar pasan de ser independientes entre miembros a
 estar perfectamente correlacionadas.
 
 En un ensamble eso importa por una razón que la exactitud individual no
-captura. La ganancia de un comité no proviene de que sus miembros sean buenos
-sino de que se equivoquen en muestras distintas~\cite{nnensembles}: promediar
-$K$ predicciones descuenta del error medio de los miembros un término de
-diversidad, de manera que dos ensambles cuyos miembros son igual de precisos
-pueden diferir en calidad según cuánto se correlacionen sus errores. En el
-límite en que los $K$ miembros fueran idénticos, cada uno conservaría su
-exactitud y el comité no valdría más que un modelo solo. Al compartir el
+captura: la ganancia de un comité no viene de que sus miembros sean buenos sino
+de que se equivoquen en muestras distintas~\cite{nnensembles}. Al compartir el
 \emph{loader}, la diversidad deja de tener el orden y el aumento como fuentes y
 queda librada a la inicialización, que el diseño sí mantiene distinta en cada
-sub-modelo. Cabe esperar entonces un efecto acotado ---la inicialización es la
-fuente de mayor peso---, pero su signo no es ambiguo: menos diversidad, a
-igualdad de exactitud individual, no puede mejorar al comité.
+sub-modelo. Cabe esperar un efecto acotado ---la inicialización es la fuente de
+mayor peso---, pero su signo no es ambiguo: menos diversidad, a igualdad de
+exactitud individual, no puede mejorar al comité.
 
-Ninguna medición del Capítulo~\ref{sec:experiments} es sensible a esa pérdida:
-la evaluación de calidad reporta la exactitud de cada sub-modelo por separado y
-no la del comité agregado, que el banco no calcula. El efecto de la correlación
-entre permutaciones sobre la calidad del ensamble queda, entonces, fuera de lo
-medido; observarlo exigiría combinar las predicciones de los $K$ miembros, que
-es una comparación distinta de las que este trabajo plantea.
+Ninguna medición del Capítulo~\ref{sec:experiments} es sensible a esa pérdida,
+porque la evaluación de calidad reporta la exactitud de cada sub-modelo por
+separado y no la del comité agregado, que el banco no calcula.
 \end{remark}
 
 \begin{remark}[Aleatoriedad en el dispositivo]\label{rem:apx:rng}
