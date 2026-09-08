@@ -123,11 +123,6 @@ recursos de CPU disponibles. Con un número insuficiente de \emph{workers} la GP
 queda a la espera de datos; con un número excesivo, los procesos compiten por
 CPU y memoria, degradando el rendimiento global.
 
-Cuando la GPU acepta transferencias asíncronas, \texttt{pin\_memory=True}
-asigna los tensores en \emph{memoria fija} (\emph{pinned memory}), lo que
-permite que la transferencia \emph{host}→\emph{device} ocurra vía DMA sin intervención de
-la CPU y se solape con el cómputo del \emph{minibatch} anterior en la GPU.
-
 En escenarios de ejecución concurrente, el número total de \emph{workers} de todos
 los \emph{jobs} activos puede saturar los núcleos de CPU disponibles, lo que
 introduce una interacción no obvia entre el paralelismo de datos y el
@@ -140,24 +135,15 @@ estimador de paralelismo de esta tesina toma en cuenta
 \label{sec:prev:pytorch}
 % -----------------------------------------------------------------------
 
-PyTorch es el \emph{framework} de aprendizaje profundo utilizado en esta tesina.
-Opera en modo \emph{eager}: las operaciones se ejecutan de forma inmediata
-a medida que el programa las invoca, construyendo el grafo computacional de
-forma dinámica. Este diseño facilita el desarrollo y la depuración, pero
-deja margen para optimizaciones en tiempo de compilación que el modo \emph{eager}
-no puede aprovechar.
+PyTorch, el \emph{framework} usado en esta tesina, opera por defecto en modo
+\emph{eager}: cada operación se ejecuta apenas el programa la invoca, lo que
+facilita el desarrollo pero deja fuera las optimizaciones que exigen ver el
+grafo entero.
 
-\textbf{\texttt{torch.compile}.} A partir de PyTorch~2.0~\cite{ansel2024pytorch2}, la
-función \texttt{torch.compile()} permite aplicar compilación estática al grafo
-de un modelo. El proceso de compilación involucra tres etapas internas: (1)
-\emph{TorchDynamo} captura el bytecode Python y extrae el grafo de operaciones
-PyTorch mediante JIT tracing, manejando dinamismos del lenguaje; (2)
-\emph{AOTAutograd} diferencia el grafo hacia adelante y hacia atrás de forma
-conjunta antes de la ejecución; y (3) \emph{TorchInductor} optimiza el grafo
-resultante generando \emph{kernels} CUDA con Triton o C++ para CPU. Las optimizaciones
-incluyen fusión de operadores (\emph{kernel fusion}), eliminación de copias de
-memoria intermedias y aprovechamiento de instrucciones matriciales de las
-Tensor Cores.
+\textbf{\texttt{torch.compile}.} Desde PyTorch~2.0~\cite{ansel2024pytorch2},
+\texttt{torch.compile()} traza ese grafo y genera \emph{kernels} CUDA
+optimizados ---con fusión de operadores, eliminación de copias intermedias y
+uso de las Tensor Cores--- en lugar de despachar cada operación por separado.
 
 \textbf{CUDA Graphs.} Una optimización adicional habilitada por
 \texttt{torch.compile} en la rama de compilación del Modelo Unificado son los
@@ -207,31 +193,26 @@ mismo \emph{dataset}. El cuarto, introducido para la comparación con
 UnifiedNN~\cite{unifiednn}, es \emph{heterogéneo}: los \emph{jobs} combinan modelos y
 \emph{datasets} distintos dentro del mismo grupo.
 
-\textbf{Ensambles.} Un ensamble~\cite{deepensembles, nnensembles} combina las
-predicciones de $K$ modelos entrenados independientemente, todos con la misma
-arquitectura pero distintas inicializaciones aleatorias. El promedio de sus
-salidas produce estimaciones más robustas y mejor calibradas que cualquier
-modelo individual. Los $K$ \emph{jobs} son completamente independientes entre sí, lo
-que hace del entrenamiento paralelo una ventaja directa con costo computacional
-$K$ veces el de un modelo único.
+Las tres son naturalmente paralelizables porque sus $K$ trabajos son
+independientes entre sí. Lo que las distingue, y lo que después decide qué
+puede compartirse, es qué datos consume cada uno.
 
-\textbf{Validación cruzada.} La validación cruzada de $K$ particiones
-(\emph{$K$-fold cross-validation}) divide el conjunto de datos en $K$ subsets
-y entrena la misma arquitectura de modelo $K$ veces, usando en cada iteración
-un subset distinto como conjunto de validación. El objetivo es estimar la
-capacidad de generalización del modelo de forma más robusta que con una única
-partición entrenamiento/validación. Los $K$ \emph{jobs} comparten arquitectura pero
-operan sobre particiones distintas de los datos y son completamente
-independientes entre sí.
+\textbf{Ensambles}~\cite{deepensembles, nnensembles}: $K$ modelos de la misma
+arquitectura entrenados con distinta inicialización sobre \textbf{los mismos
+datos}; el promedio de sus salidas es más robusto y mejor calibrado que
+cualquier miembro. Que compartan partición es lo que más adelante habilita un
+único DataLoader para los $K$.
 
-\textbf{Optimización de hiperparámetros (HPO).} La HPO busca la configuración
-de hiperparámetros (tasa de aprendizaje, tamaño de \emph{minibatch}, arquitectura,
-etc.) que maximiza el rendimiento del modelo sobre un conjunto de validación.
-El espacio de búsqueda se explora lanzando múltiples \emph{trials}, cada uno
-con una configuración distinta. La independencia entre \emph{trials} hace de la HPO
-una carga de trabajo naturalmente paralelizable, aunque los planificadores
-modernos introducen dependencias entre \emph{trials} para eliminar los menos
-prometedores de forma temprana (véase \S\ref{sec:prev:hpo}).
+\textbf{Validación cruzada} de $K$ particiones: la misma arquitectura entrenada
+$K$ veces, cada una sobre \textbf{una partición distinta}, para estimar la
+generalización con más robustez que con un único corte. Los trabajos siguen
+siendo independientes, pero ya no comparten datos.
+
+\textbf{Optimización de hiperparámetros (HPO)}: $K$ \emph{trials} con
+configuraciones distintas ---tasa de aprendizaje, \textbf{tamaño de
+\emph{minibatch}}, arquitectura--- evaluadas sobre un conjunto de validación.
+Los planificadores modernos introducen dependencias entre \emph{trials} al
+eliminar temprano los menos prometedores (\S\ref{sec:prev:hpo}).
 
 \textbf{Entrenamiento multi-modelo (heterogéneo).} Este tipo de carga combina
 en un mismo grupo modelos de arquitecturas distintas entrenados sobre \emph{datasets}
@@ -239,12 +220,9 @@ diferentes, posiblemente con duraciones de entrenamiento dispares. A diferencia
 de los tres tipos anteriores ---donde la homogeneidad estructural facilita la
 fusión de operadores y la compartición de DataLoaders---, la heterogeneidad
 impide vectorizar el \emph{forward pass} de forma conjunta y exige gestionar ciclos de
-vida independientes por modelo. Este escenario es el considerado por UnifiedNN~\cite{unifiednn} y es el tipo de
-carga empleado en los experimentos E16 y E17 de esta tesina. Los experimentos
-E16 y E17 forman parte del estudio de ablación del Modelo Unificado: su objetivo
-es cuantificar el aporte de cada extensión (vmap, \emph{streams}, \emph{fused loss},
-\texttt{torch.compile}) sobre una carga heterogénea de referencia, sin comparar contra
-otras estrategias de ejecución (véase \S\ref{sec:method:unified}).
+vida independientes por modelo. Es el escenario que considera
+UnifiedNN~\cite{unifiednn} y el de E16 y E17, los dos experimentos que sostienen
+el estudio de ablación (\S\ref{sec:method:unified}).
 
 % -----------------------------------------------------------------------
 \section{Planificadores de HPO}
@@ -310,18 +288,11 @@ acceso a la GPU en nombre de múltiples procesos cliente, permitiendo que los
 \emph{kernels} de distintos procesos se ejecuten de forma concurrente en los SMs
 del dispositivo en lugar de alternarse temporalmente.
 
-\textbf{Arquitectura de tres procesos.} MPS se implementa mediante tres
-componentes: el daemon de control (\texttt{nvidia-cuda-mps-control}), que
-gestiona el ciclo de vida del servidor y administra el directorio de pipes
-IPC; el proceso servidor (\texttt{nvidia-cuda-mps-server}), que es el
-propietario exclusivo del contexto CUDA en la GPU y recibe las llamadas
-a la API CUDA de todos los clientes conectados; y el runtime de cliente
-(\texttt{libcuda.so}), que no requiere binarios adicionales. Cualquier
-proceso CUDA lanzado mientras el servidor está activo se convierte
-automáticamente en cliente~\cite{nvidia_mps}. Los clientes se conectan al
-servidor mediante sockets de dominio Unix; al inicializar el runtime CUDA,
-el \emph{driver} detecta la presencia del servidor y establece una conexión
-persistente en lugar de crear su propio contexto de GPU.
+\textbf{Arquitectura.} MPS corre un proceso servidor que es el propietario
+exclusivo del contexto CUDA de la GPU y recibe las llamadas a la API de todos
+sus clientes, más un daemon que gestiona su ciclo de vida. Cualquier proceso
+CUDA lanzado mientras el servidor está activo se convierte automáticamente en
+cliente, sin binarios adicionales ni cambios en su código~\cite{nvidia_mps}.
 
 \textbf{Contexto compartido y multiplexado espacial.} Sin MPS, cada proceso
 CUDA crea un contexto CUDA independiente que incluye el espacio de
@@ -406,15 +377,6 @@ control corren en la misma máquina. Este despliegue introduce un \emph{overhead
 de entre 200 y 400~MB de RAM y varios procesos de fondo, que el estimador
 de paralelismo de esta tesina descuenta al calcular los recursos disponibles
 para los \emph{jobs} (\S\ref{sec:method:estimator}).
-
-\textbf{Actores vs.\ \texttt{multiprocessing.Pool}.} Ambos mecanismos
-lanzan procesos del SO aislados con intérpretes independientes. La diferencia
-clave es el modelo de comunicación: un \texttt{Pool} estándar expone una API
-bloqueante (\texttt{map}/\texttt{apply}), mientras que los actores de Ray
-exponen futuros, de modo que múltiples llamadas pueden estar en vuelo
-simultáneamente. Adicionalmente, los actores se integran con el planificador
-de recursos (CPUs, GPUs, recursos personalizados), lo que permite distribuir
-la carga de forma proporcional a los recursos declarados.
 
 % -----------------------------------------------------------------------
 \section{Fusión de modelos en un único contexto}

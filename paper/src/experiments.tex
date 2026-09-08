@@ -431,13 +431,10 @@ misma forma que la Tabla~\ref{tab:base_ensemble}.}
 permite ver por qué. Los seis ensambles son tres pares que comparten modelo,
 \emph{dataset} y tipo de carga y difieren únicamente en $K$: E03 y E04 con
 ResNet-50, de 2 a 5; E01 y E02 con ResNet-18, de 3 a 7; y E05 y E06 con el
-MLP, de 5 a 15. En los tres pares el Modelo Unificado mejora al crecer $K$
----de $0.70$ a $1.22\times$, de $1.15$ a $1.38\times$ y de $2.43$ a
-$5.78\times$--- mientras MPS apenas se mueve, de $1.56$ a $1.68$, de $1.43$ a
-$1.46$ y de $1.51$ a $1.75\times$, y Ray tampoco, de $1.41$ a $1.48$, de
-$1.33$ a $1.39$ y de $1.66$ a $1.81\times$. Es la única variable del banco que se puede
-aislar de a pares, y el efecto es del mismo signo en las tres clases de
-tamaño.
+MLP, de 5 a 15. En los tres pares el Modelo Unificado mejora al crecer $K$ y
+MPS y Ray apenas se mueven (Tabla~\ref{tab:base_ensemble}). Es la única
+variable del banco que se puede aislar de a pares, y el efecto es del mismo
+signo en las tres clases de tamaño.
 El extremo superior es E06 (MLP, $K=15$), donde alcanza $5.78\times$ sin
 compilación y $3.69\times$ con ella, frente a $1.75\times$ de MPS y
 $1.81\times$ de Ray.
@@ -484,7 +481,7 @@ sigue de cerca y el Modelo Unificado queda entre $1.04$ y $1.67\times$. Es el
 mismo mecanismo del apartado anterior leído al revés: lo que en un ensamble se
 comparte, en validación cruzada se replica.
 Compilar da vuelta ese resultado en los cinco. El Modelo Unificado pasa a
-liderar todos ---$0.81$, $0.94$, $2.99$, $1.97$ y $2.29\times$--- porque
+liderar los cinco (Tabla~\ref{tab:base_cv}) porque
 compilar un único grafo que cubre los $K$ sub-modelos amortiza el
 \emph{warm-up} una sola vez, mientras que MPS y Ray lo pagan en cada proceso.
 El caso más nítido es E09, donde MPS y Ray bajan de $2.48$ y $2.46$ a $1.88$ y
@@ -571,25 +568,15 @@ de uno de nueve; con compilación el efecto se atenúa y alcanza $2.42\times$,
 porque el compilador amortiza el \emph{warm-up} sobre las diez épocas de cada
 configuración.
 
-Conviene precisar en qué sentido vale esta comparación. Las configuraciones
-de Ray que ganan son las que podan, de modo que hacen menos trabajo que las
-demás estrategias, mientras que MPS, el Modelo Unificado y el propio FIFO
-entrenan todas las configuraciones hasta el final. Eso no la invalida: los
+Las configuraciones de Ray que ganan son las que podan, y por lo tanto hacen
+menos trabajo que las demás. Eso no invalida la comparación ---los
 planificadores son parte de Ray y están disponibles sin costo de
-implementación para quien lo elija, de modo que comparar Ray con ASHA contra
-MPS es comparar las herramientas tal como se usan. Lo que sí exige es separar
-dos preguntas. Cuál conviene para resolver una búsqueda de hiperparámetros se
-responde con la comparación completa, y ahí Ray gana. Si la concurrencia
-degrada el entrenamiento se responde con todas las estrategias haciendo el
-mismo trabajo, y por eso el análisis de calidad de \S\ref{sec:exp:quality}
-restringe Ray a FIFO.
-
-La pregunta complementaria ---qué cuesta la poda--- se responde comparando los
-planificadores de Ray entre sí, que es la única comparación donde todo lo
-demás se mantiene fijo. La pregunta se dispara acá, porque es acá donde Ray
-gana por podar, pero la respuesta es de calidad y no de tiempo, y se trata al
-cierre de \S\ref{sec:exp:quality}: la ganancia de tiempo que esta sección le
-reconoce a la poda queda condicionada a lo que allí se mida.
+implementación, de modo que comparar Ray con ASHA contra MPS es comparar las
+herramientas tal como se usan--- pero exige separar dos preguntas. Cuál
+conviene para resolver una búsqueda se responde con la comparación completa, y
+ahí Ray gana. Si la concurrencia degrada el entrenamiento se responde con todas
+las estrategias haciendo el mismo trabajo, y por eso el análisis de calidad de
+\S\ref{sec:exp:quality} restringe Ray a FIFO.
 
 
 
@@ -821,16 +808,13 @@ que una estrategia concurrente pueda quedar marginalmente por debajo.
 Lo que las Figuras~\ref{fig:vram_peak_ensemble} a~\ref{fig:vram_peak_hpo}
 muestran es que el \emph{overhead} de memoria
 de la concurrencia depende de cómo se la implemente y, a diferencia del
-tiempo, no depende de la clase de tamaño. MPS multiplica el pico del
-\emph{baseline} por $2.50$, $1.75$ y $2.00$ ---pequeños, medianos, grandes--- y
-Ray por $2.47$, $2.05$ y $2.68$ ---medias por clase sobre los once de ensamble
-y validación cruzada, como el resto de los agregados por tamaño---, sin patrón
-por tamaño y con extremos de
-$1.35\times$ y $4.73\times$ sobre los quince experimentos; Ray supera a MPS en
-10 de ellos por la memoria adicional de sus actores. El Modelo Unificado se
-queda en $1.10$, $1.20$ y $1.15$, plano, y es el más económico de los tres en
-los quince, con picos
-entre el 22\,\% y el 81\,\% de los de MPS: al no replicar el contexto CUDA por
+tiempo, no depende de la clase de tamaño. MPS y Ray multiplican el pico del
+\emph{baseline} por entre $1.75$ y $2.68$ según la clase, sin patrón por tamaño
+y con extremos de $1.35\times$ y $4.73\times$ sobre los quince experimentos
+(Tabla~\ref{tab:summary_vram}); Ray supera a MPS en 10 de ellos por la memoria
+adicional de sus actores. El Modelo Unificado se queda plano, entre $1.10$ y
+$1.20\times$, y es el más económico de los tres en los quince, con picos entre
+el 22\,\% y el 81\,\% de los de MPS: al no replicar el contexto CUDA por
 proceso ---varios cientos de MB cada uno--- ni duplicar los búferes del
 DataLoader, su costo respecto del \emph{baseline} se mantiene entre $0.76\times$ y
 $1.83\times$ incluso con quince sub-modelos residentes.
@@ -1046,13 +1030,10 @@ $K$ fijo, tampoco hay razón para que escale con $K$ de forma limpia.
 La utilización \emph{máxima}, que \S\ref{sec:method:metrics} promete junto a
 la media, ordena a las tres estrategias igual que ella y con más distancia:
 Ray promedia un pico del 94.8\,\%, MPS del 79.0\,\% y el Modelo Unificado del
-74.5\,\%, con mínimos de 62, 25 y 15\,\%. La mitad de las celdas llega a rozar
-el 100\,\% y la otra mitad no se acerca, de modo que el pico no es una
-propiedad del dispositivo sino de cómo cada estrategia lo carga. No cambia
-ninguna conclusión ---el orden es el mismo y sigue sin ser el del tiempo--- y
-por eso no lleva figura propia, pero conviene reportarla: es la lectura donde
-la distancia entre Ray y el Modelo Unificado es más grande, y sigue siendo Ray
-el que ocupa más y termina más tarde.
+74.5\,\%, con mínimos de 62, 25 y 15\,\%. No cambia ninguna conclusión y por
+eso no lleva figura propia, pero es la lectura donde la distancia entre Ray y
+el Modelo Unificado es más grande, y sigue siendo Ray el que ocupa más y
+termina más tarde.
 
 El mismo contraste aparece en HPO (Figura~\ref{fig:gpu_util_hpo}): en E15 Ray
 sostiene un 95.3\,\% de utilización contra el 40.8\,\% de MPS y, con el mismo
@@ -1069,12 +1050,7 @@ $2.44\times$).
 La correspondencia entre utilización y velocidad reaparece en los modelos
 grandes ---en E11, MPS combina un 98.6\,\% de utilización con el mejor tiempo
 sin compilación---, pero eso es una coincidencia del régimen y no una relación
-general. La lectura correcta de estas figuras es como diagnóstico de
-\emph{ociosidad}, no como medida de aprovechamiento: indican cuándo queda
-margen temporal por explotar, sin decir cuánto del acelerador se está usando
-en cada instante (\S\ref{sec:exp:setup}).
-
-Con ese criterio, la baja utilización del Modelo Unificado deja de ser un
+general. Con el criterio de arriba, la baja utilización del Modelo Unificado deja de ser un
 defecto: en E06 y E09 llega abajo ---el objetivo--- sin necesitar la derecha,
 que es la mejor de las dos formas de llegar. Es el otro lado de la misma
 moneda que su bajo consumo de memoria: termina antes dejando el dispositivo
@@ -1768,17 +1744,13 @@ distintas, y no dos respuestas a la misma. El Modelo Unificado, en ese bloque,
 queda tercero en tiempo y en energía.
 
 Compilar da vuelta la tabla. En el bloque de abajo el Modelo Unificado gana las
-tres columnas ---$1.44\times$ de mediana contra $1.24\times$ de
-MPS, $0.71$ de energía contra $0.79$ y $1.49$ de memoria contra $1.96$--- y lo
-hace además con la utilización más baja. El vuelco viene de las dos puntas a la
-vez: su mediana de tiempo sube de $1.23$ a $1.44$ y su energía baja de $0.83$ a
-$0.71$, mientras MPS retrocede en ambas, de $1.56$ a $1.24$ y de $0.64$ a
-$0.79$. El mecanismo es el de
-\S\ref{sec:exp:compile}: el \emph{warm-up} se paga una vez sobre el grafo
-fusionado y $K$ veces cuando cada trabajo compila en su propio proceso.
-Al compilar, la memoria del Modelo Unificado pasa de $1.06$ a $1.49$ y la de
-MPS de $1.92$ a $1.96$; la única que mejora es Ray con su mejor planificador,
-de $2.13$ a $2.08$. El orden entre las tres no se mueve.
+tres columnas y lo hace además con la utilización más baja. El vuelco viene de
+las dos puntas a la vez: su mediana de tiempo sube de $1.23$ a $1.44\times$
+mientras la de MPS retrocede de $1.56$ a $1.24$, y lo mismo en energía. El
+mecanismo es el de \S\ref{sec:exp:compile}: el \emph{warm-up} se paga una vez
+sobre el grafo fusionado y $K$ veces cuando cada trabajo compila en su propio
+proceso. En memoria compilar encarece a las tres y no mueve el orden entre
+ellas.
 
 La consecuencia práctica es que la elección de estrategia no es separable de la
 decisión de compilar: sin compilación la síntesis recomienda MPS, y con
