@@ -322,21 +322,8 @@ medición: es la forma cuantitativa de que ninguna estrategia domine.
 Una media, sin embargo, contesta mal una pregunta que el lector sí tiene: una
 media alta puede venir de ganar mucho en dos cargas o poco en todas, y son
 cosas distintas para quien elige una estrategia sin saber de antemano qué va a
-correr. La Figura~\ref{fig:profile_base} la responde por acumulación, sobre
-los quince experimentos y sin promediarlos. Los cocientes van siempre contra
-el \emph{baseline} secuencial y nunca contra la mejor estrategia, de modo que
-agregar o quitar una no mueve las curvas de las demás.
-
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=0.82\textwidth]{tradeoff_profile_time.png}
-    \caption{Perfil acumulado del tiempo: para cada factor del eje horizontal,
-    la fracción de las treinta corridas en las que la estrategia lo alcanza
-    respecto del \emph{baseline} secuencial de su misma configuración.}
-    \label{fig:profile_base}
-\end{figure}
-
-Sobre las treinta corridas de la campaña, MPS baja del $0.9\times$ del tiempo
+correr. Contada por acumulación sobre las treinta corridas y sin promediarlas,
+la respuesta es otra. MPS baja del $0.9\times$ del tiempo
 secuencial en 28 y del $0.75\times$ en 22; Ray, en 28 y 23; el Modelo
 Unificado, en 26 y 17. Las curvas se cruzan más abajo: por debajo de la
 \emph{mitad} del tiempo llegan tres corridas de MPS y tres de Ray contra
@@ -872,9 +859,10 @@ barras muestran caso por caso.
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=0.82\textwidth]{tradeoff_profile_vram.png}
-    \caption{Perfil acumulado de la memoria, en la misma forma que el del
-    tiempo (Figura~\ref{fig:profile_base}): la fracción de las corridas en las
-    que la estrategia se mantiene por debajo de cada factor.}
+    \caption{Perfil acumulado de la memoria: para cada factor del eje
+    horizontal, la fracción de las treinta corridas en las que la estrategia se
+    mantiene por debajo de él respecto del \emph{baseline} secuencial de su
+    misma configuración.}
     \label{fig:profile_vram}
 \end{figure}
 
@@ -1324,6 +1312,19 @@ que ese ancho, y no toda diferencia. Lo que sí queda establecido, porque se
 separa con holgura, es el desplazamiento vertical de las rectas ---el tamaño
 del costo fijo---, y se lee como el punto de equilibrio: 268\,s en el Modelo
 Unificado contra 1008\,s en el secuencial, 1322\,s en Ray y 1325\,s en MPS.
+
+La pregunta natural es si el tamaño del grupo hace lo mismo que la duración, y
+la respuesta es que no. Ajustado contra $K$ en lugar de contra $T$, el mismo
+cociente da $K^{-0.08}$ en MPS, $K^{-0.12}$ en Ray, $K^{-0.10}$ en el
+secuencial y $K^{+0.05}$ en el Modelo Unificado, con $R^2$ de entre $0.00$ y
+$0.06$ y los cuatro intervalos cruzando el cero. Contra la duración, en cambio,
+el mismo ajuste explica entre el 56 y el 76\,\% de la varianza. Y no es un
+artefacto de que las dos variables estén ligadas: en este banco $\log K$ y
+$\log T$ correlacionan a $0.06$, es decir prácticamente nada. Lo que decide si
+compilar conviene es cuánto dura la corrida, no cuántos trabajos tiene el
+grupo; el tamaño del grupo entra por la otra puerta, moviendo la ordenada, y de
+ahí el factor de cinco entre el punto de equilibrio del Modelo Unificado y el
+de las demás.
 
 Conviene ser explícito sobre la regla del eje horizontal. El cociente es
 $T_{\text{compilando}} / T_{\text{sin compilar}}$ de \emph{cada estrategia
@@ -1794,6 +1795,28 @@ que tienen, y el Modelo Unificado deja lugar para una GPU más grande de la que
 necesita. En un escenario de un solo grupo por vez, que es el que mide esta
 tesina, esa holgura no se cobra; en uno donde llegan trabajos de forma
 continua, es la diferencia entre admitirlos y rechazarlos.
+
+\textbf{Cuánto acelerador consumió cada una.} Las dos observaciones anteriores
+admiten una lectura que las une, y es la que responde directamente la pregunta
+de admisión. Multiplicando la utilización media por la duración se obtienen los
+\emph{segundos de dispositivo ocupado} de una corrida, y dividiéndolos por los
+del \emph{baseline} del mismo experimento se obtiene cuánto acelerador consumió
+cada estrategia para hacer exactamente el mismo trabajo. Es el rincón inferior
+izquierdo de la Figura~\ref{fig:scatter_util} convertido en un número, con el
+$1\times$ como frontera: por debajo, la estrategia deja más máquina libre que
+la ejecución secuencial; por encima, menos.
+
+El Modelo Unificado queda en $0.89\times$ sin compilar y en $0.77$ compilando,
+MPS en $0.95$ y $0.91$, y Ray en $1.17$ y $1.16$. El orden acompaña al de
+memoria y no al de tiempo, que es lo esperable: son las dos dimensiones de
+admisión. Lo que no era esperable es el signo de Ray. Bajo su mejor
+planificador supera el $1\times$ en 11 de los 15 experimentos, y bajo FIFO
+---a igual trabajo, sin poda--- lo supera en los quince, con mediana de
+$1.17$ y máximo de $3.14$. Ray termina antes que la ejecución secuencial y
+consume \emph{más} acelerador que ella: llena la línea de tiempo que ahorra. Es
+el costo de coordinación medido en la única unidad que decide si entra un
+segundo grupo, y explica por qué la utilización alta de Ray no se traduce en
+capacidad: lo que ocupa no es trabajo.
 
 \textbf{Dimensiones que la tabla no captura.} Tres consideraciones prácticas
 no son cuantificables aquí pero pesan en la decisión, y conviene plantearlas
