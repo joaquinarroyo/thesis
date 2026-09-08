@@ -77,7 +77,7 @@ La Tabla~\ref{tab:experiments} describe el banco completo. Los quince primeros
 cubren los tres tipos de carga de trabajo sobre tres categorías de tamaño; los
 dos últimos reproducen las cargas heterogéneas del trabajo de referencia.
 
-\begin{table}[H]
+\begin{table}[!tp]
 \centering
 \small
 \begin{tabular}{llllrl}
@@ -616,6 +616,10 @@ de tiempo, no un ahorro de potencia.
     \label{fig:energy_law}
 \end{figure}
 
+Las Figuras~\ref{fig:energy_eff_ensemble} y~\ref{fig:energy_eff_cv} dan el
+detalle por experimento detrás de esa ley, en las dos cargas donde todas las
+estrategias procesan las mismas muestras.
+
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{workload/energy_efficiency_ensemble.png}
@@ -628,13 +632,6 @@ de tiempo, no un ahorro de potencia.
     \label{fig:energy_eff_ensemble}
 \end{figure}
 
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{workload/energy_efficiency_cv.png}
-    \caption{Eficiencia energética en los cinco experimentos de validación
-    cruzada, relativa al \emph{baseline} secuencial sin compilar.}
-    \label{fig:energy_eff_cv}
-\end{figure}
 
 Los dos extremos de la campaña son del Modelo Unificado y están en las puntas
 de ese mismo eje. En E06 consume $\approx 403$\,J sin compilación frente a
@@ -645,6 +642,14 @@ $\approx 63\,764$\,J contra $\approx 45\,369$\,J del \emph{baseline}, un
 40\,\% \emph{más}, coherente con ser también la única configuración más lenta
 que la ejecución secuencial. MPS no alcanza ninguno de los dos lados: sobre
 los quince experimentos se mueve entre el 56 y el 85\,\% del \emph{baseline}.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{workload/energy_efficiency_cv.png}
+    \caption{Eficiencia energética en los cinco experimentos de validación
+    cruzada, relativa al \emph{baseline} secuencial sin compilar.}
+    \label{fig:energy_eff_cv}
+\end{figure}
 
 La estrategia más rápida y la más eficiente coinciden con frecuencia, pero no
 siempre, y E09 sirve de contraejemplo en las dos direcciones. Sin compilación
@@ -774,13 +779,6 @@ que una estrategia concurrente pueda quedar marginalmente por debajo.
     \label{fig:vram_peak_ensemble}
 \end{figure}
 
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{workload/vram_peak_cv.png}
-    \caption{Pico de VRAM en los cinco experimentos de validación
-    cruzada.}
-    \label{fig:vram_peak_cv}
-\end{figure}
 
 Lo que las Figuras~\ref{fig:vram_peak_ensemble} a~\ref{fig:vram_peak_hpo}
 muestran es que el \emph{overhead} de memoria
@@ -795,6 +793,14 @@ el 22\,\% y el 81\,\% de los de MPS: al no replicar el contexto CUDA por
 proceso ---varios cientos de MB cada uno--- ni duplicar los búferes del
 DataLoader, su costo respecto del \emph{baseline} se mantiene entre $0.76\times$ y
 $1.83\times$ incluso con quince sub-modelos residentes.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{workload/vram_peak_cv.png}
+    \caption{Pico de VRAM en los cinco experimentos de validación
+    cruzada.}
+    \label{fig:vram_peak_cv}
+\end{figure}
 
 \begin{figure}[!ht]
     \centering
@@ -866,6 +872,14 @@ barras muestran caso por caso.
     \label{fig:profile_vram}
 \end{figure}
 
+
+La distinción no es de grado sino de tipo, y decide qué escala. Con exponente
+$0.70$, duplicar el ancho del grupo cuesta un 62\,\% más de memoria; con
+$0.19$, un 14\,\%. La ley se ajusta sobre las dos configuraciones de
+compilación juntas: separadas, los exponentes difieren en menos que su propio
+error, de modo que dos ajustes reportarían una diferencia que los datos no
+sostienen.
+
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=0.92\textwidth]{tradeoff_vram_law.png}
@@ -877,13 +891,6 @@ barras muestran caso por caso.
     horizontal.}
     \label{fig:vram_law}
 \end{figure}
-
-La distinción no es de grado sino de tipo, y decide qué escala. Con exponente
-$0.70$, duplicar el ancho del grupo cuesta un 62\,\% más de memoria; con
-$0.19$, un 14\,\%. La ley se ajusta sobre las dos configuraciones de
-compilación juntas: separadas, los exponentes difieren en menos que su propio
-error, de modo que dos ajustes reportarían una diferencia que los datos no
-sostienen.
 
 % -----------------------------------------------------------------------
 \section{Utilización de GPU}
@@ -921,13 +928,6 @@ mayor cuanto más pequeño es el modelo.
     \label{fig:gpu_util_ensemble}
 \end{figure}
 
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{workload/gpu_util_cv.png}
-    \caption{Utilización media de GPU en los cinco experimentos de validación
-    cruzada.}
-    \label{fig:gpu_util_cv}
-\end{figure}
 
 Pero la advertencia es igual de clara, y aparece al ordenar las estrategias
 de las Figuras~\ref{fig:gpu_util_ensemble} a~\ref{fig:gpu_util_hpo} por
@@ -944,6 +944,14 @@ dispositivo, con un 99.1\,\%, y es a la vez el más lento de los tres
 ($1.45\times$ contra $1.79\times$ de MPS). El Modelo Unificado lo supera
 ocupando un 65.2\,\%. Si la utilización midiera aprovechamiento, el orden
 tendría que ser el inverso.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{workload/gpu_util_cv.png}
+    \caption{Utilización media de GPU en los cinco experimentos de validación
+    cruzada.}
+    \label{fig:gpu_util_cv}
+\end{figure}
 
 El caso extremo es E06: allí Ray sostiene un 50.8\,\% de utilización y el
 Modelo Unificado apenas un 10.8\,\%, y sin embargo el segundo es tres veces
@@ -1165,14 +1173,6 @@ degradación.
     \label{fig:quality_acc_compile}
 \end{figure}
 
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\textwidth]{quality_loss_compile.png}
-    \caption{Cambio relativo de la pérdida de validación con
-    \texttt{torch.compile} activo, en la misma escala que la
-    Figura~\ref{fig:quality_loss}.}
-    \label{fig:quality_loss_compile}
-\end{figure}
 
 Lo que sí cambia es dónde caen. Sin compilar las celdas fuera de banda se
 reparten entre las tres estrategias; con compilación se concentran en el
@@ -1183,6 +1183,15 @@ Es el resultado esperable: de las tres estrategias, es la única cuya numérica
 la compilación altera, y es la que más se aparta. La invariancia vale
 entonces en las dos configuraciones, con el margen algo más ancho en la
 compilada y concentrado donde el mecanismo predice.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{quality_loss_compile.png}
+    \caption{Cambio relativo de la pérdida de validación con
+    \texttt{torch.compile} activo, en la misma escala que la
+    Figura~\ref{fig:quality_loss}.}
+    \label{fig:quality_loss_compile}
+\end{figure}
 
 La evidencia más contundente proviene de los dos experimentos de regresión,
 que quedan fuera de las figuras porque su métrica es el $R^2$ y no una tasa de
@@ -1547,8 +1556,10 @@ estructura de árbol que muestra la Figura~\ref{fig:ablation-tree}.
 \begin{figure}[!ht]
     \centering
     \includegraphics[width=\textwidth]{ablation/ablation_speedup.png}
-    \caption{\emph{Speedup} de cada configuración de ablación relativo al \emph{Baseline}
-    del Modelo Unificado, por experimento.}
+    \caption{\emph{Speedup} de cada configuración de ablación relativo al
+    \emph{Baseline} del Modelo Unificado, por experimento. \texttt{fl} abrevia
+    la pérdida fusionada; cada panel tiene su propia escala vertical, de modo
+    que las alturas se comparan dentro de un panel y no entre paneles.}
     \label{fig:ablation}
 \end{figure}
 
