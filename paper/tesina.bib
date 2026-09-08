@@ -5,9 +5,9 @@
 @misc{nvidia_mps,
     author       = {{NVIDIA Corporation}},
     title        = {{CUDA} Multi-Process Service ({MPS})},
-    howpublished = {\url{https://docs.nvidia.com/deploy/mps/}},
+    howpublished = {\url{https://docs.nvidia.com/deploy/mps/latest/index.html}},
     year         = {2023},
-    note         = {NVIDIA Developer Documentation}
+    note         = {NVIDIA Developer Documentation. Accedido en agosto de 2026}
 }
 
 @inproceedings{raytune,
@@ -46,7 +46,7 @@
     title        = {{CUDA} C++ Programming Guide},
     howpublished = {\url{https://docs.nvidia.com/cuda/cuda-c-programming-guide/}},
     year         = {2024},
-    note         = {NVIDIA Developer Documentation}
+    note         = {NVIDIA Developer Documentation. Accedido en agosto de 2026}
 }
 
 @misc{cuda_graphs,
@@ -54,21 +54,23 @@
     title        = {{CUDA} Graphs},
     howpublished = {\url{https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html\#cuda-graphs}},
     year         = {2024},
-    note         = {NVIDIA Developer Documentation}
+    note         = {NVIDIA Developer Documentation. Accedido en agosto de 2026}
 }
 
 @misc{pytorch_compile,
     author       = {{PyTorch Contributors}},
     title        = {\texttt{torch.compile} --- {PyTorch} Documentation},
-    howpublished = {\url{https://pytorch.org/docs/stable/torch.compiler.html}},
-    year         = {2024}
+    howpublished = {\url{https://docs.pytorch.org/docs/stable/torch.compiler.html}},
+    year         = {2024},
+    note         = {PyTorch Documentation. Accedido en agosto de 2026}
 }
 
 @misc{pytorch_vmap,
     author       = {{PyTorch Contributors}},
     title        = {\texttt{torch.func.vmap} --- {PyTorch} Documentation},
-    howpublished = {\url{https://pytorch.org/docs/stable/generated/torch.func.vmap.html}},
-    year         = {2024}
+    howpublished = {\url{https://docs.pytorch.org/docs/stable/generated/torch.func.vmap.html}},
+    year         = {2024},
+    note         = {PyTorch Documentation. Accedido en agosto de 2026}
 }
 
 @inproceedings{ansel2024pytorch2,
@@ -90,32 +92,44 @@
     title        = {Getting Started with {CUDA} Graphs},
     howpublished = {\url{https://developer.nvidia.com/blog/cuda-graphs/}},
     year         = {2019},
-    note         = {NVIDIA Developer Blog}
+    note         = {NVIDIA Developer Blog. Accedido en agosto de 2026}
 }
 
-@article{chetlur2014cudnn,
+@misc{chetlur2014cudnn,
     author  = {Chetlur, Sharan and Woolley, Cliff and Vandermersch, Philippe and
                Cohen, Jonathan and Tran, John and Catanzaro, Bryan and
                Shelhamer, Evan},
     title   = {cu{DNN}: Efficient Primitives for Deep Learning},
-    journal = {arXiv preprint arXiv:1410.0759},
-    year    = {2014}
+    year    = {2014},
+    eprint  = {1410.0759},
+    archivePrefix = {arXiv},
+    primaryClass  = {cs.NE}
 }
 
 @inproceedings{salus,
     author    = {Yu, Peifeng and Chowdhury, Mosharaf},
-    title     = {Salus: Fine-Grained {GPU} Sharing Among {CNN} Applications},
-    booktitle = {Proceedings of the 2nd Machine Learning and Systems (MLSys)},
-    year      = {2020}
+    title     = {Fine-Grained {GPU} Sharing Primitives for Deep Learning
+                 Applications},
+    booktitle = {Proceedings of Machine Learning and Systems ({MLSys})},
+    volume    = {2},
+    pages     = {98--111},
+    year      = {2020},
+    note      = {Sistema conocido como Salus; versi\'on extendida en
+                 arXiv:1902.04610}
 }
 
 @inproceedings{zico,
-    author    = {Kim, Gangmuk and Jeong, Jeongseob and Kim, Jinkyu and
-                 Park, Myeongjae},
-    title     = {Zico: Toward {GPU} Utilization Efficiency for {DNN} Training},
-    booktitle = {18th USENIX Symposium on Networked Systems Design and
-                 Implementation (NSDI)},
-    year      = {2021}
+    author    = {Lim, Gangmuk and Ahn, Jeongseob and Xiao, Wencong and
+                 Kwon, Youngjin and Jeon, Myeongjae},
+    title     = {Zico: Efficient {GPU} Memory Sharing for Concurrent {DNN}
+                 Training},
+    booktitle = {2021 {USENIX} Annual Technical Conference ({USENIX} {ATC} 21)},
+    pages     = {161--175},
+    publisher = {{USENIX} Association},
+    year      = {2021},
+    isbn      = {978-1-939133-23-6},
+    url       = {https://www.usenix.org/conference/atc21/presentation/lim},
+    urldate   = {2026-09-08}
 }
 
 @inproceedings{miso,
@@ -125,7 +139,8 @@
                  Multi-Tenant Systems for Machine Learning},
     booktitle = {13th ACM Symposium on Cloud Computing (SoCC)},
     pages     = {173--189},
-    year      = {2022}
+    year      = {2022},
+    doi     = {10.1145/3542929.3563510}
 }
 
 @inproceedings{miger,
@@ -140,14 +155,15 @@
     doi       = {10.1145/3673038.3673089}
 }
 
-@inproceedings{nnensembles,
-    author    = {Hansen, Lars Kai and Salamon, Peter},
-    title     = {Neural Network Ensembles},
-    booktitle = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
-    volume    = {12},
-    number    = {10},
-    pages     = {993--1001},
-    year      = {1990}
+@article{nnensembles,
+    author  = {Hansen, Lars Kai and Salamon, Peter},
+    title   = {Neural Network Ensembles},
+    journal = {{IEEE} Transactions on Pattern Analysis and Machine Intelligence},
+    volume  = {12},
+    number  = {10},
+    pages   = {993--1001},
+    year    = {1990},
+    doi     = {10.1109/34.58871}
 }
 
 
@@ -201,21 +217,25 @@
     booktitle = {Proceedings of the 23rd {ACM SIGKDD} International Conference
                  on Knowledge Discovery and Data Mining ({KDD})},
     year      = {2017},
-    pages     = {1487--1495}
+    pages     = {1487--1495},
+    doi     = {10.1145/3097983.3098043}
 }
 
 % -----------------------------------------------------------------------
 % Energy / benchmarking
 % -----------------------------------------------------------------------
 
-@misc{mlperfpower,
-    author       = {Tschand, Arya and Rajan, Arun Tejusve Raghunath and
-                    Idgunji, Sachin and others},
-    title        = {{MLPerf} Power: Benchmarking the Energy Efficiency of
-                    Machine Learning Systems from Microwatts to Megawatts
-                    for Sustainable {AI}},
-    year         = {2024},
-    howpublished = {arXiv preprint arXiv:2410.12032}
+@inproceedings{mlperfpower,
+    author    = {Tschand, Arya and Rajan, Arun Tejusve Raghunath and
+                 Idgunji, Sachin and others},
+    title     = {{MLPerf} Power: Benchmarking the Energy Efficiency of
+                 Machine Learning Systems from Microwatts to Megawatts
+                 for Sustainable {AI}},
+    booktitle = {2025 {IEEE} International Symposium on High-Performance
+                 Computer Architecture ({HPCA})},
+    pages     = {1201--1216},
+    year      = {2025},
+    doi       = {10.1109/HPCA61900.2025.00092}
 }
 
 % -----------------------------------------------------------------------
@@ -239,7 +259,7 @@
     title        = {{NVML} API Reference Guide --- \texttt{nvmlUtilization\_t} Struct Reference},
     howpublished = {\url{https://docs.nvidia.com/deploy/archive/R535/nvml-api/structnvmlUtilization__t.html}},
     year         = {2024},
-    note         = {NVIDIA Developer Documentation (R535)}
+    note         = {NVIDIA Developer Documentation (R535). Accedido en agosto de 2026}
 }
 
 @misc{nsight_compute,
@@ -247,7 +267,7 @@
     title        = {{Nsight Compute} Kernel Profiling Guide},
     howpublished = {\url{https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html}},
     year         = {2026},
-    note         = {NVIDIA Developer Documentation}
+    note         = {NVIDIA Developer Documentation. Accedido en agosto de 2026}
 }
 
 @inproceedings{robroek2024collocation,
@@ -257,7 +277,8 @@
     booktitle = {Proceedings of the 4th Workshop on Machine Learning and Systems
                  (EuroMLSys '24)},
     year      = {2024},
-    doi       = {10.1145/3642970.3655827}
+    doi       = {10.1145/3642970.3655827},
+    pages   = {81--90}
 }
 
 @inproceedings{pipedream,
@@ -267,7 +288,8 @@
     title     = {PipeDream: Generalized Pipeline Parallelism for {DNN} Training},
     booktitle = {Proceedings of the 27th ACM Symposium on Operating Systems
                  Principles (SOSP '19)},
-    year      = {2019}
+    year      = {2019},
+    doi     = {10.1145/3341301.3359646}
 }
 
 @inproceedings{dropit,
@@ -281,15 +303,15 @@
     archivePrefix = {arXiv}
 }
 
-@misc{gilman2021concurrency,
-    author    = {Gilman, Guin and Walls, Robert J.},
-    title     = {Characterizing Concurrency Mechanisms for {NVIDIA} {GPUs}
-                 under Deep Learning Workloads},
-    year      = {2021},
-    eprint    = {2110.00459},
-    archivePrefix = {arXiv},
-    primaryClass  = {cs.DC},
-    url       = {https://arxiv.org/abs/2110.00459}
+@article{gilman2021concurrency,
+    author  = {Gilman, Guin and Walls, Robert J.},
+    title   = {Characterizing Concurrency Mechanisms for {NVIDIA} {GPUs}
+               under Deep Learning Workloads},
+    journal = {Performance Evaluation},
+    volume  = {151},
+    pages   = {102234},
+    year    = {2021},
+    doi     = {10.1016/j.peva.2021.102234}
 }
 
 @inproceedings{sencan2025gpuutil,
@@ -300,7 +322,8 @@
     booktitle = {Practice and Experience in Advanced Research Computing
                  (PEARC '25)},
     year      = {2025},
-    doi       = {10.1145/3708035.3736010}
+    doi       = {10.1145/3708035.3736010},
+    pages   = {1--8}
 }
 
 @misc{functorch_ux,
@@ -349,7 +372,8 @@
   volume  = {60},
   number  = {4},
   pages   = {328--331},
-  year    = {2006}
+  year    = {2006},
+  doi   = {10.1198/000313006X152649}
 }
 
 @article{nieuwenhuis2011erroneous,
@@ -360,12 +384,7 @@
   volume  = {14},
   number  = {9},
   pages   = {1105--1107},
-  year    = {2011}
+  year    = {2011},
+  doi   = {10.1038/nn.2886}
 }
 
-@book{wilke2019fundamentals,
-  author    = {Wilke, Claus O.},
-  title     = {Fundamentals of Data Visualization},
-  publisher = {O'Reilly Media},
-  year      = {2019}
-}

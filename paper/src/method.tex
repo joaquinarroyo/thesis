@@ -1077,13 +1077,18 @@ los sub-modelos cortos cuando existe una gran disparidad en la duración de
 esta tesina la diferencia es menor, pero queda como limitación en escenarios
 heterogéneos con tiempos de época muy dispares.
 
-\textbf{Gestión de optimizadores.} Cada sub-modelo mantiene su propio
-optimizador con su tasa de aprendizaje y configuración independiente. Al
-finalizar el paso de \emph{backward} ---ya sea sobre la pérdida fusionada o
-individualmente---, se llama al paso del optimizador de cada sub-modelo
-activo. Esto garantiza que la convergencia de cada sub-modelo sea idéntica a
-la que tendría entrenado de forma aislada, preservando la validez de los
-resultados de entrenamiento.
+\textbf{Gestión de optimizadores.} Cada sub-modelo conserva su tasa de
+aprendizaje y su configuración, pero el mecanismo depende de la ruta. En la
+ruta no vectorizada hay literalmente un optimizador por sub-modelo, y al
+terminar el \emph{backward} se llama al paso de cada uno de los activos. En la
+ruta vectorizada hay un único optimizador sobre el tensor apilado, con un grupo
+de parámetros por configuración distinta ---uno solo cuando los hiperparámetros
+coinciden---, y lo que garantiza que cada fila avance como avanzaría aislada no
+es la existencia de $K$ optimizadores sino que la regla de actualización sea
+puntual en cada coordenada, condición que SGD, Adam y AdamW cumplen. La
+demostración está en el Apéndice~\ref{sec:apx:algebra}
+(Lema~\ref{lem:apx:pointwise}), junto con las reglas que no la cumplen y que
+por lo tanto exigirían volver a la primera ruta.
 
 Vueltos a las extensiones: según la configuración de compilación, la estrategia
 activa automáticamente la rama correspondiente, evaluada siempre en su configuración \emph{terminal}

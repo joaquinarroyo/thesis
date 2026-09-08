@@ -156,8 +156,11 @@
 \DeclareMathOperator{\translationOp}{trans}
 \newcommand{\getTranslation}[1]{\translationOp{\left( #1 \right)}}
 
-
-
-
-
-
+% babel-spanish castellaniza los operadores matemáticos y deja \bmod como
+% «mód». El acento se compone con la fuente matemática, que no tiene el glifo,
+% y en el PDF sale «m§d» sin emitir ninguna advertencia. Se vuelve a «mod»,
+% que es la notación que usa el resto del documento. Va dentro de
+% \AtBeginDocument porque babel instala la suya con ese mismo gancho.
+\AtBeginDocument{%
+  \renewcommand{\bmod}{\mathbin{\mkern5mu\text{mod}\mkern5mu}}%
+}
