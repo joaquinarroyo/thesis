@@ -345,9 +345,9 @@ agregar o quitar una no mueve las curvas de las demás.
 \end{figure}
 
 Sobre las treinta corridas de la campaña, MPS baja del $0.9\times$ del tiempo
-secuencial en 25 y del $0.75\times$ en 21; Ray, en 26 y 20; el Modelo
-Unificado, en 21 y 14. Las curvas se cruzan más abajo: por debajo de la
-\emph{mitad} del tiempo llegan cuatro corridas de MPS y tres de Ray contra
+secuencial en 28 y del $0.75\times$ en 22; Ray, en 28 y 23; el Modelo
+Unificado, en 26 y 17. Las curvas se cruzan más abajo: por debajo de la
+\emph{mitad} del tiempo llegan tres corridas de MPS y tres de Ray contra
 siete del Modelo Unificado, que es la lectura que un promedio no da. MPS y Ray
 ganan más seguido y el Modelo Unificado gana más fuerte, y cuál de las dos
 cosas conviene depende de si lo que se busca es acortar una corrida concreta o
@@ -357,7 +357,7 @@ Una última lectura agregada, y es la que más adelante sostiene la síntesis:
 qué le pasa al \emph{speedup} cuando crece el tamaño del grupo. La
 Figura~\ref{fig:time_law} lo ajusta sobre los quince experimentos y separa a
 las tres estrategias por su exponente: el Modelo Unificado escala como
-$K^{0.65}$ mientras MPS y Ray se quedan en $K^{0.12}$ y $K^{0.25}$, es decir
+$K^{0.54}$ mientras MPS y Ray se quedan en $K^{0.12}$ y $K^{0.25}$, es decir
 casi indiferentes al tamaño del grupo. Su figura
 hermana, la de memoria, está en \S\ref{sec:exp:vram}, y los dos exponentes se
 leen juntos en \S\ref{sec:exp:discussion}.
@@ -617,13 +617,13 @@ Compilar mueve el punto de partida además de las estrategias. El propio
 \emph{baseline} pasa a consumir un 10\,\% más que sin compilar, de modo que
 los cocientes de esta sección ---que van todos contra el secuencial que no
 compila--- bajan para las tres: MPS al 78\,\%, Ray al 83\,\% y el Modelo
-Unificado al 64\,\%, que es el único que mejora respecto de su propia marca
+Unificado al 65\,\%, que es el único que mejora respecto de su propia marca
 sin compilar.
 
 La eficiencia también tiene su ley de escala, y es la que cierra el argumento
 de esta sección. La Figura~\ref{fig:energy_law} la ajusta contra el tamaño del
-grupo: el Modelo Unificado convierte $K$ en eficiencia a $K^{0.67}$, dos
-centésimas del $K^{0.65}$ con que lo convierte en tiempo
+grupo: el Modelo Unificado convierte $K$ en eficiencia a $K^{0.52}$, dos
+centésimas del $K^{0.54}$ con que lo convierte en tiempo
 (\S\ref{sec:exp:results}), mientras MPS y Ray se quedan en $K^{0.05}$ y
 $K^{0.08}$, es decir en nada. Que
 los dos exponentes del Modelo Unificado coincidan es la forma cuantitativa de
@@ -856,7 +856,7 @@ es el costo fijo de la vectorización repartido entre solo dos sub-modelos.
 El perfil de la Figura~\ref{fig:profile_vram} dice lo mismo por acumulación y
 en el orden inverso al del tiempo. Sobre las treinta corridas, el Modelo
 Unificado se mantiene por debajo de $1.25\times$ el pico del \emph{baseline} en
-16 y por debajo de $1.5\times$ en 24, mientras MPS lo consigue en 2 y 8, y Ray
+11 y por debajo de $1.5\times$ en 16, mientras MPS lo consigue en 1 y 6, y Ray
 en ninguna y una. Es la separación más limpia de todo el capítulo: no hay
 solapamiento entre las curvas.
 
@@ -870,7 +870,7 @@ cada columna, entre estrategias que corrieron la misma cantidad de
 \emph{jobs}. MPS crece como $K^{0.70}$ y Ray como
 $K^{0.57}$: comparten parte de la memoria ---el contexto CUDA en MPS, los
 pesos del \emph{dataset} en ambos--- pero el costo sigue creciendo con el tamaño del
-grupo. El Modelo Unificado crece como $K^{0.17}$, casi plano, que es la
+grupo. El Modelo Unificado crece como $K^{0.19}$, casi plano, que es la
 formulación cuantitativa de lo que las barras muestran caso por caso.
 
 \begin{figure}[!ht]
@@ -896,7 +896,7 @@ formulación cuantitativa de lo que las barras muestran caso por caso.
 
 La distinción no es de grado sino de tipo, y decide qué escala. Con exponente
 $0.70$, duplicar el ancho del grupo cuesta un 62\,\% más de memoria; con
-$0.17$, un 12\,\%. La ley se ajusta sobre las dos configuraciones de
+$0.19$, un 14\,\%. La ley se ajusta sobre las dos configuraciones de
 compilación juntas: separadas, los exponentes difieren en menos que su propio
 error, de modo que dos ajustes reportarían una diferencia que los datos no
 sostienen.
@@ -1643,13 +1643,13 @@ La que el banco aísla es $K$. Los seis ensambles forman tres pares que
 comparten modelo, \emph{dataset} y tipo de carga y difieren únicamente en él
 (\S\ref{sec:exp:results}), y en los tres el Modelo Unificado mejora al crecer
 $K$ mientras MPS apenas se mueve. La Figura~\ref{fig:time_law} (\S\ref{sec:exp:results}) lo ajusta sobre los
-quince: su \emph{speedup} escala como $K^{0.65}$ contra $K^{0.12}$ de MPS y $K^{0.25}$
+quince: su \emph{speedup} escala como $K^{0.54}$ contra $K^{0.12}$ de MPS y $K^{0.25}$
 de Ray. Su pico de memoria, en la figura hermana de
-\S\ref{sec:exp:vram}, crece como $K^{0.17}$ contra $K^{0.70}$ y $K^{0.57}$.
+\S\ref{sec:exp:vram}, crece como $K^{0.19}$ contra $K^{0.70}$ y $K^{0.57}$.
 
 
 Las tres leyes juntas son el resultado central de esta evaluación. Ordenadas
-por estrategia, y sin compilar:
+por estrategia, y ajustadas sobre las dos configuraciones de compilación:
 
 \begin{center}\small
 \begin{tabular}{@{} l c c c @{}}
@@ -1658,7 +1658,7 @@ por estrategia, y sin compilar:
 \midrule
 MPS & $K^{0.12}$ & $K^{0.05}$ & $K^{0.70}$ \\
 Ray & $K^{0.25}$ & $K^{0.08}$ & $K^{0.57}$ \\
-Modelo Unificado & $K^{0.65}$ & $K^{0.67}$ & $K^{0.17}$ \\
+Modelo Unificado & $K^{0.54}$ & $K^{0.52}$ & $K^{0.19}$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1705,28 +1705,32 @@ distintas, y no dos respuestas a la misma. El Modelo Unificado, en ese bloque,
 queda tercero en tiempo y en energía.
 
 Compilar da vuelta la tabla. En el bloque de abajo el Modelo Unificado gana las
-tres columnas que se resaltan ---$1.38\times$ de mediana contra $1.24\times$ de
-MPS, $0.75$ de energía contra $0.79$ y $1.41$ de memoria contra $1.96$--- y lo
+tres columnas ---$1.44\times$ de mediana contra $1.24\times$ de
+MPS, $0.71$ de energía contra $0.79$ y $1.49$ de memoria contra $1.96$--- y lo
 hace además con la utilización más baja. El vuelco viene de las dos puntas a la
-vez: su mediana de tiempo sube de $1.23$ a $1.38$ y su energía baja de $0.83$ a
-$0.75$, mientras MPS retrocede en ambas, de $1.56$ a $1.24$ y de $0.64$ a
+vez: su mediana de tiempo sube de $1.23$ a $1.44$ y su energía baja de $0.83$ a
+$0.71$, mientras MPS retrocede en ambas, de $1.56$ a $1.24$ y de $0.64$ a
 $0.79$. El mecanismo es el de
 \S\ref{sec:exp:compile}: el \emph{warm-up} se paga una vez sobre el grafo
 fusionado y $K$ veces cuando cada trabajo compila en su propio proceso.
-Ninguna estrategia mejora su memoria al compilar ---la del Modelo Unificado
-pasa de $1.20$ a $1.73$--- pero el orden entre las tres no se mueve.
+Al compilar, la memoria del Modelo Unificado pasa de $1.06$ a $1.49$ y la de
+MPS de $1.92$ a $1.96$; la única que mejora es Ray con su mejor planificador,
+de $2.13$ a $2.08$. El orden entre las tres no se mueve.
 
 La consecuencia práctica es que la elección de estrategia no es separable de la
 decisión de compilar: sin compilación la síntesis recomienda MPS, y con
 compilación recomienda el Modelo Unificado por las cuatro dimensiones juntas.
 
 Leída por columnas, sin embargo, dice algo distinto. La primera observación es
-la \emph{dispersión}: el \emph{speedup} del Modelo Unificado va de $0.70$ a $5.78$,
-mientras MPS y Ray se mueven entre $1.2$ y $2.5$. No es una estrategia peor,
-es una estrategia con un dominio de aplicabilidad mucho más marcado: es la
-única capaz de perder contra el \emph{baseline} y la única capaz de superarlo por un
-factor de casi seis. La mediana, que resume bien a las otras dos, es
-precisamente el estadístico que peor la describe.
+la \emph{dispersión}: en el bloque sin compilar el \emph{speedup} del Modelo
+Unificado va de $0.70$ a $5.78$, mientras MPS y Ray se mueven entre $1.2$ y
+$2.5$. No es una estrategia peor, es una estrategia con un dominio de
+aplicabilidad mucho más marcado: allí es la única capaz de perder contra el
+\emph{baseline} y la única capaz de superarlo por un factor de casi seis. La
+mediana, que resume bien a las otras dos, es precisamente el estadístico que
+peor la describe. Compilando el contraste se atenúa por los dos lados: su rango
+se angosta a $[0.81, 3.69]$ y son MPS y Ray los que pasan a poder perder, con
+mínimos de $0.51$ y $0.52$.
 
 La columna de energía repite el patrón y conviene señalarlo porque invita a
 una lectura equivocada. Con una mediana de $0.83$ el Modelo Unificado parece
