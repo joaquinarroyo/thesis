@@ -1229,6 +1229,19 @@ $\mathit{max\_parallel}$ a mano, que el \emph{framework} admite como
 \emph{override} explícito del estimador. Todos los experimentos de esta tesina
 corren con perfil medido.
 
+\textbf{Una asimetría que el estimador no decidió.} El procedimiento anterior
+fija $(k^{*}, w^{*})$ para MPS y para Ray, que declaran más de un trabajo
+simultáneo. El Modelo Unificado corre en un solo proceso y por lo tanto pide
+uno, y ante esa petición el desempate del optimizador devolvía todos los
+núcleos disponibles sin contrastarlos contra la RAM: sus corridas usaron ocho
+\emph{workers} de DataLoader donde MPS y Ray recibieron entre uno y cinco, y en
+E06 la relación es de ocho contra uno. Parte de esa diferencia es legítima
+---una estrategia de proceso único necesita menos \emph{workers} por sub-modelo,
+porque los comparte--- pero el ocho no salió del cálculo. Afecta a 162 de las
+504 filas registradas, todas del Modelo Unificado, y conviene tenerlo presente
+al leer su margen sobre las otras dos en los experimentos donde la brecha es
+mayor, E06 y E15.
+
 % -----------------------------------------------------------------------
 \section{Métricas de evaluación}
 \label{sec:method:metrics}
@@ -1245,6 +1258,18 @@ calidad del modelo entrenado ---\emph{accuracy} y pérdida finales, sobre el con
 de entrenamiento y sobre el de validación---, que son las que permiten
 verificar que la concurrencia no degrada lo que el modelo aprende
 (\S\ref{sec:exp:quality}).
+
+Conviene precisar qué es el segundo de esos conjuntos en cada tipo de carga,
+porque no es lo mismo en todos. En validación cruzada y en búsqueda de
+hiperparámetros es el pliegue o la partición reservada, y mide generalización.
+En los ensambles y en las cargas multi-modelo, que usan la partición completa
+del \emph{dataset} sin recortarla, coincide con el de entrenamiento. La cifra
+que se compara ahí no verifica entonces generalización sino que el ajuste
+alcanzado sea el mismo bajo cada estrategia ---que es exactamente lo que
+\S\ref{sec:exp:quality} plantea, contra la dispersión del propio
+\emph{baseline} y no como medida de calidad absoluta---. Es la pregunta que
+este trabajo hace, pero la palabra «validación» promete otra y por eso se
+aclara.
 
 \textbf{Nivel de grupo.} Para el grupo completo de \emph{jobs} se registra: tiempo
 de completitud del grupo ($T_{\text{group}}$, desde el inicio del primer \emph{job}

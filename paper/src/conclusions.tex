@@ -9,11 +9,15 @@ independientes: ensambles, validación cruzada y optimización de hiperparámetr
 El enfoque adoptado fue diseñar, implementar y comparar tres estrategias de ejecución
 concurrente ---la multiplexación mediante CUDA MPS, la asignación fraccional con Ray y el
 Modelo Unificado--- contra un \emph{baseline} de ejecución secuencial,
-sobre un banco de 17 experimentos (E01--E17) que cubre modelos desde un MLP hasta ResNet-50,
-VGG16 y Transformers, con y sin compilación estática (\texttt{torch.compile}).
+sobre un banco de quince experimentos comparativos (E01--E15) que cubre modelos desde un
+MLP hasta ResNet-50, con y sin compilación estática (\texttt{torch.compile}), más dos
+cargas heterogéneas de referencia (E16--E17) ---donde aparecen VGG16 y los
+\emph{Transformers}--- que no tienen \emph{baseline} secuencial equivalente y sostienen
+el estudio de ablación.
 Los resultados demuestran que la concurrencia en GPU es viable y beneficiosa en la mayoría
-de los escenarios estudiados, pero que la estrategia óptima depende fuertemente del tamaño
-del modelo y del tipo de carga.
+de los escenarios estudiados, pero que la estrategia óptima no depende del tamaño del
+modelo por separado sino del producto entre ese tamaño y la cantidad de trabajos del
+grupo, y además del tipo de carga y de si se compila.
 
 % -----------------------------------------------------------------------
 % Hallazgos por tamaño de modelo
@@ -22,8 +26,8 @@ del modelo y del tipo de carga.
 respuesta.} El resultado que atraviesa toda la evaluación es que ninguna
 estrategia domina, y que la elección depende de tres cosas: el tamaño de los
 modelos, cuántos son y si se compila. MPS resulta la opción más robusta
----gana la mediana de tiempo y la de energía, y es la que menos varía entre
-experimentos---, Ray gana sin compilación los cuatro experimentos de búsqueda de
+\emph{mientras no se compile} ---gana ahí la mediana de tiempo y la de energía,
+y es la que menos varía entre experimentos---, Ray gana sin compilación los cuatro experimentos de búsqueda de
 hiperparámetros por una razón ajena a la concurrencia, que es podar
 configuraciones que no prometen, y el Modelo Unificado es el de mayor
 dispersión: pierde contra la ejecución secuencial cuando agrupa dos
@@ -31,7 +35,13 @@ ResNet-50 y la supera por casi seis veces cuando agrupa quince MLP. Esa
 dispersión no es un defecto de la estrategia sino la expresión de su
 condición de uso: la fusión reparte un costo fijo por paso entre los
 sub-modelos del grupo, de modo que rinde en proporción a cuántos haya y a lo
-liviano que sea cada uno (\S\ref{sec:exp:discussion}).
+liviano que sea cada uno (\S\ref{sec:exp:discussion}). Compilar da vuelta ese
+orden: el Modelo Unificado pasa a ganar tiempo, energía y memoria a la vez, y
+MPS retrocede en las tres (\S\ref{sec:exp:discussion}). La elección de
+estrategia no es entonces separable de la decisión de compilar, y es el
+resultado con consecuencia práctica más inmediata de los que el capítulo
+anterior deja: quien fije primero una de las dos cosas está fijando la otra
+sin saberlo.
 
 \textbf{Lo que no se ve mirando solo el tiempo.} Tres observaciones
 independientes apuntan en la misma dirección y son, quizá, el aporte más
@@ -130,6 +140,34 @@ Finalmente, las conclusiones son directamente aplicables a GPUs NVIDIA con sopor
 (disponible desde la arquitectura Kepler, con aislamiento por cliente desde Volta); la transferibilidad a otras arquitecturas o a GPUs de otros
 fabricantes requiere validación adicional \cite{nvidia_mps}.
 
+Hay además cinco salvedades que el capítulo anterior declara en el lugar donde
+cada una aparece y que conviene reunir acá, porque juntas acotan el alcance de
+lo que se afirma más de lo que lo hace cualquiera por separado. La primera es
+que el efecto de compilar y el de los \emph{ambient streams} están
+\emph{completamente confundidos} en el Modelo Unificado: la captura del grafo
+CUDA obliga a apagar los \emph{streams} por \emph{bucket}, no hay ninguna celda
+de la T4 que los apague sin compilar, y por lo tanto todo lo que este trabajo
+llama «efecto de compilar» sobre esa estrategia es en rigor el efecto de
+$+$compilación y $-$\emph{streams} juntos (\S\ref{sec:exp:compile}). La segunda
+es que los mecanismos que se proponen para explicar los resultados ---la
+amortización del \emph{warm-up}, la contención de \emph{streaming
+multiprocessors}, el costo de coordinación--- se infieren de métricas agregadas
+y no de una traza de \emph{kernels}: son la lectura más económica de lo medido,
+no una observación directa. La tercera es el alcance del estudio de ablación,
+que corre sobre una L4, con dos repeticiones y únicamente sobre el Modelo
+Unificado, de modo que aísla la contribución de cada mecanismo dentro de esa
+estrategia pero no verifica que el orden entre las cuatro se transfiera a otra
+generación de GPU; el cuerpo del capítulo mide sobre una sola clase de
+acelerador. La cuarta es que la implementación del Modelo Unificado no incluye
+el \emph{Model Separator} del diseño original, que libera la VRAM de cada
+sub-modelo a medida que termina: acá los parámetros permanecen residentes hasta
+que el grupo completo finaliza (\S\ref{sec:method:unified}), lo cual es
+razonable en cargas homogéneas ---todos terminan casi a la vez--- pero deja sin
+medir el escenario heterogéneo, que es justamente donde esa pieza rinde. Y la
+quinta es que la recomendación de Ray para búsqueda de hiperparámetros es
+condicional: descansa en la poda, y la poda cuesta calidad cuando el espacio de
+búsqueda es chico (\S\ref{sec:exp:hpo}).
+
 % -----------------------------------------------------------------------
 % Cierre
 % -----------------------------------------------------------------------
@@ -169,6 +207,13 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     continúa vectorizado con las que siguen vivas. La ganancia esperable es
     multiplicativa antes que aditiva, porque la fusión operaría sobre las
     configuraciones que sobreviven a la poda.
+
+    Con una condición que la evaluación deja medida: la poda no es gratuita.
+    En E13, el espacio de búsqueda más chico del banco, cuesta entre $3$ y $7$
+    puntos de \emph{accuracy} (Tabla~\ref{tab:pruning-cost}), y en los de
+    espacio grande no cuesta nada. El umbral de configuraciones a partir del
+    cual descartar es seguro es entonces un parámetro que la extensión debe
+    exponer, y no una constante del planificador.
 
     \item \textbf{Verificación automática de la vectorización por \emph{bucket}.}
     La condición que \texttt{vmap} impone sobre el código transformado
