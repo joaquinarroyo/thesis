@@ -29,8 +29,11 @@ Cada \emph{job} se especifica por un conjunto fijo de parámetros: modelo, \emph
 número de épocas, tamaño de \emph{minibatch}, número de \emph{workers} del DataLoader y
 semilla de aleatoriedad. Al finalizar, el ciclo de entrenamiento registra el
 mismo conjunto de métricas que se emplea en todo el trabajo: tiempo total,
-\emph{throughput} en muestras por segundo, utilización de GPU ---media y máxima---,
-memoria pico en VRAM y energía consumida.
+\emph{throughput} en muestras por segundo, utilización de GPU ---media y
+máxima---, memoria pico en VRAM, energía consumida y, por cada \emph{job}, la
+\emph{accuracy} y la pérdida finales sobre los conjuntos de entrenamiento y de
+validación, que son las que permiten verificar que la concurrencia no degrade
+lo que el modelo aprende.
 
 % -----------------------------------------------------------------------
 \section{Ejecución secuencial}
@@ -455,7 +458,7 @@ los trabajos deben completarse--- se paga sin contrapartida alguna.
 % -----------------------------------------------------------------------
 
 La tercera estrategia concurrente reimplementa el enfoque propuesto por
-UnifiedNN~\cite{unifiednn} y lo extiende con optimizaciones adicionales.
+UnifiedNN \cite{unifiednn} y lo extiende con optimizaciones adicionales.
 En lugar de lanzar procesos o actores independientes por \emph{job}, combina los
 $K$ modelos del grupo en un único contexto CUDA: se eliminan las
 conmutaciones de contexto del \emph{driver}, el \emph{pool} de VRAM se comparte sin
@@ -540,7 +543,7 @@ propio \emph{bucket}. La Figura~\ref{fig:diag-buckets} ilustra ambos casos.
     >=Stealth,
     font=\scriptsize,
     job/.style={draw, rounded corners=2pt, minimum width=3.1cm, minimum height=0.5cm, fill=blue!10},
-    keynode/.style={draw, dashed, rounded corners=2pt, minimum width=4.2cm, minimum height=0.5cm, fill=gray!12, font=\scriptsize\ttfamily},
+    keynode/.style={draw, dashed, rounded corners=2pt, minimum width=5.6cm, minimum height=0.5cm, fill=gray!12, font=\scriptsize\ttfamily},
     bucketnode/.style={draw, semithick, rounded corners=4pt, minimum width=2.6cm, minimum height=1.0cm, fill=green!12, align=center},
     coltitle/.style={font=\bfseries\footnotesize},
     arrfig/.style={->, >=Stealth, gray!70, line width=0.8pt}
@@ -554,8 +557,8 @@ propio \emph{bucket}. La Figura~\ref{fig:diag-buckets} ilustra ambos casos.
     \node[job] (j3) at (0, -1.0) {Job 3: lr=$10^{-4}$, BS=128};
     \node[job] (j4) at (0, -1.6) {Job 4: lr=$10^{-3}$, BS=128};
 
-    \node[keynode] (k1) at (5.6,  0.3) {(CIFAR-10, RN18, BS=64, cls)};
-    \node[keynode] (k2) at (5.6, -1.3) {(CIFAR-10, RN18, BS=128, cls)};
+    \node[keynode] (k1) at (5.6,  0.3) {(CIFAR-10, RN18, BS=64, cls, amp, SGD)};
+    \node[keynode] (k2) at (5.6, -1.3) {(CIFAR-10, RN18, BS=128, cls, amp, SGD)};
 
     \node[bucketnode] (b1) at (11.0,  0.3) {\textbf{Bucket 0}\\($K{=}2$)};
     \node[bucketnode] (b2) at (11.0, -1.3) {\textbf{Bucket 1}\\($K{=}2$)};
@@ -567,9 +570,12 @@ propio \emph{bucket}. La Figura~\ref{fig:diag-buckets} ilustra ambos casos.
     \draw[arrfig] (k1.east) to[out=0, in=180] (b1.west);
     \draw[arrfig] (k2.east) to[out=0, in=180] (b2.west);
   \end{tikzpicture}
-  \caption{Formación de \emph{buckets}: \emph{jobs} con distintos hiperparámetros pero
-    misma arquitectura y \emph{dataset} se agrupan en el mismo \emph{bucket} (ejemplo
-    simplificado de E12).}
+  \caption{Formación de \emph{buckets}: los \emph{jobs} se agrupan por clave de
+    homogeneidad, y la figura muestra los dos casos. Los que difieren solo en
+    algo ajeno a la clave ---acá la tasa de aprendizaje--- comparten
+    \emph{bucket}; los que difieren en un componente de ella ---acá el
+    \emph{batch size}--- van a \emph{buckets} distintos. Ejemplo simplificado de
+    E12.}
   \label{fig:diag-buckets}
 \end{figure}
 
@@ -747,8 +753,12 @@ es demasiado pequeño para que el cambio de precisión rinda. Al ser un atributo
 de cada trabajo, la precisión mixta forma parte de la clave de homogeneidad, de
 modo que todos los sub-modelos de un mismo \emph{bucket} comparten esa configuración.
 Esta tesina no mide el efecto de activarla ---no forma parte de las variables
-del diseño experimental--- pero sí debe hacerse cargo de una consecuencia suya
-sobre la vectorización, que es el objeto del apartado siguiente.
+del diseño experimental--- pero sí debe hacerse cargo de una consecuencia
+suya: con precisión mixta los estadísticos acumulados de las capas de
+normalización quedan en un tipo distinto del de las activaciones, y esa
+combinación, que fuera de \texttt{vmap} el \emph{kernel} nativo admite sin
+problema, deja de funcionar al atravesar la vectorización. Es el objeto del
+apartado siguiente.
 
 \textbf{Por qué fusionar no acopla a los sub-modelos.} Antes de seguir
 conviene despejar la objeción natural a este diseño: si los $K$ modelos comparten
@@ -777,7 +787,11 @@ tratamiento no trivial que requirió esta implementación.
 
 \texttt{vmap} ejecuta la función transformada \textbf{una sola vez}, sobre
 tensores que ocultan la dimensión $K$, y para hacerlo sustituye cada operación
-por una regla de \emph{batching} equivalente. Esa sustitución garantiza el
+por una regla de \emph{batching} equivalente: no hay bucle, sino un
+re-despacho operación por operación a una implementación registrada que trata
+la dimensión $K$ como una dimensión más del tensor ---$K$ productos
+matriciales pasan a ser un único producto por lotes, y $K$ convoluciones sobre
+pesos apilados, una convolución agrupada---. Esa sustitución garantiza el
 \emph{valor devuelto}: el resultado es el mismo que se obtendría ejecutando la
 función $K$ veces. Lo que no garantiza son los \emph{efectos laterales}. Una
 función que además de retornar un valor escribe sobre memoria que no le
@@ -1012,9 +1026,12 @@ Tres de las cuatro ---vectorización por \texttt{vmap}, pérdida fusionada y
 compilación estática--- solo rinden cuando un \emph{bucket} agrupa varios
 sub-modelos de la misma arquitectura, y esa condición es propia del régimen
 homogéneo que estudia esta tesina: en el escenario de nube para el que
-UnifiedNN fue concebido, las solicitudes llegan con arquitecturas distintas y
-cada \emph{bucket} sería unitario, de modo que estas tres extensiones no habrían
-aportado nada en su contexto. No constituyen, por lo tanto, una carencia del
+UnifiedNN fue concebido, las solicitudes llegan con arquitecturas distintas, de
+modo que los \emph{buckets} serían chicos y, en el caso frecuente de que ninguna
+arquitectura se repita entre las solicitudes activas, unitarios. Nada lo impone
+---si dos usuarios piden la misma red, comparten \emph{bucket}---, pero el
+régimen esperable deja a estas tres extensiones sin margen donde rendir en su
+contexto. No constituyen, por lo tanto, una carencia del
 trabajo original. La cuarta sí: la asignación de un \emph{stream} CUDA propio a cada
 \emph{bucket} ---a cada modelo, en su formulación--- es aplicable tal cual al diseño
 de Taki et al., cuyos sub-modelos son independientes entre sí. El trabajo
@@ -1028,6 +1045,10 @@ Capítulo~\ref{sec:experiments} lo confirma: sobre la carga heterogénea E17
 \emph{streams} por \emph{bucket} rinden un \emph{speedup} de $1.47\times$ sobre la configuración
 equivalente al \emph{paper}, con un 33\,\% menos de energía, mientras que
 \texttt{vmap} no aporta mejora alguna.
+
+\textbf{Tres piezas que no son extensiones.} Lo que sigue no forma parte de la
+ablación. Son componentes de la implementación, activos en todas sus
+configuraciones, que se describen acá porque condicionan lo que se mide.
 
 \textbf{DataLoader compartido.} Dentro de un \emph{bucket}, todos los \emph{jobs} comparten
 el mismo objeto DataLoader cuando sus configuraciones de split coinciden.
@@ -1062,8 +1083,8 @@ activo. Esto garantiza que la convergencia de cada sub-modelo sea idéntica a
 la que tendría entrenado de forma aislada, preservando la validez de los
 resultados de entrenamiento.
 
-Según la configuración de compilación, la estrategia activa automáticamente la
-rama correspondiente, evaluada siempre en su configuración \emph{terminal}
+Vueltos a las extensiones: según la configuración de compilación, la estrategia
+activa automáticamente la rama correspondiente, evaluada siempre en su configuración \emph{terminal}
 ---con todas las extensiones aplicables activas---: sin \texttt{torch.compile},
 la rama \emph{streams} (\texttt{vmap\,+\,streams\,+\,fl}); con él, la rama \emph{compile}
 (\texttt{vmap\,+\,compile\,+\,fl}). Estas dos configuraciones son las que la
@@ -1090,22 +1111,12 @@ necesidad de mantener todos los pesos en memoria simultáneamente puede
 superar la VRAM disponible, degradando el rendimiento o impidiendo la
 ejecución. En cargas heterogéneas, además, la compilación puede introducir latencia
 adicional sin compensación suficiente.
-A diferencia del \emph{paper} original, que libera progresivamente la VRAM de cada
-sub-modelo al terminar (copiando el híbrido a CPU), esta implementación
-mantiene todos los parámetros en VRAM hasta que el grupo completo finaliza,
-de modo que el pico de VRAM no decrece durante el entrenamiento. Esta
-decisión es coherente con el escenario objetivo: el \emph{offload} a CPU cobra
-sentido en un contexto \emph{cloud} donde sub-modelos de distintos usuarios terminan
-en momentos muy dispares y conviene retornar los pesos al cliente cuanto
-antes; en las cargas homogéneas naturalmente paralelizables que abarca esta
-tesina, los sub-modelos terminan aproximadamente al mismo tiempo y la
-diferencia de VRAM pico respecto de la implementación original es marginal.
 
 La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el \emph{paper}
 original y esta implementación, e identifica con~$(\star)$ las dos
 limitaciones de esta implementación respecto del \emph{paper} original.
 
-\begin{table}[H]
+\begin{table}[!ht]
 \centering
 \small
 \caption{UnifiedNN original~\cite{unifiednn} frente a esta implementación.}
@@ -1155,6 +1166,18 @@ Sub-modelos terminados $(\star)$
 \end{tabular}
 \end{table}
 
+A diferencia del \emph{paper} original, que libera progresivamente la VRAM de cada
+sub-modelo al terminar (copiando el híbrido a CPU), esta implementación
+mantiene todos los parámetros en VRAM hasta que el grupo completo finaliza,
+de modo que el pico de VRAM no decrece durante el entrenamiento. Esta
+decisión es coherente con el escenario objetivo: el \emph{offload} a CPU cobra
+sentido en un contexto \emph{cloud} donde sub-modelos de distintos usuarios terminan
+en momentos muy dispares y conviene retornar los pesos al cliente cuanto
+antes; en las cargas homogéneas naturalmente paralelizables que abarca esta
+tesina, los sub-modelos terminan aproximadamente al mismo tiempo y la
+diferencia de VRAM pico respecto de la implementación original es marginal.
+
+
 % -----------------------------------------------------------------------
 \section{Estimación de paralelismo}
 \label{sec:method:estimator}
@@ -1196,6 +1219,14 @@ entrenando cada combinación con el \emph{batch} size máximo y registrando el p
 VRAM reportado por la interfaz NVML. Estos valores se consultan en tiempo de
 ejecución para cada experimento.
 
+De ahí se sigue el alcance del mecanismo: la restricción de VRAM ---y con ella
+la garantía de que el grupo entra en el dispositivo--- existe solo donde existe
+el perfil. Ante una combinación sin medir, la herramienta advierte y no estima
+la concurrencia, y quedan dos salidas: medir el perfil, o fijar
+$\mathit{max\_parallel}$ a mano, que el \emph{framework} admite como
+\emph{override} explícito del estimador. Todos los experimentos de esta tesina
+corren con perfil medido.
+
 % -----------------------------------------------------------------------
 \section{Métricas de evaluación}
 \label{sec:method:metrics}
@@ -1222,16 +1253,29 @@ concurrencia efectivamente alcanzado ($\mathit{max\_parallel}$ y número de
 nivel de grupo: bajo MPS la utilización y la memoria se atribuyen al proceso
 servidor y no a los clientes (\S\ref{sec:method:mps}).
 
-Las métricas primarias de comparación entre estrategias son:
+Las métricas primarias de comparación entre estrategias son las cinco
+dimensiones que analiza el Capítulo~\ref{sec:experiments}:
 
 \begin{itemize}
     \item $T_{\text{group}}$: tiempo de completitud del grupo, medida directa
     del beneficio en latencia de la concurrencia.
-    \item \emph{Throughput agregado}: muestras por segundo del sistema
-    completo, independientemente de cuántos \emph{jobs} corren en paralelo.
     \item \emph{Eficiencia energética}: cociente entre las muestras procesadas
     por el grupo y la energía que consumió (muestras/J), que captura el
     compromiso entre velocidad y costo energético (véase
     \S\ref{sec:prev:energy}).
+    \item \emph{Pico de VRAM del grupo}: decide si el grupo entra en el
+    dispositivo y, con ello, cuántos trabajos pueden lanzarse a la vez.
+    \item \emph{Utilización de GPU}: diagnostica ociosidad. No ordena
+    estrategias por rendimiento, de modo que se la lee junto a las demás y no
+    en lugar de ellas (\S\ref{sec:exp:util}).
+    \item \emph{Accuracy} y pérdida de validación: verifican que la
+    concurrencia no altere lo que el modelo aprende
+    (\S\ref{sec:exp:quality}).
 \end{itemize}
+
+El \emph{throughput} agregado se registra en todos los experimentos, pero solo
+informa en los de búsqueda de hiperparámetros. En los demás las cuatro
+estrategias procesan exactamente las mismas muestras, de modo que es el
+inverso del tiempo y no agrega nada; donde los planificadores podan, en
+cambio, separa lo que el tiempo confunde (\S\ref{sec:exp:hpo}).
 

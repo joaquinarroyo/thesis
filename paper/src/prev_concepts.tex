@@ -1,10 +1,12 @@
-Este capítulo presenta los conceptos fundamentales necesarios para comprender
-el diseño y los resultados de los capítulos siguientes. Se describen la
-arquitectura de las GPU modernas y el modelo de ejecución CUDA, el mecanismo
-de compartición MPS, los fundamentos del entrenamiento de redes neuronales,
-los tipos de carga de trabajo considerados en los experimentos, los
-planificadores de HPO, la carga de datos en PyTorch y el \emph{framework} en sí,
-y finalmente los métodos de medición de energía empleados.
+Este capítulo presenta los conceptos necesarios para comprender el diseño y
+los resultados de los capítulos siguientes, y los ordena de lo particular a lo
+compuesto: primero la arquitectura de las GPU modernas y el modelo de
+ejecución CUDA, después qué es un entrenamiento ---su bucle, su carga de datos
+y la compilación estática que PyTorch le aplica---, luego los tipos de carga
+de trabajo que agrupan varios entrenamientos y los planificadores de HPO que
+uno de ellos admite, a continuación los tres mecanismos con que esos grupos
+pueden compartir una misma GPU ---MPS, Ray y la fusión de modelos en un único
+contexto--- y, por último, los métodos de medición de energía empleados.
 
 % -----------------------------------------------------------------------
 \section{GPU y modelo de ejecución CUDA}
@@ -76,71 +78,6 @@ vía de la fusión de modelos (\S\ref{sec:prev:fusion}). Ambas se describen a
 continuación.
 
 % -----------------------------------------------------------------------
-\section{CUDA Multi-Process Service (MPS)}
-\label{sec:prev:mps}
-% -----------------------------------------------------------------------
-
-\emph{Multi-Process Service} (MPS)~\cite{nvidia_mps} es un componente del
-\emph{driver} CUDA de NVIDIA que modifica el esquema de multiplexación descrito
-anteriormente. Con MPS activo, un proceso servidor centralizado gestiona el
-acceso a la GPU en nombre de múltiples procesos cliente, permitiendo que los
-\emph{kernels} de distintos procesos se ejecuten de forma concurrente en los SMs
-del dispositivo en lugar de alternarse temporalmente.
-
-\textbf{Arquitectura de tres procesos.} MPS se implementa mediante tres
-componentes: el daemon de control (\texttt{nvidia-cuda-mps-control}), que
-gestiona el ciclo de vida del servidor y administra el directorio de pipes
-IPC; el proceso servidor (\texttt{nvidia-cuda-mps-server}), que es el
-propietario exclusivo del contexto CUDA en la GPU y recibe las llamadas
-a la API CUDA de todos los clientes conectados; y el runtime de cliente
-(\texttt{libcuda.so}), que no requiere binarios adicionales. Cualquier
-proceso CUDA lanzado mientras el servidor está activo se convierte
-automáticamente en cliente~\cite{nvidia_mps}. Los clientes se conectan al
-servidor mediante sockets de dominio Unix; al inicializar el runtime CUDA,
-el \emph{driver} detecta la presencia del servidor y establece una conexión
-persistente en lugar de crear su propio contexto de GPU.
-
-\textbf{Contexto compartido y multiplexado espacial.} Sin MPS, cada proceso
-CUDA crea un contexto CUDA independiente que incluye el espacio de
-direcciones de la GPU, los módulos compilados y los descriptores de cola de
-trabajo hardware. Alternar entre procesos exige salvar y restaurar el estado
-del dispositivo ---registros, memoria compartida, punteros de instrucción---,
-un costo tan alto que el \emph{driver} evita las conmutaciones completas y mantiene
-residente buena parte del estado de cada proceso entre rebanadas de
-tiempo~\cite{gilman2021concurrency}. Con MPS, el servidor crea
-un único contexto CUDA compartido en el dispositivo; los procesos cliente
-mantienen solo un contexto proxy que reenvía llamadas al servidor. El
-mecanismo que habilita la ejecución simultánea es \textbf{Hyper-Q}: la
-capacidad de las arquitecturas Kepler y posteriores de mantener múltiples
-colas de trabajo hardware activas entre el \emph{host} y la GPU, de modo que
-\emph{kernels} enviados por distintos clientes MPS coexisten en el planificador de
-SMs sin multiplexación temporal~\cite{cuda_programming_guide}. El resultado es multiplexado espacial:
-si el cliente~A ocupa el 40\% de los SMs y el cliente~B otro 40\%, ambos
-ejecutan al mismo tiempo, alcanzando un 80\% de utilización agregada.
-
-En arquitecturas Volta y posteriores (incluida la T4~Turing utilizada en
-esta tesina), cada cliente mantiene su propio espacio de direcciones virtual
-en la GPU, lo que proporciona aislamiento de memoria entre procesos a nivel
-de hardware. La variable de entorno \path{CUDA_MPS_ACTIVE_THREAD_PERCENTAGE}
-permite limitar la fracción de \emph{slots} de SM que puede usar cada cliente, con
-enforcement a nivel de hardware en el descriptor de cola de trabajo.
-
-La concurrencia real de \emph{kernels} incrementa la utilización del acelerador
-cuando cada \emph{job} individual no satura los recursos disponibles: varios
-modelos pequeños pueden ocupar conjuntamente los SMs que uno solo dejaría
-ociosos. Sin embargo, MPS introduce riesgo de propagación de fallos: un
-error hardware irrecuperable en un cliente (page fault no manejable, error
-ECC fatal) pone al servidor MPS en estado de fallo, terminando forzosamente
-todos los clientes activos, ya que comparten el mismo contexto de cómputo.
-
-A diferencia de MIG (\emph{Multi-Instance GPU}), que particiona la GPU a
-nivel de silicio con GPC, L2 y regiones de HBM físicamente aisladas, MPS
-es un mecanismo de multiplexado por software disponible a partir de la
-arquitectura Kepler, sin requerir hardware específico. La T4 utilizada
-en esta tesina no dispone de MIG (introducido en Ampere), por lo que MPS
-es la única alternativa de compartición a nivel de \emph{driver} disponible.
-
-% -----------------------------------------------------------------------
 \section{Entrenamiento de redes neuronales}
 \label{sec:prev:training}
 % -----------------------------------------------------------------------
@@ -176,161 +113,6 @@ muestras procesadas por segundo (samples/s). Para comparar estrategias de
 ejecución concurrente, el \emph{throughput} \emph{agregado} ---la suma de muestras
 por segundo de todos los \emph{jobs} activos--- mide cuánto trabajo útil realiza el
 sistema por unidad de tiempo.
-
-% -----------------------------------------------------------------------
-\section{Cargas de trabajo}
-\label{sec:prev:workloads}
-% -----------------------------------------------------------------------
-
-Esta tesina considera cuatro tipos de carga de trabajo. Los tres primeros son
-\emph{homogéneos}: todos los \emph{jobs} del grupo entrenan el mismo modelo sobre el
-mismo \emph{dataset}. El cuarto, introducido para la comparación con
-UnifiedNN~\cite{unifiednn}, es \emph{heterogéneo}: los \emph{jobs} combinan modelos y
-\emph{datasets} distintos dentro del mismo grupo.
-
-\textbf{Ensambles.} Un ensamble~\cite{deepensembles, nnensembles} combina las
-predicciones de $K$ modelos entrenados independientemente, todos con la misma
-arquitectura pero distintas inicializaciones aleatorias. El promedio de sus
-salidas produce estimaciones más robustas y mejor calibradas que cualquier
-modelo individual. Los $K$ \emph{jobs} son completamente independientes entre sí, lo
-que hace del entrenamiento paralelo una ventaja directa con costo computacional
-$K$ veces el de un modelo único.
-
-\textbf{Validación cruzada.} La validación cruzada de $K$ particiones
-(\emph{$K$-fold cross-validation}) divide el conjunto de datos en $K$ subsets
-y entrena la misma arquitectura de modelo $K$ veces, usando en cada iteración
-un subset distinto como conjunto de validación. El objetivo es estimar la
-capacidad de generalización del modelo de forma más robusta que con una única
-partición entrenamiento/validación. Los $K$ \emph{jobs} comparten arquitectura pero
-operan sobre particiones distintas de los datos y son completamente
-independientes entre sí.
-
-\textbf{Optimización de hiperparámetros (HPO).} La HPO busca la configuración
-de hiperparámetros (tasa de aprendizaje, tamaño de \emph{minibatch}, arquitectura,
-etc.) que maximiza el rendimiento del modelo sobre un conjunto de validación.
-El espacio de búsqueda se explora lanzando múltiples \emph{trials}, cada uno
-con una configuración distinta. La independencia entre \emph{trials} hace de la HPO
-una carga de trabajo naturalmente paralelizable, aunque los planificadores
-modernos introducen dependencias entre \emph{trials} para eliminar los menos
-prometedores de forma temprana (véase \S\ref{sec:prev:hpo}).
-
-\textbf{Entrenamiento multi-modelo (heterogéneo).} Este tipo de carga combina
-en un mismo grupo modelos de arquitecturas distintas entrenados sobre \emph{datasets}
-diferentes, posiblemente con duraciones de entrenamiento dispares. A diferencia
-de los tres tipos anteriores ---donde la homogeneidad estructural facilita la
-fusión de operadores y la compartición de DataLoaders---, la heterogeneidad
-impide vectorizar el \emph{forward pass} de forma conjunta y exige gestionar ciclos de
-vida independientes por modelo. Este escenario es el considerado por UnifiedNN~\cite{unifiednn} y es el tipo de
-carga empleado en los experimentos E16 y E17 de esta tesina. Los experimentos
-E16 y E17 forman parte del estudio de ablación del Modelo Unificado: su objetivo
-es cuantificar el aporte de cada extensión (vmap, \emph{streams}, \emph{fused loss},
-\texttt{torch.compile}) sobre una carga heterogénea de referencia, sin comparar contra
-otras estrategias de ejecución (véase \S\ref{sec:method:unified}).
-
-% -----------------------------------------------------------------------
-\section{Arquitectura de Ray}
-\label{sec:prev:ray}
-% -----------------------------------------------------------------------
-
-Ray~\cite{ray} es un \emph{framework} de ejecución distribuida desarrollado en UC
-Berkeley que expone una interfaz unificada para dos primitivas de cómputo:
-\emph{tasks} (funciones sin estado) y \emph{actores} (objetos con estado
-persistente). Su motor de ejecución mantiene un grafo de dependencias
-dinámico que reasigna recursos en tiempo de ejecución sin requerir una
-planificación estática.
-
-\textbf{Tasks y actores.} Una \emph{task} es una función Python decorada
-con \texttt{@ray.remote}; su invocación es asincrónica y devuelve
-inmediatamente un \texttt{ObjectRef} (futuro) sin bloquear al llamador. Un
-\emph{actor} es una clase Python decorada del mismo modo: su instanciación
-lanza un proceso del sistema operativo aislado, con su propio intérprete
-Python y su propio contexto CUDA. Los métodos se encolan y ejecutan en
-serie sobre ese proceso, lo que permite mantener estado entre llamadas.
-Actores distintos ejecutan en paralelo; métodos sobre el mismo actor
-ejecutan secuencialmente y comparten estado sin necesidad de bloqueos
-explícitos.
-
-\textbf{Asignación fraccional de GPU.} Ray gestiona la GPU como un recurso
-declarativo: un actor puede indicar que requiere una fracción del dispositivo
-mediante \texttt{num\_gpus=0.5} en \texttt{@ray.remote}, lo que permite al
-planificador colocar simultáneamente dos actores en la misma GPU. Esta
-asignación es \emph{lógica}, no física: Ray no impone cuotas de SM ni de VRAM
-a nivel de \emph{driver}. La fracción declarada determina cuántos actors puede
-colocar el planificador en una GPU, pero no restringe el acceso de cada
-proceso a la memoria del dispositivo. Esto distingue a Ray de MIG, que sí
-realiza partición hardware real con aislamiento garantizado de VRAM y SM.
-El estimador de paralelismo de esta tesina es el único mecanismo que previene
-que el consumo total de VRAM exceda la capacidad disponible
-(\S\ref{sec:method:estimator}).
-
-\textbf{Despliegue en nodo único.} Cuando se llama a \texttt{ray.init()}
-sin dirección de clúster, Ray inicia un clúster de un solo nodo: GCS,
-almacén Plasma, \emph{raylet} (\emph{daemon} de planificación local) y panel de
-control corren en la misma máquina. Este despliegue introduce un \emph{overhead}
-de entre 200 y 400~MB de RAM y varios procesos de fondo, que el estimador
-de paralelismo de esta tesina descuenta al calcular los recursos disponibles
-para los \emph{jobs} (\S\ref{sec:method:estimator}).
-
-\textbf{Actores vs.\ \texttt{multiprocessing.Pool}.} Ambos mecanismos
-lanzan procesos del SO aislados con intérpretes independientes. La diferencia
-clave es el modelo de comunicación: un \texttt{Pool} estándar expone una API
-bloqueante (\texttt{map}/\texttt{apply}), mientras que los actores de Ray
-exponen futuros, de modo que múltiples llamadas pueden estar en vuelo
-simultáneamente. Adicionalmente, los actores se integran con el planificador
-de recursos (CPUs, GPUs, recursos personalizados), lo que permite distribuir
-la carga de forma proporcional a los recursos declarados.
-
-% -----------------------------------------------------------------------
-\section{Planificadores de HPO}
-\label{sec:prev:hpo}
-% -----------------------------------------------------------------------
-
-La optimización de hiperparámetros (\emph{HPO}) requiere evaluar muchas
-configuraciones candidatas con recursos limitados. Los planificadores
-adaptativos formalizan el problema como una asignación de un
-\emph{presupuesto} (e.g., épocas de entrenamiento) entre configuraciones
-candidatas, deteniendo de forma anticipada aquellas que muestran bajo
-rendimiento y concentrando los recursos en las prometedoras.
-
-\textbf{HyperBand~\cite{hyperband}.} Li et al.\ (2018) formulan HPO como
-un problema de \emph{bandit de brazos infinitos}: cada brazo es una
-configuración de hiperparámetros y el recurso es el número de iteraciones
-de entrenamiento. HyperBand organiza los \emph{trials} en \emph{brackets}: el
-bracket $s$ lanza $n_s$ configuraciones que reciben inicialmente $r_s$
-recursos cada una. Al finalizar cada \emph{rung} (nivel de recurso), se
-eliminan los $\lfloor (1-1/\eta)\cdot n \rfloor$ \emph{trials} con peor
-rendimiento y el resto avanza al siguiente nivel. Para equilibrar la
-exploración a distintos presupuestos, HyperBand corre múltiples brackets
-en paralelo con distinto presupuesto inicial ($s$ varía de $s_{\mathrm{max}}$ a
-$0$). Esta eliminación es \emph{sincrónica}: todos los \emph{trials} de un bracket
-deben completar un rung antes de que alguno sea promovido, lo que introduce
-tiempo ocioso cuando los \emph{trials} tienen duraciones heterogéneas
-(\emph{straggler problem}).
-
-\textbf{ASHA~\cite{asha}.} Li et al.\ (2020) proponen el
-\emph{Asynchronous Successive Halving Algorithm} para eliminar la
-sincronización de HyperBand. Los \emph{trials} se organizan en rungs a niveles
-de recurso $r_i = r_{\mathrm{min}}\cdot\eta^{\,i}$. Cuando un \emph{trial} alcanza un rung,
-es promovido de inmediato si su métrica está en el top $1/\eta$ de todos
-los \emph{trials} que ya llegaron a ese rung, sin esperar a los \emph{stragglers}. Los
-eliminados liberan sus recursos; los promovidos continúan al siguiente rung.
-Este mecanismo asincrónico evita que un \emph{trial} lento bloquee la promoción de
-\emph{trials} más prometedores y es el \emph{scheduler} recomendado por Ray Tune para la
-mayoría de los escenarios prácticos.
-
-\textbf{\emph{Median Stopping}~\cite{vizier}.} Golovin et al.\ (2017) describen
-esta regla en el contexto del servicio \emph{Google Vizier}. Un \emph{trial} se detiene
-en el paso $t$ si su mejor métrica observada hasta $t$ es estrictamente
-peor que la mediana de los promedios acumulados de todos los \emph{trials} ya
-completados hasta ese paso. No requiere definir brackets ni presupuestos
-explícitos y resulta menos agresivo que ASHA, ya que solo elimina \emph{trials}
-claramente por debajo del promedio.
-
-\textbf{FIFO} (\emph{First In, First Out}): ejecuta todos los \emph{trials} hasta
-completar el número máximo de épocas sin eliminación anticipada. Opera como
-\emph{baseline} no adaptativo; en esta tesina se usa también como único
-planificador válido para cargas de ensamble y validación cruzada, donde la
-poda de \emph{jobs} no aplica semánticamente.
 
 % -----------------------------------------------------------------------
 \section{Carga de datos y DataLoader}
@@ -423,6 +205,226 @@ en entrenamientos de duración suficiente, el ahorro por iteración amortiza
 el \emph{warm-up}. Esta tesina evalúa el impacto de \texttt{torch.compile} de forma
 explícita como variable experimental, permitiendo cuantificar su aporte neto
 bajo distintas estrategias de ejecución.
+
+% -----------------------------------------------------------------------
+\section{Cargas de trabajo}
+\label{sec:prev:workloads}
+% -----------------------------------------------------------------------
+
+Esta tesina considera cuatro tipos de carga de trabajo. Los tres primeros son
+\emph{homogéneos}: todos los \emph{jobs} del grupo entrenan el mismo modelo sobre el
+mismo \emph{dataset}. El cuarto, introducido para la comparación con
+UnifiedNN~\cite{unifiednn}, es \emph{heterogéneo}: los \emph{jobs} combinan modelos y
+\emph{datasets} distintos dentro del mismo grupo.
+
+\textbf{Ensambles.} Un ensamble~\cite{deepensembles, nnensembles} combina las
+predicciones de $K$ modelos entrenados independientemente, todos con la misma
+arquitectura pero distintas inicializaciones aleatorias. El promedio de sus
+salidas produce estimaciones más robustas y mejor calibradas que cualquier
+modelo individual. Los $K$ \emph{jobs} son completamente independientes entre sí, lo
+que hace del entrenamiento paralelo una ventaja directa con costo computacional
+$K$ veces el de un modelo único.
+
+\textbf{Validación cruzada.} La validación cruzada de $K$ particiones
+(\emph{$K$-fold cross-validation}) divide el conjunto de datos en $K$ subsets
+y entrena la misma arquitectura de modelo $K$ veces, usando en cada iteración
+un subset distinto como conjunto de validación. El objetivo es estimar la
+capacidad de generalización del modelo de forma más robusta que con una única
+partición entrenamiento/validación. Los $K$ \emph{jobs} comparten arquitectura pero
+operan sobre particiones distintas de los datos y son completamente
+independientes entre sí.
+
+\textbf{Optimización de hiperparámetros (HPO).} La HPO busca la configuración
+de hiperparámetros (tasa de aprendizaje, tamaño de \emph{minibatch}, arquitectura,
+etc.) que maximiza el rendimiento del modelo sobre un conjunto de validación.
+El espacio de búsqueda se explora lanzando múltiples \emph{trials}, cada uno
+con una configuración distinta. La independencia entre \emph{trials} hace de la HPO
+una carga de trabajo naturalmente paralelizable, aunque los planificadores
+modernos introducen dependencias entre \emph{trials} para eliminar los menos
+prometedores de forma temprana (véase \S\ref{sec:prev:hpo}).
+
+\textbf{Entrenamiento multi-modelo (heterogéneo).} Este tipo de carga combina
+en un mismo grupo modelos de arquitecturas distintas entrenados sobre \emph{datasets}
+diferentes, posiblemente con duraciones de entrenamiento dispares. A diferencia
+de los tres tipos anteriores ---donde la homogeneidad estructural facilita la
+fusión de operadores y la compartición de DataLoaders---, la heterogeneidad
+impide vectorizar el \emph{forward pass} de forma conjunta y exige gestionar ciclos de
+vida independientes por modelo. Este escenario es el considerado por UnifiedNN~\cite{unifiednn} y es el tipo de
+carga empleado en los experimentos E16 y E17 de esta tesina. Los experimentos
+E16 y E17 forman parte del estudio de ablación del Modelo Unificado: su objetivo
+es cuantificar el aporte de cada extensión (vmap, \emph{streams}, \emph{fused loss},
+\texttt{torch.compile}) sobre una carga heterogénea de referencia, sin comparar contra
+otras estrategias de ejecución (véase \S\ref{sec:method:unified}).
+
+% -----------------------------------------------------------------------
+\section{Planificadores de HPO}
+\label{sec:prev:hpo}
+% -----------------------------------------------------------------------
+
+La optimización de hiperparámetros (\emph{HPO}) requiere evaluar muchas
+configuraciones candidatas con recursos limitados. Los planificadores
+adaptativos formalizan el problema como una asignación de un
+\emph{presupuesto} (e.g., épocas de entrenamiento) entre configuraciones
+candidatas, deteniendo de forma anticipada aquellas que muestran bajo
+rendimiento y concentrando los recursos en las prometedoras.
+
+\textbf{HyperBand~\cite{hyperband}.} Li et al.\ (2018) formulan HPO como
+un problema de \emph{bandit de brazos infinitos}: cada brazo es una
+configuración de hiperparámetros y el recurso es el número de iteraciones
+de entrenamiento. HyperBand organiza los \emph{trials} en \emph{brackets}: el
+bracket $s$ lanza $n_s$ configuraciones que reciben inicialmente $r_s$
+recursos cada una. Al finalizar cada \emph{rung} (nivel de recurso), se
+eliminan los $\lfloor (1-1/\eta)\cdot n \rfloor$ \emph{trials} con peor
+rendimiento y el resto avanza al siguiente nivel. Para equilibrar la
+exploración a distintos presupuestos, HyperBand corre múltiples brackets
+en paralelo con distinto presupuesto inicial ($s$ varía de $s_{\mathrm{max}}$ a
+$0$). Esta eliminación es \emph{sincrónica}: todos los \emph{trials} de un bracket
+deben completar un rung antes de que alguno sea promovido, lo que introduce
+tiempo ocioso cuando los \emph{trials} tienen duraciones heterogéneas
+(\emph{straggler problem}).
+
+\textbf{ASHA~\cite{asha}.} Li et al.\ (2020) proponen el
+\emph{Asynchronous Successive Halving Algorithm} para eliminar la
+sincronización de HyperBand. Los \emph{trials} se organizan en rungs a niveles
+de recurso $r_i = r_{\mathrm{min}}\cdot\eta^{\,i}$. Cuando un \emph{trial} alcanza un rung,
+es promovido de inmediato si su métrica está en el top $1/\eta$ de todos
+los \emph{trials} que ya llegaron a ese rung, sin esperar a los \emph{stragglers}. Los
+eliminados liberan sus recursos; los promovidos continúan al siguiente rung.
+Este mecanismo asincrónico evita que un \emph{trial} lento bloquee la promoción de
+\emph{trials} más prometedores y es el \emph{scheduler} recomendado por Ray Tune para la
+mayoría de los escenarios prácticos.
+
+\textbf{\emph{Median Stopping}~\cite{vizier}.} Golovin et al.\ (2017) describen
+esta regla en el contexto del servicio \emph{Google Vizier}. Un \emph{trial} se detiene
+en el paso $t$ si su mejor métrica observada hasta $t$ es estrictamente
+peor que la mediana de los promedios acumulados de todos los \emph{trials} ya
+completados hasta ese paso. No requiere definir brackets ni presupuestos
+explícitos y resulta menos agresivo que ASHA, ya que solo elimina \emph{trials}
+claramente por debajo del promedio.
+
+\textbf{FIFO} (\emph{First In, First Out}): ejecuta todos los \emph{trials} hasta
+completar el número máximo de épocas sin eliminación anticipada. Opera como
+\emph{baseline} no adaptativo; en esta tesina se usa también como único
+planificador válido para cargas de ensamble y validación cruzada, donde la
+poda de \emph{jobs} no aplica semánticamente.
+
+% -----------------------------------------------------------------------
+\section{CUDA Multi-Process Service (MPS)}
+\label{sec:prev:mps}
+% -----------------------------------------------------------------------
+
+\emph{Multi-Process Service} (MPS)~\cite{nvidia_mps} es un componente del
+\emph{driver} CUDA de NVIDIA que modifica el esquema de multiplexación descrito
+anteriormente. Con MPS activo, un proceso servidor centralizado gestiona el
+acceso a la GPU en nombre de múltiples procesos cliente, permitiendo que los
+\emph{kernels} de distintos procesos se ejecuten de forma concurrente en los SMs
+del dispositivo en lugar de alternarse temporalmente.
+
+\textbf{Arquitectura de tres procesos.} MPS se implementa mediante tres
+componentes: el daemon de control (\texttt{nvidia-cuda-mps-control}), que
+gestiona el ciclo de vida del servidor y administra el directorio de pipes
+IPC; el proceso servidor (\texttt{nvidia-cuda-mps-server}), que es el
+propietario exclusivo del contexto CUDA en la GPU y recibe las llamadas
+a la API CUDA de todos los clientes conectados; y el runtime de cliente
+(\texttt{libcuda.so}), que no requiere binarios adicionales. Cualquier
+proceso CUDA lanzado mientras el servidor está activo se convierte
+automáticamente en cliente~\cite{nvidia_mps}. Los clientes se conectan al
+servidor mediante sockets de dominio Unix; al inicializar el runtime CUDA,
+el \emph{driver} detecta la presencia del servidor y establece una conexión
+persistente en lugar de crear su propio contexto de GPU.
+
+\textbf{Contexto compartido y multiplexado espacial.} Sin MPS, cada proceso
+CUDA crea un contexto CUDA independiente que incluye el espacio de
+direcciones de la GPU, los módulos compilados y los descriptores de cola de
+trabajo hardware. Alternar entre procesos exige salvar y restaurar el estado
+del dispositivo ---registros, memoria compartida, punteros de instrucción---,
+un costo tan alto que el \emph{driver} evita las conmutaciones completas y mantiene
+residente buena parte del estado de cada proceso entre rebanadas de
+tiempo~\cite{gilman2021concurrency}. Con MPS, el servidor crea
+un único contexto CUDA compartido en el dispositivo; los procesos cliente
+mantienen solo un contexto proxy que reenvía llamadas al servidor. El
+mecanismo que habilita la ejecución simultánea es \textbf{Hyper-Q}: la
+capacidad de las arquitecturas Kepler y posteriores de mantener múltiples
+colas de trabajo hardware activas entre el \emph{host} y la GPU, de modo que
+\emph{kernels} enviados por distintos clientes MPS coexisten en el planificador de
+SMs sin multiplexación temporal~\cite{cuda_programming_guide}. El resultado es multiplexado espacial:
+si el cliente~A ocupa el 40\% de los SMs y el cliente~B otro 40\%, ambos
+ejecutan al mismo tiempo, alcanzando un 80\% de utilización agregada.
+
+En arquitecturas Volta y posteriores (incluida la T4~Turing utilizada en
+esta tesina), cada cliente mantiene su propio espacio de direcciones virtual
+en la GPU, lo que proporciona aislamiento de memoria entre procesos a nivel
+de hardware. La variable de entorno \texttt{CUDA\_MPS\_\allowbreak ACTIVE\_\allowbreak THREAD\_\allowbreak PERCENTAGE}
+permite limitar la fracción de \emph{slots} de SM que puede usar cada cliente, con
+enforcement a nivel de hardware en el descriptor de cola de trabajo.
+
+La concurrencia real de \emph{kernels} incrementa la utilización del acelerador
+cuando cada \emph{job} individual no satura los recursos disponibles: varios
+modelos pequeños pueden ocupar conjuntamente los SMs que uno solo dejaría
+ociosos. Sin embargo, MPS introduce riesgo de propagación de fallos: un
+error hardware irrecuperable en un cliente (page fault no manejable, error
+ECC fatal) pone al servidor MPS en estado de fallo, terminando forzosamente
+todos los clientes activos, ya que comparten el mismo contexto de cómputo.
+
+A diferencia de MIG (\emph{Multi-Instance GPU}), que particiona la GPU a
+nivel de silicio con GPC, L2 y regiones de HBM físicamente aisladas, MPS
+es un mecanismo de multiplexado por software disponible a partir de la
+arquitectura Kepler, sin requerir hardware específico. La T4 utilizada
+en esta tesina no dispone de MIG (introducido en Ampere), por lo que MPS
+es la única alternativa de compartición a nivel de \emph{driver} disponible.
+
+% -----------------------------------------------------------------------
+\section{Arquitectura de Ray}
+\label{sec:prev:ray}
+% -----------------------------------------------------------------------
+
+Ray~\cite{ray} es un \emph{framework} de ejecución distribuida desarrollado en UC
+Berkeley que expone una interfaz unificada para dos primitivas de cómputo:
+\emph{tasks} (funciones sin estado) y \emph{actores} (objetos con estado
+persistente). Su motor de ejecución mantiene un grafo de dependencias
+dinámico que reasigna recursos en tiempo de ejecución sin requerir una
+planificación estática.
+
+\textbf{Tasks y actores.} Una \emph{task} es una función Python decorada
+con \texttt{@ray.remote}; su invocación es asincrónica y devuelve
+inmediatamente un \texttt{ObjectRef} (futuro) sin bloquear al llamador. Un
+\emph{actor} es una clase Python decorada del mismo modo: su instanciación
+lanza un proceso del sistema operativo aislado, con su propio intérprete
+Python y su propio contexto CUDA. Los métodos se encolan y ejecutan en
+serie sobre ese proceso, lo que permite mantener estado entre llamadas.
+Actores distintos ejecutan en paralelo; métodos sobre el mismo actor
+ejecutan secuencialmente y comparten estado sin necesidad de bloqueos
+explícitos.
+
+\textbf{Asignación fraccional de GPU.} Ray gestiona la GPU como un recurso
+declarativo: un actor puede indicar que requiere una fracción del dispositivo
+mediante \texttt{num\_gpus=0.5} en \texttt{@ray.remote}, lo que permite al
+planificador colocar simultáneamente dos actores en la misma GPU. Esta
+asignación es \emph{lógica}, no física: Ray no impone cuotas de SM ni de VRAM
+a nivel de \emph{driver}. La fracción declarada determina cuántos actors puede
+colocar el planificador en una GPU, pero no restringe el acceso de cada
+proceso a la memoria del dispositivo. Esto distingue a Ray de MIG, que sí
+realiza partición hardware real con aislamiento garantizado de VRAM y SM.
+El estimador de paralelismo de esta tesina es el único mecanismo que previene
+que el consumo total de VRAM exceda la capacidad disponible
+(\S\ref{sec:method:estimator}).
+
+\textbf{Despliegue en nodo único.} Cuando se llama a \texttt{ray.init()}
+sin dirección de clúster, Ray inicia un clúster de un solo nodo: GCS,
+almacén Plasma, \emph{raylet} (\emph{daemon} de planificación local) y panel de
+control corren en la misma máquina. Este despliegue introduce un \emph{overhead}
+de entre 200 y 400~MB de RAM y varios procesos de fondo, que el estimador
+de paralelismo de esta tesina descuenta al calcular los recursos disponibles
+para los \emph{jobs} (\S\ref{sec:method:estimator}).
+
+\textbf{Actores vs.\ \texttt{multiprocessing.Pool}.} Ambos mecanismos
+lanzan procesos del SO aislados con intérpretes independientes. La diferencia
+clave es el modelo de comunicación: un \texttt{Pool} estándar expone una API
+bloqueante (\texttt{map}/\texttt{apply}), mientras que los actores de Ray
+exponen futuros, de modo que múltiples llamadas pueden estar en vuelo
+simultáneamente. Adicionalmente, los actores se integran con el planificador
+de recursos (CPUs, GPUs, recursos personalizados), lo que permite distribuir
+la carga de forma proporcional a los recursos declarados.
 
 % -----------------------------------------------------------------------
 \section{Fusión de modelos en un único contexto}
