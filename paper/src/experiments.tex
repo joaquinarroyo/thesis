@@ -230,8 +230,8 @@ De lo anterior se siguen las convenciones del capítulo, y se enuncian una sola
 vez acá para no repetirlas en cada epígrafe.
 
 \textbf{Qué población cubre cada dimensión.} Las cinco dimensiones cubren los
-mismos quince experimentos, E01--E15, todos sobre la T4. Hay cuatro
-apartamientos y ninguno es tácito:
+mismos quince experimentos, E01--E15, todos sobre la T4. Hay dos apartamientos
+y ninguno es tácito:
 
 \begin{itemize}\itemsep2pt
   \item La \textbf{ablación} (\S\ref{sec:exp:ablation}) no es un subconjunto de
@@ -239,20 +239,17 @@ apartamientos y ninguno es tácito:
   E16 y E17 más repeticiones de E01, E06, E12 y E15 sobre esa misma instancia.
   Sus números no se comparan contra los del resto del capítulo, y por eso vive
   en una sección aparte.
-  \item La \textbf{invariancia de la calidad} (\S\ref{sec:exp:quality}) excluye
-  los planificadores que podan: entrenan menos, y compararles la
-  \emph{accuracy} sería comparar cantidades de trabajo distintas.
-  \item Esa misma sección deja fuera los \textbf{dos experimentos de
-  regresión}, que no tienen \emph{accuracy} que comparar y se informan por
-  $R^2$.
-  \item Las lecturas de \textbf{memoria y potencia agregadas} sobre los tipos
-  de carga ---\S\ref{sec:exp:energy} y \S\ref{sec:exp:discussion}--- se
-  restringen a los \textbf{once experimentos de ensamble y validación
-  cruzada}. En HPO las estrategias no procesan las mismas muestras, porque
-  cuántas configuraciones sobreviven depende del planificador, y un pico o una
-  potencia media dividida por la del \emph{baseline} compararía trabajos
-  distintos. Donde la restricción cambia el número se informa también el valor
-  sobre los quince.
+  \item La comparación de \textbf{invariancia de la calidad}
+  (\S\ref{sec:exp:quality}) deja fuera a los \textbf{planificadores que podan}:
+  entrenan menos, y contrastarles la \emph{accuracy} contra la de una
+  estrategia que entrena todo sería comparar cantidades de trabajo distintas.
+  No quedan sin medir, sin embargo: lo que la poda cuesta en calidad se mide
+  aparte, comparando los planificadores de Ray entre sí, al cierre de esa misma
+  sección.
+  \item Los \textbf{dos experimentos de regresión} quedan fuera de las
+  \textbf{figuras} de esa sección, porque su métrica es el $R^2$ y no una tasa
+  de acierto y no cabe en un eje de puntos porcentuales. Sí entran en el
+  análisis, y de hecho aportan la evidencia más nítida que la sección tiene.
 \end{itemize}
 
 \textbf{Todo se agrupa por tipo de carga} ---ensamble, validación cruzada y
@@ -736,11 +733,10 @@ no hace que la placa tire más; el ahorro de energía es casi enteramente el de
 haber terminado antes, lo que explica que el logaritmo de la energía relativa
 y el del tiempo relativo correlacionen a $r = 0.89$.
 
-Las excepciones son pocas y de una sola clase. Sobre los once experimentos de
-ensamble y validación cruzada ---la búsqueda de hiperparámetros queda fuera de
-los agregados por clase de tamaño, porque allí las estrategias no procesan las
-mismas muestras y promediarlas mezclaría cantidades de trabajo distintas--- la
-potencia relativa media queda en $0.99$--$1.00\times$ en los modelos
+Las excepciones son pocas y de una sola clase. La potencia media relativa
+---que no depende de cuánto trabajo se hizo sino de con qué intensidad se lo
+hizo, de modo que la búsqueda de hiperparámetros entra en el agregado igual que
+las otras dos cargas--- queda en $0.99$--$1.00\times$ en los modelos
 grandes y en $1.01$--$1.02\times$ en los medianos para las tres estrategias, y
 solo en los pequeños se separa: $1.46\times$ en Ray, $1.25\times$ en MPS y
 $1.05\times$ en el Modelo Unificado. En E09 Ray sostiene
@@ -803,11 +799,11 @@ Lo que las Figuras~\ref{fig:vram_peak_ensemble} a~\ref{fig:vram_peak_hpo}
 muestran es que el \emph{overhead} de memoria
 de la concurrencia depende de cómo se la implemente y, a diferencia del
 tiempo, no depende de la clase de tamaño. MPS y Ray multiplican el pico del
-\emph{baseline} por entre $1.75$ y $2.68$ según la clase, sin patrón por tamaño
+\emph{baseline} por entre $1.78$ y $2.76$ según la clase, sin patrón por tamaño
 y con extremos de $1.35\times$ y $4.73\times$ sobre los quince experimentos
 (Tabla~\ref{tab:summary_vram}); Ray supera a MPS en 10 de ellos por la memoria
-adicional de sus actores. El Modelo Unificado se queda plano, entre $1.10$ y
-$1.20\times$, y es el más económico de los tres en los quince, con picos entre
+adicional de sus actores. El Modelo Unificado se queda plano, entre $1.19$ y
+$1.24\times$, y es el más económico de los tres en los quince, con picos entre
 el 22\,\% y el 81\,\% de los de MPS: al no replicar el contexto CUDA por
 proceso ---varios cientos de MB cada uno--- ni duplicar los búferes del
 DataLoader, su costo respecto del \emph{baseline} se mantiene entre $0.76\times$ y
@@ -1771,22 +1767,20 @@ fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
 La segunda observación es la que motiva esta sección, y aparece en las dos
 columnas que suelen leerse como secundarias. Las únicas dos dimensiones donde
 el Modelo Unificado gana ---memoria y utilización--- son exactamente las dos
-que determinan \emph{cuánto más} entra en el mismo acelerador. Sobre los once
-experimentos de ensamble y validación cruzada, y sin compilar ---que es el
-bloque que se viene leyendo---, su pico mediano es $1.14\times$ el del
-\emph{baseline} y en ninguno pasa de $1.47\times$, contra medianas de
-$2.07\times$ en MPS y $2.20\times$ en Ray que llegan hasta $4.7\times$ en los
-dos casos: la Figura~\ref{fig:energy_vs_vram} muestra que esa concentración
-sobre el $1\times$ de memoria es sistemática en las tres clases de tamaño y no
-un promedio afortunado, mientras MPS y Ray se despliegan hacia la derecha. Las
-dos restricciones importan y conviene no esconderlas. Incluyendo HPO la
-mediana sube a $1.20\times$ y el máximo a $1.83\times$ (E15), porque allí el
-agrupamiento se fragmenta por \emph{batch size} y las estrategias no procesan
-las mismas muestras; compilando sube a $1.66\times$, por el costo de memoria
-que la compilación agrega (\S\ref{sec:exp:compile}). La ventaja de memoria se
-estrecha en ambas direcciones, y el argumento de admisión que sigue vale con
-esa reserva. En utilización el Modelo Unificado deja el dispositivo libre el
-44\,\% del tiempo, contra el 25\,\% de MPS y el 11\,\% de Ray.
+que determinan \emph{cuánto más} entra en el mismo acelerador. Sobre los quince
+experimentos y sin compilar ---que es el bloque que se viene leyendo--- su pico
+mediano es $1.20\times$ el del \emph{baseline} y en ninguno pasa de
+$1.83\times$, contra medianas de $2.10\times$ en MPS y $2.33\times$ en Ray que
+llegan hasta $4.7\times$ en los dos casos: la
+Figura~\ref{fig:energy_vs_vram} muestra que esa concentración no es un promedio
+afortunado sino una banda angosta ---todo el Modelo Unificado entre $0.7$ y
+$1.8\times$ sobre el eje de memoria--- mientras MPS y Ray se despliegan de
+$2\times$ a $5\times$.
+Compilando la mediana sube a $1.66\times$, por el costo de memoria que la
+compilación agrega (\S\ref{sec:exp:compile}): la ventaja se estrecha, y el
+argumento de admisión que sigue vale con esa reserva. En utilización el Modelo
+Unificado deja el dispositivo libre el 44\,\% del tiempo, contra el 25\,\% de
+MPS y el 11\,\% de Ray.
 
 Las dos cosas apuntan en la misma dirección. En E06, donde el grupo completo
 de quince MLP le cuesta $\approx 624$\,MB, la aritmética sobre los picos
