@@ -1010,8 +1010,8 @@ procesos, mientras que el Modelo Unificado despacha el mismo trabajo en menos
     \caption{Tiempo relativo al \emph{baseline} de cada experimento frente a su
     ocupación temporal de la GPU, en porcentaje absoluto, sin
     \texttt{torch.compile}: un punto por par
-    (experimento, estrategia) y un panel por clase de tamaño, con los mismos
-    ejes en los tres. Los marcadores siguen la convención de la
+    (experimento, estrategia) sobre los quince experimentos. Los marcadores
+    siguen la convención de la
     Figura~\ref{fig:power_time}; el \emph{baseline} aparece como una serie más y
     queda fuera de la elección de nombres.}
     \label{fig:scatter_util}
@@ -1027,13 +1027,18 @@ desperdicio que motiva toda esta tesina---. Cuando no lo compra, como en Ray
 sobre E06, la utilización alta no indica aprovechamiento sino \emph{overhead}: el
 dispositivo está ocupado coordinando procesos.
 
-La Figura~\ref{fig:scatter_util} lo muestra de forma directa: sobre los once
+La Figura~\ref{fig:scatter_util} lo muestra de forma directa: sobre los quince
 experimentos la ocupación y el tiempo relativo apenas se relacionan
-($R^2 = 0.05$). Separar por clase de tamaño agrega además algo que el conjunto,
-mirado de una vez, no deja ver: la nube entera se corre hacia la derecha panel
-a panel. En modelos pequeños el \emph{baseline} ocupa la GPU alrededor de
-un 20\,\% y hay margen de sobra; en los grandes todo se apelmaza contra el
-90--100\,\%, y es ahí donde la ganancia se agota. Casi todas las estrategias
+($R^2 = 0.01$; restringido a los once de ensamble y validación cruzada,
+$0.05$). Saber en qué clase de tamaño cae cada punto agrega algo que la nube,
+mirada de una vez, no deja ver, y son las cifras del \emph{baseline} de más
+arriba las que lo dan: en modelos pequeños ocupa la GPU alrededor de un
+20\,\% y hay margen de sobra, mientras que en los grandes arranca ya por
+encima del 55\,\% y MPS y Ray se apelmazan contra el 91--99\,\%. Es ahí donde
+la ganancia se agota para las dos: no queda ocupación que ganar. El Modelo
+Unificado es la excepción ---entre el 54 y el 93\,\% en esos mismos cuatro
+experimentos--- y es también el único que ahí llega a perder contra el
+\emph{baseline}, que son las dos caras de lo mismo. Casi todas las estrategias
 caen por debajo de su \emph{baseline} y a su derecha ---menos tiempo, más
 utilización---, pero hay excepciones en las dos direcciones. En E09 el Modelo
 Unificado queda por debajo y a la \emph{izquierda} del \emph{baseline}: recorta el tiempo un
@@ -1823,9 +1828,8 @@ fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
     \includegraphics[width=\textwidth]{workload_nocompile/energy_vs_vram.png}
     \caption{Costo en energía, sobre el eje vertical, frente a costo en memoria,
     sobre el horizontal: ambos relativos al \emph{baseline} de cada experimento
-    y en ejes logarítmicos, sin \texttt{torch.compile}, con un panel por clase
-    de tamaño y los mismos ejes
-    en los tres. Los marcadores siguen la convención de la
+    y en ejes logarítmicos, sin \texttt{torch.compile}, sobre los quince
+    experimentos. Los marcadores siguen la convención de la
     Figura~\ref{fig:power_time}, con la estrella en $(1\times, 1\times)$.}
     \label{fig:energy_vs_vram}
 \end{figure}
