@@ -48,7 +48,13 @@ completitud del grupo ($T_{\text{group}}$), el \emph{throughput} agregado, la
 energía total consumida (J; véase \S\ref{sec:prev:energy}), la utilización de
 GPU y métricas individuales por \emph{job}. El \emph{speedup} se calcula como
 $T_{\text{seq}} / T_{\text{ejec}}$. Cada combinación se ejecutó de forma
-independiente tres veces y se reporta la media. El estudio de ablación
+independiente tres veces y se reporta la media. Conviene dar de entrada la vara
+contra la que leer cualquier diferencia que las tablas citen: sobre las 144
+celdas de la campaña principal, el coeficiente de variación entre esas tres
+corridas tiene una mediana del 1.5\,\% en tiempo, del 1.6\,\% en energía y del
+0.9\,\% en utilización. El pico de VRAM es la excepción, con un 6.2\,\% y colas
+que llegan al 20, porque no mide la huella de un modelo sino la marca de agua
+del asignador de PyTorch (\S\ref{sec:exp:vram}). El estudio de ablación
 (\S\ref{sec:exp:ablation}) se ejecutó con dos corridas por configuración, por
 su costo ---la barrida completa supera las trece horas de GPU por pasada---, y
 eso condiciona lo que puede afirmarse: con $n=2$ las diferencias de pocos

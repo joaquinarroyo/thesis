@@ -5,7 +5,7 @@
 \begin{adjustbox}{center}
 \begin{tabular}{@{} l l l c c l c r r r r @{}}
 \toprule
-\textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tam.} & \textbf{$N$} & \textbf{Ejecutor} & \textbf{Compilado} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{Spd} \\
+\textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tam.} & \textbf{$K$} & \textbf{Estrategia} & \textbf{Compilado} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{Spd} \\
 \midrule
 E07 & MobileNetV3-S & CIFAR-10 & Peq. & 3 & \multirow{2}{*}{Baseline} & $\times$ & 105 & 24.1 & 117 & --- \\
  &  &  &  &  &  & $\checkmark$ & 210 & 13.3 & 61.4 & 0.50$\times$ \\
@@ -57,7 +57,7 @@ E11 & ResNet-50 & CIFAR-100 & Gr. & 5 & \multirow{2}{*}{Baseline} & $\times$ & 1
 
 \vspace{6pt}
 \noindent{\scriptsize
-\textbf{$N$}: n\'{u}mero de \emph{jobs} del grupo.
+\textbf{$K$}: n\'{u}mero de \emph{jobs} del grupo.
 \quad\textbf{Tiempo}\,(s): del grupo completo.
 \quad\textbf{$U$}\,(\%): utilizaci\'{o}n media del dispositivo.
 \quad\textbf{Ef.}\,(m/J): muestras procesadas sobre energ\'{i}a consumida.
