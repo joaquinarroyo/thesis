@@ -709,9 +709,9 @@ no latencia debería preferir MPS incluso en HPO.
 
 La ejecución secuencial opera el acelerador en su punto de menor estrés
 térmico, pero al extenderse durante mucho más tiempo su energía total resulta
-la mayor en 25 de las 30 combinaciones de experimento y compilación. Las cinco
-excepciones son informativas: el Modelo Unificado en E03 con y sin
-compilación, Ray en E14 con ambas, y en E07 con compilación tanto Ray como
+la mayor en 26 de las 30 combinaciones de experimento y compilación. Las cuatro
+excepciones son informativas: el Modelo Unificado en E03 sin compilación, Ray
+en E14 con ambas configuraciones, y en E07 con compilación tanto Ray como
 MPS. En todas ellas
 la estrategia concurrente obtiene un \emph{speedup} escaso o nulo, de modo que
 sostiene mayor potencia sin acortar proporcionalmente el tiempo. Esto matiza
@@ -778,9 +778,9 @@ sobre el del secuencial, por estrategia y por tipo de carga.
 
 
 Cabe esperar que la ejecución secuencial marque el piso, porque nunca hay más
-de un modelo residente, y así ocurre en 86 de las 90 combinaciones medidas.
-Las cuatro excepciones ---el Modelo Unificado en E03 y E05, y MPS en E03 con
-compilación--- son un artefacto del asignador de memoria y conviene aclararlo
+de un modelo residente, y así ocurre en 87 de las 90 combinaciones medidas.
+Las tres excepciones ---el Modelo Unificado en E03 con y sin compilación, y MPS
+en E03 con compilación--- son un artefacto del asignador de memoria y conviene aclararlo
 antes de leer la figura. El ejecutor secuencial recorre los $K$ trabajos
 dentro de un mismo proceso, de modo que la reserva del \emph{caching
 allocator} de PyTorch se arrastra de un trabajo al siguiente: lo que se mide
@@ -1154,10 +1154,11 @@ compilación cambia la numérica, así que el mismo criterio se aplica sobre el
 corte con \texttt{torch.compile} en las Figuras~\ref{fig:quality_acc_compile}
 y~\ref{fig:quality_loss_compile}. Las dos comparten escala con sus pares sin
 compilar, de modo que una barra más alta es una desviación más grande y no un
-eje distinto. Se sostiene: 32 de 39 celdas dentro de banda en \emph{accuracy} y
-33 de 39 en pérdida, contra 34 y 32 sin compilar. El apartamiento tampoco tiene
-signo ---hay celdas por encima y por debajo del \emph{baseline} en ambas
-métricas---, que es lo que distingue el ruido de una degradación.
+eje distinto. Se sostiene, con algo menos de holgura: 30 de 39 celdas dentro de
+banda en \emph{accuracy} y 33 de 39 en pérdida, contra 34 y 32 sin compilar. El
+apartamiento tampoco tiene signo ---hay celdas por encima y por debajo del
+\emph{baseline} en ambas métricas---, que es lo que distingue el ruido de una
+degradación.
 
 \begin{figure}[!ht]
     \centering
@@ -1179,7 +1180,7 @@ métricas---, que es lo que distingue el ruido de una degradación.
 
 Lo que sí cambia es dónde caen. Sin compilar las celdas fuera de banda se
 reparten entre las tres estrategias; con compilación se concentran en el
-Modelo Unificado, que aparece en cuatro de las siete de \emph{accuracy} y en
+Modelo Unificado, que aparece en cuatro de las nueve de \emph{accuracy} y en
 cinco de las seis de pérdida, con E11 marcando el apartamiento mayor de todo
 el conjunto (un 30\,\% de pérdida relativa contra una banda de $\pm 9{,}4$).
 Es el resultado esperable: de las tres estrategias, es la única cuya numérica
