@@ -191,7 +191,10 @@ construido aquí es el instrumento para hacerlo, y salvo la extensión al
 escenario de nube ---que exigiría modelar llegadas continuas de trabajos, algo
 que este banco no contempla--- todas pueden evaluarse sobre las mismas cargas y
 con el mismo esquema de métricas, de modo que sus resultados serían
-directamente comparables con los del Capítulo~\ref{sec:experiments}.
+directamente comparables con los del Capítulo~\ref{sec:experiments}. Van
+ordenadas por el impacto que cabe esperarles y no por el orden en que el
+capítulo anterior las fue dejando planteadas: las tres primeras son las que
+cambiarían un resultado de esta tesina y no sólo la implementación.
 
 \begin{itemize}
     \item \textbf{Poda de configuraciones en optimización de hiperparámetros.}
@@ -216,33 +219,6 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     cual descartar es seguro es entonces un parámetro que la extensión debe
     exponer, y no una constante del planificador.
 
-    \item \textbf{Verificación automática de la vectorización por \emph{bucket}.}
-    La condición que \texttt{vmap} impone sobre el código transformado
-    (\S\ref{sec:method:unified}) se resolvió aquí de forma acotada, cubriendo
-    las capas con estado de los cinco modelos evaluados. Incorporar un modelo
-    con otras capas con estado exigiría repetir ese análisis, y nada lo
-    advertiría automáticamente.
-
-    La línea que se desprende no es un analizador estático de pureza. Aunque
-    existen herramientas que lo implementan para otros
-    lenguajes~\cite{infer_purity}, incluso una perfecta miraría el lugar
-    equivocado: que la capa sea impura ya se sabe, y lo que puede fallar ---que
-    la regla de \emph{batching} interponga una copia--- ocurre por debajo del nivel
-    que el análisis estático observa. La verificación tiene que ser dinámica, y
-    admite una formulación barata: al construir un \emph{bucket}, contrastar qué
-    \emph{buffers} modifica un paso por la ruta vectorizada contra uno por la ruta
-    \emph{eager}, y caer a esta última cuando difieran. Un filtro previo la abarata
-    sin decidir nada, ya que un módulo sin \emph{buffers} no tiene estado que perder.
-
-    Esa verificación complementa al tratamiento por capa en lugar de
-    reemplazarlo, y de ahí surge la pregunta que decidiría cuándo conviene cada
-    uno: especializar una capa tiene un costo fijo por paso que se diluye entre
-    los $K$ sub-modelos, mientras que confiar en la verificación cuesta la
-    vectorización completa de ese \emph{bucket}. Como la fusión rinde poco con $K$
-    pequeño, cabe esperar un umbral por debajo del cual la caída a \emph{eager} sea
-    prácticamente gratuita; determinarlo indicaría a partir de qué punto vale
-    la pena especializar una capa nueva.
-
     \item \textbf{Caracterización del techo de aprovechamiento.}
     El estimador de paralelismo decide cuántos trabajos correr en concurrencia
     a partir de un modelo estático de recursos ---VRAM libre, núcleos de CPU y
@@ -257,6 +233,22 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     \emph{profiler} (\texttt{ncu}, CUPTI) que serializan los lanzamientos y
     por lo tanto impiden medir el tiempo \emph{wall-clock}, que es el eje central de esta
     tesina.
+
+    \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
+    Salus~\cite{salus} y Zico~\cite{zico} muestran que conmutar trabajos en el
+    límite de una iteración y compartir la memoria efímera entre ellos permite
+    sostener más entrenamientos concurrentes de los que admite una asignación
+    estática. Ambos sistemas necesitan un runtime intermediario para lograrlo,
+    porque los procesos que planifican no se observan entre sí. El Modelo
+    Unificado no tiene esa barrera: sus sub-modelos comparten proceso, contexto
+    y asignador de memoria, de modo que la fase de cada uno ---\emph{forward},
+    \emph{backward}, actualización de pesos--- es directamente observable. Escalonar
+    la ejecución de los \emph{buckets} para que el \emph{backward} de uno, que libera
+    activaciones, solape con el \emph{forward} de otro, que las reserva, reduciría el
+    pico agregado de VRAM sin modificar el \emph{stack} CUDA ni el \emph{framework}. Esta
+    línea es complementaria al \emph{offload} de pesos del \emph{Model
+    Separator}, que se retoma más abajo: aquél ataca la memoria persistente de
+    los sub-modelos ya terminados, ésta la efímera de los que siguen activos.
 
     \item \textbf{El \emph{loader} compartido, en sus dos direcciones.}
     Dentro de un \emph{bucket} cuyos trabajos comparten partición ---el caso de los
@@ -292,6 +284,33 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     de \emph{batch} efectivo, y con él la equivalencia con una validación cruzada
     ejecutada de forma independiente.
 
+    \item \textbf{Verificación automática de la vectorización por \emph{bucket}.}
+    La condición que \texttt{vmap} impone sobre el código transformado
+    (\S\ref{sec:method:unified}) se resolvió aquí de forma acotada, cubriendo
+    las capas con estado de los cinco modelos evaluados. Incorporar un modelo
+    con otras capas con estado exigiría repetir ese análisis, y nada lo
+    advertiría automáticamente.
+
+    La línea que se desprende no es un analizador estático de pureza. Aunque
+    existen herramientas que lo implementan para otros
+    lenguajes~\cite{infer_purity}, incluso una perfecta miraría el lugar
+    equivocado: que la capa sea impura ya se sabe, y lo que puede fallar ---que
+    la regla de \emph{batching} interponga una copia--- ocurre por debajo del nivel
+    que el análisis estático observa. La verificación tiene que ser dinámica, y
+    admite una formulación barata: al construir un \emph{bucket}, contrastar qué
+    \emph{buffers} modifica un paso por la ruta vectorizada contra uno por la ruta
+    \emph{eager}, y caer a esta última cuando difieran. Un filtro previo la abarata
+    sin decidir nada, ya que un módulo sin \emph{buffers} no tiene estado que perder.
+
+    Esa verificación complementa al tratamiento por capa en lugar de
+    reemplazarlo, y de ahí surge la pregunta que decidiría cuándo conviene cada
+    uno: especializar una capa tiene un costo fijo por paso que se diluye entre
+    los $K$ sub-modelos, mientras que confiar en la verificación cuesta la
+    vectorización completa de ese \emph{bucket}. Como la fusión rinde poco con $K$
+    pequeño, cabe esperar un umbral por debajo del cual la caída a \emph{eager} sea
+    prácticamente gratuita; determinarlo indicaría a partir de qué punto vale
+    la pena especializar una capa nueva.
+
     \item \textbf{Completar el diseño original y llevarlo a su escenario.}
     Esta implementación omite dos componentes del sistema de referencia: el
     \emph{Model Separator}, que al terminar un sub-modelo copia sus pesos a
@@ -307,21 +326,5 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     construido aquí no puede evaluar sin extenderse, porque exige modelar
     llegadas, y la única que permitiría comparar ambos enfoques en igualdad de
     condiciones sobre el escenario original.
-
-    \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
-    Salus~\cite{salus} y Zico~\cite{zico} muestran que conmutar trabajos en el
-    límite de una iteración y compartir la memoria efímera entre ellos permite
-    sostener más entrenamientos concurrentes de los que admite una asignación
-    estática. Ambos sistemas necesitan un runtime intermediario para lograrlo,
-    porque los procesos que planifican no se observan entre sí. El Modelo
-    Unificado no tiene esa barrera: sus sub-modelos comparten proceso, contexto
-    y asignador de memoria, de modo que la fase de cada uno ---\emph{forward},
-    \emph{backward}, actualización de pesos--- es directamente observable. Escalonar
-    la ejecución de los \emph{buckets} para que el \emph{backward} de uno, que libera
-    activaciones, solape con el \emph{forward} de otro, que las reserva, reduciría el
-    pico agregado de VRAM sin modificar el \emph{stack} CUDA ni el \emph{framework}. Esta
-    línea es complementaria al \emph{offload} de pesos descrito más arriba: aquella
-    ataca la memoria persistente de los sub-modelos ya terminados, esta la
-    memoria efímera de los que siguen activos.
 
 \end{itemize}
