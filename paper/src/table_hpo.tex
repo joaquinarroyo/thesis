@@ -5,7 +5,7 @@
 \begin{adjustbox}{center}
 \begin{tabular}{@{} l l l c c l c r r r r r @{}}
 \toprule
-\textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tam.} & \textbf{$N$} & \textbf{Ejecutor} & \textbf{Compilado} & \textbf{Tiempo}\,(s) & \textbf{Thr.}\,(m/s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{Spd} \\
+\textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tam.} & \textbf{$K$} & \textbf{Estrategia} & \textbf{Compilado} & \textbf{Tiempo}\,(s) & \textbf{Thr.}\,(m/s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{Spd} \\
 \midrule
 E12 & ResNet-18 & CIFAR-10 & Med. & 6 & \multirow{2}{*}{Baseline} & $\times$ & 249 & 4.8k & 59.8 & 78.4 & --- \\
  &  &  &  &  &  & $\checkmark$ & 289 & 4.2k & 49.8 & 73.5 & 0.86$\times$ \\
@@ -72,7 +72,7 @@ E15 & MobileNetV3-S & CIFAR-100 & Peq. & 9 & \multirow{2}{*}{Baseline} & $\times
 
 \vspace{6pt}
 \noindent{\scriptsize
-\textbf{$N$}: n\'{u}mero de \emph{trials} HPO.\quad\textbf{Thr.}\,(m/s): miles de muestras por segundo.
+\textbf{$K$}: n\'{u}mero de \emph{trials} HPO.\quad\textbf{Thr.}\,(m/s): miles de muestras por segundo.
 \quad\textbf{Tiempo}\,(s): del grupo completo.
 \quad\textbf{$U$}\,(\%): utilizaci\'{o}n media del dispositivo.
 \quad\textbf{Ef.}\,(m/J): muestras procesadas sobre energ\'{i}a consumida.

@@ -1,9 +1,7 @@
-El problema de compartir eficientemente una GPU entre múltiples trabajos de
-entrenamiento concurrentes ha sido abordado desde distintos niveles de la pila
-de software. En este capítulo se revisan los trabajos más relevantes,
-organizados según el nivel en el que operan: mecanismos de partición a nivel
-de \emph{driver}, sistemas de planificación y gestión de recursos, esquemas de
-unificación a nivel de \emph{framework}, y estudios de eficiencia energética.
+El problema de compartir una GPU entre varios entrenamientos concurrentes se
+abordó desde distintos niveles de la pila de software, y por ese nivel se
+ordenan acá los trabajos: el \emph{driver}, la planificación de recursos, la
+unificación dentro del \emph{framework} y, aparte, la medición de energía.
 
 % -----------------------------------------------------------------------
 \section{Compartición de GPU a nivel de \texorpdfstring{\emph{driver}}{\emph{driver}}}
@@ -44,14 +42,18 @@ MISO~\cite{miso} propone usar MPS como herramienta de \emph{profiling} liviana p
 predecir la partición MIG óptima en clusters multi-tenant, logrando hasta un
 49\,\% de reducción en tiempo de completitud de \emph{jobs} respecto de una
 configuración no particionada. MIGER~\cite{miger} va un paso más allá e integra
-MIG y MPS en un esquema de dos niveles ---MIG para aislamiento espacial entre
-tenants, MPS para multiplexación temporal dentro de cada instancia--- mejorando
-tanto la utilización como el \emph{throughput} agregado. Dado que ambos sistemas
+MIG y MPS en un esquema de dos niveles ---MIG para aislamiento por hardware
+entre \emph{tenants}, MPS para compartición espacial de los SMs dentro de cada
+instancia--- con el fin de co-ubicar trabajos de inferencia sensibles a
+latencia con trabajos de entrenamiento sin violar las garantías de calidad de
+servicio de los primeros; reporta mejoras de tiempo de completitud del 36 y del
+$46{,}6$\,\% frente al estado del arte basado en MIG y en MPS
+respectivamente. Dado que ambos sistemas
 requieren GPUs Ampere o posteriores, sus resultados no son directamente
 comparables con los de esta tesina. Son, sin embargo, un respaldo indirecto
 de la premisa que aquí se evalúa: aun disponiendo de particionamiento por
-hardware, MIGER recurre a MPS como mecanismo de multiplexación \emph{dentro}
-de cada instancia, que es precisamente el escenario de una única GPU
+hardware, MIGER recurre a MPS como mecanismo de compartición espacial
+\emph{dentro} de cada instancia, que es precisamente el escenario de una única GPU
 compartida entre varios entrenamientos.
 
 El estudio empírico más cercano al de esta tesina es el de Robroek et
@@ -90,9 +92,13 @@ activos. Salus actúa como runtime intermediario entre el \emph{framework} de
 aprendizaje profundo y la GPU,
 lo que le permite implementar políticas de \emph{scheduling} flexibles
 ---planificación por prioridad, \emph{packing} de \emph{jobs} pequeños--- sin requerir
-modificaciones al hardware. En \emph{workloads} mixtos, Salus reporta mejoras de entre
-$2\times$ y $7\times$ en tiempo de completitud de \emph{jobs} y una utilización de GPU
-sostenida por encima del 80\,\% frente al 30\,\% de la ejecución exclusiva.
+modificaciones al hardware. Salus reporta una mejora de $3{,}19\times$ en el
+tiempo medio de completitud de \emph{jobs} de entrenamiento respecto de FIFO,
+de $2{,}38\times$ en el \emph{makespan} de una campaña de búsqueda de
+hiperparámetros, y de $42\times$ en utilización de GPU para inferencia frente a
+no compartir el dispositivo ---$7\times$ frente a MPS---. Su motivación parte
+de una observación del mismo orden que la de esta tesina: la utilización media
+de memoria de GPU suele quedar por debajo del 50\,\%.
 Ambas primitivas requieren un runtime intermediario ---una capa que se
 interpone entre el \emph{framework} y el \emph{driver}, y que asume ella misma la gestión de
 la memoria y el despacho del cómputo--- precisamente porque los
@@ -141,21 +147,20 @@ Lo que sí ilustra es que alternar trabajos sobre una misma GPU tiene un costo
 lo bastante alto como para justificar mecanismos dedicados a evitarlo.
 
 En conjunto, los sistemas de planificación de la literatura operan \emph{desde
-adentro} del \emph{stack}: se ubican por debajo del \emph{framework} y asumen ellos mismos
-la gestión de la memoria y el despacho del cómputo. Salus reemplaza el
-servicio de ejecución del \emph{framework} para planificar a granularidad de
-iteración; Zico sustituye el asignador por un \emph{memory manager} unificado
-que atiende a todos los entrenamientos a la vez; PipeSwitch controla el
-traslado de los pesos capa por capa. Esa posición les da tres capacidades
-concretas: preemptar un entrenamiento en el límite de una iteración, reasignar
-memoria entre \emph{jobs} en función de su fase, y solapar transferencias con cómputo
-conociendo la estructura del modelo. MPS y
-Ray, en cambio, operan desde afuera: no ven las reservas de memoria del
-\emph{framework}, no pueden interrumpir un \emph{job} en curso ni conocen la estructura
-interna del modelo, y a cambio son aplicables sin modificación a cualquier
-código PyTorch existente. Esta diferencia arquitectural explica por qué los
-\emph{speedups} reportados por Salus o Zico superan frecuentemente los de las
-estrategias evaluadas aquí.
+adentro} del \emph{stack}: se ubican por debajo del \emph{framework} y asumen
+ellos mismos la gestión de la memoria y el despacho del cómputo, lo que les
+permite expropiar un entrenamiento en el límite de una iteración, reasignar
+memoria entre \emph{jobs} según su fase y solapar transferencias con cómputo
+conociendo la estructura del modelo. MPS y Ray, en cambio, operan desde afuera:
+no ven las reservas de memoria del \emph{framework}, no pueden interrumpir un
+\emph{job} en curso ni conocen la estructura interna del modelo, y a cambio son
+aplicables sin modificación a cualquier código PyTorch existente. Esa
+diferencia arquitectural es la que hace que sus
+cifras no se comparen directamente con las de aquí: Salus mide tiempo medio de
+completitud sobre una cola con expropiación y Zico, memoria compartida entre
+trabajos que se alternan, mientras este banco mide el tiempo de un grupo fijo
+que arranca y termina junto. Lo que un \emph{runtime} intermediario compra ---y
+lo que cuesta adoptarlo--- queda fuera del alcance de esta evaluación.
 
 % -----------------------------------------------------------------------
 \section{Unificación de modelos a nivel de \texorpdfstring{\emph{framework}}{\emph{framework}}}
@@ -171,15 +176,15 @@ HFTA~\cite{hfta} (\emph{Horizontally Fused Training Array}) introduce la
 arquitecturas neuronales (\emph{neural architecture search}, NAS) suelen
 entrenar el mismo modelo con distintos hiperparámetros, HFTA fusiona los
 operadores
-del mismo tipo y forma de $N$ modelos en un único operador procesado en lote que
-equivale matemáticamente a las $N$ operaciones individuales pero que aprovecha
+del mismo tipo y forma de $K$ modelos en un único operador procesado en lote que
+equivale matemáticamente a las $K$ operaciones individuales pero que aprovecha
 las primitivas optimizadas del hardware (e.g., una única convolución de
-$N \cdot b$ muestras en lugar de $N$ convoluciones de $b$ muestras). Evaluado
+$K \cdot B$ muestras en lugar de $K$ convoluciones de $B$ muestras). Evaluado
 sobre seis arquitecturas de aprendizaje profundo en GPUs y TPUs, HFTA reporta
 aceleraciones de hasta
 $15.1\times$ respecto de la ejecución secuencial de cada \emph{job} en el mismo acelerador. La
 limitación principal del enfoque es su restricción a \emph{workloads}
-\emph{homogéneos}: los $N$ modelos deben tener exactamente el mismo tipo y
+\emph{homogéneos}: los $K$ modelos deben tener exactamente el mismo tipo y
 dimensiones de operadores, lo que excluye escenarios de validación cruzada con
 distintas arquitecturas o HPO que modifique la topología de la red. Además,
 HFTA requiere adaptar el código del modelo para exponer los operadores que
@@ -188,8 +193,8 @@ serán fusionados, lo que implica una inversión de integración no trivial.
 UnifiedNN~\cite{unifiednn} aborda el mismo problema ---el entrenamiento
 concurrente de múltiples modelos en una GPU--- desde una arquitectura
 distinta. A diferencia de HFTA, que fusiona matemáticamente los operadores de
-$N$ modelos idénticos en un único operador procesado en lote, Taki et al.\
-proponen encapsular $N$ modelos de arquitecturas distintas en un contenedor
+$K$ modelos idénticos en un único operador procesado en lote, Taki et al.\
+proponen encapsular $K$ modelos de arquitecturas distintas en un contenedor
 compartido ---un ``modelo híbrido unificado''--- donde cada sub-modelo
 conserva su propio optimizador y función de pérdida pero comparte un único
 contexto CUDA con tensores y allocations de memoria comunes. El trabajo reporta hasta un
@@ -199,15 +204,10 @@ de reducción, respectivamente, frente a PipeDream~\cite{pipedream} y
 DropIT~\cite{dropit}.
 
 Un aspecto que ninguno de estos trabajos aborda es la interacción entre la
-concurrencia y la compilación estática de modelos.
-PyTorch 2.0 introdujo \texttt{torch.compile}~\cite{ansel2024pytorch2}, que usa
-\emph{TorchDynamo} para capturar el grafo de cómputo y \emph{TorchInductor}
-para generar \emph{kernels} CUDA fusionados; cuando el grafo es estático entre
-iteraciones, \emph{CUDA Graphs} permite reproducir toda la secuencia de
-\emph{kernels} con una única llamada al \emph{driver}, eliminando el \emph{overhead} de lanzamiento.
-Tanto HFTA como UnifiedNN se evalúan sin este mecanismo, y ningún trabajo
-previo estudia cómo \texttt{torch.compile} interactúa con estrategias de
-concurrencia. Esta tesina cubre esa brecha con un diseño cruzado: las cuatro
+concurrencia y la compilación estática de modelos
+(\S\ref{sec:prev:pytorch}). Tanto HFTA como UnifiedNN se evalúan sin ella, y
+ningún trabajo previo estudia cómo \texttt{torch.compile} interactúa con
+estrategias de concurrencia. Esta tesina cubre esa brecha con un diseño cruzado: las cuatro
 estrategias por las dos configuraciones de compilación sobre los mismos quince
 experimentos, que es lo que permite estimar el efecto de cada factor y su
 interacción en vez de comparar dos estudios paralelos.
@@ -257,7 +257,27 @@ de magnitud en eficiencia energética entre distintas categorías de hardware.
 Si bien MLPerf Power se enfoca en \emph{benchmarks} estandarizados a escala
 industrial ---y no aborda directamente la concurrencia de \emph{jobs} en una única GPU
 de propósito general---, establece el marco metodológico que justifica incluir
-la energía como métrica primaria en esta tesina. En el contexto de la
+la energía como métrica primaria en esta tesina.
+
+Existe además una línea de trabajo que interviene sobre el consumo en lugar de
+sólo medirlo, y que conviene situar porque delimita por contraste lo que este
+trabajo aporta. Zeus~\cite{zeus} caracteriza el compromiso entre energía y
+tiempo en el entrenamiento de redes profundas y muestra que el tamaño de
+\emph{minibatch} y el límite de potencia lo gobiernan, de modo que la energía
+no es un dato de la carga sino algo que se puede elegir. EnvPipe~\cite{envpipe}
+lo aplica al entrenamiento distribuido en \emph{pipeline}, estirando la
+ejecución de las etapas que tienen holgura para bajar su frecuencia sin mover
+el tiempo total. Perseus~\cite{perseus} generaliza esa idea con el nombre de
+\emph{energy bloat}: la energía que se gasta sin hacer avanzar el trabajo,
+porque una parte del sistema espera a otra. Los tres estudian el consumo de un
+entrenamiento que ocupa el acelerador solo, o un conjunto de aceleradores
+dedicados a una única corrida; ninguno lo estudia en el eje que esta tesina
+recorre, que es el de varios entrenamientos independientes compartiendo un
+mismo dispositivo. El \emph{energy bloat} de Perseus es, sin embargo, el
+fenómeno que aparece acá cuando la concurrencia eleva la potencia media sin
+proporción con el trabajo completado (\S\ref{sec:exp:energy}).
+
+En el contexto de la
 compartición de GPU, una estrategia que reduce el tiempo total de ejecución no
 necesariamente reduce la energía consumida: la concurrencia aumenta la carga
 media sobre el acelerador, lo que puede incrementar la potencia instantánea y
@@ -272,7 +292,10 @@ adoptado por herramientas de \emph{profiling} de NVIDIA y permite estimar el con
 con resolución de milisegundos sin instrumentar el código del modelo. Una
 limitación conocida de este método es que NVML reporta la potencia total del
 dispositivo, incluyendo los circuitos de la placa base y la DRAM, y no permite
-atribuir consumo a un proceso individual bajo MPS. En la literatura, la mayoría
-de los trabajos de compartición de GPU omiten el análisis energético o lo
-reportan solo como potencia media; esta tesina lo trata como métrica primaria
-comparable entre estrategias.
+atribuir consumo a un proceso individual bajo MPS. La energía sí se estudia en
+entrenamiento ---es la línea del párrafo anterior--- pero no sobre el eje de la
+compartición entre trabajos concurrentes: ninguno de los sistemas de
+\S\ref{sec:related:driver} y \S\ref{sec:related:scheduling} reporta consumo, y los
+que lo optimizan lo hacen sobre una corrida que ocupa el dispositivo sola. Esta
+tesina lo trata como métrica primaria y comparable entre estrategias, que es
+donde el hueco está.

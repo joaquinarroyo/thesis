@@ -1,15 +1,10 @@
 \chapter{Equivalencia algebraica del Modelo Unificado}
 \label{sec:apx:algebra}
 
-Todo el Capítulo~\ref{sec:experiments} compara tiempos de pared entre
-estrategias de ejecución, y esa comparación solo tiene sentido si todas
-computan la misma función. Si el Modelo Unificado resultara más rápido porque
-hace \emph{menos} trabajo, o trabajo distinto, los \emph{speedups} reportados no
-medirían nada. La objeción natural es directa: apilar $K$ modelos, sumar sus
-pérdidas y retropropagar una sola vez, ¿no los acopla entre sí?
-
-Este apéndice responde que no, y precisa el alcance de esa respuesta: dónde hay
-igualdad exacta con el entrenamiento aislado, dónde la igualdad es solo en
+La objeción natural al Modelo Unificado es directa: apilar $K$ modelos, sumar
+sus pérdidas y retropropagar una sola vez, ¿no los acopla entre sí? Este
+apéndice responde que no, y precisa el alcance de esa respuesta: dónde hay
+igualdad exacta con el entrenamiento aislado, dónde la igualdad es sólo en
 distribución y dónde directamente no la hay.
 
 % -----------------------------------------------------------------------
@@ -19,10 +14,10 @@ distribución y dónde directamente no la hay.
 Conviene empezar por el resultado. La Tabla~\ref{tab:apx:alcance} resume qué
 se preserva y qué no; el resto del apéndice lo justifica.
 
-\begin{table}[H]
+\begin{table}[!tp]
 \centering\small
-\caption{Alcance de la equivalencia entre el Modelo Unificado y los ejecutores
-  basados en procesos.}
+\caption{Alcance de la equivalencia entre el Modelo Unificado y las estrategias
+  basadas en procesos.}
 \label{tab:apx:alcance}
 \begin{tabular}{p{5.2cm} p{8.6cm}}
 \toprule
@@ -35,7 +30,8 @@ Gradiente por sub-modelo
     fusionado entrega los $K$ gradientes aislados. \\
 \addlinespace[3pt]
 Trayectoria del optimizador
-  & Proposición~\ref{prop:apx:sumavg}, para las tres familias utilizadas. \\
+  & Lema~\ref{lem:apx:pointwise} y Proposición~\ref{prop:apx:sumavg}, para las
+    tres familias utilizadas, cuya regla de actualización es puntual. \\
 \addlinespace[3pt]
 Emparejamiento predicción--etiqueta
   & Proposición~\ref{prop:apx:idx}. \\
@@ -60,11 +56,18 @@ Aleatoriedad en GPU bajo entrelazado
 \midrule
 \multicolumn{2}{l}{\emph{No igual, con cota}}\\
 \addlinespace[2pt]
-Muestras por época en la ruta vectorizada
+Factor de escalado de pérdida
+  & Observación~\ref{rem:apx:scaler}: bajo precisión mixta es uno solo para el
+    \emph{bucket}. Si un sub-modelo desborda, el paso se saltea para los $K$ y
+    el factor se reduce para los $K$. La trayectoria coincide condicionada a
+    que no haya desbordamiento. \\
+\addlinespace[3pt]
+Muestras por época, cuando el paso apila un lote por sub-modelo
   & Proposición~\ref{prop:apx:drop}: al descartar el último \emph{minibatch}
-    incompleto se consumen $\lfloor N/B \rfloor B$ muestras y no $N$. El
-    déficit relativo está acotado por $(B-1)/N$: en E01, con $B=128$ y
-    $N=50{.}000$, a lo sumo $0{,}25$\,\%. \\
+    incompleto se consumen $\lfloor N/B \rfloor B$ muestras y no $N$, en las
+    cargas que apilan un lote por sub-modelo o reparten los trabajos en varios
+    \emph{buckets}. Máximo medido en el banco: $0{,}16$\,\% (E16). En los
+    ensambles no hay descarte. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -147,6 +150,49 @@ El único estado mutable que interviene en el \emph{forward} son los \emph{buffe
 capas de normalización, que están apilados con la misma dimensión líder y se
 leen y escriben por fila (\S\ref{sec:method:unified}). Si fuesen compartidos,
 el Lema~\ref{lem:apx:sep} sería falso y nada de lo que sigue se sostendría.
+La afirmación es sobre el \emph{forward} y no sobre el paso completo: el paso
+sí tiene estado compartido, y de qué se trata y qué rompe se ve en la
+Observación~\ref{rem:apx:scaler}.
+
+Que los $K$ gradientes coincidan no basta, sin embargo, para que coincidan las
+$K$ trayectorias. En la implementación los sub-modelos comparten un solo tensor
+de parámetros y, cuando los hiperparámetros y el presupuesto de épocas son
+uniformes, un único grupo de parámetros del optimizador: hay un optimizador
+sobre $P \in \mathbb{R}^{K \times d}$ donde el entrenamiento aislado tiene $K$
+optimizadores sobre los $\theta_i \in \mathbb{R}^{d}$. Que las dos cosas den lo
+mismo es un enunciado aparte, y depende de una propiedad de la regla de
+actualización.
+
+\begin{lemma}[Actualización puntual]\label{lem:apx:pointwise}
+Sea $U$ la regla de actualización de un optimizador, con estado $s$ de la misma
+forma que el parámetro, y supóngase que $U$ es \emph{puntual}: la coordenada
+$(i,j)$ del nuevo parámetro y del nuevo estado depende únicamente de
+$\theta_i[j]$, $g_i[j]$, $s_i[j]$ y de hiperparámetros escalares. Entonces
+aplicar $U$ una vez sobre el tensor apilado $P$ con gradiente
+$\partial\mathcal{L}/\partial P$ produce, fila por fila, exactamente lo que
+producirían $K$ aplicaciones de $U$ sobre los $\theta_i$ con sus gradientes
+aislados.
+\end{lemma}
+
+\begin{proof}
+Por el Lema~\ref{lem:apx:sep} la fila $i$ del gradiente apilado es
+$m_i\nabla\mathcal{L}_i(\theta_i)$. Por puntualidad, la actualización de la
+fila $i$ no lee ninguna coordenada fuera de esa fila. La inducción sobre los
+pasos es inmediata, porque el estado hereda la misma estructura por filas.
+\end{proof}
+
+SGD ---con momento, \emph{dampening} y decaimiento acoplado---, Adam y AdamW
+satisfacen la hipótesis: sus reglas se escriben enteramente con operaciones
+elemento a elemento. No la satisfacen las que leen una norma sobre un conjunto
+de coordenadas: el recorte de gradiente por norma global, los optimizadores con
+normalización por capa ---LARS, LAMB--- y los de segundo momento factorizado
+---Adafactor---, porque bajo el apilado el conjunto sobre el que se toma la
+norma deja de ser el de un sub-modelo y pasa a ser la unión de los $K$. Ninguno
+de ellos interviene en esta implementación, y la restricción queda anotada:
+incorporar uno exigiría volver a la ruta de un optimizador por sub-modelo. Es
+también la razón por la que el diseño puede permitirse un solo grupo de
+parámetros cuando los hiperparámetros coinciden, y tiene que romperlo en varios
+cuando no.
 
 % -----------------------------------------------------------------------
 \section{Suma frente a promedio}
@@ -159,27 +205,42 @@ diferencia parece cosmética y no lo es.
 Sea $\bar{\mathcal{L}} = \frac{1}{K}\sum_i m_i \mathcal{L}_i$, de modo que el
 gradiente de cada bloque queda escalado por $1/K$. Entonces:
 \begin{enumerate}
-  \item Bajo SGD, entrenar con $\bar{\mathcal{L}}$ y tasa $\eta$ reproduce la
-        trayectoria de SGD con tasa $\eta/K$, distinta de la aislada.
-  \item Bajo Adam, escalar el gradiente por una constante $c>0$ equivale
-        exactamente a usar $\varepsilon' = \varepsilon/c$. El paso es
-        invariante solo en el límite $\varepsilon \to 0$.
+  \item Bajo SGD \emph{sin decaimiento de pesos} ---con o sin momento---,
+        entrenar con $\bar{\mathcal{L}}$ y tasa $\eta$ reproduce la
+        trayectoria de SGD con tasa $\eta/K$, distinta de la aislada. Con
+        decaimiento acoplado $\lambda>0$ no la reproduce con ninguna tasa.
+  \item Bajo Adam sin decaimiento, escalar el gradiente por una constante
+        $c>0$ equivale exactamente a usar $\varepsilon' = \varepsilon/c$. El
+        paso es invariante solo en el límite $\varepsilon \to 0$. Con
+        decaimiento acoplado vuelve a valer lo del punto anterior.
   \item Bajo AdamW, el decaimiento desacoplado no depende del gradiente, con lo
-        que no se reescala y la invariancia se pierde aun con $\varepsilon = 0$.
+        que no se reescala y la invariancia se pierde aun con $\varepsilon = 0$
+        y aun ajustando la tasa.
 \end{enumerate}
 \end{proposition}
 
 \begin{proof}
-(1) es inmediato: $\theta \leftarrow \theta - \eta\,(g/K) = \theta - (\eta/K)\,g$.
+(1) es inmediato mientras el paso no tenga más términos que el gradiente:
+$\theta \leftarrow \theta - \eta\,(g/K) = \theta - (\eta/K)\,g$. El momento
+sobrevive porque $b_t = \mu b_{t-1} + g_t$ es lineal en $g$, de modo que
+$g \mapsto g/K$ da $b_t \mapsto b_t/K$ y el paso es el de tasa $\eta/K$ con el
+mismo $\mu$. El decaimiento acoplado, en cambio, suma $\lambda\theta$ al
+gradiente antes de las recurrencias, y entonces
+\[
+  \theta \leftarrow \theta - \eta\left(\tfrac{g}{K} + \lambda\theta\right)
+  \;\neq\; \theta - \tfrac{\eta}{K}\left(g + \lambda\theta\right):
+\]
+promediar equivale a bajar la tasa \emph{y} multiplicar el decaimiento efectivo
+por $K$. La restricción es sobre $\lambda$, no sobre $\mu$.
 
-(2) Adam acumula $m_t = \beta_1 m_{t-1} + (1-\beta_1)g_t$ y
+(2) Adam acumula $s_t = \beta_1 s_{t-1} + (1-\beta_1)g_t$ y
 $v_t = \beta_2 v_{t-1} + (1-\beta_2)g_t^2$. Ambas recurrencias son lineales en
 sus entradas, de modo que sustituir $g_t \mapsto c\,g_t$ para todo $t$, con
-estado inicial nulo, da $m_t \mapsto c\,m_t$ y $v_t \mapsto c^2 v_t$; la
+estado inicial nulo, da $s_t \mapsto c\,s_t$ y $v_t \mapsto c^2 v_t$; la
 corrección de sesgo es un escalar y preserva esa homogeneidad. El paso queda
 \[
-  \frac{c\,\hat m_t}{\sqrt{c^2 \hat v_t} + \varepsilon}
-  \;=\; \frac{\hat m_t}{\sqrt{\hat v_t} + \varepsilon/c},
+  \frac{c\,\hat s_t}{\sqrt{c^2 \hat v_t} + \varepsilon}
+  \;=\; \frac{\hat s_t}{\sqrt{\hat v_t} + \varepsilon/c},
 \]
 que es el paso original con $\varepsilon$ reemplazado por $\varepsilon/c$.
 
@@ -188,10 +249,32 @@ $\theta \leftarrow \theta(1-\eta\lambda)$, expresión en la que el gradiente no
 interviene; ninguna reparametrización de $\varepsilon$ lo compensa.
 \end{proof}
 
-La suma preserva entonces la equivalencia exacta con el entrenamiento aislado
-para las tres familias de optimizador utilizadas, mientras que el promedio la
-rompe en SGD, la perturba en Adam y la rompe en AdamW. Sumar no es una
-convención de escritura.
+\begin{remark}[Escalado de pérdida bajo precisión mixta]\label{rem:apx:scaler}
+El entrenamiento en precisión mixta ---activo en quince de los diecisiete
+experimentos--- multiplica la pérdida por un factor $S_t$ antes del
+\emph{backward} y divide los gradientes por él antes del paso, de modo que la
+actualización es la misma a menos de redondeo. Ese factor, sin embargo, es
+único por \emph{bucket}: es estado compartido por los $K$ sub-modelos, y su
+calendario de crecimiento y retroceso es común. Se sigue de ahí que si el
+gradiente de un sub-modelo desborda el rango representable, el paso se saltea
+para todos y el factor se reduce para todos, mientras que $K$ procesos aislados
+habrían salteado sólo el suyo. La igualdad de la trayectoria vale entonces
+\emph{condicionada a que no haya desbordamiento} ---la situación habitual una
+vez que el factor se estabiliza--- y no es una identidad algebraica. Fusionar
+no aumenta por sí mismo la probabilidad de desbordar: por el
+Lema~\ref{lem:apx:sep} el gradiente de $\theta_i$ no depende de $K$, y sumar
+$K$ pérdidas no amplifica ningún gradiente por bloque.
+\end{remark}
+
+El patrón detrás de los tres puntos es uno solo: la invariancia bajo escalado
+del gradiente sobrevive exactamente mientras todos los términos del paso sean
+proporcionales al gradiente. Visto así, AdamW no es la excepción sino el caso
+general, y lo excepcional es la ausencia de decaimiento que vuelve verdaderos a
+los otros dos. La suma preserva entonces la equivalencia exacta con el
+entrenamiento aislado para las tres familias de optimizador utilizadas,
+mientras que el promedio la rompe en SGD, la perturba en Adam y la rompe en
+AdamW. Sumar evita tener que verificar esa condición, y no es una convención de
+escritura.
 
 % -----------------------------------------------------------------------
 \section{Alineación entre predicciones y etiquetas}
@@ -262,7 +345,7 @@ porque $\eta$ aparece como factor en todos los términos anteriores.
 Todas las afirmaciones se obtienen sustituyendo gradiente nulo en las
 recurrencias respectivas. Para (2), $b_t = \mu b_{t-1}$ da
 $b_{t_0+k} = \mu^k b_{t_0}$ y el desplazamiento es la serie geométrica de razón
-$\mu < 1$. Para (3), $m_t = \beta_1 m_{t-1}$ y $v_t = \beta_2 v_{t-1}$, de modo
+$\mu < 1$. Para (3), $s_t = \beta_1 s_{t-1}$ y $v_t = \beta_2 v_{t-1}$, de modo
 que mientras $\sqrt{\hat v_t} \gg \varepsilon$ el cociente se comporta como
 $(\beta_1/\sqrt{\beta_2})^k$ veces el paso inicial. Para (4), la recurrencia
 $\theta_{t+1} = \theta_t(1-\eta\lambda)$ se resuelve por iteración. La última
@@ -288,12 +371,11 @@ En ambos casos los sub-modelos de un \emph{bucket} terminan simultáneamente y l
 máscara nunca toma un valor distinto de uno.
 
 Que la campaña no atraviese ese caso explica por qué ningún número publicado
-depende de él, pero no sería razón suficiente para dar la equivalencia por
-buena: el mecanismo forma parte del diseño y la clave de \emph{bucketing} deja
-\texttt{epochs} deliberadamente afuera precisamente para admitir \emph{buckets} con
-presupuestos mixtos. Por eso la propiedad se verifica de forma directa y al
-margen de la campaña, con casos construidos para el efecto sobre las cuatro
-familias de la Proposición~\ref{prop:apx:freeze}: se comprueba que un
+depende de él, pero el mecanismo forma parte del diseño y la clave de
+\emph{bucketing} deja \texttt{epochs} afuera precisamente para admitir
+\emph{buckets} con presupuestos mixtos. Por eso la propiedad se verifica al
+margen de la campaña, con casos construidos sobre las cuatro familias de la
+Proposición~\ref{prop:apx:freeze}: se comprueba que un
 gradiente nulo por sí solo \emph{no} detiene a un sub-modelo con momento
 ---la contraparte empírica de los puntos (2) a (4)---, que anular su tasa de
 aprendizaje lo deja exactamente inmóvil mientras los demás siguen entrenando,
@@ -325,25 +407,17 @@ conjunta: esas fuentes de azar pasan de ser independientes entre miembros a
 estar perfectamente correlacionadas.
 
 En un ensamble eso importa por una razón que la exactitud individual no
-captura. La ganancia de un comité no proviene de que sus miembros sean buenos
-sino de que se equivoquen en muestras distintas~\cite{nnensembles}: promediar
-$K$ predicciones descuenta del error medio de los miembros un término de
-diversidad, de manera que dos ensambles cuyos miembros son igual de precisos
-pueden diferir en calidad según cuánto se correlacionen sus errores. En el
-límite en que los $K$ miembros fueran idénticos, cada uno conservaría su
-exactitud y el comité no valdría más que un modelo solo. Al compartir el
+captura: la ganancia de un comité no viene de que sus miembros sean buenos sino
+de que se equivoquen en muestras distintas~\cite{nnensembles}. Al compartir el
 \emph{loader}, la diversidad deja de tener el orden y el aumento como fuentes y
 queda librada a la inicialización, que el diseño sí mantiene distinta en cada
-sub-modelo. Cabe esperar entonces un efecto acotado ---la inicialización es la
-fuente de mayor peso---, pero su signo no es ambiguo: menos diversidad, a
-igualdad de exactitud individual, no puede mejorar al comité.
+sub-modelo. Cabe esperar un efecto acotado ---la inicialización es la fuente de
+mayor peso---, pero su signo no es ambiguo: menos diversidad, a igualdad de
+exactitud individual, no puede mejorar al comité.
 
-Ninguna medición del Capítulo~\ref{sec:experiments} es sensible a esa pérdida:
-la evaluación de calidad reporta la exactitud de cada sub-modelo por separado y
-no la del comité agregado, que el banco no calcula. El efecto de la correlación
-entre permutaciones sobre la calidad del ensamble queda, entonces, fuera de lo
-medido; observarlo exigiría combinar las predicciones de los $K$ miembros, que
-es una comparación distinta de las que este trabajo plantea.
+Ninguna medición del Capítulo~\ref{sec:experiments} es sensible a esa pérdida,
+porque la evaluación de calidad reporta la exactitud de cada sub-modelo por
+separado y no la del comité agregado, que el banco no calcula.
 \end{remark}
 
 \begin{remark}[Aleatoriedad en el dispositivo]\label{rem:apx:rng}
@@ -360,10 +434,14 @@ La tercera sí es una diferencia en el trabajo realizado, y admite una cota
 cerrada.
 
 \begin{proposition}[Muestras consumidas por época]\label{prop:apx:drop}
-La ruta vectorizada exige que todo \emph{minibatch} despachado tenga exactamente $B$
-muestras, porque un último lote incompleto cambiaría la forma del tensor
-apilado. Descartándolo, cada época consume $\lfloor N/B \rfloor B$ muestras en
-lugar de $N$, y el déficit relativo está acotado por
+Cuando el paso apila un \emph{minibatch} por sub-modelo ---la ruta que usan los
+\emph{buckets} cuyos miembros no comparten partición--- los $K$ lotes deben
+tener el mismo tamaño, porque el apilado sobre el eje de modelo exige forma
+común; y las particiones de $k$-fold difieren entre sí en una muestra, de modo
+que sin descarte las colas de los $K$ \emph{loaders} no coinciden.
+Descartando el último lote incompleto, cada época consume
+$\lfloor N/B \rfloor B$ muestras en lugar de $N$, y el déficit relativo está
+acotado por
 \begin{equation}
   \frac{N - \lfloor N/B \rfloor B}{N} \;=\; \frac{N \bmod B}{N}
   \;\le\; \frac{B-1}{N}.
@@ -375,12 +453,28 @@ La igualdad es la definición del resto entero y la desigualdad se sigue de
 $N \bmod B \le B-1$.
 \end{proof}
 
-Con los valores de E01 ---$B = 128$ sobre las $50{.}000$ imágenes de
-entrenamiento de CIFAR-10--- la cota vale $0{,}25$\,\%: a lo sumo $127$
-muestras de cada época quedan sin consumir, siempre las mismas en número pero
-no las mismas en identidad, porque el barajado cambia cuáles caen al final. La
-configuración más desfavorable del banco es la de \emph{batches} grandes sobre
-conjuntos chicos, y aun allí el déficit se mantiene por debajo del medio punto
-porcentual de la época. La condición de forma constante que lo motiva es la
-misma que habilita la captura del grafo, discutida en
-\S\ref{sec:method:unified}.
+El descarte no alcanza a todas las cargas, y conviene decir a cuáles sí. Los
+ensambles (E01--E06) reúnen sus $K$ miembros en un único \emph{bucket} sobre
+una partición idéntica, y esa combinación habilita un lazo simplificado que
+despacha el mismo \emph{minibatch} a los $K$ sub-modelos: como el eje de modelo
+no se apila con el de \emph{batch}, un último lote incompleto no cambia
+ninguna forma y el \emph{loader} no lo descarta. Donde sí se descarta es en las
+cargas que apilan un lote por sub-modelo ---validación cruzada, E07--E11--- y
+en las que reparten los trabajos en varios \emph{buckets} ---búsqueda de
+hiperparámetros, E12--E15, y multi-modelo, E16--E17---.
+
+Allí el déficit real es $N \bmod B$ y no la cota, que es holgada. El máximo del
+banco son $96$ muestras sobre $60{.}000$ en el par LeNet--MNIST de E16, un
+$0{,}16$\,\%, y en cinco de los once experimentos afectados es exactamente cero
+porque $B$ divide a $N$. Las muestras que caen no son siempre las mismas en
+identidad, porque el barajado cambia cuáles quedan al final, pero sí en
+número. La contabilidad de muestras del Capítulo~\ref{sec:experiments}
+descuenta ese resto, de modo que el \emph{throughput} reportado no se ve
+favorecido por lo que no se consumió.
+
+La condición de forma constante que motiva el descarte no es, sin embargo, la
+misma que habilita la captura del grafo. Esta última exige forma constante a lo
+largo de toda la corrida y es un requisito de la rama compilada
+(\S\ref{sec:method:unified}); aquélla exige sólo que los $K$ lotes de un mismo
+paso coincidan entre sí. Son dos condiciones distintas, y sólo la segunda vale
+también sin compilar.

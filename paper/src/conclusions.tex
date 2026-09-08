@@ -9,11 +9,15 @@ independientes: ensambles, validación cruzada y optimización de hiperparámetr
 El enfoque adoptado fue diseñar, implementar y comparar tres estrategias de ejecución
 concurrente ---la multiplexación mediante CUDA MPS, la asignación fraccional con Ray y el
 Modelo Unificado--- contra un \emph{baseline} de ejecución secuencial,
-sobre un banco de 17 experimentos (E01--E17) que cubre modelos desde un MLP hasta ResNet-50,
-VGG16 y Transformers, con y sin compilación estática (\texttt{torch.compile}).
+sobre un banco de quince experimentos comparativos (E01--E15) que cubre modelos desde un
+MLP hasta ResNet-50, con y sin compilación estática (\texttt{torch.compile}), más dos
+cargas heterogéneas de referencia (E16--E17) ---donde aparecen VGG16 y los
+\emph{Transformers}--- que no tienen \emph{baseline} secuencial equivalente y sostienen
+el estudio de ablación.
 Los resultados demuestran que la concurrencia en GPU es viable y beneficiosa en la mayoría
-de los escenarios estudiados, pero que la estrategia óptima depende fuertemente del tamaño
-del modelo y del tipo de carga.
+de los escenarios estudiados, pero que la estrategia óptima no depende del tamaño del
+modelo por separado sino del producto entre ese tamaño y la cantidad de trabajos del
+grupo, y además del tipo de carga y de si se compila.
 
 % -----------------------------------------------------------------------
 % Hallazgos por tamaño de modelo
@@ -22,8 +26,8 @@ del modelo y del tipo de carga.
 respuesta.} El resultado que atraviesa toda la evaluación es que ninguna
 estrategia domina, y que la elección depende de tres cosas: el tamaño de los
 modelos, cuántos son y si se compila. MPS resulta la opción más robusta
----gana la mediana de tiempo y la de energía, y es la que menos varía entre
-experimentos---, Ray gana sin compilación los cuatro experimentos de búsqueda de
+\emph{mientras no se compile} ---gana ahí la mediana de tiempo y la de energía,
+y es la que menos varía entre experimentos---, Ray gana sin compilación los cuatro experimentos de búsqueda de
 hiperparámetros por una razón ajena a la concurrencia, que es podar
 configuraciones que no prometen, y el Modelo Unificado es el de mayor
 dispersión: pierde contra la ejecución secuencial cuando agrupa dos
@@ -31,7 +35,13 @@ ResNet-50 y la supera por casi seis veces cuando agrupa quince MLP. Esa
 dispersión no es un defecto de la estrategia sino la expresión de su
 condición de uso: la fusión reparte un costo fijo por paso entre los
 sub-modelos del grupo, de modo que rinde en proporción a cuántos haya y a lo
-liviano que sea cada uno (\S\ref{sec:exp:discussion}).
+liviano que sea cada uno (\S\ref{sec:exp:discussion}). Compilar da vuelta ese
+orden: el Modelo Unificado pasa a ganar tiempo, energía y memoria a la vez, y
+MPS retrocede en las tres (\S\ref{sec:exp:discussion}). La elección de
+estrategia no es entonces separable de la decisión de compilar, y es el
+resultado con consecuencia práctica más inmediata de los que el capítulo
+anterior deja: quien fije primero una de las dos cosas está fijando la otra
+sin saberlo.
 
 \textbf{Lo que no se ve mirando solo el tiempo.} Tres observaciones
 independientes apuntan en la misma dirección y son, quizá, el aporte más
@@ -61,35 +71,14 @@ llegan de forma continua, es la diferencia entre admitirlos y rechazarlos. A
 cambio, es la más frágil ante fallos, la que exige más del código de quien la
 adopta y la única que puede resultar más lenta que no hacer nada.
 
-\textbf{Contribuciones alcanzadas.}
-Las tres contribuciones enunciadas en el Capítulo~\ref{sec:introduction} fueron
-concretadas:
-
-\begin{enumerate}
-    \item \emph{Marco de \emph{benchmarking} reutilizable.}
-    Se diseñó e implementó un banco que desacopla cargas de estrategias, con un estimador de
-    paralelismo que decide la concurrencia admisible a partir de perfiles empíricos, y sobre
-    él se ejecutaron 17 experimentos (E01--E17) que cubren ensambles, validación cruzada,
-    HPO y cargas multi-modelo heterogéneas, con modelos desde un MLP hasta ResNet-50, VGG16 y
-    Transformers, sobre hardware T4 y L4.
-
-    \item \emph{Primera comparación directa.}
-    Se comparó, bajo condiciones idénticas de hardware y carga, el \emph{baseline} secuencial contra
-    CUDA MPS, Ray y el Modelo Unificado, con y sin compilación estática, sobre tiempo,
-    energía, memoria y utilización, verificando además que ninguna estrategia degrade la
-    calidad del entrenamiento. De ahí se desprende la guía de selección por tamaño de modelo
-    y tipo de carga, y el hallazgo de que la compilación estática se amortiza con la
-    duración del entrenamiento sin que el banco detecte que esa tasa dependa de la
-    estrategia: lo que la estrategia fija no es cuánto rinde compilar, sino cuánto
-    tiene que durar la corrida para que empiece a rendir.
-
-    \item \emph{Implementación independiente del Modelo Unificado.}
-    Se implementó desde cero el enfoque propuesto por \cite{unifiednn} ---cuyos autores no
-    publicaron código---, se lo evaluó sobre sus propias cargas de referencia (grupos A y B,
-    aquí E16 y E17) en hardware equivalente, se lo extendió a las cargas homogéneas que el
-    trabajo original no considera y se cuantificó por ablación el aporte de cada componente,
-    identificando en los \emph{streams} por \emph{bucket} una mejora aplicable al diseño original.
-\end{enumerate}
+\textbf{Contribuciones alcanzadas.} Las tres contribuciones enunciadas en el
+Capítulo~\ref{sec:introduction} fueron concretadas: el marco de \emph{benchmarking}
+con su estimador de paralelismo, sobre el que corrieron los diecisiete
+experimentos; la comparación directa de las cuatro estrategias en cinco
+dimensiones y en las dos configuraciones de compilación, de la que se desprende
+la guía de selección por régimen; y la implementación independiente del Modelo
+Unificado, con su ablación y con la mejora que de ella se desprende, los
+\emph{streams} por \emph{bucket}, que el diseño original no contempla.
 
 % -----------------------------------------------------------------------
 % Limitaciones
@@ -103,41 +92,84 @@ caracterización limitada de la variabilidad, y el estudio de ablación ---cuyo 
 las trece horas de GPU por pasada--- se ejecutó con dos corridas por configuración, de modo
 que allí las diferencias de pocos puntos porcentuales no se distinguen del ruido entre
 corridas.
-Una segunda salvedad afecta específicamente a MPS: los procesos cliente se
-ejecutan con un tope de $\lfloor 100/k^* \rfloor$ por ciento de los
-\emph{streaming multiprocessors}, en lugar de la configuración por defecto, que
-no impone ninguno. El tope hace explícito el nivel de concurrencia, pero no
-redistribuye la capacidad no utilizada y se vuelve estrecho cuando $k^*$ crece.
-Como la configuración sin tope no se midió, los resultados de MPS deben
-interpretarse como una cota inferior en los experimentos de mayor concurrencia.
-Contrastar ambas configuraciones es una verificación de bajo costo que queda
-pendiente.
+Una segunda salvedad afecta específicamente a MPS: sus clientes corren con el
+tope de \emph{streaming multiprocessors} que describe
+\S\ref{sec:method:mps}, y no con la configuración por defecto, que no impone
+ninguno. Como esa configuración no se midió, los resultados de MPS deben
+leerse como una cota inferior en los experimentos de mayor concurrencia;
+contrastar ambas es una verificación de bajo costo que queda pendiente.
 
-Los experimentos se realizaron además sobre una GPU sin carga externa de otros procesos, lo
-que representa un escenario de laboratorio: en producción, la contención de memoria y la
-temperatura de operación pueden degradar el rendimiento de las estrategias concurrentes de
-formas que este banco no captura. Los experimentos de HPO usan espacios de búsqueda acotados
-($K \leq 9$ configuraciones); en búsquedas mayores el costo de coordinación de Ray se
-amortizaría más favorablemente frente a MPS.
-
-El banco de experimentos cubre un rango amplio de cargas, pero permanece en el dominio del
-entrenamiento supervisado estándar: arquitecturas de visión clásicas y \emph{datasets} de mediana
-escala.
-El escenario es de laboratorio con un único usuario y una única GPU; en producción, la
-presencia de múltiples usuarios concurrentes introduciría contención e interferencia no
-modeladas.
+Los experimentos se realizaron además sobre una GPU sin carga externa, con un
+único usuario y un único dispositivo: es un escenario de laboratorio, y en
+producción la contención de memoria, la temperatura de operación y la presencia
+de otros usuarios degradarían el rendimiento de las estrategias concurrentes de
+formas que este banco no captura. El banco cubre un rango amplio de cargas pero
+permanece en el dominio del entrenamiento supervisado estándar ---arquitecturas
+de visión clásicas y \emph{datasets} de mediana escala--- y los experimentos de
+HPO usan espacios de búsqueda acotados ($K \leq 9$ configuraciones); en
+búsquedas mayores el costo de coordinación de Ray se amortizaría más
+favorablemente frente a MPS.
 Finalmente, las conclusiones son directamente aplicables a GPUs NVIDIA con soporte CUDA MPS
 (disponible desde la arquitectura Kepler, con aislamiento por cliente desde Volta); la transferibilidad a otras arquitecturas o a GPUs de otros
 fabricantes requiere validación adicional \cite{nvidia_mps}.
 
+Hay además cinco salvedades que el capítulo anterior declara en el lugar donde
+cada una aparece y que conviene reunir acá, porque juntas acotan el alcance de
+lo que se afirma más de lo que lo hace cualquiera por separado. La primera es
+que el efecto de compilar y el de los \emph{ambient streams} están
+\emph{completamente confundidos} en el Modelo Unificado: la captura del grafo
+CUDA obliga a apagar los \emph{streams} por \emph{bucket}, no hay ninguna celda
+de la T4 que los apague sin compilar, y por lo tanto todo lo que este trabajo
+llama «efecto de compilar» sobre esa estrategia es en rigor el efecto de
+$+$compilación y $-$\emph{streams} juntos (\S\ref{sec:exp:compile}). La segunda
+es que los mecanismos que se proponen para explicar los resultados ---la
+amortización del \emph{warm-up}, la contención de \emph{streaming
+multiprocessors}, el costo de coordinación--- se infieren de métricas agregadas
+y no de una traza de \emph{kernels}: son la lectura más económica de lo medido,
+no una observación directa. La tercera es el alcance del estudio de ablación,
+que corre sobre una L4, con dos repeticiones y únicamente sobre el Modelo
+Unificado, de modo que aísla la contribución de cada mecanismo dentro de esa
+estrategia pero no verifica que el orden entre las cuatro se transfiera a otra
+generación de GPU; el cuerpo del capítulo mide sobre una sola clase de
+acelerador. La cuarta es que la implementación del Modelo Unificado no incluye
+el \emph{Model Separator} del diseño original, que libera la VRAM de cada
+sub-modelo a medida que termina: acá los parámetros permanecen residentes hasta
+que el grupo completo finaliza (\S\ref{sec:method:unified}), lo cual es
+razonable en cargas homogéneas ---todos terminan casi a la vez--- pero deja sin
+medir el escenario heterogéneo, que es justamente donde esa pieza rinde. Y la
+quinta es que la recomendación de Ray para búsqueda de hiperparámetros es
+condicional: descansa en la poda, y la poda cuesta calidad cuando el espacio de
+búsqueda es chico (\S\ref{sec:exp:hpo}).
+
 % -----------------------------------------------------------------------
 % Cierre
 % -----------------------------------------------------------------------
-El mensaje central de este trabajo es que la concurrencia en GPU no requiere infraestructura
-distribuida: con las estrategias adecuadas ---en particular CUDA MPS para modelos medianos y
-grandes, y el Modelo Unificado para cargas homogéneas de modelos pequeños--- es posible
-obtener reducciones de tiempo de hasta $5.8\times$ y de energía de hasta $6\times$ sobre una única GPU de gama media, haciendo más accesible el entrenamiento intensivo
-de redes neuronales para equipos con recursos de cómputo acotados.
+Lo que este trabajo deja no es una estrategia ganadora sino un criterio. Las
+cuatro formas de ejecutar un grupo de entrenamientos en una sola GPU se ordenan
+por cuánto de su trabajo pueden compartir ---el contexto CUDA, el
+\emph{pipeline} de datos, el grafo compilado--- y no por cómo se reparten el
+dispositivo entre ellas. La ejecución secuencial no comparte nada y tampoco
+concurre; Ray concurre y no comparte, y paga la coordinación en memoria y en
+potencia; MPS comparte el contexto, que es lo que puede compartirse sin tocar
+el código; y el Modelo Unificado comparte todo lo compartible, y por eso rinde
+en proporción a cuánto haya para repartir y pierde cuando no hay con quién.
+
+Ese único criterio explica los tres resultados cruzados de esta evaluación, que
+mirados de a uno parecen anomalías. Que el ahorro de energía sea casi
+enteramente el de haber terminado antes, porque ninguna estrategia sube la
+potencia de la placa. Que la utilización ordene a las estrategias al revés que
+el tiempo, porque mide ocupación y no trabajo compartido. Y que compilar cambie
+de signo según la estrategia, porque lo que cambia no es a qué tasa se amortiza
+sino cuántas veces hay que pagarlo. Los tres son el mismo mecanismo visto desde
+tres métricas.
+
+Y tiene una consecuencia que excede al banco. Sobre una GPU de gama media, sin
+infraestructura adicional y sin tocar el \emph{stack} CUDA, un grupo de quince
+entrenamientos pequeños se completa en menos de una quinta parte del tiempo que
+cuesta ejecutarlos de a uno, con una sexta parte de la energía y ocupando la
+memoria de uno solo. Lo que hace falta para llegar ahí no es más hardware: es
+reconocer, en la carga que se tiene, qué parte del trabajo es la misma para
+todos.
 
 
 % -----------------------------------------------------------------------
@@ -152,7 +184,10 @@ construido aquí es el instrumento para hacerlo, y salvo la extensión al
 escenario de nube ---que exigiría modelar llegadas continuas de trabajos, algo
 que este banco no contempla--- todas pueden evaluarse sobre las mismas cargas y
 con el mismo esquema de métricas, de modo que sus resultados serían
-directamente comparables con los del Capítulo~\ref{sec:experiments}.
+directamente comparables con los del Capítulo~\ref{sec:experiments}. Van
+ordenadas por el impacto que cabe esperarles y no por el orden en que el
+capítulo anterior las fue dejando planteadas: las tres primeras son las que
+cambiarían un resultado de esta tesina y no sólo la implementación.
 
 \begin{itemize}
     \item \textbf{Poda de configuraciones en optimización de hiperparámetros.}
@@ -160,15 +195,82 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     experimentos de HPO, y no por ejecutar más rápido sino por
     \emph{ejecutar menos}: sus planificadores descartan tempranamente las
     configuraciones que no prometen. La comparación dentro del propio Ray lo
-    aísla ---en E12, ASHA tarda 134 s contra 190 s de
-    FIFO---, de modo que la poda aporta más que toda la diferencia entre
-    estrategias de concurrencia. Incorporarla al Modelo Unificado es
+    aísla (\S\ref{sec:exp:hpo}), de modo que la poda aporta más que toda la
+    diferencia entre estrategias de concurrencia. Incorporarla al Modelo Unificado es
     ortogonal a la fusión y ambas se componen: el enmascarado por época que
     ya congela sub-modelos terminados sirve, sin modificaciones, para dar de
     baja una configuración en el paso que decida el planificador, y el \emph{bucket}
     continúa vectorizado con las que siguen vivas. La ganancia esperable es
     multiplicativa antes que aditiva, porque la fusión operaría sobre las
     configuraciones que sobreviven a la poda.
+
+    Con una condición que la evaluación deja medida: la poda no es gratuita.
+    En E13, el espacio de búsqueda más chico del banco, cuesta entre $3$ y $7$
+    puntos de \emph{accuracy} (Tabla~\ref{tab:pruning-cost}), y en los de
+    espacio grande no cuesta nada. El umbral de configuraciones a partir del
+    cual descartar es seguro es entonces un parámetro que la extensión debe
+    exponer, y no una constante del planificador.
+
+    \item \textbf{Caracterización del techo de aprovechamiento.}
+    El estimador de paralelismo decide cuántos trabajos correr en concurrencia
+    a partir de un modelo estático de recursos ---VRAM libre, núcleos de CPU y
+    RAM---, que ignora la contención de los recursos internos de la GPU cuando
+    varios trabajos co-residen en ella. Contrastar ese techo analítico con uno
+    empírico, obtenido por un barrido que incremente el número de trabajos
+    concurrentes hasta localizar la rodilla de la curva de \emph{throughput} agregado,
+    mediría cuánto del margen previsto se pierde por contención y permitiría
+    descontarlo en vez de sobre-aprovisionar. El barrido requiere co-ejecución
+    espacial real entre procesos, que se instrumenta con MPS; medir la
+    ocupación de SMs de forma directa exigiría contadores de nivel
+    \emph{profiler} (\texttt{ncu}, CUPTI) que serializan los lanzamientos y
+    por lo tanto impiden medir el tiempo \emph{wall-clock}, que es el eje central de esta
+    tesina.
+
+    \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
+    Salus~\cite{salus} y Zico~\cite{zico} muestran que conmutar trabajos en el
+    límite de una iteración y compartir la memoria efímera entre ellos permite
+    sostener más entrenamientos concurrentes de los que admite una asignación
+    estática. Ambos sistemas necesitan un runtime intermediario para lograrlo,
+    porque los procesos que planifican no se observan entre sí. El Modelo
+    Unificado no tiene esa barrera: sus sub-modelos comparten proceso, contexto
+    y asignador de memoria, de modo que la fase de cada uno ---\emph{forward},
+    \emph{backward}, actualización de pesos--- es directamente observable. Escalonar
+    la ejecución de los \emph{buckets} para que el \emph{backward} de uno, que libera
+    activaciones, solape con el \emph{forward} de otro, que las reserva, reduciría el
+    pico agregado de VRAM sin modificar el \emph{stack} CUDA ni el \emph{framework}. Esta
+    línea es complementaria al \emph{offload} de pesos del \emph{Model
+    Separator}, que se retoma más abajo: aquél ataca la memoria persistente de
+    los sub-modelos ya terminados, ésta la efímera de los que siguen activos.
+
+    \item \textbf{El \emph{loader} compartido, en sus dos direcciones.}
+    Dentro de un \emph{bucket} cuyos trabajos comparten partición ---el caso de los
+    ensambles--- un único DataLoader alimenta a los $K$ sub-modelos, que es una
+    de las razones por las que el Modelo Unificado gana en las cargas limitadas
+    por el \emph{pipeline} de datos. Tiene una contrapartida y una simetría, y ninguna
+    de las dos está explorada.
+
+    La contrapartida es que los $K$ miembros consumen el mismo tensor y
+    comparten la permutación y el aumento, lo que correlaciona sus errores
+    (Observación~\ref{rem:apx:order}). Recuperar la diversidad que aporta el
+    aumento es barato ---alcanza con aplicarlo por miembro sobre el \emph{batch}
+    ya cargado, sin tocar la decodificación---; recuperar la del orden es caro,
+    porque qué muestras caen juntas es propiedad del muestreo y exige un
+    \emph{loader} por miembro, que es lo que se quiso evitar. Evaluar el punto
+    medio requiere medir la calidad del comité agregado, que este trabajo no
+    calcula.
+
+    La simetría está en validación cruzada, donde las particiones difieren y por
+    eso se construyen $K$ \emph{loaders}. Con cinco pliegues los conjuntos de
+    entrenamiento se solapan en un $80$\,\%, de manera que cada muestra
+    atraviesa el \emph{pipeline} de transformación cuatro veces por época; y el
+    presupuesto de \emph{workers}, que se reparte entre los $K$ \emph{loaders} con
+    un mínimo por \emph{loader}, puede terminar reclamando más núcleos de los
+    que el estimador reservó. Compartir el \emph{pipeline} entre pliegues y seleccionar por
+    sub-modelo evitaría ese trabajo redundante. La tensión a resolver es que la
+    forma directa de hacerlo ---un \emph{batch} común del que cada miembro descarta las
+    muestras de su propio pliegue de validación--- vuelve estocástico el tamaño
+    de \emph{batch} efectivo, y con él la equivalencia con una validación cruzada
+    ejecutada de forma independiente.
 
     \item \textbf{Verificación automática de la vectorización por \emph{bucket}.}
     La condición que \texttt{vmap} impone sobre el código transformado
@@ -197,91 +299,20 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     prácticamente gratuita; determinarlo indicaría a partir de qué punto vale
     la pena especializar una capa nueva.
 
-    \item \textbf{Caracterización del techo de aprovechamiento.}
-    El estimador de paralelismo decide cuántos trabajos correr en concurrencia
-    a partir de un modelo estático de recursos ---VRAM libre, núcleos de CPU y
-    RAM---, que ignora la contención de los recursos internos de la GPU cuando
-    varios trabajos co-residen en ella. Contrastar ese techo analítico con uno
-    empírico, obtenido por un barrido que incremente el número de trabajos
-    concurrentes hasta localizar la rodilla de la curva de \emph{throughput} agregado,
-    mediría cuánto del margen previsto se pierde por contención y permitiría
-    descontarlo en vez de sobre-aprovisionar. El barrido requiere co-ejecución
-    espacial real entre procesos, que se instrumenta con MPS; medir la
-    ocupación de SMs de forma directa exigiría contadores de nivel
-    \emph{profiler} (\texttt{ncu}, CUPTI) que serializan los lanzamientos y
-    por lo tanto impiden medir el tiempo \emph{wall-clock}, que es el eje central de esta
-    tesina.
-
-    \item \textbf{El \emph{loader} compartido, en sus dos direcciones.}
-    Dentro de un \emph{bucket} cuyos trabajos comparten partición ---el caso de los
-    ensambles--- un único DataLoader alimenta a los $K$ sub-modelos, que es una
-    de las razones por las que el Modelo Unificado gana en las cargas limitadas
-    por el \emph{pipeline} de datos. Tiene una contrapartida y una simetría, y ninguna
-    de las dos está explorada.
-
-    La contrapartida es que los $K$ miembros consumen el mismo tensor: comparten
-    la permutación y también las transformaciones de aumento. Por la
-    Observación~\ref{rem:apx:order} eso correlaciona sus errores y solo puede
-    restarle calidad al comité, aunque la exactitud individual no se mueva y el
-    efecto sea previsiblemente chico, porque la inicialización ---la fuente de
-    diversidad de mayor peso--- se conserva distinta. Recuperar la diversidad que aporta el
-    aumento es barato: alcanza con aplicarlo por miembro sobre el \emph{batch} ya
-    cargado, de modo que cada sub-modelo reciba su propio recorte de las mismas
-    imágenes, sin tocar la decodificación. Recuperar la del orden es caro,
-    porque qué muestras caen juntas en un \emph{batch} es propiedad del muestreo y
-    exige un \emph{loader} por miembro, que es precisamente lo que se quiso evitar.
-    Evaluar el punto medio requiere medir la calidad del comité agregado, que
-    este trabajo no calcula.
-
-    La simetría está en validación cruzada, donde las particiones difieren y por
-    eso se construyen $K$ \emph{loaders}. Con cinco pliegues los conjuntos de
-    entrenamiento se solapan en un $80$\,\%, de manera que cada muestra
-    atraviesa el \emph{pipeline} de transformación cuatro veces por época; y el
-    presupuesto de \emph{workers}, que se reparte entre los $K$ \emph{loaders} con
-    un mínimo por \emph{loader}, puede terminar reclamando más núcleos de los
-    que el estimador reservó. Compartir el \emph{pipeline} entre pliegues y seleccionar por
-    sub-modelo evitaría ese trabajo redundante. La tensión a resolver es que la
-    forma directa de hacerlo ---un \emph{batch} común del que cada miembro descarta las
-    muestras de su propio pliegue de validación--- vuelve estocástico el tamaño
-    de \emph{batch} efectivo, y con él la equivalencia con una validación cruzada
-    ejecutada de forma independiente.
-
-    \item \textbf{Componentes del diseño original no incorporados.}
-    Cuando un sub-modelo termina su entrenamiento, la implementación original
-    de UnifiedNN copia sus pesos a memoria de CPU y libera progresivamente su
-    porción de VRAM. Incorporar ese mecanismo reduciría el consumo sostenido en
-    escenarios heterogéneos, donde los sub-modelos finalizan en momentos muy
-    distintos. En la misma dirección, el trabajo original define cuatro
-    políticas de planificación entre sub-modelos y esta implementación provee
-    una, \emph{round-robin}, que el propio \emph{paper} reconoce como subóptima ante gran
-    disparidad de duraciones por época; incorporar las restantes tiene sentido
-    junto con el \emph{offload}, porque ambas cosas importan en el mismo escenario.
-
-    \item \textbf{Extensión \emph{cloud} del Modelo Unificado.}
-    Esta tesina evalúa el Modelo Unificado en el escenario para el que fue
-    originalmente diseñado ---cargas homogéneas naturalmente paralelizables sobre
-    una única GPU---. Una línea de trabajo futuro es adaptar la
-    estrategia al escenario \emph{cloud} del \emph{paper} original: múltiples usuarios
-    enviando modelos y \emph{datasets} heterogéneos, \emph{schedulers} dinámicos por
-    prioridad o tamaño de \emph{job}, y \emph{offload} progresivo de pesos a CPU al
-    terminar cada sub-modelo. Esto permitiría comparar ambos enfoques en
-    igualdad de condiciones sobre el escenario para el que UnifiedNN fue
-    concebido.
-
-    \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
-    Salus~\cite{salus} y Zico~\cite{zico} muestran que conmutar trabajos en el
-    límite de una iteración y compartir la memoria efímera entre ellos permite
-    sostener más entrenamientos concurrentes de los que admite una asignación
-    estática. Ambos sistemas necesitan un runtime intermediario para lograrlo,
-    porque los procesos que planifican no se observan entre sí. El Modelo
-    Unificado no tiene esa barrera: sus sub-modelos comparten proceso, contexto
-    y asignador de memoria, de modo que la fase de cada uno ---\emph{forward},
-    \emph{backward}, actualización de pesos--- es directamente observable. Escalonar
-    la ejecución de los \emph{buckets} para que el \emph{backward} de uno, que libera
-    activaciones, solape con el \emph{forward} de otro, que las reserva, reduciría el
-    pico agregado de VRAM sin modificar el \emph{stack} CUDA ni el \emph{framework}. Esta
-    línea es complementaria al \emph{offload} de pesos descrito más arriba: aquella
-    ataca la memoria persistente de los sub-modelos ya terminados, esta la
-    memoria efímera de los que siguen activos.
+    \item \textbf{Completar el diseño original y llevarlo a su escenario.}
+    Esta implementación omite dos componentes del sistema de referencia: el
+    \emph{Model Separator}, que al terminar un sub-modelo copia sus pesos a
+    memoria de CPU y libera progresivamente su porción de VRAM, y tres de las
+    cuatro políticas de planificación entre sub-modelos ---provee
+    \emph{round-robin}, que el propio \emph{paper} reconoce como subóptima ante
+    gran disparidad de duraciones por época---. Las dos importan en el mismo
+    escenario y por eso se incorporan juntas: sub-modelos que terminan en
+    momentos muy distintos. Y las dos son la condición de lo que sigue, que es
+    medir el enfoque en el escenario para el que fue concebido ---múltiples
+    usuarios enviando modelos y \emph{datasets} heterogéneos, con trabajos que
+    llegan de forma continua---. Es la única de estas líneas que el banco
+    construido aquí no puede evaluar sin extenderse, porque exige modelar
+    llegadas, y la única que permitiría comparar ambos enfoques en igualdad de
+    condiciones sobre el escenario original.
 
 \end{itemize}
