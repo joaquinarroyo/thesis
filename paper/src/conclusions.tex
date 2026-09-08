@@ -292,27 +292,21 @@ directamente comparables con los del Capítulo~\ref{sec:experiments}.
     de \emph{batch} efectivo, y con él la equivalencia con una validación cruzada
     ejecutada de forma independiente.
 
-    \item \textbf{Componentes del diseño original no incorporados.}
-    Cuando un sub-modelo termina su entrenamiento, la implementación original
-    de UnifiedNN copia sus pesos a memoria de CPU y libera progresivamente su
-    porción de VRAM. Incorporar ese mecanismo reduciría el consumo sostenido en
-    escenarios heterogéneos, donde los sub-modelos finalizan en momentos muy
-    distintos. En la misma dirección, el trabajo original define cuatro
-    políticas de planificación entre sub-modelos y esta implementación provee
-    una, \emph{round-robin}, que el propio \emph{paper} reconoce como subóptima ante gran
-    disparidad de duraciones por época; incorporar las restantes tiene sentido
-    junto con el \emph{offload}, porque ambas cosas importan en el mismo escenario.
-
-    \item \textbf{Extensión \emph{cloud} del Modelo Unificado.}
-    Esta tesina evalúa el Modelo Unificado en el escenario para el que fue
-    originalmente diseñado ---cargas homogéneas naturalmente paralelizables sobre
-    una única GPU---. Una línea de trabajo futuro es adaptar la
-    estrategia al escenario \emph{cloud} del \emph{paper} original: múltiples usuarios
-    enviando modelos y \emph{datasets} heterogéneos, \emph{schedulers} dinámicos por
-    prioridad o tamaño de \emph{job}, y \emph{offload} progresivo de pesos a CPU al
-    terminar cada sub-modelo. Esto permitiría comparar ambos enfoques en
-    igualdad de condiciones sobre el escenario para el que UnifiedNN fue
-    concebido.
+    \item \textbf{Completar el diseño original y llevarlo a su escenario.}
+    Esta implementación omite dos componentes del sistema de referencia: el
+    \emph{Model Separator}, que al terminar un sub-modelo copia sus pesos a
+    memoria de CPU y libera progresivamente su porción de VRAM, y tres de las
+    cuatro políticas de planificación entre sub-modelos ---provee
+    \emph{round-robin}, que el propio \emph{paper} reconoce como subóptima ante
+    gran disparidad de duraciones por época---. Las dos importan en el mismo
+    escenario y por eso se incorporan juntas: sub-modelos que terminan en
+    momentos muy distintos. Y las dos son la condición de lo que sigue, que es
+    medir el enfoque en el escenario para el que fue concebido ---múltiples
+    usuarios enviando modelos y \emph{datasets} heterogéneos, con trabajos que
+    llegan de forma continua---. Es la única de estas líneas que el banco
+    construido aquí no puede evaluar sin extenderse, porque exige modelar
+    llegadas, y la única que permitiría comparar ambos enfoques en igualdad de
+    condiciones sobre el escenario original.
 
     \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
     Salus~\cite{salus} y Zico~\cite{zico} muestran que conmutar trabajos en el

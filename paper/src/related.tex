@@ -268,7 +268,27 @@ de magnitud en eficiencia energética entre distintas categorías de hardware.
 Si bien MLPerf Power se enfoca en \emph{benchmarks} estandarizados a escala
 industrial ---y no aborda directamente la concurrencia de \emph{jobs} en una única GPU
 de propósito general---, establece el marco metodológico que justifica incluir
-la energía como métrica primaria en esta tesina. En el contexto de la
+la energía como métrica primaria en esta tesina.
+
+Existe además una línea de trabajo que interviene sobre el consumo en lugar de
+sólo medirlo, y que conviene situar porque delimita por contraste lo que este
+trabajo aporta. Zeus~\cite{zeus} caracteriza el compromiso entre energía y
+tiempo en el entrenamiento de redes profundas y muestra que el tamaño de
+\emph{minibatch} y el límite de potencia lo gobiernan, de modo que la energía
+no es un dato de la carga sino algo que se puede elegir. EnvPipe~\cite{envpipe}
+lo aplica al entrenamiento distribuido en \emph{pipeline}, estirando la
+ejecución de las etapas que tienen holgura para bajar su frecuencia sin mover
+el tiempo total. Perseus~\cite{perseus} generaliza esa idea con el nombre de
+\emph{energy bloat}: la energía que se gasta sin hacer avanzar el trabajo,
+porque una parte del sistema espera a otra. Los tres estudian el consumo de un
+entrenamiento que ocupa el acelerador solo, o un conjunto de aceleradores
+dedicados a una única corrida; ninguno lo estudia en el eje que esta tesina
+recorre, que es el de varios entrenamientos independientes compartiendo un
+mismo dispositivo. El \emph{energy bloat} de Perseus es, sin embargo, el
+fenómeno que aparece acá cuando la concurrencia eleva la potencia media sin
+proporción con el trabajo completado (\S\ref{sec:exp:energy}).
+
+En el contexto de la
 compartición de GPU, una estrategia que reduce el tiempo total de ejecución no
 necesariamente reduce la energía consumida: la concurrencia aumenta la carga
 media sobre el acelerador, lo que puede incrementar la potencia instantánea y
@@ -283,7 +303,10 @@ adoptado por herramientas de \emph{profiling} de NVIDIA y permite estimar el con
 con resolución de milisegundos sin instrumentar el código del modelo. Una
 limitación conocida de este método es que NVML reporta la potencia total del
 dispositivo, incluyendo los circuitos de la placa base y la DRAM, y no permite
-atribuir consumo a un proceso individual bajo MPS. En la literatura, la mayoría
-de los trabajos de compartición de GPU omiten el análisis energético o lo
-reportan solo como potencia media; esta tesina lo trata como métrica primaria
-comparable entre estrategias.
+atribuir consumo a un proceso individual bajo MPS. La energía sí se estudia en
+entrenamiento ---es la línea del párrafo anterior--- pero no sobre el eje de la
+compartición entre trabajos concurrentes: ninguno de los sistemas de
+\S\ref{sec:related:driver} y \S\ref{sec:related:scheduling} reporta consumo, y los
+que lo optimizan lo hacen sobre una corrida que ocupa el dispositivo sola. Esta
+tesina lo trata como métrica primaria y comparable entre estrategias, que es
+donde el hueco está.
