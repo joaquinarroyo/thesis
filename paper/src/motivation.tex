@@ -52,6 +52,15 @@ contrastar: cada técnica suele evaluarse de forma aislada, sobre cargas,
 modelos y hardware distintos, y con frecuencia sin un análisis energético. En
 particular, algunas propuestas de fusión de modelos reportan aceleraciones
 notables cuya reproducción independiente resulta valiosa para validar sus
-alcances y limitaciones. Todo esto motiva la construcción de un marco de
-evaluación común, que permita comparar las distintas estrategias sobre las
-mismas cargas de trabajo, el mismo hardware y bajo las mismas métricas.
+alcances y limitaciones.
+
+De ahí las tres cosas que esta tesina se propone, y en ese orden porque cada
+una habilita la siguiente. La primera es un marco de evaluación común, que
+permita medir estrategias distintas sobre las mismas cargas, el mismo hardware
+y el mismo esquema de métricas. La segunda es la comparación que la literatura
+no ofrece: no cuánto rinde cada técnica en su propio banco, sino cuál conviene
+en qué régimen, sobre las mismas corridas y en todas las dimensiones a la vez,
+incluida la energía. La tercera es una implementación propia de la fusión de
+modelos, necesaria porque el trabajo de referencia no publicó su código: sin
+ella la estrategia más prometedora de las tres queda fuera de la comparación y
+sus aceleraciones quedan sin verificar de forma independiente.

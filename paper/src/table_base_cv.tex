@@ -1,0 +1,66 @@
+\begingroup
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5pt}
+\begin{adjustbox}{center}
+\begin{tabular}{@{} l l l c c l c r r r r @{}}
+\toprule
+\textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tam.} & \textbf{$N$} & \textbf{Ejecutor} & \textbf{Compilado} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{Spd} \\
+\midrule
+E07 & MobileNetV3-S & CIFAR-10 & Peq. & 3 & \multirow{2}{*}{Baseline} & $\times$ & 105 & 24.1 & 117 & --- \\
+ &  &  &  &  &  & $\checkmark$ & 210 & 13.3 & 61.4 & 0.50$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{\textbf{MPS}} & \cellcolor{best}\textbf{$\times$} & \cellcolor{best}\textbf{71.2} & \cellcolor{best}\textbf{28.9} & \cellcolor{best}\textbf{138} & \cellcolor{best}\textbf{1.47$\times$} \\
+ &  &  &  &  &  & $\checkmark$ & 204 & 15.5 & 59.4 & 0.51$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray} & $\times$ & 72.9 & 52.9 & 130 & 1.44$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 202 & 25.1 & 57.5 & 0.52$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Modelo Unificado} & $\times$ & 79.5 & 35.4 & 126 & 1.32$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 129 & 20.8 & 101 & 0.81$\times$ \\
+\addlinespace[2pt]
+E08 & ResNet-18 & CIFAR-100 & Med. & 3 & \multirow{2}{*}{Baseline} & $\times$ & 89.9 & 56.0 & 98.2 & --- \\
+ &  &  &  &  &  & $\checkmark$ & 133 & 36.6 & 76.8 & 0.67$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{\textbf{MPS}} & \cellcolor{best}\textbf{$\times$} & \cellcolor{best}\textbf{68.4} & \cellcolor{best}\textbf{72.7} & \cellcolor{best}\textbf{124} & \cellcolor{best}\textbf{1.31$\times$} \\
+ &  &  &  &  &  & $\checkmark$ & 124 & 41.5 & 83.7 & 0.73$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray} & $\times$ & 73.3 & 75.7 & 115 & 1.23$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 124 & 44.9 & 81.8 & 0.72$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Modelo Unificado} & $\times$ & 86.0 & 56.1 & 103 & 1.04$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 95.1 & 44.8 & 112 & 0.94$\times$ \\
+\addlinespace[2pt]
+E09 & MobileNetV3-S & CIFAR-100 & Peq. & 5 & \multirow{2}{*}{Baseline} & $\times$ & 706 & 37.2 & 61.8 & --- \\
+ &  &  &  &  &  & $\checkmark$ & 761 & 21.4 & 59.5 & 0.93$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{MPS} & $\times$ & 285 & 41.0 & 98.5 & 2.48$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 375 & 29.3 & 104 & 1.88$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray} & $\times$ & 288 & 93.0 & 90.2 & 2.46$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 383 & 73.0 & 79.0 & 1.84$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{\textbf{Modelo Unificado}} & $\times$ & 423 & 35.4 & 96.5 & 1.67$\times$ \\
+ &  &  &  &  &  & \cellcolor{best}\textbf{$\checkmark$} & \cellcolor{best}\textbf{236} & \cellcolor{best}\textbf{41.8} & \cellcolor{best}\textbf{141} & \cellcolor{best}\textbf{2.99$\times$} \\
+\addlinespace[2pt]
+E10 & ResNet-18 & CIFAR-10 & Med. & 5 & \multirow{2}{*}{Baseline} & $\times$ & 715 & 59.7 & 34.2 & --- \\
+ &  &  &  &  &  & $\checkmark$ & 707 & 51.7 & 35.9 & 1.01$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{MPS} & $\times$ & 422 & 96.6 & 58.3 & 1.70$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 387 & 85.9 & 66.5 & 1.85$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray} & $\times$ & 504 & 97.7 & 48.1 & 1.42$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 465 & 89.4 & 54.3 & 1.54$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{\textbf{Modelo Unificado}} & $\times$ & 469 & 66.9 & 52.0 & 1.53$\times$ \\
+ &  &  &  &  &  & \cellcolor{best}\textbf{$\checkmark$} & \cellcolor{best}\textbf{363} & \cellcolor{best}\textbf{79.9} & \cellcolor{best}\textbf{71.2} & \cellcolor{best}\textbf{1.97$\times$} \\
+\addlinespace[2pt]
+E11 & ResNet-50 & CIFAR-100 & Gr. & 5 & \multirow{2}{*}{Baseline} & $\times$ & 1904 & 58.5 & 8.0 & --- \\
+ &  &  &  &  &  & $\checkmark$ & 1722 & 52.6 & 9.2 & 1.11$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{MPS} & $\times$ & 1063 & 98.6 & 14.3 & 1.79$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 891 & 92.1 & 17.7 & 2.14$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray} & $\times$ & 1311 & 99.1 & 11.6 & 1.45$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 1100 & 94.1 & 14.1 & 1.73$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{\textbf{Modelo Unificado}} & $\times$ & 1278 & 65.2 & 11.8 & 1.49$\times$ \\
+ &  &  &  &  &  & \cellcolor{best}\textbf{$\checkmark$} & \cellcolor{best}\textbf{831} & \cellcolor{best}\textbf{84.0} & \cellcolor{best}\textbf{18.9} & \cellcolor{best}\textbf{2.29$\times$} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+
+\vspace{6pt}
+\noindent{\scriptsize
+\textbf{$N$}: n\'{u}mero de \emph{jobs} del grupo.
+\quad\textbf{Tiempo}\,(s): del grupo completo.
+\quad\textbf{$U$}\,(\%): utilizaci\'{o}n media del dispositivo.
+\quad\textbf{Ef.}\,(m/J): muestras procesadas sobre energ\'{i}a consumida.
+\quad\textbf{Spd}\,$=T_{\text{base}}/T_{\text{ejec}}$, con $T_{\text{base}}$ el secuencial \textbf{sin} compilar en las dos filas, de modo que un n\'{u}mero mayor siempre es menos tiempo.\quad Resaltada, la de menor tiempo del experimento.
+}
+\endgroup

@@ -53,17 +53,19 @@ de redes neuronales sobre una única GPU.
 
 Para ello se diseñó un banco de 17 experimentos que cubre los tres tipos de
 carga más comunes ---ensambles, validación cruzada y HPO--- con modelos de
-tres rangos de tamaño (pequeño, mediano y grande) sobre GPU NVIDIA T4 y L4.
+tres rangos de tamaño (pequeño, mediano y grande), más dos cargas
+multi-modelo heterogéneas tomadas del trabajo de referencia, sobre GPU NVIDIA
+T4 y L4.
 Cuatro estrategias se comparan bajo condiciones estrictamente controladas:
 la ejecución \emph{secuencial} como \emph{baseline}, el servicio
 \emph{Multi-Process Service} (MPS) de NVIDIA, la orquestación de procesos
 concurrentes con \emph{Ray}, y una implementación propia del enfoque de
 UnifiedNN~\cite{unifiednn} ---a la que llamamos \emph{Modelo Unificado}---,
 desarrollada desde cero dado que sus autores no publicaron el código
-original. Cada estrategia se
-evalúa con y sin compilación estática (\texttt{torch.compile}), y los
-resultados se analizan en términos de tiempo de ejecución, \emph{throughput},
-utilización de GPU y eficiencia energética.
+original. Cada estrategia se evalúa con y sin compilación estática
+(\texttt{torch.compile}) y los resultados se analizan en cinco dimensiones:
+tiempo de ejecución, eficiencia energética, memoria en VRAM, utilización de
+GPU y la invariancia de la calidad del entrenamiento.
 
 Las contribuciones principales de esta tesina son:
 
@@ -79,7 +81,7 @@ Las contribuciones principales de esta tesina son:
     multiprocesamiento con MPS, orquestación de procesos con Ray y fusión de
     modelos en un único contexto CUDA, evaluada contra un \emph{baseline} secuencial
     sobre las mismas cargas, el mismo hardware y el mismo esquema de métricas.
-    La comparación cubre tiempo, energía, memoria pico y utilización
+    La comparación cubre tiempo, energía, memoria y utilización
     ---dimensiones cuyos rankings no coinciden entre sí--- y verifica además
     que ninguna estrategia altere lo que el modelo aprende, contrastando
     \emph{accuracy} y pérdida contra el ruido propio del \emph{baseline}, algo que los
@@ -93,12 +95,12 @@ Las contribuciones principales de esta tesina son:
     orden de magnitud.
 
     \item \textbf{Una implementación independiente del Modelo Unificado}
-    propuesto por UnifiedNN~\cite{unifiednn}, dado que sus autores no
+    propuesto por UnifiedNN \cite{unifiednn}, dado que sus autores no
     publicaron el código, extendida a cargas homogéneas que el trabajo
     original no contempla y acompañada de una ablación que cuantifica el
     aporte de cada uno de sus componentes. Esa ablación identifica además una
     mejora aplicable al diseño original: la asignación de un \emph{stream} CUDA por
-    sub-modelo, que el \emph{paper} no contempla en ningún momento, rinde
+    \emph{bucket}, que el \emph{paper} no contempla en ningún momento, rinde
     $1.47\times$ con un 33\,\% menos de energía sobre su propia carga de
     referencia.
 \end{enumerate}

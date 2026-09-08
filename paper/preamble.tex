@@ -53,6 +53,30 @@
 % seis figuras del capítulo 5 se imprimían bajo un título que no era el suyo.
 \usepackage[section]{placeins}
 \usepackage{placeins}
+
+% La opción anterior sólo pone barrera en \section, y el capítulo 5 tiene
+% subsecciones: las figuras de speedup de ensamble y validación cruzada
+% terminaron impresas dentro del apartado de búsqueda de hiperparámetros, que
+% es el mismo defecto una jerarquía más abajo.
+\let\oldsubsection\subsection
+\renewcommand{\subsection}{\FloatBarrier\oldsubsection}
+
+% Una tabla que se lleva su propia página queda pegada arriba y no centrada
+% verticalmente: centrada deja un hueco arriba y otro abajo, y ninguno de los
+% dos alcanza para que la sección siguiente empiece ahí.
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{12pt plus 1fil}
+\makeatother
+% Desbordes de margen. Los nombres propios compuestos y los identificadores en
+% \texttt{} no tienen guiones donde partirse, de modo que una línea que empieza
+% tarde se pasa del margen y TeX no puede hacer nada. Las excepciones de
+% partición cubren los nombres; el \emergencystretch le da a TeX una pasada más
+% con las palabras algo más separadas, que es lo que resuelve los desbordes de
+% pocos puntos sin que se note.
+\hyphenation{Uni-fied-NN Multi-Pro-cess func-tion-al Py-Torch}
+\emergencystretch=3em
+
 \usepackage{fancyhdr}
 
 \usepackage[a4paper,top=2.5cm,bottom=3cm,inner=2.5cm,outer=2.5cm]{geometry}

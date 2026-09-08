@@ -25,6 +25,12 @@
 *.vrb
 *.xdv
 
+# Revisión: el PDF con las anotaciones del autor y su checklist. No es una
+# segunda copia del build —es la entrada de la revisión, y hay que preservarla
+# porque cada `tectonic` pisa paper/main.pdf y se lleva las anotaciones puestas.
+paper/main-anotado.pdf
+paper/revision-anotaciones.md
+
 # Editors
 .DS_Store
 *.swp

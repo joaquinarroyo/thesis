@@ -1,0 +1,21 @@
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{adjustbox}{center}
+\begin{tabular}{@{} l rrrr @{}}
+\toprule
+\textbf{Exp.} & \textbf{FIFO} & \textbf{ASHA} & \textbf{HyperBand} & \textbf{Median} \\
+\midrule
+E12 ($K=6$) & 65.3 & $-4.0$ & $-4.5$ & $-0.3$ \\
+E13 ($K=6$) & 52.4 & $-3.1$ & $-6.9$ & $-1.1$ \\
+E14 ($K=8$) & 63.5 & $-0.1$ & $-0.3$ & $+0.3$ \\
+E15 ($K=9$) & 23.4 & $+0.1$ & $-1.4$ & $+0.1$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+
+\vspace{6pt}
+\noindent{\scriptsize
+Absoluta (\%) para FIFO, y en puntos porcentuales contra FIFO para el resto. Es una comparaci\'{o}n interna a Ray, la \'{u}nica donde todo lo dem\'{a}s queda fijo, y por eso no entra en el an\'{a}lisis de invariancia, que exige igual trabajo. Sin \texttt{torch.compile}.
+}
+\endgroup
