@@ -3,15 +3,11 @@
 \label{sec:prev:gpu}
 % -----------------------------------------------------------------------
 
-Las unidades de procesamiento gráfico (GPU) modernas están compuestas por
-miles de núcleos de cómputo organizados en \emph{Streaming Multiprocessors}
-(SMs). Cada SM agrupa decenas de núcleos CUDA que ejecutan instrucciones en
-paralelo siguiendo el modelo SIMT (\emph{Single Instruction, Multiple
-Threads}): un conjunto de hilos (\emph{warp}) ejecuta la misma instrucción
-simultáneamente sobre datos distintos. Esta organización permite una
-capacidad de cómputo masivamente paralela, especialmente adecuada para las
-operaciones de álgebra lineal densa que dominan el entrenamiento de redes
-neuronales.
+Una GPU moderna organiza miles de núcleos de cómputo en \emph{Streaming
+Multiprocessors} (SMs), cada uno de los cuales ejecuta en paralelo grupos de
+hilos (\emph{warps}) que corren la misma instrucción sobre datos distintos. De
+ahí su capacidad masivamente paralela, adecuada para el álgebra lineal densa
+que domina el entrenamiento de redes neuronales.
 
 \textbf{Ocupación de SM vs.\ utilización reportada por NVML.}
 La \emph{ocupación} de un SM mide la proporción de warps activos respecto
@@ -76,23 +72,12 @@ De los aspectos del entrenamiento, el que gobierna cuántos trabajos caben
 simultáneamente en una GPU es la huella de memoria, que conviene desglosar
 porque va bastante más allá del tamaño del modelo.
 
-\textbf{Huella de memoria.} El costo en VRAM de un \emph{job} de entrenamiento va
-más allá del tamaño de los parámetros del modelo. Para un modelo con $P$
-parámetros en precisión de 32~bits (float32), el consumo mínimo se desglosa
-aproximadamente como:
-\begin{itemize}
-    \item \textbf{Parámetros}: $4P$ bytes.
-    \item \textbf{Gradientes}: $4P$ bytes adicionales (mismo tamaño que los
-    parámetros).
-    \item \textbf{Estado del optimizador}: Adam mantiene el primer y segundo
-    momento de los gradientes (media y media de cuadrados), añadiendo $8P$
-    bytes; SGD con momentum añade
-    $4P$ bytes.
-    \item \textbf{Activaciones}: dependen del tamaño del \emph{minibatch} $b$ y de la
-    profundidad de la red. Para ResNet-50 con $b=32$, las activaciones intermedias
-    almacenadas para el \emph{backward pass} pueden superar los parámetros en volumen.
-\end{itemize}
-En la práctica, un modelo como ResNet-50 ocupa aproximadamente 5~GB de VRAM
+\textbf{Huella de memoria.} El costo en VRAM de un \emph{job} de entrenamiento
+va bastante más allá del tamaño de los parámetros: hay que sumarle los
+gradientes, el estado del optimizador y, sobre todo, las activaciones
+intermedias que el \emph{backward pass} necesita retener, que dependen del
+tamaño del \emph{minibatch} y de la profundidad de la red. En la práctica, un
+modelo como ResNet-50 ocupa aproximadamente 5~GB de VRAM
 por \emph{job} con $b=32$ y optimizador Adam; un MLP de $10^5$ parámetros apenas
 supera los 50~MB. Esta diferencia de dos órdenes de magnitud explica por qué
 el número máximo de \emph{jobs} paralelos que caben en la GPU varía drásticamente
@@ -109,19 +94,12 @@ sistema por unidad de tiempo.
 \label{sec:prev:dataloader}
 % -----------------------------------------------------------------------
 
-En el entrenamiento moderno de redes neuronales, la carga de datos desde
-disco puede convertirse en un cuello de botella si la GPU procesa cada
-\emph{minibatch} más rápido de lo que la CPU puede preparar el siguiente. Para
-mitigar esto, PyTorch ofrece el \texttt{DataLoader}, que prefetch \emph{minibatches}
-en paralelo usando múltiples procesos trabajadores (\emph{workers}).
-
-Cada \emph{worker} carga, decodifica y aplica aumentos (\emph{augmentations}) a las
-muestras de forma independiente, transfiriéndolas a una cola compartida de la
-que el proceso principal las consume. El número de \emph{workers} óptimo depende del
-ancho de banda de disco, de la complejidad de las transformaciones y de los
-recursos de CPU disponibles. Con un número insuficiente de \emph{workers} la GPU
-queda a la espera de datos; con un número excesivo, los procesos compiten por
-CPU y memoria, degradando el rendimiento global.
+La carga de datos desde disco se vuelve un cuello de botella si la GPU procesa
+cada \emph{minibatch} más rápido de lo que la CPU prepara el siguiente. El
+\texttt{DataLoader} de PyTorch lo mitiga precargando \emph{minibatches} en
+paralelo con varios procesos trabajadores (\emph{workers}): con pocos, la GPU
+queda a la espera de datos; con demasiados, los procesos compiten por CPU y
+memoria y el rendimiento global cae.
 
 En escenarios de ejecución concurrente, el número total de \emph{workers} de todos
 los \emph{jobs} activos puede saturar los núcleos de CPU disponibles, lo que
@@ -236,20 +214,13 @@ adaptativos formalizan el problema como una asignación de un
 candidatas, deteniendo de forma anticipada aquellas que muestran bajo
 rendimiento y concentrando los recursos en las prometedoras.
 
-\textbf{HyperBand~\cite{hyperband}.} Li et al.\ (2018) formulan HPO como
-un problema de \emph{bandit de brazos infinitos}: cada brazo es una
-configuración de hiperparámetros y el recurso es el número de iteraciones
-de entrenamiento. HyperBand organiza los \emph{trials} en \emph{brackets}: el
-bracket $s$ lanza $n_s$ configuraciones que reciben inicialmente $r_s$
-recursos cada una. Al finalizar cada \emph{rung} (nivel de recurso), se
-eliminan los $\lfloor (1-1/\eta)\cdot n \rfloor$ \emph{trials} con peor
-rendimiento y el resto avanza al siguiente nivel. Para equilibrar la
-exploración a distintos presupuestos, HyperBand corre múltiples brackets
-en paralelo con distinto presupuesto inicial ($s$ varía de $s_{\mathrm{max}}$ a
-$0$). Esta eliminación es \emph{sincrónica}: todos los \emph{trials} de un bracket
-deben completar un rung antes de que alguno sea promovido, lo que introduce
-tiempo ocioso cuando los \emph{trials} tienen duraciones heterogéneas
-(\emph{straggler problem}).
+\textbf{HyperBand~\cite{hyperband}.} Li et al.\ (2018) reparten un
+presupuesto de iteraciones entre configuraciones y van eliminando por niveles
+de recurso a las de peor rendimiento, corriendo en paralelo varias tandas con
+distinto presupuesto inicial para equilibrar la exploración. La eliminación es
+\emph{sincrónica}: todos los \emph{trials} de una tanda deben completar un nivel
+antes de que alguno sea promovido, lo que deja tiempo ocioso cuando sus
+duraciones son heterogéneas (\emph{straggler problem}).
 
 \textbf{ASHA~\cite{asha}.} Li et al.\ (2020) proponen el
 \emph{Asynchronous Successive Halving Algorithm} para eliminar la
@@ -262,13 +233,11 @@ Este mecanismo asincrónico evita que un \emph{trial} lento bloquee la promoció
 \emph{trials} más prometedores y es el \emph{scheduler} recomendado por Ray Tune para la
 mayoría de los escenarios prácticos.
 
-\textbf{\emph{Median Stopping}~\cite{vizier}.} Golovin et al.\ (2017) describen
-esta regla en el contexto del servicio \emph{Google Vizier}. Un \emph{trial} se detiene
-en el paso $t$ si su mejor métrica observada hasta $t$ es estrictamente
-peor que la mediana de los promedios acumulados de todos los \emph{trials} ya
-completados hasta ese paso. No requiere definir brackets ni presupuestos
-explícitos y resulta menos agresivo que ASHA, ya que solo elimina \emph{trials}
-claramente por debajo del promedio.
+\textbf{\emph{Median Stopping}~\cite{vizier}.} Un \emph{trial} se detiene en el
+paso $t$ si su mejor métrica hasta ahí es peor que la mediana de los promedios
+acumulados de los \emph{trials} ya completados. No exige definir tandas ni
+presupuestos y es bastante menos agresivo que ASHA, porque sólo elimina lo que
+está claramente por debajo del promedio.
 
 \textbf{FIFO} (\emph{First In, First Out}): ejecuta todos los \emph{trials} hasta
 completar el número máximo de épocas sin eliminación anticipada. Opera como
@@ -319,20 +288,15 @@ de hardware. La variable de entorno \texttt{CUDA\_MPS\_\allowbreak ACTIVE\_\allo
 permite limitar la fracción de \emph{slots} de SM que puede usar cada cliente, con
 enforcement a nivel de hardware en el descriptor de cola de trabajo.
 
-La concurrencia real de \emph{kernels} incrementa la utilización del acelerador
-cuando cada \emph{job} individual no satura los recursos disponibles: varios
-modelos pequeños pueden ocupar conjuntamente los SMs que uno solo dejaría
-ociosos. Sin embargo, MPS introduce riesgo de propagación de fallos: un
-error hardware irrecuperable en un cliente (page fault no manejable, error
-ECC fatal) pone al servidor MPS en estado de fallo, terminando forzosamente
-todos los clientes activos, ya que comparten el mismo contexto de cómputo.
-
-A diferencia de MIG (\emph{Multi-Instance GPU}), que particiona la GPU a
-nivel de silicio con GPC, L2 y regiones de HBM físicamente aisladas, MPS
-es un mecanismo de multiplexado por software disponible a partir de la
-arquitectura Kepler, sin requerir hardware específico. La T4 utilizada
-en esta tesina no dispone de MIG (introducido en Ampere), por lo que MPS
-es la única alternativa de compartición a nivel de \emph{driver} disponible.
+La concurrencia real de \emph{kernels} eleva la utilización del acelerador
+cuando cada \emph{job} individual no satura los recursos: varios modelos
+pequeños ocupan juntos los SMs que uno solo dejaría ociosos. A cambio, MPS no
+aísla fallos entre clientes ---comparten contexto, de modo que un error
+irrecuperable en uno los termina a todos---. Es además un mecanismo por
+software, disponible desde Kepler y sin hardware específico, a diferencia de
+MIG, que particiona la GPU a nivel de silicio; la T4 usada acá no dispone de
+MIG, introducido en Ampere, así que MPS es la única compartición a nivel de
+\emph{driver} disponible.
 
 % -----------------------------------------------------------------------
 \section{Arquitectura de Ray}
@@ -346,16 +310,11 @@ persistente). Su motor de ejecución mantiene un grafo de dependencias
 dinámico que reasigna recursos en tiempo de ejecución sin requerir una
 planificación estática.
 
-\textbf{Tasks y actores.} Una \emph{task} es una función Python decorada
-con \texttt{@ray.remote}; su invocación es asincrónica y devuelve
-inmediatamente un \texttt{ObjectRef} (futuro) sin bloquear al llamador. Un
-\emph{actor} es una clase Python decorada del mismo modo: su instanciación
-lanza un proceso del sistema operativo aislado, con su propio intérprete
-Python y su propio contexto CUDA. Los métodos se encolan y ejecutan en
-serie sobre ese proceso, lo que permite mantener estado entre llamadas.
-Actores distintos ejecutan en paralelo; métodos sobre el mismo actor
-ejecutan secuencialmente y comparten estado sin necesidad de bloqueos
-explícitos.
+\textbf{Actores.} Un \emph{actor} es una clase Python decorada con
+\texttt{@ray.remote}: instanciarla lanza un proceso del sistema operativo
+aislado, con su propio intérprete y su propio contexto CUDA. Los métodos se
+encolan y se ejecutan en serie sobre ese proceso, de modo que puede mantener
+estado entre llamadas; actores distintos corren en paralelo.
 
 \textbf{Asignación fraccional de GPU.} Ray gestiona la GPU como un recurso
 declarativo: un actor puede indicar que requiere una fracción del dispositivo
@@ -423,18 +382,15 @@ los SMs. A diferencia del caso multiproceso, aquí el solapamiento no requiere
 MPS: todos los \emph{streams} pertenecen al mismo contexto, por lo que no hay
 multiplexación temporal entre contextos que evitar.
 
-A cambio, la fusión impone restricciones que la compartición entre procesos no
-tiene. Requiere integrarse en el código del modelo, en lugar de operar por
-fuera del \emph{stack}. Pierde el aislamiento de fallos: un error en un sub-modelo
-aborta el proceso completo y con él todos los entrenamientos en curso. Y la
-memoria pasa a ser un recurso común, de modo que el pico de VRAM es la suma de
-los sub-modelos simultáneamente vivos, sin margen de sobreasignación entre
-procesos. UnifiedNN~\cite{unifiednn} propone relajar la exigencia de
-homogeneidad encapsulando modelos de arquitecturas distintas en un contenedor
-compartido donde cada sub-modelo conserva su propio optimizador y su propia
-función de pérdida. El Modelo Unificado desarrollado en esta tesina
-(\S\ref{sec:method:unified}) combina los tres mecanismos y se evalúa tanto
-sobre cargas homogéneas como heterogéneas.
+A cambio, la fusión exige integrarse en el código del modelo en lugar de operar
+por fuera del \emph{stack}, pierde el aislamiento de fallos ---un error en un
+sub-modelo aborta el proceso y con él todos los entrenamientos en curso--- y
+vuelve la memoria un recurso común, sin margen de sobreasignación entre
+procesos. UnifiedNN~\cite{unifiednn} relaja la exigencia de homogeneidad
+encapsulando arquitecturas distintas en un contenedor compartido donde cada
+sub-modelo conserva su optimizador y su función de pérdida
+(\S\ref{sec:related:fusion}). El Modelo Unificado de esta tesina
+(\S\ref{sec:method:unified}) combina los tres mecanismos.
 
 % -----------------------------------------------------------------------
 \section{Medición de energía}

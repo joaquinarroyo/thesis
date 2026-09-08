@@ -156,17 +156,14 @@ una, en las dos configuraciones de compilación estática: sin
 \texttt{torch.compile} y con él. El banco es entonces un factorial completo de
 $4 \times 2 \times 15$ celdas, cada una repetida tres veces.
 
-La compilación es un \emph{factor} del diseño y no una variante del protocolo
-de medición. La distinción importa porque decide qué se puede estimar. Un
-factorial cruzado permite estimar los dos efectos principales
----qué hace la estrategia, qué hace la compilación--- y también su
-\emph{interacción}, es decir si lo que hace uno depende del nivel del otro. Esa
-interacción es una de las contribuciones de esta tesina
-(\S\ref{sec:exp:compile}) y no podría estimarse corriendo dos estudios
-separados y comparando sus conclusiones: la diferencia entre dos resultados no
-se sigue de que uno sea significativo y el otro no, un error que
-\cite{gelman2006difference} y \cite{nieuwenhuis2011erroneous} documentan como
-frecuente incluso en revistas de primera línea.
+Que la compilación sea un \emph{factor} del diseño y no una variante del
+protocolo decide qué se puede estimar: además de los dos efectos principales,
+la \emph{interacción} entre ellos, que es una de las contribuciones de esta
+tesina (\S\ref{sec:exp:compile}). Corriendo dos estudios separados no se
+obtiene, porque la diferencia entre dos resultados no se sigue de que uno sea
+significativo y el otro no ---un error que \cite{gelman2006difference} y
+\cite{nieuwenhuis2011erroneous} documentan como frecuente incluso en revistas
+de primera línea---.
 
 \textbf{Los dos experimentos traídos del \emph{paper}.} E16 y E17 no siguen ese
 criterio: son los grupos A y B de UnifiedNN~\cite{unifiednn}, reproducidos con
