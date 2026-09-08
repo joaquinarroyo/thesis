@@ -483,6 +483,7 @@ vectorización, y el \emph{overhead} de agrupar dos modelos grandes supera a la
 ganancia. En los cuatro ensambles que no son el par del MLP ---E01, E02, E03 y
 E04--- la estrategia más efectiva sin compilar es MPS, con $1.43$, $1.46$,
 $1.56$ y $1.68\times$, y Ray queda algo por detrás en los cuatro.
+
 \textbf{Validación cruzada.} Acá el ahorro del \emph{loader} no está
 disponible, porque cada pliegue entrena sobre su propia partición, y con él se
 va la ventaja del Modelo Unificado: sin compilar, MPS lidera los cinco
