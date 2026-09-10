@@ -18,10 +18,12 @@
 % Abstract
 \pdfbookmark[0]{Resumen}{bookmark:resumen}
 \chapter*{Resumen}
+\addcontentsline{toc}{chapter}{Resumen}
 \label{sec:abstract}
 \input{src/abstract.tex}
 
 \chapter*{Agradecimientos}
+\addcontentsline{toc}{chapter}{Agradecimientos}
 \label{sec:acknowledgment}
 \input{src/acknowledgment.tex}
 
@@ -30,6 +32,16 @@
 \phantomsection
 \pdfbookmark[0]{\contentsname}{bookmark:toc}
 \tableofcontents
+
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{\listfigurename}
+\listoffigures
+
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{\listtablename}
+\listoftables
 
 \part{Contexto}
 
