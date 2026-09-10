@@ -256,8 +256,11 @@ cambiarían un resultado de esta tesina y no sólo la implementación.
     y asignador de memoria, de modo que la fase de cada uno ---\emph{forward},
     \emph{backward}, actualización de pesos--- es directamente observable. Escalonar
     la ejecución de los \emph{buckets} para que el \emph{backward} de uno, que libera
-    activaciones, solape con el \emph{forward} de otro, que las reserva, reduciría el
-    pico agregado de VRAM sin modificar el \emph{stack} CUDA ni el \emph{framework}. Esta
+    activaciones, solape con el \emph{forward} de otro, que las reserva, debería
+    reducir el pico agregado de VRAM sin modificar el \emph{stack} CUDA ni el
+    \emph{framework}; lo primero que habría que medir es cuánto del pico actual
+    corresponde a activaciones simultáneas de \emph{buckets} distintos, que es lo
+    que acota la ganancia posible. Esta
     línea es complementaria al \emph{offload} de pesos del \emph{Model
     Separator}, que se retoma más abajo: aquél ataca la memoria persistente de
     los sub-modelos ya terminados, ésta la efímera de los que siguen activos.
