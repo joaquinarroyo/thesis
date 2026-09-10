@@ -366,7 +366,7 @@ planificación estática.
 \texttt{@ray.remote}: instanciarla lanza un proceso del sistema operativo
 aislado, con su propio intérprete y su propio contexto CUDA. Los métodos se
 encolan y se ejecutan en serie sobre ese proceso, de modo que puede mantener
-estado entre llamadas; actores distintos corren en paralelo.
+estado entre llamadas; actores distintos corren de forma concurrente.
 
 \textbf{Asignación fraccional de GPU.} Ray gestiona la GPU como un recurso
 declarativo: un actor puede indicar que requiere una fracción del dispositivo

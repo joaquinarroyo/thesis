@@ -18,13 +18,13 @@ Las cargas de trabajo compuestas por múltiples entrenamientos independientes
 omnipresentes en la práctica del aprendizaje automático y, a la vez,
 particularmente ineficientes cuando se ejecutan de forma secuencial: cada
 trabajo, al no saturar la GPU, deja recursos ociosos que podrían destinarse a
-otro entrenamiento en paralelo. Existen diversos mecanismos para explotar esta
+otro entrenamiento de forma concurrente. Existen diversos mecanismos para explotar esta
 capacidad remanente, pero elegir entre ellos no es trivial.
 
 Por un lado, cada mecanismo ---MPS~\cite{nvidia_mps}, Ray~\cite{ray}, la
 fusión de modelos en un único contexto~\cite{hfta}--- introduce sus propias
 fuentes de \emph{overhead}, que el Capítulo~\ref{sec:prev_concepts} detalla. Por
-otro, la cantidad de trabajos que caben en paralelo depende de forma no obvia
+otro, la cantidad de trabajos que caben en simultáneo depende de forma no obvia
 del tamaño del modelo, del consumo de memoria por trabajo y de los recursos de
 CPU disponibles para la carga de datos.
 

@@ -883,7 +883,7 @@ síntesis de \S\ref{sec:exp:discussion}.
 
 En HPO el patrón se repite con la misma jerarquía
 (Figura~\ref{fig:vram_peak_hpo}), y con una consecuencia operativa más
-directa: el pico determina cuántas configuraciones caben en paralelo, es
+directa: el pico determina cuántas configuraciones caben en simultáneo, es
 decir el ancho de la búsqueda. En E15, MPS y Ray necesitan $\approx 2447$ y
 $\approx 2661$\,MB contra $\approx 1260$\,MB del Modelo Unificado. A igual
 memoria disponible eso deja lugar para cerca del doble de configuraciones, pero
@@ -1959,7 +1959,7 @@ La segunda es lo que cada una regala. Ray trae los planificadores con poda sin
 costo de implementación, y esa es la razón por la que gana los cuatro
 experimentos de HPO sin compilación pese a no liderar ninguna columna de la
 Tabla~\ref{tab:integral}. MPS regala el código: quien ya lanza varios \emph{jobs}
-en paralelo activa el servicio y sus procesos pasan a ser clientes sin cambiar
+en simultáneo activa el servicio y sus procesos pasan a ser clientes sin cambiar
 una línea. El Modelo Unificado no regala nada, y es la contracara exacta de no
 pedir infraestructura: todo lo que ofrece hay que escribirlo contra él.
 

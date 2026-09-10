@@ -9,11 +9,12 @@ independientes: ensambles, validación cruzada y optimización de hiperparámetr
 El enfoque adoptado fue diseñar, implementar y comparar tres estrategias de ejecución
 concurrente ---la multiplexación mediante CUDA MPS, la asignación fraccional con Ray y el
 Modelo Unificado--- contra un \emph{baseline} de ejecución secuencial,
-sobre un banco de quince experimentos comparativos (E01--E15) que cubre modelos desde un
-MLP hasta ResNet-50, con y sin compilación estática (\texttt{torch.compile}), más dos
-cargas heterogéneas de referencia (E16--E17) ---donde aparecen VGG16 y los
-\emph{Transformers}--- que no tienen \emph{baseline} secuencial equivalente y sostienen
-el estudio de ablación.
+sobre un banco de quince experimentos comparativos (E01--E15) que cubre modelos
+desde un MLP hasta ResNet-50, con y sin compilación estática
+(\texttt{torch.compile}), todos sobre una T4, más dos cargas heterogéneas de
+referencia (E16--E17) ---donde aparecen VGG16 y los \emph{Transformers}--- que
+corren sobre una L4, no tienen \emph{baseline} secuencial equivalente y
+sostienen el estudio de ablación.
 Los resultados demuestran que la concurrencia en GPU es viable y beneficiosa en la mayoría
 de los escenarios estudiados, pero que la estrategia óptima no depende del tamaño del
 modelo por separado sino del producto entre ese tamaño y la cantidad de trabajos del
@@ -25,11 +26,13 @@ grupo, y además del tipo de carga y de si se compila.
 \textbf{Qué estrategia conviene, y por qué la pregunta no tiene una sola
 respuesta.} El resultado que atraviesa toda la evaluación es que ninguna
 estrategia domina, y que la elección depende de tres cosas: el tamaño de los
-modelos, cuántos son y si se compila. MPS resulta la opción más robusta
-\emph{mientras no se compile} ---gana ahí la mediana de tiempo y la de energía,
-y es la que menos varía entre experimentos---, Ray gana sin compilación los cuatro experimentos de búsqueda de
+modelos, cuántos son y si se compila. MPS resulta la opción más robusta \emph{mientras no se compile} ---gana ahí la
+mediana de tiempo y la de energía, y es la que menos varía entre experimentos,
+y lo hace con un tope de multiprocesadores por cliente que un sondeo posterior
+no encontró restrictivo (\S\ref{sec:method:mps})---, Ray gana sin compilación los cuatro experimentos de búsqueda de
 hiperparámetros por una razón ajena a la concurrencia, que es podar
-configuraciones que no prometen, y el Modelo Unificado es el de mayor
+configuraciones que no prometen ---y esa poda se cobra entre 3 y 7 puntos de
+\emph{accuracy} donde el espacio de búsqueda es chico---, y el Modelo Unificado es el de mayor
 dispersión: pierde contra la ejecución secuencial cuando agrupa dos
 ResNet-50 y la supera por casi seis veces cuando agrupa quince MLP. Esa
 dispersión no es un defecto de la estrategia sino la expresión de su
@@ -54,16 +57,18 @@ utilización de GPU que reportan las herramientas habituales no sirve para
 ordenar estrategias: en la carga más pesada del banco, la que más ocupa el
 dispositivo es la más lenta. Y la tercera es que la compilación estática no
 es una mejora uniforme: encarece el tiempo en las estrategias basadas en
-procesos ---que pagan el \emph{warm-up} una vez por proceso--- y lo abarata en
-la que compila un único grafo para todo el grupo. Lo que cambia entre ellas no
-es la tasa a la que se amortiza sino cuánto hay que amortizar, y por lo tanto
-a partir de qué duración conviene.
+procesos ---que compilan todas a la vez, cada una con su propia caché, sin que
+ninguna aproveche lo que compilaron las demás--- y lo abarata en la que compila
+un único grafo para todo el grupo. El banco no detecta que la tasa a la que se
+amortiza dependa de la estrategia; lo que sí separa es cuánto hay que
+amortizar, y por lo tanto a partir de qué duración conviene.
 
 \textbf{Dónde queda el Modelo Unificado.} Leídas por columnas y no por filas,
 las mediciones muestran que la fusión no compite en el mismo eje que las
-demás. Es la única estrategia que no multiplica la huella de memoria y la
-única que acorta el tiempo dejando el acelerador libre casi la mitad del
-intervalo, que
+demás. Sin compilar es la única estrategia que no multiplica la huella de
+memoria ---compilando la multiplica por 1,5, que sigue siendo la mitad de lo que
+cuestan las otras dos--- y la única que acorta el tiempo dejando el acelerador
+libre casi la mitad del intervalo, que
 son precisamente las dos dimensiones que determinan cuánto trabajo adicional
 admite el mismo dispositivo. En el escenario que mide esta tesina ---un grupo
 de trabajos por vez--- esa holgura no se cobra. En uno donde los trabajos
@@ -74,9 +79,10 @@ adopta y la única que puede resultar más lenta que no hacer nada.
 \textbf{Contribuciones alcanzadas.} Las tres contribuciones enunciadas en el
 Capítulo~\ref{sec:introduction} fueron concretadas: el marco de \emph{benchmarking}
 con su estimador de paralelismo, sobre el que corrieron los diecisiete
-experimentos; la comparación directa de las cuatro estrategias en cinco
-dimensiones y en las dos configuraciones de compilación, de la que se desprende
-la guía de selección por régimen; y la implementación independiente del Modelo
+experimentos; la comparación directa de las cuatro estrategias de concurrencia
+en cinco dimensiones y en las dos configuraciones de compilación, sobre los
+quince experimentos que tienen \emph{baseline} comparable, de la que se
+desprende la guía de selección por régimen; y la implementación independiente del Modelo
 Unificado, con su ablación y con la mejora que de ella se desprende, los
 \emph{streams} por \emph{bucket}, que el diseño original no contempla.
 
@@ -93,11 +99,13 @@ las trece horas de GPU por pasada--- se ejecutó con dos corridas por configurac
 que allí las diferencias de pocos puntos porcentuales no se distinguen del ruido entre
 corridas.
 Una segunda salvedad afecta específicamente a MPS: sus clientes corren con el
-tope de \emph{streaming multiprocessors} que describe
-\S\ref{sec:method:mps}, y no con la configuración por defecto, que no impone
-ninguno. Como esa configuración no se midió, los resultados de MPS deben
-leerse como una cota inferior en los experimentos de mayor concurrencia;
-contrastar ambas es una verificación de bajo costo que queda pendiente.
+tope de \emph{streaming multiprocessors} que describe \S\ref{sec:method:mps}, y
+no con la configuración por defecto, que no impone ninguno. Un sondeo de tres
+experimentos ---entre ellos el de mayor concurrencia, donde el tope deja el
+6\,\% de los multiprocesadores por cliente--- no encontró diferencias de tiempo
+por encima de la variabilidad entre repeticiones al retirarlo, pero fue una
+corrida por celda y no tres: descarta un efecto grande, no uno chico. El
+barrido completo queda pendiente.
 
 Los experimentos se realizaron además sobre una GPU sin carga externa, con un
 único usuario y un único dispositivo: es un escenario de laboratorio, y en
@@ -150,17 +158,21 @@ por cuánto de su trabajo pueden compartir ---el contexto CUDA, el
 \emph{pipeline} de datos, el grafo compilado--- y no por cómo se reparten el
 dispositivo entre ellas. La ejecución secuencial no comparte nada y tampoco
 concurre; Ray concurre y no comparte, y paga la coordinación en memoria y en
-potencia; MPS comparte el contexto, que es lo que puede compartirse sin tocar
-el código; y el Modelo Unificado comparte todo lo compartible, y por eso rinde
-en proporción a cuánto haya para repartir y pierde cuando no hay con quién.
+potencia; MPS comparte el contexto, que es lo que puede compartirse sin tocar el
+código; y el Modelo Unificado comparte además el \emph{pipeline} de datos y el
+grafo, cuando la carga se lo permite. De ahí que rinda en proporción a cuánto
+haya para repartir, y que pierda donde no hay con quién ---dos ResNet-50 son el
+caso--- o donde la carga le niega lo que comparte: en validación cruzada cada
+pliegue lleva su propio \emph{pipeline}, y ahí su ventaja se achica.
 
 Ese único criterio explica los tres resultados cruzados de esta evaluación, que
 mirados de a uno parecen anomalías. Que el ahorro de energía sea casi
 enteramente el de haber terminado antes, porque ninguna estrategia sube la
 potencia de la placa. Que la utilización ordene a las estrategias al revés que
 el tiempo, porque mide ocupación y no trabajo compartido. Y que compilar cambie
-de signo según la estrategia, porque lo que cambia no es a qué tasa se amortiza
-sino cuántas veces hay que pagarlo. Los tres son el mismo mecanismo visto desde
+de signo según la estrategia, porque lo que cambia no es la tasa a la que se
+amortiza ---que el banco no logra distinguir entre las cuatro--- sino cuánto
+hay que amortizar. Los tres son el mismo mecanismo visto desde
 tres métricas.
 
 Y tiene una consecuencia que excede al banco. Sobre una GPU de gama media, sin
@@ -200,9 +212,15 @@ cambiarían un resultado de esta tesina y no sólo la implementación.
     ortogonal a la fusión y ambas se componen: el enmascarado por época que
     ya congela sub-modelos terminados sirve, sin modificaciones, para dar de
     baja una configuración en el paso que decida el planificador, y el \emph{bucket}
-    continúa vectorizado con las que siguen vivas. La ganancia esperable es
-    multiplicativa antes que aditiva, porque la fusión operaría sobre las
-    configuraciones que sobreviven a la poda.
+    continúa vectorizado con las que siguen vivas. Ahí está el problema abierto:
+    tal como está, enmascarar no ahorra cómputo ---el sub-modelo sigue
+    ejecutando su \emph{forward} y su \emph{backward} con gradiente nulo
+    (\S\ref{sec:method:unified})---, de modo que la poda daría la misma calidad
+    que en Ray sin su ahorro de tiempo. Convertirla en ahorro exige una de dos
+    cosas: reconstruir el tensor apilado sin las configuraciones podadas, lo que
+    invalida el grafo capturado y obliga a recapturarlo, o agrupar de entrada
+    con la poda prevista. Cuál de las dos rinde es justamente lo que habría que
+    medir.
 
     Con una condición que la evaluación deja medida: la poda no es gratuita.
     En E13, el espacio de búsqueda más chico del banco, cuesta entre $3$ y $7$
@@ -221,10 +239,12 @@ cambiarían un resultado de esta tesina y no sólo la implementación.
     mediría cuánto del margen previsto se pierde por contención y permitiría
     descontarlo en vez de sobre-aprovisionar. El barrido requiere co-ejecución
     espacial real entre procesos, que se instrumenta con MPS; medir la
-    ocupación de SMs de forma directa exigiría contadores de nivel
-    \emph{profiler} (\texttt{ncu}, CUPTI) que serializan los lanzamientos y
-    por lo tanto impiden medir el tiempo \emph{wall-clock}, que es el eje central de esta
-    tesina.
+    ocupación de SMs de forma directa por la vía de los contadores de nivel
+    \emph{profiler} (\texttt{ncu}, CUPTI) no sirve acá, porque serializan los
+    lanzamientos y con ellos el tiempo \emph{wall-clock}, que es el eje central
+    de esta tesina; la vía practicable es el muestreo de los contadores de
+    actividad de SM que expone la biblioteca de gestión de centros de datos de
+    NVIDIA, que no serializa y que este trabajo no instrumentó.
 
     \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
     Salus~\cite{salus} y Zico~\cite{zico} muestran que conmutar trabajos en el
@@ -260,9 +280,9 @@ cambiarían un resultado de esta tesina y no sólo la implementación.
     calcula.
 
     La simetría está en validación cruzada, donde las particiones difieren y por
-    eso se construyen $K$ \emph{loaders}. Con cinco pliegues los conjuntos de
-    entrenamiento se solapan en un $80$\,\%, de manera que cada muestra
-    atraviesa el \emph{pipeline} de transformación cuatro veces por época; y el
+    eso se construyen $K$ \emph{loaders}. Con cinco pliegues cada muestra entrena
+    en cuatro de los cinco, de manera que atraviesa el \emph{pipeline} de
+    transformación cuatro veces por época; y el
     presupuesto de \emph{workers}, que se reparte entre los $K$ \emph{loaders} con
     un mínimo por \emph{loader}, puede terminar reclamando más núcleos de los
     que el estimador reservó. Compartir el \emph{pipeline} entre pliegues y seleccionar por

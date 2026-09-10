@@ -12,7 +12,9 @@ pequeños o medianos, independientes entre sí, sobre un único dispositivo. Un
 relevamiento de 2025 sobre la telemetría del supercomputador Perlmutter (NERSC)
 sobre un mes de operación muestra que el 80\,\% de los trabajos que usan GPU
 solicita un único nodo y que el 78\,\% se completa en menos de una
-hora~\cite{sencan2025gpuutil}. Los \emph{ensambles}
+hora~\cite{sencan2025gpuutil}. Que un trabajo pida un solo nodo no implica que
+no sature el acelerador que hay dentro; el paso de una escala a la otra es un
+supuesto de esta motivación, no un dato del relevamiento. Los \emph{ensambles}
 combinan varias redes ---entrenadas sobre los mismos datos pero con distinta
 inicialización aleatoria, que es la variante que se evalúa aquí--- para
 mejorar la robustez de las predicciones~\cite{deepensembles}; la
@@ -24,9 +26,11 @@ cientos de entrenamientos~\cite{asha}. En todos estos casos, cada trabajo indivi
 vez es lo suficientemente grande como para saturar por sí solo una GPU moderna.
 
 La consecuencia es una \emph{subutilización} del acelerador, particularmente
-visible en la memoria: en el mismo relevamiento, la utilización media de VRAM
-es del 29\,\% y apenas el 16\,\% de los trabajos supera el 75\,\% de su
-capacidad~\cite{sencan2025gpuutil}. Ese margen ---sumado a los períodos de
+visible en la memoria: en el mismo relevamiento, la utilización media de VRAM es
+del 29\,\% y apenas el 16\,\% de los trabajos supera el 75\,\% de su
+capacidad~\cite{sencan2025gpuutil}. Ese margen se midió sobre aceleradores de
+mayor capacidad que la T4 de esta campaña, de modo que el margen absoluto acá es
+menor; lo que se traslada es que existe. Ese margen ---sumado a los períodos de
 inactividad que deja cada trabajo mientras espera datos o sincroniza--- queda
 desaprovechado cuando los entrenamientos se ejecutan uno tras otro de forma
 secuencial. Frente a esto,
@@ -37,9 +41,10 @@ multiplexación temporal por defecto del planificador de la GPU, pasando por
 tecnologías como \emph{Multi-Process Service} (MPS) de
 NVIDIA~\cite{nvidia_mps} o marcos de cómputo distribuido como Ray
 Tune~\cite{raytune}, hasta esquemas que fusionan varios modelos dentro
-de un mismo contexto de ejecución ---como HFTA~\cite{hfta} o
-UnifiedNN~\cite{unifiednn}--- para compartir el \emph{kernel} de cómputo entre
-entrenamientos concurrentes.
+de un mismo contexto de ejecución. Estos últimos se dividen en dos familias:
+HFTA~\cite{hfta} fusiona los operadores de $K$ modelos idénticos en uno solo
+procesado en lote, mientras que UnifiedNN~\cite{unifiednn} comparte contexto y
+asignador de memoria entre modelos que no fusiona.
 
 Cada una de estas estrategias plantea un compromiso distinto entre rendimiento,
 consumo de memoria, complejidad de implementación y consumo energético. No
@@ -51,12 +56,13 @@ conviene en qué escenario. Esta tesina aborda esa carencia mediante un estudio
 sistemático y reproducible de estrategias de concurrencia para el entrenamiento
 de redes neuronales sobre una única GPU.
 
-Para ello se diseñó un banco de 17 experimentos que cubre los tres tipos de
-carga más comunes ---ensambles, validación cruzada y HPO--- con modelos de
-tres rangos de tamaño (pequeño, mediano y grande), más dos cargas
-multi-modelo heterogéneas tomadas del trabajo de referencia, sobre GPU NVIDIA
-T4 y L4.
-Cuatro estrategias se comparan bajo condiciones estrictamente controladas:
+Para ello se diseñó un banco de quince experimentos comparables que cubre los
+tres tipos de carga más comunes ---ensambles, validación cruzada y HPO--- con
+modelos de tres rangos de tamaño (pequeño, mediano y grande) sobre una GPU
+NVIDIA T4, más dos cargas multi-modelo heterogéneas tomadas del trabajo de
+referencia que sirven a la ablación y corren sobre una L4.
+Cuatro estrategias se comparan bajo condiciones controladas ---detalladas en
+\S\ref{sec:exp:setup} junto con lo que quedó fuera de control---:
 la ejecución \emph{secuencial} como \emph{baseline}, el servicio
 \emph{Multi-Process Service} (MPS) de NVIDIA, la orquestación de procesos
 concurrentes con \emph{Ray}, y una implementación propia del enfoque de
@@ -83,22 +89,25 @@ Las contribuciones principales de esta tesina son:
     sobre las mismas cargas, el mismo hardware y el mismo esquema de métricas.
     La comparación cubre tiempo, energía, memoria y utilización
     ---dimensiones cuyos rankings no coinciden entre sí--- y verifica además
-    que ninguna estrategia altere lo que el modelo aprende, contrastando
-    \emph{accuracy} y pérdida contra el ruido propio del \emph{baseline}, algo que los
-    trabajos previos rara vez reportan. Se evalúa cada estrategia con y sin
+    que ninguna estrategia degrade de forma medible lo que el modelo aprende,
+    contrastando \emph{accuracy} y pérdida contra el ruido propio del
+    \emph{baseline} en las cargas que entrenan todas las configuraciones hasta
+    el final, algo que los trabajos previos rara vez reportan. Se evalúa cada estrategia con y sin
     compilación estática (\texttt{torch.compile}), lo que revela un efecto que
     ningún trabajo previo estudia: la compilación es un costo fijo que se
     amortiza con la duración del entrenamiento, y el banco no detecta que la
     tasa a la que se amortiza dependa de la estrategia. Lo que la estrategia
     cambia es el punto de equilibrio ---cuánto tiene que durar una corrida para
-    que compilar convenga---, y ese punto separa al Modelo Unificado del resto
-    por un factor de cinco.
+    que compilar convenga---, y ese punto separa al Modelo Unificado de las
+    otras dos estrategias concurrentes por un factor de cinco.
 
     \item \textbf{Una implementación independiente del Modelo Unificado}
     propuesto por UnifiedNN \cite{unifiednn}, dado que sus autores no
-    publicaron el código, extendida a cargas homogéneas que el trabajo
-    original no contempla y acompañada de una ablación que cuantifica el
-    aporte de cada uno de sus componentes. Esa ablación identifica además una
+    publicaron el código, medida sobre las dos cargas de referencia de ese
+    trabajo ---sin pretender reproducir sus cifras, obtenidas sobre otro
+    acelerador---, extendida a las cargas homogéneas que no contempla y
+    acompañada de una ablación que cuantifica el aporte de cada uno de sus
+    componentes. Esa ablación identifica además una
     mejora aplicable al diseño original: la asignación de un \emph{stream} CUDA por
     \emph{bucket}, que el \emph{paper} no contempla en ningún momento, rinde
     $1.47\times$ con un 33\,\% menos de energía sobre su propia carga de

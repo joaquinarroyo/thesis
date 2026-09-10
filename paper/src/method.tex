@@ -262,8 +262,8 @@ ellos atraviesa la fase de compilación.
 La estrategia basada en Ray Tune delega la gestión de la concurrencia en el
 \emph{framework} de ejecución distribuida Ray~\cite{ray, raytune}. A diferencia de la
 estrategia MPS, donde la concurrencia se controla explícitamente mediante el
-\emph{pool} de \emph{slots}, Ray gestiona de forma autónoma cuántos \emph{jobs} se ejecutan en
-paralelo en función de los recursos declarados por \emph{job}.
+\emph{pool} de \emph{slots}, Ray gestiona de forma autónoma cuántos \emph{jobs} se ejecutan de forma
+concurrente en función de los recursos declarados por \emph{job}.
 
 \textbf{Dos modos de operación.} El diseño adopta dos sub-estrategias según
 el tipo de carga, por razones que responden a la naturaleza de cada \emph{workload}:
@@ -273,8 +273,8 @@ el tipo de carga, por razones que responden a la naturaleza de cada \emph{worklo
     son equivalentes en recursos y deben completarse íntegramente ---no tiene
     sentido eliminar ninguno de forma anticipada---. En este caso se usa un
     \emph{pool} de actores: cada actor es un proceso Ray independiente que ejecuta
-    un \emph{job} de entrenamiento completo, y el \emph{pool} gestiona su ejecución en
-    paralelo sin intervención de ningún planificador adaptativo.
+    un \emph{job} de entrenamiento completo, y el \emph{pool} gestiona su ejecución
+    concurrente sin intervención de ningún planificador adaptativo.
 
     \item \textbf{HPO}: el objetivo no es completar todos los \emph{trials}, sino
     encontrar la mejor configuración de hiperparámetros con el menor
@@ -336,7 +336,7 @@ Ninguna de las otras tres estrategias evaluadas ofrece un equivalente, y es la
 \textbf{Interacción con \texttt{torch.compile}.} Cada actor o \emph{trial} compila
 su modelo de forma independiente, al igual que en la estrategia MPS. El
 \emph{overhead} de compilación queda incluido en el tiempo de cada \emph{trial} y se
-solapa con el de los demás actores activos en paralelo.
+solapa con el de los demás actores activos al mismo tiempo.
 
 \textbf{Fuentes de \emph{overhead} de Ray.} A diferencia de MPS, donde el único
 \emph{overhead} adicional es el servidor MPS y la comunicación entre procesos vía
@@ -1094,7 +1094,7 @@ Función de pérdida
   & \emph{Kernel} fusionado con máscara de época $m_i$: 1 dispatch,
     forma de tensor estática a lo largo de todo el entrenamiento \\
 \addlinespace
-Paralelismo CUDA
+Concurrencia en el dispositivo
   & \emph{Kernels} serializados en el default \emph{stream}
   & Rama \emph{streams}: ambient \emph{stream} por \emph{bucket} (solapamiento \emph{inter-bucket}).
     Rama \emph{compile}: CUDA~Graph por \emph{bucket} (graph replay). Mutuamente
