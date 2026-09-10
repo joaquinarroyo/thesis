@@ -102,9 +102,11 @@ de memoria de GPU suele quedar por debajo del 50\,\%.
 Ambas primitivas requieren un runtime intermediario ---una capa que se
 interpone entre el \emph{framework} y el \emph{driver}, y que asume ella misma la gestión de
 la memoria y el despacho del cómputo--- precisamente porque los
-procesos no se observan entre sí; dentro de un único contexto compartido, como
-el del Modelo Unificado, la información que Salus debe reconstruir está
-disponible de forma directa (\S\ref{sec:prev:fusion}).
+procesos no se observan entre sí. Un único contexto compartido, como el del
+Modelo Unificado, vuelve innecesaria la \emph{memory sharing} ---el asignador
+es uno solo (\S\ref{sec:prev:fusion})--- pero no aporta el \emph{fast job
+switching}: los sub-modelos avanzan juntos, y la rama compilada renuncia a la
+expropiación por diseño.
 
 Zico~\cite{zico} aborda el problema desde la gestión de memoria: observa que
 el consumo de VRAM de los \emph{jobs} concurrentes tiene un patrón temporal predecible
@@ -113,15 +115,17 @@ durante el entrenamiento (acumulación de gradientes, liberación tras el
 \emph{jobs} de forma coordinada. Al reducir el footprint agregado de VRAM, Zico
 permite ejecutar más \emph{jobs} concurrentes de los que cabrían con una asignación
 estática, incrementando el \emph{throughput} del sistema sin comprometer la integridad
-numérica del entrenamiento. La observación de Zico es igualmente aplicable
-entre los sub-modelos de un contexto unificado, donde un único asignador de
-memoria conoce la fase en la que se encuentra cada uno.
+numérica del entrenamiento. El contexto unificado llega al mismo ahorro por la vía opuesta: no explota el
+desfasaje entre sub-modelos sino que lo elimina ---avanzan sincronizados en un
+mismo paso--- y lo que ahorra es el contexto CUDA y los \emph{buffers}
+residentes, que existen una sola vez en lugar de $K$.
 
 A diferencia de Salus y Zico ---que requieren un runtime intermediario
-especializado---, esta tesina evalúa exclusivamente mecanismos disponibles en
-producción (MPS, Ray Tune) sin modificar el \emph{stack} CUDA ni el \emph{framework} PyTorch.
-Esta restricción de diseño hace que los resultados sean directamente aplicables
-por cualquier equipo sin infraestructura adicional.
+especializado---, esta tesina evalúa estrategias que operan en la capa de
+aplicación, sin modificar el \emph{stack} CUDA ni el \emph{framework} PyTorch.
+Esa es la línea que separa a las cuatro de la literatura de planificación, y
+la que deja adentro al Modelo Unificado: hace que los resultados sean
+directamente aplicables por cualquier equipo sin infraestructura adicional.
 
 El caso de Zico expone además un límite común a los sistemas de esta sección:
 ninguno de ellos reporta consumo energético. Como ejecutar más trabajos
@@ -152,8 +156,9 @@ ellos mismos la gestión de la memoria y el despacho del cómputo, lo que les
 permite expropiar un entrenamiento en el límite de una iteración, reasignar
 memoria entre \emph{jobs} según su fase y solapar transferencias con cómputo
 conociendo la estructura del modelo. MPS y Ray, en cambio, operan desde afuera:
-no ven las reservas de memoria del \emph{framework}, no pueden interrumpir un
-\emph{job} en curso ni conocen la estructura interna del modelo, y a cambio son
+no ven las reservas de memoria del \emph{framework}, no pueden expropiar en el
+límite de una iteración ---la granularidad de Ray Tune es el \emph{checkpoint}
+de época--- ni conocen la estructura interna del modelo, y a cambio son
 aplicables sin modificación a cualquier código PyTorch existente. Esa
 diferencia arquitectural es la que hace que sus
 cifras no se comparen directamente con las de aquí: Salus mide tiempo medio de
@@ -182,13 +187,18 @@ las primitivas optimizadas del hardware (e.g., una única convolución de
 $K \cdot B$ muestras en lugar de $K$ convoluciones de $B$ muestras). Evaluado
 sobre seis arquitecturas de aprendizaje profundo en GPUs y TPUs, HFTA reporta
 aceleraciones de hasta
-$15.1\times$ respecto de la ejecución secuencial de cada \emph{job} en el mismo acelerador. La
-limitación principal del enfoque es su restricción a \emph{workloads}
-\emph{homogéneos}: los $K$ modelos deben tener exactamente el mismo tipo y
-dimensiones de operadores, lo que excluye escenarios de validación cruzada con
-distintas arquitecturas o HPO que modifique la topología de la red. Además,
-HFTA requiere adaptar el código del modelo para exponer los operadores que
-serán fusionados, lo que implica una inversión de integración no trivial.
+$11{,}50\times$ en GPU y $15{,}13\times$ en TPU frente a la práctica
+estándar de dedicar un acelerador a cada \emph{job}. La
+limitación principal del enfoque es de integración: HFTA exige reescribir el
+modelo sobre una biblioteca de capas fusionadas, mientras que la estrategia
+evaluada acá vectoriza módulos PyTorch sin modificar
+(\S\ref{sec:method:unified}). Y su unidad de trabajo es todo-o-nada ---los $K$
+modelos deben compartir tipo y dimensiones de operadores---, mientras que el
+agrupamiento por \emph{buckets} admite cargas parcialmente homogéneas, que son
+las que aparecen cuando la HPO modifica la topología o la validación cruzada
+mezcla arquitecturas. Ninguna de las dos diferencias es una medición: son
+argumentos de ingeniería, y una comparación directa contra HFTA sobre estas
+cargas queda pendiente.
 
 UnifiedNN~\cite{unifiednn} aborda el mismo problema ---el entrenamiento
 concurrente de múltiples modelos en una GPU--- desde una arquitectura
@@ -206,7 +216,7 @@ DropIT~\cite{dropit}.
 Un aspecto que ninguno de estos trabajos aborda es la interacción entre la
 concurrencia y la compilación estática de modelos
 (\S\ref{sec:prev:pytorch}). Tanto HFTA como UnifiedNN se evalúan sin ella, y
-ningún trabajo previo estudia cómo \texttt{torch.compile} interactúa con
+no encontramos trabajos que estudien cómo la compilación estática interactúa con
 estrategias de concurrencia. Esta tesina cubre esa brecha con un diseño cruzado: las cuatro
 estrategias por las dos configuraciones de compilación sobre los mismos quince
 experimentos, que es lo que permite estimar el efecto de cada factor y su
@@ -227,17 +237,18 @@ escenario que el trabajo se propone ---un proveedor de nube que recibe
 solicitudes de usuarios distintos---, pero deja sin explorar los ensambles y
 la validación cruzada, igualmente comunes en la práctica y donde la fusión
 tiene mucho más margen porque los sub-modelos comparten arquitectura. Esa
-brecha es la que motiva la extensión evaluada en esta tesina. Tercero, el \emph{scheduler} incorporado en UnifiedNN es no-preemptivo: una
-vez que el grafo de cómputo conjunto comienza su \emph{forward pass}, los modelos no
-pueden reasignarse a distintos \emph{streams}. A esto se suma que los autores no
+brecha es la que motiva la extensión evaluada en esta tesina. Tercero, el \emph{scheduler} incorporado en UnifiedNN es no-preemptivo, con
+las consecuencias que \S\ref{sec:method:unified} detalla sobre la
+reconstrucción. A esto se suma que los autores no
 publicaron el código, de modo que el enfoque no puede verificarse ni reutilizarse
 sin reconstruirlo. Esta tesina lo reconstruye a partir de la descripción del
-\emph{paper} ---el Modelo Unificado--- y lo evalúa sobre hardware de nube equivalente
-al del trabajo original: una GPU NVIDIA L4, que comparte la arquitectura Ada
-Lovelace y la capacidad de VRAM con la RTX~4090 allí utilizada. La comparación
-se hace directamente contra MPS y Ray bajo las mismas cargas de trabajo,
-extendiéndola a \emph{workloads} homogéneos además de las dos configuraciones
-heterogéneas descritas por sus autores.
+\emph{paper} ---el Modelo Unificado--- y lo evalúa sobre el hardware de nube
+más próximo al del trabajo original: una GPU NVIDIA L4, que comparte la
+arquitectura Ada Lovelace y la capacidad de VRAM con la RTX~4090 allí
+utilizada, con cerca de un tercio de su cómputo y de su ancho de banda. La
+comparación contra MPS y Ray se hace sobre las cargas homogéneas en T4; las
+dos configuraciones heterogéneas descritas por sus autores se usan en la
+ablación.
 
 % -----------------------------------------------------------------------
 \section{Eficiencia energética en sistemas de aprendizaje automático}
