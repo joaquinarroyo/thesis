@@ -114,7 +114,7 @@ La Tabla~\ref{tab:experiments} describe el banco completo. Los quince primeros
 cubren los tres tipos de carga de trabajo sobre tres categorías de tamaño; los
 dos últimos reproducen las cargas heterogéneas del trabajo de referencia.
 
-\begin{table}[!tp]
+\begin{table}[!htbp]
 \centering
 \small
 \begin{tabular}{llllrl}
@@ -342,7 +342,7 @@ media geométrica del \emph{speedup} por estrategia sobre los quince
 experimentos, y la misma media abierta por tipo de carga.
 
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{\emph{Speedup} agregado por estrategia, entero y por tipo de carga.}
 \label{tab:summary_speedup}
 \input{src/table_summary_speedup.tex}
@@ -398,7 +398,7 @@ intervalo que incluye el cero, y deja de distinguirse del de Ray. Su figura
 hermana, la de memoria, está en \S\ref{sec:exp:vram}, y los dos exponentes se
 leen juntos en \S\ref{sec:exp:discussion}.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{tradeoff_time_law.png}
     \caption{\emph{Speedup} frente a la cantidad de \emph{jobs} del grupo, en
@@ -421,7 +421,7 @@ en las tablas.
 Las Tablas~\ref{tab:base_ensemble} y~\ref{tab:base_cv} reúnen los resultados
 completos de E01--E11, una por tipo de carga.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/speedup_ensemble.png}
     \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
@@ -431,7 +431,7 @@ completos de E01--E11, una por tipo de carga.
     \label{fig:speedup_ensemble}
 \end{figure}
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/speedup_cv.png}
     \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
@@ -439,7 +439,7 @@ completos de E01--E11, una por tipo de carga.
     \label{fig:speedup_cv}
 \end{figure}
 
-\begin{table}[!t]
+\begin{table}[!htbp]
 \caption{Resultados de los seis experimentos de ensamble: tiempo de grupo,
 utilización GPU y \emph{speedup} respecto del \emph{baseline} secuencial sin
 compilar.}
@@ -447,7 +447,7 @@ compilar.}
 \input{src/table_base_ensemble.tex}
 \end{table}
 
-\begin{table}[!t]
+\begin{table}[!htbp]
 \caption{Resultados de los cinco experimentos de validación cruzada, en la
 misma forma que la Tabla~\ref{tab:base_ensemble}.}
 \label{tab:base_cv}
@@ -556,7 +556,7 @@ planificadores de Ray Tune.}
 \input{src/table_hpo.tex}
 \end{table}
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/speedup_hpo.png}
     \caption{\emph{Speedup} en los experimentos de HPO, con la referencia en el
@@ -625,7 +625,7 @@ La Tabla~\ref{tab:summary_energy} da el agregado: la media geométrica de la
 energía consumida por cada estrategia sobre la del secuencial sin compilar,
 entera y abierta por tipo de carga.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Energía agregada por estrategia, entera y por tipo de carga.}
 \label{tab:summary_energy}
 \input{src/table_summary_energy.tex}
@@ -658,7 +658,7 @@ los dos exponentes del Modelo Unificado coincidan es la forma cuantitativa de
 lo que el párrafo anterior dice con medianas: su ahorro de energía es su ahorro
 de tiempo, no un ahorro de potencia.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{tradeoff_energy_law.png}
     \caption{Eficiencia energética frente a la cantidad de \emph{jobs} del
@@ -672,7 +672,7 @@ Las Figuras~\ref{fig:energy_eff_ensemble} y~\ref{fig:energy_eff_cv} dan el
 detalle por experimento detrás de esa ley, en las dos cargas donde todas las
 estrategias procesan las mismas muestras.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/energy_efficiency_ensemble.png}
     \caption{Eficiencia energética de cada estrategia en los seis experimentos
@@ -695,7 +695,7 @@ $\approx 63\,764$\,J contra $\approx 45\,369$\,J del \emph{baseline}, un
 que la ejecución secuencial. MPS no alcanza ninguno de los dos lados: sobre
 los quince experimentos se mueve entre el 56 y el 85\,\% del \emph{baseline}.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/energy_efficiency_cv.png}
     \caption{Eficiencia energética en los cinco experimentos de validación
@@ -718,7 +718,7 @@ $\approx 10\,417$\,J de MPS), pero entrena 800\,000 muestras contra el
 1\,200\,000 de las demás: el ahorro proviene de descartar trabajo, no de
 realizarlo con menos energía.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/energy_efficiency_hpo.png}
     \caption{Eficiencia energética en los experimentos de HPO, relativa al
@@ -756,7 +756,7 @@ una intuición frecuente: reducir la concurrencia no ahorra energía por sí
 mismo, porque el consumo es el producto entre potencia y tiempo, y la
 ejecución secuencial paga en tiempo lo que ahorra en potencia.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{tradeoff_power_time.png}
     \caption{Potencia media frente a tiempo, ambos relativos al \emph{baseline} de
@@ -814,7 +814,7 @@ las figuras de esta sección: el pico de cada corrida. La
 Tabla~\ref{tab:summary_vram} da el promedio de ese pico, en media geométrica
 sobre el del secuencial, por estrategia y por tipo de carga.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Pico de VRAM agregado por estrategia, entero y por tipo de carga.}
 \label{tab:summary_vram}
 \input{src/table_summary_vram.tex}
@@ -832,7 +832,7 @@ como pico del \emph{baseline} no es la huella de un modelo aislado sino la marca
 agua del proceso completo. Es una cota conservadora, no un error, pero explica
 que una estrategia concurrente pueda quedar marginalmente por debajo.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/vram_peak_ensemble.png}
     \caption{Pico de VRAM por estrategia, en los seis experimentos de
@@ -855,7 +855,7 @@ proceso ---varios cientos de MB cada uno--- ni duplicar los búferes del
 DataLoader, su costo respecto del \emph{baseline} se mantiene entre $0.76\times$ y
 $1.83\times$ incluso con quince sub-modelos residentes.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/vram_peak_cv.png}
     \caption{Pico de VRAM en los cinco experimentos de validación
@@ -863,7 +863,7 @@ $1.83\times$ incluso con quince sub-modelos residentes.
     \label{fig:vram_peak_cv}
 \end{figure}
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/vram_peak_hpo.png}
     \caption{Pico de VRAM en los experimentos de HPO.}
@@ -907,12 +907,34 @@ Unificado se mantiene por debajo de $1.25\times$ el pico del \emph{baseline} en
 en ninguna y una. Es la separación más limpia de todo el capítulo: no hay
 solapamiento entre las curvas.
 
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.82\textwidth]{tradeoff_profile_vram.png}
+    \caption{Perfil acumulado de la memoria: para cada factor del eje
+    horizontal, la fracción de las treinta corridas en las que la estrategia se
+    mantiene por debajo de él respecto del \emph{baseline} secuencial de su
+    misma configuración.}
+    \label{fig:profile_vram}
+\end{figure}
+
 
 Los picos por experimento admiten además una lectura conjunta. Ordenados
 contra la cantidad de \emph{jobs} del grupo, los mismos puntos describen una ley
 (Figura~\ref{fig:vram_law}), y el exponente del ajuste ubica a cada estrategia
 entre los dos extremos que delimitan lo posible: pagar la memoria de cada
-\emph{job} o pagar la de uno solo. La comparación que tiene sentido es dentro de
+\emph{job} o pagar la de uno solo.
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{tradeoff_vram_law.png}
+    \caption{Pico de VRAM relativo al \emph{baseline} frente a la cantidad de \emph{jobs} del
+    grupo, en ejes logarítmicos. Las dos rectas grises son los extremos $K^{1}$
+    y $K^{0}$; la de cada estrategia es un ajuste por mínimos cuadrados sobre
+    los logaritmos. Llevan nombre la mejor y la peor de cada columna, y las
+    corridas que coinciden en memoria se separan levemente sobre el eje
+    horizontal.}
+    \label{fig:vram_law}
+\end{figure}
+ La comparación que tiene sentido es dentro de
 cada columna, entre estrategias que corrieron la misma cantidad de
 \emph{jobs}. MPS crece como $K^{0.70}$ y Ray como
 $K^{0.57}$ ---intervalos al 95\,\% de $[0{,}58;\ 0{,}82]$ y
@@ -926,15 +948,6 @@ energía--- y la única donde los intervalos separan al Modelo Unificado de las
 otras dos sin solaparse, que es la formulación cuantitativa de lo que las
 barras muestran caso por caso.
 
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=0.82\textwidth]{tradeoff_profile_vram.png}
-    \caption{Perfil acumulado de la memoria: para cada factor del eje
-    horizontal, la fracción de las treinta corridas en las que la estrategia se
-    mantiene por debajo de él respecto del \emph{baseline} secuencial de su
-    misma configuración.}
-    \label{fig:profile_vram}
-\end{figure}
 
 
 La distinción no es de grado sino de tipo, y decide qué escala. Con exponente
@@ -944,17 +957,6 @@ compilación juntas: separadas, los exponentes difieren en menos que su propio
 error, de modo que dos ajustes reportarían una diferencia que los datos no
 sostienen.
 
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=0.92\textwidth]{tradeoff_vram_law.png}
-    \caption{Pico de VRAM relativo al \emph{baseline} frente a la cantidad de \emph{jobs} del
-    grupo, en ejes logarítmicos. Las dos rectas grises son los extremos $K^{1}$
-    y $K^{0}$; la de cada estrategia es un ajuste por mínimos cuadrados sobre
-    los logaritmos. Llevan nombre la mejor y la peor de cada columna, y las
-    corridas que coinciden en memoria se separan levemente sobre el eje
-    horizontal.}
-    \label{fig:vram_law}
-\end{figure}
 
 % -----------------------------------------------------------------------
 \section{Utilización de GPU}
@@ -968,7 +970,7 @@ rendimiento.
 La Tabla~\ref{tab:summary_util} da el agregado por estrategia.
 
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Utilización de GPU agregada por estrategia, entera y por tipo de
 carga.}
 \label{tab:summary_util}
@@ -983,7 +985,7 @@ techo en E10, con un 60\,\%. Es exactamente el recurso
 ocioso que motiva la concurrencia, y explica por qué el margen de mejora es
 mayor cuanto más pequeño es el modelo.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/gpu_util_ensemble.png}
     \caption{Utilización media de GPU por estrategia, en los seis experimentos
@@ -1014,7 +1016,7 @@ dispositivo, con un 99.1\,\%, y es a la vez el más lento de los tres
 ocupando un 65.2\,\%. Si la utilización midiera aprovechamiento, el orden
 tendría que ser el inverso.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/gpu_util_cv.png}
     \caption{Utilización media de GPU en los cinco experimentos de validación
@@ -1030,7 +1032,7 @@ el dispositivo ocupado en buena medida con el \emph{overhead} de coordinar quinc
 procesos, mientras que el Modelo Unificado despacha el mismo trabajo en menos
 \emph{kernels} y termina antes, dejando la GPU ociosa el resto del intervalo.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload_nocompile/scatter_util_vs_time.png}
     \caption{Tiempo relativo al \emph{baseline} de cada experimento frente a su
@@ -1096,7 +1098,7 @@ sostiene un 95.3\,\% de utilización contra el 40.8\,\% de MPS y, con el mismo
 planificador FIFO que el resto, es más lento ($2.31\times$ contra
 $2.44\times$).
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/gpu_util_hpo.png}
     \caption{Utilización media de GPU en los experimentos de HPO.}
@@ -1141,7 +1143,7 @@ declara detectable sólo si supera dos veces el desvío combinado del
 número en las tres corridas no hay dispersión que estimar, y esas celdas quedan
 sin marcar antes que marcarse ante cualquier diferencia.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{quality_accuracy.png}
     \caption{Diferencia de \emph{accuracy} contra la ejecución secuencial, en puntos
@@ -1212,7 +1214,7 @@ por debajo de ese umbral en la mayoría de las celdas, de modo que lo que este
 resultado sostiene es la ausencia de una degradación grande, no la ausencia de
 degradación.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{quality_loss.png}
     \caption{Cambio relativo de la pérdida de validación contra la ejecución
@@ -1249,7 +1251,7 @@ $3{,}3$ puntos, casi la misma. El apartamiento tampoco tiene signo ---hay
 celdas por encima y por debajo del \emph{baseline} en ambas métricas---, que es
 lo que distingue el ruido de una degradación.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{quality_accuracy_compile.png}
     \caption{Diferencia de \emph{accuracy} contra la ejecución secuencial con
@@ -1268,7 +1270,7 @@ configuraciones y con el mismo alcance: no se detecta degradación por encima de
 unos tres puntos porcentuales, y lo poco que se detecta cae donde el mecanismo
 lo predice.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{quality_loss_compile.png}
     \caption{Cambio relativo de la pérdida de validación con
@@ -1309,7 +1311,7 @@ trabajo. Los planificadores que podan quedaron fuera por eso mismo, y su costo
 se mide acá, dentro de Ray, donde todo lo demás queda fijo y la diferencia es
 la poda.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \centering
 \caption{Costo en calidad de podar, comparado entre los planificadores de Ray:
 \emph{accuracy} de la mejor configuración hallada, promediada sobre las tres
@@ -1377,7 +1379,7 @@ las cuotas no reparten la varianza y no tienen por qué sumar cien, porque los
 tres factores no son independientes entre sí. Lo que ordenan es la fuerza de
 cada uno tomado solo.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{interaction/compile_effect.png}
     \caption{Efecto de \texttt{torch.compile} sobre cada estrategia, contra la
@@ -1575,7 +1577,7 @@ corresponde al Modelo Unificado base sin ninguna optimización adicional.
 Cada fila subsiguiente agrega un componente al anterior, siguiendo la
 estructura de árbol que muestra la Figura~\ref{fig:ablation-tree}.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
 \centering
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
@@ -1638,7 +1640,7 @@ estructura de árbol que muestra la Figura~\ref{fig:ablation-tree}.
 \label{fig:ablation-tree}
 \end{figure}
 
-\begin{table}[!tp]
+\begin{table}[!htbp]
 \caption{Ablación del Modelo Unificado: \emph{speedup} relativo a la
 configuración \emph{Baseline} de cada grupo. La sangría es un árbol acumulado:
 cada fila lleva activado todo lo de sus ancestros, de modo que el aporte propio
@@ -1650,7 +1652,7 @@ independientes por modelo; \emph{fl}: pérdida fusionada; \emph{Compile}:
 \input{src/table_ablation.tex}
 \end{table}
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{ablation/ablation_speedup.png}
     \caption{\emph{Speedup} de cada configuración de ablación relativo al
@@ -1808,7 +1810,7 @@ porque la elección de estrategia no se hace sobre una sola y porque el
 resultado más interesante de la evaluación aparece únicamente al mirarlas
 juntas.
 
-\begin{table}[!t]
+\begin{table}[!htbp]
 \centering
 \caption{Síntesis por estrategia sobre E01--E15, en las dos configuraciones
 de compilación.}
@@ -1871,7 +1873,7 @@ pero el \emph{overhead} del Modelo Unificado es el mayor de los dos. Su rango de
 energía, de $0.16$ a $1.41$, es más ancho que el de MPS y Ray juntos. Donde la
 fusión aplica, el ahorro no tiene competencia; donde no aplica, cuesta.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload_nocompile/energy_vs_vram.png}
     \caption{Costo en energía, sobre el eje vertical, frente a costo en memoria,

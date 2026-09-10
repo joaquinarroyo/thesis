@@ -105,67 +105,7 @@ en cola ocupa su \emph{slot} de inmediato. Este esquema de ventana deslizante ev
 los períodos de inactividad que surgen cuando se esperan a que un lote
 completo de $k^*$ procesos finalice antes de lanzar el siguiente. La
 Figura~\ref{fig:mps-pool} ilustra la diferencia entre ambos esquemas.
-
-\textbf{Memoria bajo MPS.} A diferencia de la ejecución sin MPS, donde cada
-proceso tiene su propio contexto CUDA aislado, bajo MPS los procesos clientes
-comparten un conjunto único de recursos de \emph{scheduling} y, en Volta y
-posteriores, mantienen espacios de direcciones virtuales separados
-(\S\ref{sec:prev:mps}). Lo que no hay es cuota: la VRAM del dispositivo es un
-\emph{pool} común sin partición, y un proceso que reserva de más deja sin
-memoria a los demás. MPS admite fijarle a cada cliente un techo de memoria
-anclada, pero esta implementación no lo adopta: el reparto lo decide el
-estimador de paralelismo, cuyo factor de seguridad $\alpha$ reserva el margen.
-
-\textbf{Partición de SMs por proceso.} La variable de entorno
-\texttt{CUDA\_\allowbreak MPS\_\allowbreak ACTIVE\_\allowbreak THREAD\_\allowbreak
-PERCENTAGE} \cite{nvidia_mps}
-limita la fracción máxima de \emph{slots} de SM que puede ocupar cada cliente
-MPS. Por omisión NVIDIA no impone ningún tope y cada cliente puede solicitar
-la totalidad de los SMs, que el planificador reparte de forma dinámica. Esta
-implementación fija en cambio un tope de $\lfloor 100/k^* \rfloor$ por ciento
-y lo aplica dentro de cada proceso hijo antes de inicializar CUDA; como los
-procesos se crean mediante el método \emph{spawn}, ninguno hereda estado CUDA
-del padre y la variable surte efecto al establecerse la conexión con el
-servidor MPS.
-
-La razón de fijarlo es hacer explícito y uniforme el nivel de concurrencia,
-en línea con el criterio del estimador de paralelismo, que razona en términos
-de $k^*$ ranuras equivalentes (\S\ref{sec:method:estimator}): con el tope,
-ningún cliente puede monopolizar los SMs y estirar el tiempo de completitud
-del grupo, que se mide por el último trabajo en terminar.
-
-Esa decisión tiene un costo que conviene declarar. Se trata de un tope y no de
-una reserva: la capacidad que un proceso pequeño no utiliza no se redistribuye
-entre los demás, de modo que queda ociosa en lugar de beneficiar a los
-procesos concurrentes. Y el tope se vuelve estrecho a medida que crece $k^*$:
-con tres clientes cada uno dispone del 33\,\% de los SMs, pero con los quince
-de E06 dispone apenas del 6\,\%. Las métricas de la campaña no permiten decidir
-si ese límite llega a apretar ---la utilización que reporta NVML es temporal y
-no mide ocupación de SMs (\S\ref{sec:exp:setup})---, de modo que se lo sondeó
-aparte: una corrida sin tope en tres experimentos, entre ellos el de mayor
-concurrencia, no arrojó diferencias de tiempo por encima de la variabilidad
-entre repeticiones de la campaña, ni siquiera donde el tope deja el 6\,\% de los
-multiprocesadores por cliente. Es una corrida por celda y no tres, así que
-descarta un efecto grande y no uno chico; el barrido completo de la
-configuración por defecto queda como línea futura.
-
-\textbf{Recolección de métricas.} Cada proceso hijo registra sus propias
-métricas de entrenamiento (\emph{throughput}, utilización de GPU, energía) y las
-devuelve al proceso coordinador al finalizar. La monitorización de GPU
-durante la ejecución concurrente se realiza desde el proceso coordinador
-mediante un hilo de fondo que muestrea la interfaz NVML a intervalos
-regulares. Como NVML mide a nivel de dispositivo y no
-por proceso (\S\ref{sec:exp:setup}), la utilización que MPS reporta es la del
-grupo entero.
-
-\textbf{Interacción con \texttt{torch.compile}.} Cada proceso hijo compila
-su modelo de forma independiente. El \emph{warm-up} de compilación se solapa
-temporalmente con el de los otros procesos activos, por lo que su costo se
-amortiza de manera diferente que en la ejecución secuencial: la GPU puede
-estar sirviendo \emph{kernels} de entrenamiento de otros procesos mientras uno de
-ellos atraviesa la fase de compilación.
-
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
   \centering
   % Los dos paneles van lado a lado y el dibujo no se escala. Apilados medían
   % 6.5 unidades de ancho por 10 de alto, de modo que cualquier factor que los
@@ -254,6 +194,65 @@ ellos atraviesa la fase de compilación.
   \label{fig:mps-pool}
 \end{figure}
 
+\textbf{Memoria bajo MPS.} A diferencia de la ejecución sin MPS, donde cada
+proceso tiene su propio contexto CUDA aislado, bajo MPS los procesos clientes
+comparten un conjunto único de recursos de \emph{scheduling} y, en Volta y
+posteriores, mantienen espacios de direcciones virtuales separados
+(\S\ref{sec:prev:mps}). Lo que no hay es cuota: la VRAM del dispositivo es un
+\emph{pool} común sin partición, y un proceso que reserva de más deja sin
+memoria a los demás. MPS admite fijarle a cada cliente un techo de memoria
+anclada, pero esta implementación no lo adopta: el reparto lo decide el
+estimador de paralelismo, cuyo factor de seguridad $\alpha$ reserva el margen.
+
+\textbf{Partición de SMs por proceso.} La variable de entorno
+\texttt{CUDA\_\allowbreak MPS\_\allowbreak ACTIVE\_\allowbreak THREAD\_\allowbreak
+PERCENTAGE} \cite{nvidia_mps}
+limita la fracción máxima de \emph{slots} de SM que puede ocupar cada cliente
+MPS. Por omisión NVIDIA no impone ningún tope y cada cliente puede solicitar
+la totalidad de los SMs, que el planificador reparte de forma dinámica. Esta
+implementación fija en cambio un tope de $\lfloor 100/k^* \rfloor$ por ciento
+y lo aplica dentro de cada proceso hijo antes de inicializar CUDA; como los
+procesos se crean mediante el método \emph{spawn}, ninguno hereda estado CUDA
+del padre y la variable surte efecto al establecerse la conexión con el
+servidor MPS.
+
+La razón de fijarlo es hacer explícito y uniforme el nivel de concurrencia,
+en línea con el criterio del estimador de paralelismo, que razona en términos
+de $k^*$ ranuras equivalentes (\S\ref{sec:method:estimator}): con el tope,
+ningún cliente puede monopolizar los SMs y estirar el tiempo de completitud
+del grupo, que se mide por el último trabajo en terminar.
+
+Esa decisión tiene un costo que conviene declarar. Se trata de un tope y no de
+una reserva: la capacidad que un proceso pequeño no utiliza no se redistribuye
+entre los demás, de modo que queda ociosa en lugar de beneficiar a los
+procesos concurrentes. Y el tope se vuelve estrecho a medida que crece $k^*$:
+con tres clientes cada uno dispone del 33\,\% de los SMs, pero con los quince
+de E06 dispone apenas del 6\,\%. Las métricas de la campaña no permiten decidir
+si ese límite llega a apretar ---la utilización que reporta NVML es temporal y
+no mide ocupación de SMs (\S\ref{sec:exp:setup})---, de modo que se lo sondeó
+aparte: una corrida sin tope en tres experimentos, entre ellos el de mayor
+concurrencia, no arrojó diferencias de tiempo por encima de la variabilidad
+entre repeticiones de la campaña, ni siquiera donde el tope deja el 6\,\% de los
+multiprocesadores por cliente. Es una corrida por celda y no tres, así que
+descarta un efecto grande y no uno chico; el barrido completo de la
+configuración por defecto queda como línea futura.
+
+\textbf{Recolección de métricas.} Cada proceso hijo registra sus propias
+métricas de entrenamiento (\emph{throughput}, utilización de GPU, energía) y las
+devuelve al proceso coordinador al finalizar. La monitorización de GPU
+durante la ejecución concurrente se realiza desde el proceso coordinador
+mediante un hilo de fondo que muestrea la interfaz NVML a intervalos
+regulares. Como NVML mide a nivel de dispositivo y no
+por proceso (\S\ref{sec:exp:setup}), la utilización que MPS reporta es la del
+grupo entero.
+
+\textbf{Interacción con \texttt{torch.compile}.} Cada proceso hijo compila
+su modelo de forma independiente. El \emph{warm-up} de compilación se solapa
+temporalmente con el de los otros procesos activos, por lo que su costo se
+amortiza de manera diferente que en la ejecución secuencial: la GPU puede
+estar sirviendo \emph{kernels} de entrenamiento de otros procesos mientras uno de
+ellos atraviesa la fase de compilación.
+
 % -----------------------------------------------------------------------
 \section{Ejecución con Ray Tune}
 \label{sec:method:ray}
@@ -266,7 +265,76 @@ estrategia MPS, donde la concurrencia se controla explícitamente mediante el
 concurrente en función de los recursos declarados por \emph{job}.
 
 \textbf{Dos modos de operación.} El diseño adopta dos sub-estrategias según
-el tipo de carga, por razones que responden a la naturaleza de cada \emph{workload}:
+el tipo de carga, por razones que responden a la naturaleza de cada \emph{workload}
+(Figura~\ref{fig:ray-modes}):
+\begin{figure}[!htbp]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+    >=Stealth, font=\normalsize,
+    job/.style={draw, rounded corners=3pt, minimum width=2.6cm,
+                minimum height=0.9cm, align=center, fill=blue!10},
+    proc/.style={draw, rounded corners=3pt, minimum width=3.2cm,
+                 minimum height=0.9cm, align=center, fill=orange!15},
+    res/.style={draw, rounded corners=3pt, minimum width=2.8cm,
+                minimum height=0.9cm, align=center, fill=green!15},
+    arr/.style={->, >=Stealth, line width=0.9pt}
+  ]
+  % Nodos job/trial con separación 1.5cm entre centros, alto 0.9cm → gap=0.6cm
+  % job: x=0 (width 2.6cm → east 1.3)
+  % pool: x=6.0 (width 3.2cm → west 4.4)  gap job.east→pool.west = 3.1cm ✓
+  % result: x=11.0 (width 2.8cm → west 9.6) gap pool.east→res.west = 2.2cm ✓
+
+  % ---- (a) Ensamble / CV ----
+  \node[font=\bfseries\normalsize] at (5.5, 5.0) {(a)~Ensamble / Validación cruzada};
+
+  \node[job] (j1) at (0, 4.0) {Job 1};
+  \node[job] (j2) at (0, 2.5) {Job 2};
+  \node[font=\normalsize] at (0, 1.75) {$\vdots$};
+  \node[job] (jk) at (0, 1.0) {Job $K$};
+
+  \node[proc] (pool) at (6.0, 2.5) {Actor\\Pool};
+  \node[res]  (r1)  at (11.0, 2.5) {métricas\\completas};
+
+  \draw[arr] (j1.east) to[out=0, in=180] (pool.west);
+  \draw[arr] (j2.east) -- (pool.west);
+  \draw[arr] (jk.east) to[out=0, in=180] (pool.west);
+  \draw[arr] (pool.east) -- (r1.west);
+
+  % divider
+  \draw[dashed, gray!60, line width=0.8pt] (13.5, 5.2) -- (13.5, 0.0);
+
+  % ---- (b) HPO ----
+  % trial: x=15.5 (east 16.8)
+  % tune:  x=21.5 (west 19.9)  gap = 3.1cm ✓
+  % result: x=26.5 (west 25.1) gap = 2.2cm ✓
+  \node[font=\bfseries\normalsize] at (21.0, 5.0) {(b)~HPO};
+
+  \node[job] (t1) at (15.5, 4.0) {Trial 1};
+  \node[job] (t2) at (15.5, 2.5) {Trial 2};
+  \node[font=\normalsize] at (15.5, 1.75) {$\vdots$};
+  \node[job] (tk) at (15.5, 1.0) {Trial $K$};
+
+  \node[proc] (tune) at (21.5, 2.5) {Ray Tune\\+ scheduler};
+  \node[res]  (r2)  at (26.5, 2.5) {mejor\\config};
+
+  \draw[arr] (t1.east) to[out=0, in=180] (tune.west);
+  \draw[arr] (t2.east) -- (tune.west);
+  \draw[arr] (tk.east) to[out=0, in=180] (tune.west);
+  \draw[arr] (tune.east) -- (r2.west);
+
+  % Poda: flecha hacia abajo, bien separada del resto
+  \draw[arr, red!55, dashed] (tune.south) -- ++(0,-1.4)
+    node[below, font=\normalsize, red!65, align=center] {poda\\temprana};
+
+  \end{tikzpicture}}
+  \caption{Dos modos de operación de la estrategia Ray. En (a), todos los
+    \emph{jobs} se completan íntegramente a través de un \emph{pool} de actores (sin poda).
+    En (b), Ray Tune activa el planificador configurado (ASHA, HyperBand,
+    \emph{Median Stopping} o FIFO), que puede interrumpir \emph{trials} de bajo rendimiento
+    antes de que agoten sus épocas.}
+  \label{fig:ray-modes}
+\end{figure}
 
 \begin{itemize}
     \item \textbf{Ensamble y validación cruzada}: todos los \emph{jobs} del grupo
@@ -356,78 +424,6 @@ contrasta entonces dos combinaciones completas de orquestador y mecanismo de
 compartición, y no dos orquestadores (\S\ref{sec:exp:setup}). Ejecutar Ray
 sobre MPS queda como variante no evaluada.
 
-La Figura~\ref{fig:ray-modes} resume los dos modos de operación de la
-estrategia.
-
-\begin{figure}[!ht]
-  \centering
-  \resizebox{\linewidth}{!}{%
-  \begin{tikzpicture}[
-    >=Stealth, font=\normalsize,
-    job/.style={draw, rounded corners=3pt, minimum width=2.6cm,
-                minimum height=0.9cm, align=center, fill=blue!10},
-    proc/.style={draw, rounded corners=3pt, minimum width=3.2cm,
-                 minimum height=0.9cm, align=center, fill=orange!15},
-    res/.style={draw, rounded corners=3pt, minimum width=2.8cm,
-                minimum height=0.9cm, align=center, fill=green!15},
-    arr/.style={->, >=Stealth, line width=0.9pt}
-  ]
-  % Nodos job/trial con separación 1.5cm entre centros, alto 0.9cm → gap=0.6cm
-  % job: x=0 (width 2.6cm → east 1.3)
-  % pool: x=6.0 (width 3.2cm → west 4.4)  gap job.east→pool.west = 3.1cm ✓
-  % result: x=11.0 (width 2.8cm → west 9.6) gap pool.east→res.west = 2.2cm ✓
-
-  % ---- (a) Ensamble / CV ----
-  \node[font=\bfseries\normalsize] at (5.5, 5.0) {(a)~Ensamble / Validación cruzada};
-
-  \node[job] (j1) at (0, 4.0) {Job 1};
-  \node[job] (j2) at (0, 2.5) {Job 2};
-  \node[font=\normalsize] at (0, 1.75) {$\vdots$};
-  \node[job] (jk) at (0, 1.0) {Job $K$};
-
-  \node[proc] (pool) at (6.0, 2.5) {Actor\\Pool};
-  \node[res]  (r1)  at (11.0, 2.5) {métricas\\completas};
-
-  \draw[arr] (j1.east) to[out=0, in=180] (pool.west);
-  \draw[arr] (j2.east) -- (pool.west);
-  \draw[arr] (jk.east) to[out=0, in=180] (pool.west);
-  \draw[arr] (pool.east) -- (r1.west);
-
-  % divider
-  \draw[dashed, gray!60, line width=0.8pt] (13.5, 5.2) -- (13.5, 0.0);
-
-  % ---- (b) HPO ----
-  % trial: x=15.5 (east 16.8)
-  % tune:  x=21.5 (west 19.9)  gap = 3.1cm ✓
-  % result: x=26.5 (west 25.1) gap = 2.2cm ✓
-  \node[font=\bfseries\normalsize] at (21.0, 5.0) {(b)~HPO};
-
-  \node[job] (t1) at (15.5, 4.0) {Trial 1};
-  \node[job] (t2) at (15.5, 2.5) {Trial 2};
-  \node[font=\normalsize] at (15.5, 1.75) {$\vdots$};
-  \node[job] (tk) at (15.5, 1.0) {Trial $K$};
-
-  \node[proc] (tune) at (21.5, 2.5) {Ray Tune\\+ scheduler};
-  \node[res]  (r2)  at (26.5, 2.5) {mejor\\config};
-
-  \draw[arr] (t1.east) to[out=0, in=180] (tune.west);
-  \draw[arr] (t2.east) -- (tune.west);
-  \draw[arr] (tk.east) to[out=0, in=180] (tune.west);
-  \draw[arr] (tune.east) -- (r2.west);
-
-  % Poda: flecha hacia abajo, bien separada del resto
-  \draw[arr, red!55, dashed] (tune.south) -- ++(0,-1.4)
-    node[below, font=\normalsize, red!65, align=center] {poda\\temprana};
-
-  \end{tikzpicture}}
-  \caption{Dos modos de operación de la estrategia Ray. En (a), todos los
-    \emph{jobs} se completan íntegramente a través de un \emph{pool} de actores (sin poda).
-    En (b), Ray Tune activa el planificador configurado (ASHA, HyperBand,
-    \emph{Median Stopping} o FIFO), que puede interrumpir \emph{trials} de bajo rendimiento
-    antes de que agoten sus épocas.}
-  \label{fig:ray-modes}
-\end{figure}
-
 
 % -----------------------------------------------------------------------
 \section{Modelo Unificado}
@@ -512,7 +508,7 @@ siempre que la forma de los tensores no varíe. En cargas homogéneas
 \emph{bucket}; en cargas heterogéneas (E16, E17), cada par modelo-dataset forma su
 propio \emph{bucket}. La Figura~\ref{fig:diag-buckets} ilustra ambos casos.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[
     >=Stealth,
@@ -633,7 +629,7 @@ con pasos cortos se benefician más que modelos grandes (ResNet-50) cuyos
 La Figura~\ref{fig:diag-vmap} ilustra la diferencia entre el enfoque del
 \emph{paper} y esta implementación.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
   \centering
   \resizebox{\linewidth}{!}{%
   \begin{tikzpicture}[
@@ -827,7 +823,7 @@ en la extensión siguiente. Se complementa, en cambio, con \emph{fused loss},
 que reduce a una única llamada el paso de pérdida de cada \emph{bucket} y, con ello,
 la cantidad de lanzamientos que cada \emph{stream} debe encolar.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
   \centering
   \resizebox{\linewidth}{!}{%
   \begin{tikzpicture}[
@@ -942,7 +938,7 @@ despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$.
 La Figura~\ref{fig:diag-loss} ilustra la operación.
 
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[
     >=Stealth,
@@ -1067,7 +1063,7 @@ La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el \emph{pape
 original y esta implementación, e identifica con~$(\star)$ las dos
 limitaciones de esta implementación respecto del \emph{paper} original.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \centering
 \small
 \caption{UnifiedNN original~\cite{unifiednn} frente a esta implementación.}

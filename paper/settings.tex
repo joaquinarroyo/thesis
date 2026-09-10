@@ -19,12 +19,8 @@
     \renewcommand{\headrulewidth}{0pt}
 }
 
-% Page layout settings
-\renewcommand\floatpagefraction{.9}
-\renewcommand\topfraction{.9}
-\renewcommand\bottomfraction{.9}
-\renewcommand\textfraction{.1}
-\setcounter{totalnumber}{50}
-\setcounter{topnumber}{50}
-\setcounter{bottomnumber}{50}
+% Los parámetros de colocación de flotantes viven en preamble.tex, con el
+% motivo escrito al lado. Acá había una segunda copia, más permisiva, que por
+% cargarse después los pisaba: cincuenta flotantes por página y un 90 % de
+% altura admisible es lo mismo que no fijar ninguno.
 

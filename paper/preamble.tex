@@ -40,15 +40,19 @@
 %\usepackage{algorithm}
 
 \usepackage{float}
-% Float placement. LaTeX's defaults reserve so much of each page for text that
-% a table taller than ~half a page is deferred, and with the paired figures the
-% queue backed up far enough to push two tables 20+ pages past their section.
-\renewcommand{\topfraction}{0.87}
-\renewcommand{\bottomfraction}{0.70}
-\renewcommand{\textfraction}{0.10}
-\renewcommand{\floatpagefraction}{0.72}
-\setcounter{topnumber}{3}
-\setcounter{totalnumber}{4}
+% Colocación de flotantes, en un solo lugar. Los valores por omisión reservan
+% tanta página para texto que una tabla de media carilla se difiere, y con las
+% figuras apareadas la cola llegó a empujar dos tablas veinte páginas más allá
+% de su sección. Estos valores dejan que un flotante comparta página con poco
+% texto, que es lo que evita las carillas a medio llenar: medidos sobre el
+% documento entero, dan una página menos y menos blanco que unos más estrictos.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.9}
+\setcounter{topnumber}{50}
+\setcounter{bottomnumber}{50}
+\setcounter{totalnumber}{50}
 % Impide que un flotante se desborde hacia la sección siguiente: sin esto,
 % seis figuras del capítulo 5 se imprimían bajo un título que no era el suyo.
 \usepackage[section]{placeins}
