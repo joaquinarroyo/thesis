@@ -41,6 +41,14 @@ Congelamiento de sub-modelos terminados
     con enmascarar, hay que anular además la tasa de aprendizaje. El diseño lo
     hace, y está verificado en los cuatro casos que distingue. \\
 \midrule
+\multicolumn{2}{l}{\emph{Igual en aritmética exacta, no en punto flotante}}\\
+\addlinespace[2pt]
+Orden de las reducciones
+  & El operador en lote no reduce en el mismo orden que $K$ operadores
+    separados, de modo que los pesos difieren en los últimos bits. Es la única
+    diferencia que el Capítulo~\ref{sec:experiments} llega a medir: $0{,}08$
+    puntos de $R^2$ en los dos experimentos deterministas. \\
+\midrule
 \multicolumn{2}{l}{\emph{Igual en distribución, no punto a punto}}\\
 \addlinespace[2pt]
 Orden de \emph{minibatches} en ensambles
@@ -146,13 +154,16 @@ independientes.
 
 La hipótesis del lema ---que $\mathcal{L}_i$ dependa únicamente de
 $\theta_i$--- es lo que exige que ningún estado se comparta entre sub-modelos.
-El único estado mutable que interviene en el \emph{forward} son los \emph{buffers} de las
-capas de normalización, que están apilados con la misma dimensión líder y se
-leen y escriben por fila (\S\ref{sec:method:unified}). Si fuesen compartidos,
-el Lema~\ref{lem:apx:sep} sería falso y nada de lo que sigue se sostendría.
-La afirmación es sobre el \emph{forward} y no sobre el paso completo: el paso
-sí tiene estado compartido, y de qué se trata y qué rompe se ve en la
-Observación~\ref{rem:apx:scaler}.
+El único estado mutable del que depende $\mathcal{L}_i$ como función de
+$\theta_i$ son los \emph{buffers} de las capas de normalización, que están
+apilados con la misma dimensión líder y se leen y escriben por fila
+(\S\ref{sec:method:unified}). Si fuesen compartidos, el Lema~\ref{lem:apx:sep}
+sería falso y nada de lo que sigue se sostendría. Hay otro estado mutable en el
+\emph{forward} ---el generador de números aleatorios, que el \emph{dropout}
+consume--- pero no entra en esa dependencia funcional: cambia qué máscara toca a
+cada sub-modelo, no cómo su pérdida depende de sus parámetros
+(Observación~\ref{rem:apx:rng}). Y el paso completo sí tiene estado compartido,
+que es el objeto de la Observación~\ref{rem:apx:scaler}.
 
 Que los $K$ gradientes coincidan no basta, sin embargo, para que coincidan las
 $K$ trayectorias. En la implementación los sub-modelos comparten un solo tensor
@@ -213,9 +224,12 @@ gradiente de cada bloque queda escalado por $1/K$. Entonces:
         $c>0$ equivale exactamente a usar $\varepsilon' = \varepsilon/c$. El
         paso es invariante solo en el límite $\varepsilon \to 0$. Con
         decaimiento acoplado vuelve a valer lo del punto anterior.
-  \item Bajo AdamW, el decaimiento desacoplado no depende del gradiente, con lo
-        que no se reescala y la invariancia se pierde aun con $\varepsilon = 0$
-        y aun ajustando la tasa.
+  \item Bajo AdamW, y a la misma tasa $\eta$, el decaimiento desacoplado es
+        idéntico en las dos trayectorias ---no interviene el gradiente---, de
+        modo que con $\varepsilon = 0$ el paso completo coincide y la
+        invariancia se conserva. Se pierde, en cambio, si el $1/K$ se compensa
+        elevando la tasa a $K\eta$: ahí el decaimiento pasa a $K$ veces el
+        original.
 \end{enumerate}
 \end{proposition}
 
@@ -246,7 +260,11 @@ que es el paso original con $\varepsilon$ reemplazado por $\varepsilon/c$.
 
 (3) El decaimiento desacoplado actúa como
 $\theta \leftarrow \theta(1-\eta\lambda)$, expresión en la que el gradiente no
-interviene; ninguna reparametrización de $\varepsilon$ lo compensa.
+interviene: a tasa fija es el mismo término en las dos trayectorias, y por (2)
+la dirección de Adam con $\varepsilon = 0$ tampoco distingue el escalado, de
+modo que los dos pasos coinciden. Es justamente su independencia del gradiente
+la que lo hace inofensivo acá, y la que lo vuelve un problema si se reajusta la
+tasa: con $K\eta$ el término pasa a $-K\eta\lambda\theta$.
 \end{proof}
 
 \begin{remark}[Escalado de pérdida bajo precisión mixta]\label{rem:apx:scaler}
@@ -268,13 +286,14 @@ $K$ pérdidas no amplifica ningún gradiente por bloque.
 
 El patrón detrás de los tres puntos es uno solo: la invariancia bajo escalado
 del gradiente sobrevive exactamente mientras todos los términos del paso sean
-proporcionales al gradiente. Visto así, AdamW no es la excepción sino el caso
-general, y lo excepcional es la ausencia de decaimiento que vuelve verdaderos a
-los otros dos. La suma preserva entonces la equivalencia exacta con el
-entrenamiento aislado para las tres familias de optimizador utilizadas,
-mientras que el promedio la rompe en SGD, la perturba en Adam y la rompe en
-AdamW. Sumar evita tener que verificar esa condición, y no es una convención de
-escritura.
+proporcionales al gradiente, o bien no dependan del gradiente en absoluto. El
+decaimiento acoplado incumple las dos condiciones ---entra al gradiente y por
+lo tanto se reescala mal--- y es el que rompe la equivalencia; el desacoplado
+cumple la segunda y por eso no la rompe. La suma preserva entonces la
+equivalencia exacta con el entrenamiento aislado para las tres familias de
+optimizador utilizadas, mientras que el promedio la rompe en SGD y la perturba
+en Adam. Sumar evita tener que verificar de cuál de las dos clases es el
+decaimiento configurado, y no es una convención de escritura.
 
 % -----------------------------------------------------------------------
 \section{Alineación entre predicciones y etiquetas}
@@ -289,10 +308,13 @@ incorrecto.
 \begin{proposition}[Alineación de índices]\label{prop:apx:idx}
 Sea $\hat Y \in \mathbb{R}^{K \times B \times C}$ el tensor de logits, aplanado
 en orden \emph{row-major} a $\mathbb{R}^{KB \times C}$. La fila $r = iB + j$
-del tensor aplanado es $\hat Y[i,j,:]$. Si $y \in \mathbb{R}^{B}$ es la
-etiqueta compartida, el vector \texttt{y.repeat(K)} tiene en la posición
-$r = iB+j$ el valor $y_j$, de modo que el emparejamiento es correcto para todo
-$i,j$.
+del tensor aplanado es $\hat Y[i,j,:]$. Si $Y \in \mathbb{R}^{K \times B}$ son
+las etiquetas de los $K$ sub-modelos, aplanadas en el mismo orden, la posición
+$r = iB+j$ contiene $Y[i,j]$ y el emparejamiento es correcto para todo $i,j$.
+El caso de etiqueta compartida ---$Y[i,j] = y_j$ para todo $i$, que es el de
+los ensambles y el de la búsqueda de hiperparámetros--- se obtiene con
+\texttt{y.repeat(K)}; en validación cruzada, donde cada sub-modelo entrena
+sobre su propio pliegue, las filas de $Y$ difieren y se apilan igual.
 \end{proposition}
 
 \begin{proof}
@@ -300,9 +322,11 @@ El aplanamiento row-major de un tensor de forma $(K,B,C)$ sobre sus dos
 primeros ejes envía el índice $(i,j)$ a $r = iB + j$. Como $0 \le j < B$, la
 división entera da $\lfloor r/B \rfloor = i$ y $r \bmod B = j$, luego la
 correspondencia es biyectiva y la fila $r$ contiene $\hat Y[i,j,:]$.
-A su vez \texttt{repeat(K)} concatena $K$ copias de $y$, de modo que su entrada
-$r$ vale $y_{\,r \bmod B} = y_j$, independiente de $i$: exactamente la etiqueta
-que corresponde a la muestra $j$.
+Aplanar $Y$ en el mismo orden \emph{row-major} envía $(i,j)$ a la misma
+posición $r$, de modo que el emparejamiento se sigue de la biyección. En el
+caso compartido, \texttt{repeat(K)} concatena $K$ copias de $y$ y su entrada $r$
+vale $y_{\,r \bmod B} = y_j$, independiente de $i$: exactamente la etiqueta que
+corresponde a la muestra $j$.
 \end{proof}
 
 \begin{remark}
@@ -329,8 +353,10 @@ su gradiente es nulo, con tasa de aprendizaje $\eta$. Entonces:
   \item \textbf{SGD sin momento}: $\Delta\theta = 0$; la máscara sí congela.
   \item \textbf{SGD con momento $\mu$}: el \emph{buffer} de velocidad decae como
         $\mu^k$ y el desplazamiento acumulado posterior es
-        $-\eta\, b_{t_0}\,\mu/(1-\mu)$, que para $\mu = 0{,}9$ equivale a
-        nueve pasos adicionales con el último gradiente.
+        $-\eta\, b_{t_0}\,\mu/(1-\mu)$, que para $\mu = 0{,}9$ equivale a nueve
+        pasos del tamaño del último. En régimen estacionario, donde el
+        \emph{buffer} vale unas diez veces el gradiente de un paso, eso son
+        unos noventa pasos de gradiente.
   \item \textbf{Adam}: el paso decae como $(\beta_1/\sqrt{\beta_2})^{k}$, que
         con los valores por defecto vale aproximadamente $0{,}9005$: decae,
         pero no se anula en ningún paso finito.
@@ -340,6 +366,20 @@ su gradiente es nulo, con tasa de aprendizaje $\eta$. Entonces:
 Fijar $\eta_i = 0$, en cambio, congela exactamente en las cuatro familias,
 porque $\eta$ aparece como factor en todos los términos anteriores.
 \end{proposition}
+
+\begin{remark}[Lo que ni la máscara ni la tasa alcanzan]
+Los dos mecanismos anteriores operan sobre el paso del optimizador, y los
+estadísticos acumulados de las capas de normalización no se escriben ahí sino
+en el \emph{forward}, que tiene que seguir ejecutándose para que la forma
+despachada no cambie. Un sub-modelo terminado sigue por lo tanto absorbiendo los
+lotes de las épocas que le restan a su \emph{bucket}, y es evaluado con
+estadísticos que no son los que tenía al terminar de entrenar. El efecto es
+acotado: con los pesos ya quietos, las estadísticas de los lotes que siguen
+llegando son estacionarias, de modo que la media móvil converge al mismo valor
+en lugar de derivar. Es una perturbación sin signo y no una corrupción, y sólo
+aparece cuando los sub-modelos de un \emph{bucket} tienen presupuestos de época
+distintos ---validación cruzada y búsqueda de hiperparámetros con poda---.
+\end{remark}
 
 \begin{proof}
 Todas las afirmaciones se obtienen sustituyendo gradiente nulo en las
@@ -387,11 +427,21 @@ cubren, entonces, el caso que el banco no ejercita.
 \section{Lo que la fusión no preserva}
 % -----------------------------------------------------------------------
 
-Las secciones anteriores establecen las igualdades exactas. Quedan tres
+Las secciones anteriores establecen las igualdades exactas. Quedan cuatro
 diferencias, y conviene enunciarlas con la misma precisión, porque de otro modo
 se las confunde con degradación.
 
-Las dos primeras son consecuencia de compartir recursos dentro del \emph{bucket} y no
+La primera es la única que el Capítulo~\ref{sec:experiments} llega a medir. Los
+resultados anteriores valen en aritmética exacta; en punto flotante, el operador
+en lote no reduce en el mismo orden que $K$ operadores separados, de modo que
+los pesos difieren en los últimos bits y la diferencia se acumula con los pasos.
+Es una perturbación sin signo y no una pérdida: en los dos experimentos de
+regresión ---los únicos deterministas bit a bit, porque corren en precisión
+simple--- separa al Modelo Unificado de las otras tres estrategias por $0{,}08$
+puntos de $R^2$, mientras las otras tres coinciden hasta el décimo decimal
+(\S\ref{sec:exp:quality}).
+
+Las dos siguientes son consecuencia de compartir recursos dentro del \emph{bucket} y no
 alteran la distribución de la que entrena cada sub-modelo, sino la dependencia
 entre ellos.
 
@@ -422,15 +472,18 @@ separado y no la del comité agregado, que el banco no calcula.
 
 \begin{remark}[Aleatoriedad en el dispositivo]\label{rem:apx:rng}
 El \emph{dropout} consume del generador de números aleatorios del dispositivo,
-que es único por proceso. Bajo entrelazado de \emph{buckets}, el orden en que estos se
-ejecutan determina qué valores recibe cada uno. Cada máscara sigue siendo
-Bernoulli($p$) e independiente, por lo que tampoco aquí se altera la
-distribución marginal; lo que se pierde es la reproducibilidad de la
+que es único por proceso. Bajo entrelazado de \emph{buckets}, el orden en que
+estos se ejecutan determina qué valores recibe cada uno. Que las máscaras de los
+$K$ sub-modelos sean además independientes entre sí no es automático bajo
+vectorización ---lo natural sería replicar una sola--- sino que se configura
+explícitamente para que cada uno consuma su propia secuencia
+(\S\ref{sec:method:unified}). Con eso cada máscara sigue siendo Bernoulli($p$) e
+independiente, por lo que tampoco aquí se altera la distribución marginal; lo que se pierde es la reproducibilidad de la
 realización concreta a partir de una semilla, comparada con la ejecución
 secuencial.
 \end{remark}
 
-La tercera sí es una diferencia en el trabajo realizado, y admite una cota
+La cuarta sí es una diferencia en el trabajo realizado, y admite una cota
 cerrada.
 
 \begin{proposition}[Muestras consumidas por época]\label{prop:apx:drop}
