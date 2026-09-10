@@ -9,12 +9,11 @@ de la siguiente manera:
     energético en aprendizaje automático, situando esta tesina en ese contexto.
 
     \item El \textbf{Capítulo~\ref{sec:prev_concepts}} (\emph{Preliminares})
-    introduce los fundamentos necesarios para el resto del trabajo:
-    el modelo de ejecución de las GPU y CUDA, la tecnología MPS, el
-    entrenamiento de redes neuronales, los tipos de carga de trabajo,
-    la arquitectura de Ray, los planificadores de HPO, la carga de datos en
-    PyTorch, \texttt{torch.compile}, la fusión de modelos en un único contexto
-    y la medición de energía.
+    introduce los fundamentos necesarios para el resto del trabajo: el modelo
+    de ejecución de las GPU y CUDA, la huella de memoria del entrenamiento, la
+    carga de datos en PyTorch, \texttt{torch.compile}, los tipos de carga de
+    trabajo, los planificadores de HPO, la tecnología MPS, la arquitectura de
+    Ray, la fusión de modelos en un único contexto y la medición de energía.
 
     \item El \textbf{Capítulo~\ref{sec:method}} (\emph{Estrategias de
     Ejecución Concurrente}) describe el \emph{framework} de \emph{benchmarking}
@@ -22,10 +21,11 @@ de la siguiente manera:
     el estimador de paralelismo y el esquema de métricas empleado.
 
     \item El \textbf{Capítulo~\ref{sec:experiments}} (\emph{Evaluación
-    Experimental}) presenta el diseño experimental, el hardware utilizado
-    y los resultados obtenidos, incluyendo la comparación entre estrategias,
-    la reproducción del Modelo Unificado y la ablación de sus componentes,
-    y el análisis del compromiso entre rendimiento y energía.
+    Experimental}) presenta el diseño experimental, el hardware utilizado y
+    los resultados obtenidos: la comparación entre estrategias en tiempo,
+    energía, VRAM y utilización, la invariancia de la calidad, el efecto de la
+    compilación, la ablación de los componentes del Modelo Unificado y la
+    síntesis, que cierra con una guía de selección por régimen.
 
     \item El \textbf{Capítulo~\ref{sec:conclusions}} (\emph{Conclusiones y
     Trabajo Futuro}) sintetiza los hallazgos y discute líneas de trabajo
