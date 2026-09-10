@@ -9,7 +9,9 @@
 \midrule
 \multirow{2}{*}{MPS} & $\times$ & \cellcolor{best}\textbf{1.64} & 1.56 & \cellcolor{best}\textbf{1.71} & 1.69 \\
  & $\checkmark$ & 1.26 & 1.15 & 1.23 & 1.51 \\
-\multirow{2}{*}{Ray} & $\times$ & 1.63 & 1.50 & 1.55 & \cellcolor{best}\textbf{1.97} \\
+\multirow{2}{*}{Ray (FIFO)} & $\times$ & 1.52 & 1.50 & 1.55 & 1.49 \\
+ & $\checkmark$ & 1.21 & 1.18 & 1.13 & 1.37 \\
+\multirow{2}{*}{Ray (mejor plan.)} & $\times$ & 1.63 & 1.50 & 1.55 & \cellcolor{best}\textbf{1.97} \\
  & $\checkmark$ & 1.28 & 1.18 & 1.13 & 1.68 \\
 \multirow{2}{*}{Modelo Unificado} & $\times$ & 1.40 & \cellcolor{best}\textbf{1.64} & 1.39 & 1.12 \\
  & $\checkmark$ & 1.52 & 1.52 & 1.60 & 1.44 \\
@@ -19,6 +21,6 @@
 
 \vspace{6pt}
 \noindent{\scriptsize
-Media geom\'{e}trica del \emph{speedup} contra el \emph{baseline} secuencial \textbf{sin} compilar. Mayor es mejor; resaltado el mejor de cada columna.
+Media geom\'{e}trica del \emph{speedup} contra el \emph{baseline} secuencial \textbf{sin} compilar. Mayor es mejor; resaltado el mejor de cada columna.\quad Ray aparece dos veces: bajo FIFO, la \'{u}nica fila comparable a igual trabajo, y bajo el planificador m\'{a}s r\'{a}pido de cada experimento, que poda y por lo tanto no lo es.
 }
 \endgroup
