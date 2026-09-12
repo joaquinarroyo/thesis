@@ -161,14 +161,18 @@ mezcla arquitecturas. Ninguna de las dos diferencias es una medición: son
 argumentos de ingeniería, y una comparación directa contra HFTA sobre estas
 cargas queda pendiente.
 
-Conviene decir que la vectorización por sí misma no es un aporte de este
-trabajo: la documentación de PyTorch la recomienda, con las mismas primitivas,
-para evaluar un ensamble~\cite{pytorch_ensembling}. Lo que ese caso no cubre es
-el entrenamiento, que es donde aparecen las condiciones que el
-Apéndice~\ref{sec:apx:algebra} tiene que establecer ---la separabilidad del
-gradiente, la actualización puntual del optimizador, los estadísticos de
-normalización que en evaluación sólo se leen--- y donde tiene sentido preguntar
-cuánto rinde frente a las alternativas, que es lo que acá se mide.
+Ni la vectorización ni la separabilidad del gradiente bajo pérdida fusionada
+son aportes de este trabajo: la documentación de PyTorch recomienda las mismas
+primitivas para evaluar un ensamble~\cite{pytorch_ensembling}, y HFTA deriva la
+separabilidad para su fusión~\cite{hfta}. Lo que ninguno de los dos cubre es el
+paso completo. El tutorial se detiene en las predicciones ---no hay pérdida, ni
+\emph{backward}, ni optimizador---, y HFTA reconstruye el gradiente y da por
+sentado que con eso la trayectoria coincide, cuando el paso tiene términos que
+el gradiente no gobierna. Tampoco lo cubre UnifiedNN, que conserva un
+optimizador y una pérdida por sub-modelo y por lo tanto no se plantea la
+pregunta. El Apéndice~\ref{sec:apx:algebra} establece las condiciones que
+faltan ---cuándo la identidad del gradiente implica la de la trayectoria, y qué
+estado del \emph{forward} puede romperla--- y dónde quedan aseguradas.
 
 UnifiedNN~\cite{unifiednn} aborda el mismo problema ---el entrenamiento
 concurrente de múltiples modelos en una GPU--- desde una arquitectura

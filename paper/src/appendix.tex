@@ -124,24 +124,17 @@ Es el resultado del que dependen todos los demás.
 Si los bloques $\theta_1,\dots,\theta_K$ son disjuntos como variables y cada
 $\mathcal{L}_i$ depende únicamente de $\theta_i$, entonces
 \[
-  \frac{\partial \mathcal{L}}{\partial \theta_i} \;=\; m_i\,\nabla \mathcal{L}_i(\theta_i),
-  \qquad
-  \frac{\partial^2 \mathcal{L}}{\partial \theta_i\, \partial \theta_k} \;=\; 0
-  \quad (i \neq k).
+  \frac{\partial \mathcal{L}}{\partial \theta_i} \;=\; m_i\,\nabla \mathcal{L}_i(\theta_i).
 \]
 \end{lemma}
 
-\begin{proof}
-Por linealidad de la derivada aplicada a \eqref{eq:apx:fused},
-\[
-  \frac{\partial \mathcal{L}}{\partial \theta_i}
-    = \sum_{k=1}^{K} m_k \frac{\partial \mathcal{L}_k(\theta_k)}{\partial \theta_i} .
-\]
-Para $k \neq i$ la función $\mathcal{L}_k$ no tiene a $\theta_i$ entre sus
-argumentos, de modo que el término es idénticamente nulo. Sobrevive $k = i$,
-que da $m_i \nabla \mathcal{L}_i(\theta_i)$. La segunda igualdad se obtiene
-derivando esa expresión respecto de $\theta_k$ con el mismo argumento.
-\end{proof}
+El resultado no es nuevo: es el Apéndice~C de HFTA~\cite{hfta}, que lo deriva
+para su pérdida fusionada con el mismo argumento de una línea ---por linealidad
+de la derivada, los términos con $k \neq i$ se anulan porque $\mathcal{L}_k$ no
+tiene a $\theta_i$ entre sus argumentos---. Lo que no se sigue de ahí, y es lo
+que ocupa el resto de esta sección, es que la hipótesis se cumpla: que los
+bloques sean disjuntos \emph{como variables} es una afirmación sobre la
+implementación y no sobre el modelo.
 
 \begin{corollary}\label{cor:apx:onebackward}
 El gradiente que el motor de diferenciación deposita en la fila $i$ del tensor
@@ -193,12 +186,17 @@ pasos es inmediata, porque el estado hereda la misma estructura por filas.
 SGD ---con momento, \emph{dampening} y decaimiento acoplado---, Adam y AdamW
 satisfacen la hipótesis: sus reglas se escriben enteramente con operaciones
 elemento a elemento. No la satisfacen las que leen una norma sobre un conjunto
-de coordenadas: el recorte de gradiente por norma global, los optimizadores con
-normalización por capa ---LARS, LAMB--- y los de segundo momento factorizado
----Adafactor---, porque bajo el apilado el conjunto sobre el que se toma la
-norma deja de ser el de un sub-modelo y pasa a ser la unión de los $K$. Ninguno
-de ellos interviene en esta implementación, y la restricción queda anotada:
-incorporar uno exigiría volver a la ruta de un optimizador por sub-modelo.
+de coordenadas, porque bajo el apilado ese conjunto deja de ser el de un
+sub-modelo y pasa a ser la unión de los $K$: el recorte de gradiente por norma
+global y los optimizadores con normalización por capa ---LARS, LAMB---.
+Adafactor tampoco la satisface, aunque por otro motivo: no es su factorización
+del segundo momento, que reduce sobre los ejes finales y bajo un tensor
+$(K,\ldots)$ quedaría por fila, sino los dos valores cuadráticos medios que su
+regla toma sobre el tensor entero ---el de los parámetros, para escalar la
+tasa, y el de la actualización, para recortarla---~\cite{pytorch_optim_adafactor}.
+Ninguno de ellos interviene en esta implementación, y la restricción queda
+anotada: incorporar uno exigiría volver a la ruta de un optimizador por
+sub-modelo.
 
 % -----------------------------------------------------------------------
 \section{Suma frente a promedio}
@@ -228,39 +226,25 @@ gradiente de cada bloque queda escalado por $1/K$. Entonces:
 \end{enumerate}
 \end{proposition}
 
-\begin{proof}
-(1) es inmediato mientras el paso no tenga más términos que el gradiente:
-$\theta \leftarrow \theta - \eta\,(g/K) = \theta - (\eta/K)\,g$. El momento
-sobrevive porque $b_t = \mu b_{t-1} + g_t$ es lineal en $g$, de modo que
-$g \mapsto g/K$ da $b_t \mapsto b_t/K$ y el paso es el de tasa $\eta/K$ con el
-mismo $\mu$. El decaimiento acoplado, en cambio, suma $\lambda\theta$ al
-gradiente antes de las recurrencias, y entonces
-\[
-  \theta \leftarrow \theta - \eta\left(\tfrac{g}{K} + \lambda\theta\right)
-  \;\neq\; \theta - \tfrac{\eta}{K}\left(g + \lambda\theta\right):
-\]
-promediar equivale a bajar la tasa \emph{y} multiplicar el decaimiento efectivo
-por $K$. La restricción es sobre $\lambda$, no sobre $\mu$.
+Los tres puntos se apoyan en resultados publicados, y lo que agregan es el
+alcance. Que Adam sea invariante al escalado del gradiente ---el punto (2)---
+está en §2.1 de su artículo original~\cite{kingma2015adam}: escalar $g$ por $c$
+escala $\hat s_t$ por $c$ y $\hat v_t$ por $c^2$, que se cancelan. Lo que ese
+cálculo omite es el $\varepsilon$ del denominador, y ahí la cancelación deja
+$\varepsilon/c$ en lugar de $\varepsilon$: la invariancia es exacta sólo en el
+límite $\varepsilon \to 0$, y con el valor por omisión es una aproximación muy
+buena y no una identidad. Que el decaimiento acoplado no se comporte como el
+desacoplado bajo métodos adaptativos ---los puntos (1) y (3)--- son las
+Proposiciones 1 y 2 de AdamW~\cite{loshchilov2019adamw}, y el mecanismo es el
+mismo: acoplado, $\lambda\theta$ entra al gradiente y por lo tanto se reescala
+con él; desacoplado, $\theta \leftarrow \theta(1-\eta\lambda)$ no depende del
+gradiente y sobrevive intacto.
 
-(2) Adam acumula $s_t = \beta_1 s_{t-1} + (1-\beta_1)g_t$ y
-$v_t = \beta_2 v_{t-1} + (1-\beta_2)g_t^2$. Ambas recurrencias son lineales en
-sus entradas, de modo que sustituir $g_t \mapsto c\,g_t$ para todo $t$, con
-estado inicial nulo, da $s_t \mapsto c\,s_t$ y $v_t \mapsto c^2 v_t$; la
-corrección de sesgo es un escalar y preserva esa homogeneidad. El paso queda
-\[
-  \frac{c\,\hat s_t}{\sqrt{c^2 \hat v_t} + \varepsilon}
-  \;=\; \frac{\hat s_t}{\sqrt{\hat v_t} + \varepsilon/c},
-\]
-que es el paso original con $\varepsilon$ reemplazado por $\varepsilon/c$.
-
-(3) El decaimiento desacoplado actúa como
-$\theta \leftarrow \theta(1-\eta\lambda)$, expresión en la que el gradiente no
-interviene: a tasa fija es el mismo término en las dos trayectorias, y por (2)
-la dirección de Adam con $\varepsilon = 0$ tampoco distingue el escalado, de
-modo que los dos pasos coinciden. Es justamente su independencia del gradiente
-la que lo hace inofensivo acá, y la que lo vuelve un problema si se reajusta la
-tasa: con $K\eta$ el término pasa a $-K\eta\lambda\theta$.
-\end{proof}
+Lo que sí es propio es la consecuencia, y va en contra de una afirmación de
+HFTA. Ese trabajo sostiene que, como la fusión se logra con transformaciones
+matemáticamente equivalentes, no tiene efecto sobre la convergencia
+original~\cite{hfta}. Reconstruir el gradiente no alcanza: la trayectoria la
+fija el paso completo, y el paso tiene términos que el gradiente no gobierna.
 
 \begin{remark}[Escalado de pérdida bajo precisión mixta]\label{rem:apx:scaler}
 El escalado de pérdida de la precisión mixta ---activa en quince de los
@@ -279,10 +263,8 @@ $K$ pérdidas no amplifica ningún gradiente por bloque.
 
 El patrón detrás de los tres puntos es uno solo: la invariancia bajo escalado
 del gradiente sobrevive exactamente mientras todos los términos del paso sean
-proporcionales al gradiente, o bien no dependan del gradiente en absoluto. El
-decaimiento acoplado incumple las dos condiciones ---entra al gradiente y por
-lo tanto se reescala mal--- y es el que rompe la equivalencia; el desacoplado
-cumple la segunda y por eso no la rompe.
+proporcionales al gradiente, o bien no dependan de él en absoluto. Es la regla
+que decide cuáles de las configuraciones que el banco barre quedan cubiertas.
 
 % -----------------------------------------------------------------------
 \section{Alineación entre predicciones y etiquetas}
@@ -306,17 +288,11 @@ los ensambles y el de la búsqueda de hiperparámetros--- se obtiene con
 sobre su propio pliegue, las filas de $Y$ difieren y se apilan igual.
 \end{proposition}
 
-\begin{proof}
-El aplanamiento row-major de un tensor de forma $(K,B,C)$ sobre sus dos
-primeros ejes envía el índice $(i,j)$ a $r = iB + j$. Como $0 \le j < B$, la
-división entera da $\lfloor r/B \rfloor = i$ y $r \bmod B = j$, luego la
-correspondencia es biyectiva y la fila $r$ contiene $\hat Y[i,j,:]$.
-Aplanar $Y$ en el mismo orden \emph{row-major} envía $(i,j)$ a la misma
-posición $r$, de modo que el emparejamiento se sigue de la biyección. En el
-caso compartido, \texttt{repeat(K)} concatena $K$ copias de $y$ y su entrada $r$
-vale $y_{\,r \bmod B} = y_j$, independiente de $i$: exactamente la etiqueta que
-corresponde a la muestra $j$.
-\end{proof}
+El enunciado es la definición del aplanamiento \emph{row-major}: la división
+entera y el resto recuperan $i$ y $j$, la correspondencia es biyectiva, y
+aplanar $Y$ en el mismo orden la preserva. No es ahí donde está el riesgo, y
+por eso el emparejamiento se comprueba en la suite del banco en lugar de
+demostrarse: lo que puede fallar no viola ninguna identidad algebraica.
 
 \begin{remark}
 La alternativa \texttt{repeat\_interleave(K)} produce en la posición $r$ el
@@ -339,7 +315,13 @@ actualización nula.
 Supóngase que el sub-modelo $i$ termina en el paso $t_0$ y que desde entonces
 su gradiente es nulo, con tasa de aprendizaje $\eta$. Entonces:
 \begin{enumerate}
-  \item \textbf{SGD sin momento}: $\Delta\theta = 0$; la máscara sí congela.
+  \item \textbf{SGD sin momento ni decaimiento}: $\Delta\theta = 0$; la máscara
+        sí congela. Es el único caso en que alcanza, y deja de alcanzar apenas
+        el decaimiento acoplado entra en juego: $\lambda\theta$ se suma al
+        gradiente \emph{antes} de las recurrencias, de modo que un sub-modelo
+        enmascarado sigue encogiéndose desde $\theta$ sin gradiente alguno. El
+        decaimiento de pesos es uno de los hiperparámetros que la búsqueda
+        barre (\S\ref{sec:prev:workloads}), así que el caso es alcanzable.
   \item \textbf{SGD con momento $\mu$}: el \emph{buffer} de velocidad decae como
         $\mu^k$ y el desplazamiento acumulado posterior es
         $-\eta\, b_{t_0}\,\mu/(1-\mu)$, que para $\mu = 0{,}9$ equivale a nueve
@@ -369,17 +351,15 @@ aparece cuando los sub-modelos de un \emph{bucket} tienen presupuestos de época
 distintos ---validación cruzada y búsqueda de hiperparámetros con poda---.
 \end{remark}
 
-\begin{proof}
-Todas las afirmaciones se obtienen sustituyendo gradiente nulo en las
-recurrencias respectivas. Para (2), $b_t = \mu b_{t-1}$ da
-$b_{t_0+k} = \mu^k b_{t_0}$ y el desplazamiento es la serie geométrica de razón
-$\mu < 1$. Para (3), $s_t = \beta_1 s_{t-1}$ y $v_t = \beta_2 v_{t-1}$, de modo
-que mientras $\sqrt{\hat v_t} \gg \varepsilon$ el cociente se comporta como
-$(\beta_1/\sqrt{\beta_2})^k$ veces el paso inicial. Para (4), la recurrencia
-$\theta_{t+1} = \theta_t(1-\eta\lambda)$ se resuelve por iteración. La última
-afirmación es inmediata: con $\eta = 0$ los tres términos se anulan y el factor
-de (4) vale $1$.
-\end{proof}
+Las cuatro afirmaciones se obtienen sustituyendo gradiente nulo en las
+recurrencias que PyTorch publica para cada
+optimizador~\cite{pytorch_optim_sgd,pytorch_optim_adamw}, y ninguna requiere
+más que eso. Lo que no es inmediato es la consecuencia de diseño: en una
+estrategia que \emph{enmascara} en lugar de retirar el sub-modelo terminado
+---porque la forma del tensor despachado no puede cambiar---, enmascarar es
+necesario y no suficiente, y hay que anular además la tasa. Las cuatro
+familias, con el decaimiento acoplado incluido, se comprueban en la suite del
+banco (\S\ref{sec:apx:puente}).
 
 La consecuencia práctica es que el enmascarado debe acompañarse del
 congelamiento de la tasa de aprendizaje para que la equivalencia con el
@@ -522,13 +502,12 @@ sub-modelo por separado y no la del comité agregado.
 \end{remark}
 
 \begin{remark}[Aleatoriedad en el dispositivo]\label{rem:apx:rng}
-El \emph{dropout} consume del generador de números aleatorios del dispositivo,
-que es único por proceso, y bajo entrelazado de \emph{buckets} el orden en que
-estos se ejecutan determina qué valores recibe cada uno. Las máscaras siguen
-siendo Bernoulli($p$) e independientes entre sí
-(\S\ref{sec:method:unified}), por lo que tampoco aquí se altera la distribución
-marginal; lo que se pierde es la reproducibilidad de la realización concreta a
-partir de una semilla.
+El \emph{dropout} consume del generador del dispositivo, que es único por
+proceso, y bajo entrelazado de \emph{buckets} el orden de ejecución determina
+qué valores recibe cada uno. Las máscaras siguen siendo Bernoulli($p$) e
+independientes entre sí (\S\ref{sec:method:unified}), de modo que lo que se
+pierde es la reproducibilidad desde una semilla y no la
+distribución~\cite{functorch_ux}.
 \end{remark}
 
 La cuarta sí es una diferencia en el trabajo realizado, y admite una cota
