@@ -428,18 +428,15 @@ cubren, entonces, el caso que el banco no ejercita.
 % -----------------------------------------------------------------------
 
 Las secciones anteriores establecen las igualdades exactas. Quedan cuatro
-diferencias, y conviene enunciarlas con la misma precisión, porque de otro modo
-se las confunde con degradación.
+diferencias, enunciadas con la misma precisión para que no se confundan con
+degradación.
 
-La primera es la única que el Capítulo~\ref{sec:experiments} llega a medir. Los
-resultados anteriores valen en aritmética exacta; en punto flotante, el operador
-en lote no reduce en el mismo orden que $K$ operadores separados, de modo que
-los pesos difieren en los últimos bits y la diferencia se acumula con los pasos.
-Es una perturbación sin signo y no una pérdida: en los dos experimentos de
-regresión ---los únicos deterministas bit a bit, porque corren en precisión
-simple--- separa al Modelo Unificado de las otras tres estrategias por $0{,}08$
-puntos de $R^2$, mientras las otras tres coinciden hasta el décimo decimal
-(\S\ref{sec:exp:quality}).
+La primera es la única que el Capítulo~\ref{sec:experiments} llega a medir, y es
+una perturbación sin signo y no una pérdida: la diferencia en los últimos bits
+se acumula con los pasos, y en los dos experimentos de regresión ---los únicos
+deterministas bit a bit, porque corren en precisión simple--- separa al Modelo
+Unificado de las otras tres por $0{,}08$ puntos de $R^2$, mientras esas tres
+coinciden hasta el décimo decimal (\S\ref{sec:exp:quality}).
 
 Las dos siguientes son consecuencia de compartir recursos dentro del \emph{bucket} y no
 alteran la distribución de la que entrena cada sub-modelo, sino la dependencia
