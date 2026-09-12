@@ -79,9 +79,7 @@ Las contribuciones principales de esta tesina son:
     \item \textbf{Un marco de \emph{benchmarking} reutilizable} que desacopla
     las cargas de trabajo de las estrategias de ejecución, de modo que
     agregar una estrategia o una carga no requiere tocar el resto. Incluye un
-    estimador de concurrencia que, a partir de perfiles empíricos de memoria y
-    de los recursos de CPU disponibles, decide cuántos trabajos concurrentes
-    admite el dispositivo y cuántos procesos de carga de datos asignarles.
+    estimador de concurrencia (\S\ref{sec:method:estimator}).
 
     \item \textbf{La primera comparación directa}, hasta donde sabemos, entre
     multiprocesamiento con MPS, orquestación de procesos con Ray y fusión de
@@ -103,9 +101,9 @@ Las contribuciones principales de esta tesina son:
 
     \item \textbf{Una implementación independiente del Modelo Unificado}
     propuesto por UnifiedNN \cite{unifiednn}, dado que sus autores no
-    publicaron el código, medida sobre las dos cargas de referencia de ese
-    trabajo ---sin pretender reproducir sus cifras, obtenidas sobre otro
-    acelerador---, extendida a las cargas homogéneas que no contempla y
+    publicaron el código, medida sobre sus dos cargas de referencia ---sin
+    pretender reproducir sus cifras, obtenidas sobre otro acelerador---,
+    extendida a las cargas homogéneas que no contempla y
     acompañada de una ablación que cuantifica el aporte de cada uno de sus
     componentes. Esa ablación identifica además una
     mejora aplicable al diseño original: la asignación de un \emph{stream} CUDA por

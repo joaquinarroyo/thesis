@@ -271,38 +271,31 @@ cerrado, con el conjunto de \emph{jobs} fijado de antemano.
 \label{sec:exp:conventions}
 % -----------------------------------------------------------------------
 
-De lo anterior se siguen las convenciones del capítulo, y se enuncian una sola
-vez acá para no repetirlas en cada epígrafe.
-
 \textbf{Qué población cubre cada dimensión.} Las cinco dimensiones cubren los
-mismos quince experimentos, E01--E15, todos sobre la T4. Hay dos apartamientos
-y ninguno es tácito:
+mismos quince experimentos, E01--E15, todos sobre la T4. El único apartamiento
+no es tácito: la \textbf{ablación} (\S\ref{sec:exp:ablation}) no es un
+subconjunto de esos quince sino una campaña propia sobre la L4 ---seis
+experimentos, que son E16 y E17 más repeticiones de E01, E06, E12 y E15 sobre
+esa misma instancia---, de modo que sus números no se comparan contra los del
+resto del capítulo y vive en una sección aparte.
 
-\begin{itemize}\itemsep2pt
-  \item La \textbf{ablación} (\S\ref{sec:exp:ablation}) no es un subconjunto de
-  esos quince sino una campaña propia sobre la L4: seis experimentos, que son
-  E16 y E17 más repeticiones de E01, E06, E12 y E15 sobre esa misma instancia.
-  Sus números no se comparan contra los del resto del capítulo, y por eso vive
-  en una sección aparte.
-  \item La comparación de \textbf{invariancia de la calidad}
-  (\S\ref{sec:exp:quality}) deja fuera a los \textbf{planificadores que podan}:
-  entrenan menos, y contrastarles la \emph{accuracy} contra la de una
-  estrategia que entrena todo sería comparar cantidades de trabajo distintas.
-  No quedan sin medir, sin embargo: lo que la poda cuesta en calidad se mide
-  aparte, comparando los planificadores de Ray entre sí, al cierre de esa misma
-  sección.
-  \item Los \textbf{dos experimentos de regresión} quedan fuera de las
-  \textbf{figuras} de esa sección, porque su métrica es el $R^2$ y no una tasa
-  de acierto y no cabe en un eje de puntos porcentuales. Sí entran en el
-  análisis, y de hecho aportan la evidencia más nítida que la sección tiene.
-\end{itemize}
+\textbf{Cómo se presenta cada dimensión de costo.} Las cuatro siguen el mismo
+formato: abren con una tabla de agregado ---media geométrica sobre el
+\emph{baseline} secuencial sin compilar, entera y abierta por tipo de carga---
+y siguen con tres figuras de barras, una por tipo, que dan el detalle por
+experimento detrás de ese agregado. En esas tablas Ray aparece dos veces: bajo
+FIFO, la única fila comparable a igual trabajo, y bajo el planificador más
+rápido de cada experimento, que poda y por lo tanto no lo es; salvo aviso, el
+texto lee la primera. Y la búsqueda de hiperparámetros exige en cada dimensión
+una lectura aparte, porque allí las estrategias no procesan la misma cantidad
+de muestras: un ahorro puede venir de haber descartado trabajo y no de haberlo
+hecho mejor.
 
 \textbf{Todo se agrupa por tipo de carga} ---ensamble, validación cruzada y
 búsqueda de hiperparámetros--- porque de eso depende qué puede compartirse
 entre los \emph{jobs} de un grupo, que es el mecanismo que las secciones explican.
 Las figuras lo hacen partiéndose en una por tipo y las tablas en bloques de
-filas. El tamaño del modelo viaja como columna de las tablas, disponible para la
-guía de selección (\S\ref{sec:exp:guide}) sin organizar nada.
+filas.
 
 \textbf{El factor de compilación va adentro del panel.}
 Las figuras de barras llevan el factor \emph{dentro} del panel: cada estrategia
@@ -311,9 +304,7 @@ en el \textbf{claro compilando}.
 
 Las figuras de puntos y de curvas no tienen dónde poner un tono, así que
 llevan las dos configuraciones en la misma nube y distinguen la compilada por
-el relleno. Las dos dispersiones de \S\ref{sec:exp:util} y
-\S\ref{sec:exp:discussion} reportan una sola configuración, y el epígrafe dice
-cuál.
+el relleno.
 
 Con una salvedad: en la figura de búsqueda de hiperparámetros Ray aparece con
 \textbf{un solo planificador por experimento}, el más rápido de los cuatro sin
@@ -517,10 +508,8 @@ el \emph{speedup} de todas sube. En E07 y E08, en cambio, compilar hunde a las
 tres por debajo del secuencial sin compilar, y el $0.81\times$ y el
 $0.94\times$ del Modelo Unificado son el mejor de cuatro resultados malos. Lo
 que decide de qué lado cae cada experimento es si las épocas son lo bastante
-largas como para recuperar el \emph{warm-up} que queda.
-Las Figuras~\ref{fig:speedup_ensemble} y~\ref{fig:speedup_cv} dan el detalle
-por experimento y estrategia, con las dos configuraciones de compilación en
-cada una.
+largas como para recuperar el \emph{warm-up} que queda
+(Figuras~\ref{fig:speedup_ensemble} y~\ref{fig:speedup_cv}).
 
 
 
@@ -611,9 +600,7 @@ moverse juntos: concurrir puede acortar la corrida sin que la placa consuma
 más por segundo, o puede subir la potencia y devolver en consumo lo que ahorró
 en reloj.
 
-La Tabla~\ref{tab:summary_energy} da el agregado: la media geométrica de la
-energía consumida por cada estrategia sobre la del secuencial sin compilar,
-entera y abierta por tipo de carga.
+La Tabla~\ref{tab:summary_energy} da el agregado.
 
 \begin{table}[!htbp]
 \caption{Energía agregada por estrategia, entera y por tipo de carga.}
@@ -658,9 +645,8 @@ de tiempo, no un ahorro de potencia.
     \label{fig:energy_law}
 \end{figure}
 
-Las Figuras~\ref{fig:energy_eff_ensemble} y~\ref{fig:energy_eff_cv} dan el
-detalle por experimento detrás de esa ley, en las dos cargas donde todas las
-estrategias procesan las mismas muestras.
+El detalle por experimento detrás de esa ley está en las
+Figuras~\ref{fig:energy_eff_ensemble} y~\ref{fig:energy_eff_cv}.
 
 \begin{figure}[!htbp]
     \centering
@@ -798,8 +784,7 @@ La memoria decide si un grupo de \emph{jobs} \emph{entra} en el acelerador, y po
 eso se lee aparte del tiempo: una estrategia que no entra no tiene
 \emph{speedup} que reportar. Lo que decide eso es el máximo, y es lo que dan
 las figuras de esta sección: el pico de cada corrida. La
-Tabla~\ref{tab:summary_vram} da el promedio de ese pico, en media geométrica
-sobre el del secuencial, por estrategia y por tipo de carga.
+Tabla~\ref{tab:summary_vram} da el promedio de ese pico.
 
 \begin{table}[!htbp]
 \caption{Pico de VRAM agregado por estrategia, entero y por tipo de carga.}
@@ -1150,10 +1135,10 @@ miembros integran el resultado y la métrica es su media. Ray aparece aquí
 únicamente con el planificador FIFO, que es el único de los cuatro que entrena
 todas las configuraciones hasta el final, igual que las demás estrategias:
 compararse contra un planificador que poda sería comparar cantidades de
-trabajo distintas. Por eso todo lo que sigue toma a Ray bajo FIFO, que entrena
-cada configuración hasta el final; la única excepción es el apartado final de
-esta sección, que compara los planificadores de Ray entre sí para medir
-justamente lo que la poda cuesta (Tabla~\ref{tab:pruning-cost}). Y las figuras se construyen sobre la
+trabajo distintas. Por eso todo lo que sigue toma a Ray bajo FIFO; la única
+excepción es el apartado final de esta sección, que compara los planificadores
+de Ray entre sí para medir justamente lo que la poda cuesta
+(Tabla~\ref{tab:pruning-cost}). Y las figuras se construyen sobre la
 rama \textbf{sin} \texttt{torch.compile}: la compilación cambia la numérica
 ---captura del CUDA Graph, y en el Modelo Unificado además la omisión de los
 \emph{ambient streams} (\S\ref{sec:method:unified})---, de modo que fijar una
@@ -1290,12 +1275,9 @@ el par de regresión funciona como el control más limpio del conjunto: es el
 
 \subsection*{El costo de podar}
 
-Queda por saldar la salvedad anunciada en \S\ref{sec:exp:hpo}. Todo lo
-anterior de esta sección se apoya en Ray con FIFO, que entrena cada
-configuración hasta el final y es por lo tanto la única fila comparable a igual
-trabajo. Los planificadores que podan quedaron fuera por eso mismo, y su costo
-se mide acá, dentro de Ray, donde todo lo demás queda fijo y la diferencia es
-la poda.
+Queda por saldar la salvedad anunciada en \S\ref{sec:exp:hpo}. El costo de
+podar se mide acá, dentro de Ray, donde todo lo demás queda fijo y la
+diferencia es la poda.
 
 \begin{table}[!htbp]
 \centering
