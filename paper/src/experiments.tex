@@ -1876,13 +1876,13 @@ disponer de permisos para hacerlo, algo que en un clúster compartido no
 siempre está a mano. Ray requiere instalar el \emph{framework}, gestionar el ciclo
 de vida del clúster y reescribir el código de entrenamiento contra su API de
 actores. El Modelo Unificado, en cambio, no depende de ninguna
-infraestructura fuera de PyTorch, y extraído como biblioteca su uso consiste en
-declarar los modelos a entrenar y dejar que ella los agrupe, sobre código
-PyTorch corriente. Esa extracción se hizo, y queda registrada en
-\S\ref{sec:publications}: lo que el banco exige ---escribir el lazo de
-entrenamiento contra él--- deja de ser una condición de la estrategia y pasa a
-ser una del instrumento con el que se la midió. El argumento de adopción es
-entonces el más fuerte de los tres, y es independiente de su rendimiento.
+infraestructura fuera de PyTorch: lo que el banco exige ---escribir el lazo de
+entrenamiento contra él--- es una condición del instrumento con el que se la
+midió y no de la estrategia, que sobre código PyTorch corriente se reduce a
+declarar los modelos y dejar que se agrupen. Extraerla como biblioteca, para
+que esa diferencia le llegue a quien la use, es una de las líneas que plantea
+el Capítulo~\ref{sec:conclusions}. El argumento de adopción es entonces el más
+fuerte de los tres, y es independiente de su rendimiento.
 
 La segunda es lo que cada una regala. Ray trae los planificadores con poda sin
 costo de implementación, y esa es la razón por la que gana los cuatro

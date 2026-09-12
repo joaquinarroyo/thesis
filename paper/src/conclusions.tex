@@ -169,13 +169,15 @@ todos.
 \section{Trabajo futuro}
 
 A partir de las limitaciones identificadas, se proponen las siguientes líneas
-de trabajo futuro. Ninguna basta con implementarla: hay que medir qué aporta, y
-salvo la extensión al escenario de nube ---que exigiría modelar llegadas
-continuas de trabajos--- todas pueden evaluarse sobre las mismas cargas y con
-el mismo esquema de métricas, de modo que sus resultados serían directamente
-comparables con los del Capítulo~\ref{sec:experiments}. Van ordenadas por el
-impacto que cabe esperarles: las tres primeras son las que cambiarían un
-resultado de esta tesina y no sólo la implementación.
+de trabajo futuro. Ninguna basta con implementarla: hay que medir qué aporta.
+La mayoría puede evaluarse sobre las mismas cargas y con el mismo esquema de
+métricas, de modo que sus resultados serían directamente comparables con los
+del Capítulo~\ref{sec:experiments}; las excepciones son la caracterización del
+techo, que pide instrumentar una métrica que el banco no recoge, y el escenario
+de nube, que exige extenderlo para modelar llegadas continuas. Van ordenadas
+por el impacto que cabe esperarles: las tres primeras son las que cambiarían un
+resultado de esta tesina y no sólo la implementación, y la última no cambia
+ninguno.
 
 \begin{itemize}
     \item \textbf{Poda de configuraciones en optimización de hiperparámetros.}
@@ -307,5 +309,16 @@ resultado de esta tesina y no sólo la implementación.
     construido aquí no puede evaluar sin extenderse, porque exige modelar
     llegadas, y la única que permitiría comparar ambos enfoques en igualdad de
     condiciones sobre el escenario original.
+
+    \item \textbf{Extraer la estrategia como biblioteca.}
+    El costo de adopción que \S\ref{sec:exp:guide} le atribuye al Modelo
+    Unificado es del banco y no de la estrategia: entrenar un grupo con ella
+    exige hoy escribir el lazo contra el instrumento de medición. Separarla en
+    una biblioteca que reciba los modelos ya construidos y decida por su cuenta
+    cómo agruparlos deja esa condición del lado del banco, y es lo que
+    convertiría el argumento de adopción ---el más fuerte de los tres, y el
+    único independiente del rendimiento--- en algo que un usuario puede
+    ejercer. No cambia ningún resultado de esta tesina, y por eso va última;
+    pero es la que decide si lo medido acá llega a usarse.
 
 \end{itemize}

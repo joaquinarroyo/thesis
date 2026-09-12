@@ -1,6 +1,6 @@
 Al momento de la presentación de esta tesina no se han derivado de ella
 publicaciones en congresos ni en revistas con referato. Lo que sí produjo son
-tres repositorios públicos, y entre los tres está todo lo necesario para
+dos repositorios públicos, y entre los dos está todo lo necesario para
 reproducir este documento y para continuar la línea que abre.
 
 \textbf{El documento y sus resultados} ---\emph{thesis}, en
@@ -30,18 +30,8 @@ evidencia de \emph{este} PDF y no se modifica. Reproducir una figura es entonces
 clonar el banco y apuntarlo a los resultados archivados;
 no hace falta GPU ni volver a correr una campaña que toma días.
 
-\textbf{La biblioteca} ---\emph{chorus}, en
-\url{https://github.com/joaquinarroyo/chorus}--- nació de la estrategia que este
-trabajo llama Modelo Unificado (\S\ref{sec:method:unified}). El banco necesita
-medir; una biblioteca necesita que su usuario declare los modelos a entrenar y
-nada más. Extraerla fue la forma de sacarle a la estrategia su costo de
-adopción (\S\ref{sec:exp:guide}): sobre código PyTorch corriente, un ensamble o
-una validación cruzada se entrenan agrupados sin escribir el lazo de
-entrenamiento contra el banco.
-
-Esa extracción no cierra la línea sino que la abre: las propuestas del
-Capítulo~\ref{sec:conclusions} son mejoras de la biblioteca antes que del
-banco, y todas se pueden medir con el banco tal como está y contra los
-resultados archivados. El documento se detiene acá porque lo que faltaba era
-la comparación; lo que sigue es un objeto de software con un criterio de
-evaluación ya construido y una línea base contra la que medirse.
+Entre los dos, cualquiera de las líneas que plantea el
+Capítulo~\ref{sec:conclusions} se puede medir contra los resultados
+archivados y con el mismo esquema de métricas, que es lo que las vuelve
+comparables con lo que este documento reporta. El trabajo se detiene acá
+porque lo que faltaba era la comparación.
