@@ -8,11 +8,11 @@ la línea que abre.
 \url{https://github.com/joaquinarroyo/thesis}--- contiene la fuente de este
 texto, las figuras y tablas tal como se incluyen, y \textbf{los resultados de las 504
 corridas sobre las que se construye cada cifra citada acá}, archivados junto al
-documento y no sólo en la herramienta que los produjo. El archivo lleva el
-identificador del commit del banco que generó estas figuras y la huella
+documento y no sólo en la herramienta que los produjo. El archivo lleva la huella
 criptográfica de cada uno de los dos ficheros de resultados, de modo que
 cualquier lector puede verificar que los datos que tiene enfrente son los que
-este PDF usó. Están ahí también las mediciones del sondeo que
+este PDF usó, y las figuras quedan archivadas tal como se imprimen, de modo que
+comprobarlas no exige volver a generarlas. Están ahí también las mediciones del sondeo que
 \S\ref{sec:method:mps} reporta sobre el tope de multiprocesadores, que es
 posterior a la campaña y no forma parte de esos ficheros.
 
@@ -28,7 +28,7 @@ banco acompaña a la herramienta y migra con ella cuando el esquema de resultado
 cambia ---al archivar la otra, los datos de la campaña ya iban dos columnas por
 detrás de lo que el banco escribe---, mientras que la del documento es la
 evidencia de \emph{este} PDF y no se modifica. Reproducir una figura es entonces
-clonar el banco en el commit indicado y apuntarlo a los resultados archivados;
+clonar el banco y apuntarlo a los resultados archivados;
 no hace falta GPU ni volver a correr una campaña que toma días.
 
 \textbf{La biblioteca} ---\emph{chorus}, en
