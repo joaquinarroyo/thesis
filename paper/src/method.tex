@@ -1060,10 +1060,17 @@ El estimador modela tres restricciones independientes:
     donde $\alpha = 0{,}95$ es un factor de seguridad que reserva margen para
     el \emph{overhead} del runtime CUDA.
 
-    \item \textbf{Restricción de CPU}: cada \emph{job} lanza $w$ procesos \emph{worker}
-    del DataLoader. El máximo de \emph{jobs} paralelos por CPU es
-    $\lfloor C_{\text{disponibles}} / w \rfloor$, donde $C_{\text{disponibles}}$
-    es el número de núcleos asignables.
+    \item \textbf{Restricción de CPU}: cada \emph{job} ocupa su lazo principal
+    y lanza $w$ procesos \emph{worker} del DataLoader, y los dos pesan distinto.
+    El lazo principal está casi siempre bloqueado esperando a la GPU y se le
+    imputa medio núcleo; los \emph{worker} sobre \emph{datasets} ya cacheados
+    son ligados a entrada/salida y se les imputa un cuarto cada uno. El modelo
+    admite además una sobresuscripción de $2\times$, porque ninguno de los dos
+    términos ocupa su núcleo de forma continua. El máximo de \emph{jobs}
+    paralelos por CPU queda entonces en
+    $\lfloor 2\,C_{\text{disponibles}} / (0{,}5 + 0{,}5\,w) \rfloor$, con
+    $C_{\text{disponibles}}$ el número de núcleos asignables. Los pesos son
+    fijos y no se midieron: son la parte más gruesa de la heurística.
 
     \item \textbf{Restricción de RAM del sistema}: la RAM requerida por los
     DataLoaders de los \emph{jobs} activos no debe superar la memoria del sistema
