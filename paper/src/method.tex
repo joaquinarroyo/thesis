@@ -478,9 +478,17 @@ resto continúa en GPU.
 El beneficio central de la arquitectura híbrida es que el contexto CUDA,
 las bibliotecas cuDNN \cite{chetlur2014cudnn} y los \emph{buffers} residentes se
 cargan una sola vez, en lugar de una vez por sub-modelo. El \emph{paper} reporta
-reducciones de VRAM de hasta un 53\% frente a PyTorch secuencial, y
-\emph{speedups} de hasta un 81\% para modelos pequeños con \emph{scheduling} de prioridad
-sobre una NVIDIA RTX~4090 (Ada Lovelace, 24~GB VRAM). Del diseño de
+reducciones de memoria de hasta un 53\,\% y de tiempo de entrenamiento de hasta
+un 81\,\% frente a PyTorch secuencial, sobre una NVIDIA RTX~4090 (Ada Lovelace,
+24~GB VRAM). Esas dos cifras conviene leerlas con su alcance, porque el segundo
+es el titular del trabajo y no es una medida de grupo: el 81\,\% es la reducción
+del tiempo \emph{de un sub-modelo} ---el más chico de tres, al que esa corrida
+le dio la prioridad más alta--- mientras que el grupo completo terminó un
+7{,}6\,\% antes. La distinción importa acá porque lo que este trabajo compara es
+el tiempo del grupo (\S\ref{sec:method:metrics}), de modo que la cifra
+homologable es la segunda. Traducidas a la unidad en que el
+Capítulo~\ref{sec:experiments} reporta sus propios resultados, son
+$5{,}3\times$ para aquel sub-modelo y $1{,}08\times$ para el grupo. Del diseño de
 UnifiedNN se desprenden cuatro limitaciones. La primera es reconocida
 explícitamente por los propios autores: (i)~el \emph{scheduler} es
 \emph{non-preemptive} con granularidad mínima de una época, de modo que los
@@ -804,7 +812,7 @@ línea de trabajo futuro (Capítulo~\ref{sec:conclusions}).
 contempla el uso de \emph{streams}, los \emph{kernels} de todos sus sub-modelos se emiten
 al \emph{default CUDA stream} y quedan serializados: aunque los
 \emph{buckets} son matemáticamente independientes, la GPU los procesa uno a la
-vez. Esta extensión asigna un \emph{ambient stream} propio~\cite{pytorch_compile}
+vez. Esta extensión asigna un \emph{ambient stream} propio~\cite{pytorch_cuda_semantics}
 a cada \emph{bucket}, de modo que sus \emph{kernels} puedan ejecutarse de
 forma concurrente en los SMs de la GPU cuando los recursos lo permiten. Ese
 ``cuando'' es restrictivo y conviene decirlo acá: hace falta que la GPU esté
@@ -914,13 +922,16 @@ estáticas. La asignación dinámica de ambient \emph{streams} por \emph{bucket}
 (extensión \emph{streams}) es incompatible con estas garantías de ordenamiento,
 razón por la que esta implementación trata \textbf{\emph{streams} y \emph{compile} como
 mutuamente excluyentes}: con \texttt{compile=True}, la estrategia omite la
-creación de ambient \emph{streams} y opera sobre el \emph{stream} ambiente global. La
-incompatibilidad proviene de PyTorch~\cite{cuda_graphs}, no de esta
-implementación: \texttt{torch.compile} no desactiva los \emph{streams} al capturar el
-grafo, de modo que evitar la combinación queda a cargo de quien lo usa. Desactivarlos
-simplifica la captura del CUDA~Graph, al eliminar dependencias de \emph{stream} no
-deterministas que forzarían al grafo a reejecutarse ante cualquier
-reordenamiento de \emph{kernels} entre \emph{buckets}.
+creación de ambient \emph{streams} y opera sobre el \emph{stream} ambiente
+global. La exclusión es una decisión de esta implementación y no una restricción
+que el \emph{framework} imponga: compilar no desactiva por sí mismo la asignación
+de \emph{streams}, de modo que evitar la combinación queda a cargo de quien la
+escribe. Desactivarlos elimina dependencias de \emph{stream} no deterministas que
+forzarían al grafo a recapturarse ante cualquier reordenamiento de
+\emph{kernels} entre \emph{buckets}, y su efecto queda registrado en los
+resultados: toda corrida compilada del Modelo Unificado corrió sin ellos, lo que
+es justamente lo que \S\ref{sec:exp:compile} no puede separar del efecto de
+compilar.
 
 Esa captura es además lo que separa a la rama \emph{compile} de lo que compilar
 significa en las otras tres estrategias, que compilan sus modelos sin capturar

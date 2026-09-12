@@ -8,8 +8,11 @@ unificación dentro del \emph{framework} y, aparte, la medición de energía.
 \label{sec:related:driver}
 % -----------------------------------------------------------------------
 
-En la capa más cercana al hardware, NVIDIA expone dos mecanismos para
-compartir una GPU entre procesos. El primero es \emph{Multi-Process Service}
+En la capa más cercana al hardware, la GPU se comparte entre procesos por
+omisión mediante multiplexación temporal ---el \emph{driver} alterna entre los
+contextos, de modo que en cualquier instante sólo uno ocupa el dispositivo--- y
+NVIDIA expone dos mecanismos que la reemplazan por compartición efectiva. El
+primero es \emph{Multi-Process Service}
 (MPS)~\cite{nvidia_mps}, un cliente-servidor que permite que múltiples procesos
 CUDA compartan los \emph{Streaming Multiprocessors} (SMs) de un mismo
 dispositivo, habilitando la ejecución de \emph{kernels} de distintos procesos de forma
@@ -29,19 +32,22 @@ imposible atribuir utilización a un proceso cliente individual mediante la
 interfaz estándar. Esta limitación tiene consecuencias para la medición
 experimental y se discute en \S\ref{sec:exp:setup}.
 
-El segundo mecanismo es \emph{Multi-Instance GPU} (MIG), disponible a partir de
-la arquitectura Ampere (A100, H100). MIG permite particionar físicamente la GPU
-en instancias aisladas con recursos de cómputo y memoria garantizados por
-hardware, lo que ofrece aislamiento estricto entre tenants con soporte de
-infraestructura de nube. A diferencia de MPS, MIG no está disponible en GPUs de
-la familia Turing como la NVIDIA T4, que es el hardware principal de esta
-tesina.
+El segundo mecanismo es \emph{Multi-Instance GPU} (MIG), introducido con la
+arquitectura Ampere (A100, A30) y presente en sus sucesoras de centro de datos
+(H100, de arquitectura Hopper). MIG permite particionar físicamente la GPU en
+instancias aisladas con recursos de cómputo y memoria garantizados por hardware,
+lo que ofrece aislamiento estricto entre tenants con soporte de infraestructura
+de nube. A diferencia de MPS, MIG no está disponible en ninguna de las dos GPUs
+de esta tesina: ni en la T4, de arquitectura Turing anterior a Ampere, ni en la
+L4, que aun siendo de arquitectura posterior no lo implementa.
 
 Trabajos recientes han explorado cómo combinar ambos mecanismos.
-MISO~\cite{miso} propone usar MPS como herramienta de \emph{profiling} liviana para
-predecir la partición MIG óptima en clusters multi-tenant, logrando hasta un
-49\,\% de reducción en tiempo de completitud de \emph{jobs} respecto de una
-configuración no particionada. MIGER~\cite{miger} va un paso más allá e integra
+MISO~\cite{miso} propone usar MPS como herramienta de \emph{profiling} liviana
+para predecir la partición MIG óptima en clusters multi-tenant, y reduce en
+promedio un 49\,\% el tiempo de completitud de los \emph{jobs} frente a la GPU
+sin particionar y un 16\,\% frente a la mejor partición estática. El segundo es
+el que mide lo que MISO aporta, porque no particionar es el punto de partida y
+no una alternativa que alguien elegiría. MIGER~\cite{miger} va un paso más allá e integra
 MIG y MPS en un esquema de dos niveles ---MIG para aislamiento por hardware
 entre \emph{tenants}, MPS para compartición espacial de los SMs dentro de cada
 instancia--- con el fin de co-ubicar trabajos de inferencia sensibles a
@@ -109,9 +115,9 @@ switching}: los sub-modelos avanzan juntos, y la rama compilada renuncia a la
 expropiación por diseño.
 
 Zico~\cite{zico} aborda el problema desde la gestión de memoria: observa que
-el consumo de VRAM de los \emph{jobs} concurrentes tiene un patrón temporal predecible
-durante el entrenamiento (acumulación de gradientes, liberación tras el
-\emph{backward pass}) y explota esa predictibilidad para compartir memoria entre
+el consumo de VRAM de los \emph{jobs} concurrentes tiene un patrón temporal
+predecible durante el entrenamiento ---las activaciones se acumulan durante el
+\emph{forward} y se liberan a medida que el \emph{backward} las consume--- y explota esa predictibilidad para compartir memoria entre
 \emph{jobs} de forma coordinada. Al reducir el footprint agregado de VRAM, Zico
 permite ejecutar más \emph{jobs} concurrentes de los que cabrían con una asignación
 estática, incrementando el \emph{throughput} del sistema sin comprometer la integridad
@@ -207,11 +213,14 @@ $K$ modelos idénticos en un único operador procesado en lote, Taki et al.\
 proponen encapsular $K$ modelos de arquitecturas distintas en un contenedor
 compartido ---un ``modelo híbrido unificado''--- donde cada sub-modelo
 conserva su propio optimizador y función de pérdida pero comparte un único
-contexto CUDA con tensores y allocations de memoria comunes. El trabajo reporta hasta un
-81\,\% de reducción en tiempo de entrenamiento y un 53\,\% de reducción en
-consumo de memoria respecto de PyTorch vanilla, y hasta un 41\,\% y un 52\,\%
-de reducción, respectivamente, frente a PipeDream~\cite{pipedream} y
-DropIT~\cite{dropit}.
+contexto CUDA con tensores y allocations de memoria comunes. El trabajo ---un
+\emph{preprint} sin revisión por pares--- reporta frente a PyTorch vanilla hasta
+un 81\,\% de reducción de tiempo de entrenamiento y un 53\,\% de memoria, y
+frente a los dos sistemas con los que se compara ---PipeDream~\cite{pipedream} y
+DropIT~\cite{dropit}--- hasta un 41\,\% en tiempo y un 52\,\% en memoria. El
+81\,\% es una cifra de un sub-modelo y no del grupo, cuyo tiempo mejora un
+7{,}6\,\% en esa misma corrida; \S\ref{sec:method:unified} lo detalla, porque es
+la comparación que este trabajo hace.
 
 Un aspecto que ninguno de estos trabajos aborda es la interacción entre la
 concurrencia y la compilación estática de modelos
@@ -261,14 +270,18 @@ energía como por los límites de potencia y disipación que impone la
 infraestructura. MLPerf Power~\cite{mlperfpower} es la iniciativa
 de la industria que extiende los \emph{benchmarks} de rendimiento MLPerf con medición
 simultánea de potencia eléctrica, definiendo la métrica de eficiencia como
-muestras por julio para \emph{benchmarks} de \emph{throughput}. Abarca plataformas desde
-microcontroladores hasta datacenters y revela diferencias de uno a dos órdenes
-de magnitud en eficiencia energética entre distintas categorías de hardware.
+muestras por julio para \emph{benchmarks} de \emph{throughput}. Abarca plataformas desde microcontroladores ---con sistemas que consumen tan
+poco como unos pocos milivatios--- hasta instalaciones de centro de datos que
+llegan a los cientos de kilovatios, y descompone de dónde vienen las mejoras de
+eficiencia: un factor de cuatro atribuible a generaciones sucesivas de
+aceleradores, un 28\,\% a mejoras de software sobre el mismo hardware y hasta un
+70\,\% a cuantización agresiva que preserva la exactitud objetivo.
 
 Si bien MLPerf Power se enfoca en \emph{benchmarks} estandarizados a escala
-industrial ---y no aborda directamente la concurrencia de \emph{jobs} en una única GPU
-de propósito general---, establece el marco metodológico que justifica incluir
-la energía como métrica primaria en esta tesina.
+industrial ---y no aborda directamente la concurrencia de \emph{jobs} en una
+única GPU de propósito general---, cubre el entrenamiento además de la
+inferencia y establece el marco metodológico que justifica incluir la energía
+como métrica primaria en esta tesina.
 
 Existe además una línea de trabajo que interviene sobre el consumo en lugar de
 sólo medirlo, y que conviene situar porque delimita por contraste lo que este
@@ -300,10 +313,13 @@ El mecanismo de medición empleado en esta tesina se basa en NVML
 muestrea periódicamente y se integra numéricamente para obtener la energía
 total en julios (véase \S\ref{sec:prev:energy}). Este enfoque es el mismo
 adoptado por herramientas de \emph{profiling} de NVIDIA y permite estimar el consumo
-con resolución de milisegundos sin instrumentar el código del modelo. Una
-limitación conocida de este método es que NVML reporta la potencia total del
-dispositivo, incluyendo los circuitos de la placa base y la DRAM, y no permite
-atribuir consumo a un proceso individual bajo MPS. La energía sí se estudia en
+sin instrumentar el código del modelo, al período de muestreo que
+\S\ref{sec:prev:energy} declara. Dos limitaciones conocidas lo acotan. La
+lectura es de la placa de la GPU completa ---el procesador gráfico, sus
+reguladores y su memoria---, no del proceso, de modo que bajo MPS no hay forma
+de atribuir consumo a un cliente. Y el contador del sensor se refresca en el
+orden de las decenas de milisegundos, un techo del dispositivo que ninguna
+frecuencia de muestreo mayor mejora. La energía sí se estudia en
 entrenamiento ---es la línea del párrafo anterior--- pero no sobre el eje de la
 compartición entre trabajos concurrentes: ninguno de los sistemas de
 \S\ref{sec:related:driver} y \S\ref{sec:related:scheduling} reporta consumo, y los
