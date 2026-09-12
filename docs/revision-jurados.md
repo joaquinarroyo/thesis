@@ -44,14 +44,37 @@ atribuye»: `J02-12`, `J02-13`, `J02-14`, `J02-15`, `J02-17`, `J05-13`,
 el error que los jurados marcaron, y **dos veces el jurado tuvo la cifra mal**
 ---Salus y HFTA---.
 
-### Bloqueado por decisión: no se corren más experimentos
+### Resuelto sin correr, con la salida decidida y bajada
 
-`J04-4`/`J06-10` (barrido completo del tope de MPS), `J07-12` (contraste del
-pico contra el contador por proceso), `J08-2` (cronometrar la compilación en
-frío), `J08-12` (instrumentar la espera de datos), `J07-4` (calidad del comité
-agregado), `J03-O15` (semántica del tope). **Las seis están declaradas en el
-texto como pendientes o como hipótesis**, de modo que el documento no
-sobreafirma en ningún caso.
+Las seis objeciones marcadas **⚠️ VOS·corrida** se resolvieron una por una en
+**R27** (2026-09-10) y las seis salidas están en el documento. **Ninguna quedó
+como pendiente abierto**: cada una tiene escrito qué se dice en lugar de la
+medición que no se hizo.
+
+| | qué se decidió | dónde quedó |
+| --- | --- | --- |
+| ⚡ `S1` · tope de MPS | **se mide**, con umbral de $3\sigma$ declarado antes de correr | §4.3 y el cap. 6; datos en `docs/s1/` |
+| `J04-6` · *overhead* de Ray | se declara con su **procedencia real**: es un margen adoptado tras un OOM empírico, y la documentación de Ray no publica valor por actor contra el cual citarlo | §4.6 |
+| `J08-2` · costo de compilar | ⚠️ **la objeción se debilitó al verificarla**: §5.8 sí mide —regresa el cociente contra la duración y lee el punto de equilibrio del desplazamiento vertical—. Quedaba una palabra: llamaba «tamaño del costo fijo» a lo que es el punto de equilibrio. Se agrega además la cota inferior que el banco sí da, +106 s en E07 | §5.8 |
+| `J08-12` · *streams* en E16 | se presenta como **hipótesis compatible con las cifras** y no como mecanismo medido, con la candidata alternativa —la variedad de arquitecturas— nombrada, y queda como línea de estudio | §5.9 |
+| `J08-13` · vmap × compile | **no se declara nada, y el razonamiento cierra**: una vez que `J08-4` corrige §5.9 a aporte marginal, el texto no afirma nada sobre compilar sin vectorizar. Sin sobreafirmación no hace falta salvedad | --- |
+| `J04-5` · Ray sobre MPS | el autor tenía razón —son comparaciones independientes, no incrementales— pero había **una** oración que sí atribuía al mecanismo. Cubierta por `J06-9` | §5.3 |
+
+### Lo que queda sin medir, y qué dice el texto en su lugar
+
+Cuatro mediciones, todas con su salvedad escrita donde corresponde, de modo que
+**el documento no sobreafirma en ningún caso**:
+
+| | el texto dice | lo que falta |
+| --- | --- | --- |
+| `J04-4`·`J06-10` | el sondeo de tres experimentos no detectó diferencia, **con su $n=1$ dicho**: descarta un efecto grande, no uno chico | el barrido completo, 9 corridas |
+| `J07-12` | los dos sesgos del pico están declarados ---muestreado y de dispositivo entero--- y el contraste se nombra como pendiente | contraste contra el contador por proceso |
+| `J07-4` | §5.7 remite a la observación del apéndice: la pérdida de diversidad **sólo puede ser adversa**, y ninguna medición del cap. 5 es sensible a ella | exactitud del comité agregado; exige reentrenar los seis ensambles |
+| `J03-O15` | §3.7 remite a §4.3, que da el valor del tope y el resultado del sondeo | la semántica del tope: dos clientes al 50 %, uno ocioso |
+
+Si aparece GPU, la más barata y la que más cierra es cronometrar la primera
+iteración por estrategia: daría el costo de compilación en segundos, que hoy
+sólo está acotado por diferencia.
 
 ### Diferido
 
