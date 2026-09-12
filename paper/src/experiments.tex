@@ -384,9 +384,16 @@ que ninguna de las tres alcanza el $K^{1}$ de la proporcionalidad. Lo que no
 sostienen es un orden fino entre el Modelo Unificado y Ray, cuyos intervalos se
 solapan. Estos ajustes explican poco: el coeficiente de determinación es $0{,}35$ para el Modelo Unificado, $0{,}29$ para
 Ray y $0{,}08$ para MPS. La recta describe una tendencia central, no el
-comportamiento de una celda. El del Modelo Unificado depende además de un punto:
-sin E06 ---el grupo más numeroso, $K=15$--- el exponente cae a $0{,}22$ con un
-intervalo que incluye el cero, y deja de distinguirse del de Ray. Su figura
+comportamiento de una celda. El del Modelo Unificado depende además de un
+punto, y no por casualidad: de los quince experimentos, siete caen entre $K=3$
+y $K=6$, y E06 ---$K=15$--- es el único en el extremo alto del eje, de modo que
+se lleva el 32\,\% del apalancamiento sobre la pendiente, contra el 25\,\% de
+E03 en el extremo opuesto ($K=2$). Sin E06 el exponente cae a $0{,}22$ con un
+intervalo que incluye el cero, y deja de distinguirse del de Ray. Lo que
+sostiene que el Modelo Unificado escala con $K$ no es entonces el exponente
+sino los tres pares que aíslan la variable por construcción
+(\S\ref{sec:exp:design}): los tres se mueven en el mismo sentido, y esa
+comparación no depende de ningún ajuste. Su figura
 hermana, la de memoria, está en \S\ref{sec:exp:vram}, y los dos exponentes se
 leen juntos en \S\ref{sec:exp:discussion}.
 
@@ -398,7 +405,7 @@ leen juntos en \S\ref{sec:exp:discussion}.
     panel ---relleno lleno y línea sólida sin compilar, hueco y punteada
     compilando---. Las dos rectas grises son los extremos: $K^{1}$ es escalar
     de forma proporcional al tamaño del grupo y $K^{0}$ es ser indiferente a
-    él. Es la figura hermana de la ley de memoria
+    él. Es la figura hermana del ajuste de memoria
     (Figura~\ref{fig:vram_law}).}
     \label{fig:time_law}
 \end{figure}
@@ -623,8 +630,8 @@ compila--- bajan para las tres: MPS al 78\,\%, Ray al 83\,\% y el Modelo
 Unificado al 65\,\%, que es el único que mejora respecto de su propia marca
 sin compilar.
 
-La eficiencia también tiene su ley de escala, y es la que cierra el argumento
-de esta sección. La Figura~\ref{fig:energy_law} la ajusta contra el tamaño del
+La eficiencia también escala con el tamaño del grupo, y es lo que cierra el
+argumento de esta sección. La Figura~\ref{fig:energy_law} la ajusta contra el tamaño del
 grupo: el Modelo Unificado convierte $K$ en eficiencia a $K^{0.52}$
 ---intervalo al 95\,\% $[0{,}25;\ 0{,}79]$---, dos centésimas del $K^{0.54}$
 con que lo convierte en tiempo (\S\ref{sec:exp:results}), mientras MPS y Ray
@@ -640,12 +647,13 @@ de tiempo, no un ahorro de potencia.
     \includegraphics[width=0.92\textwidth]{tradeoff_energy_law.png}
     \caption{Eficiencia energética frente a la cantidad de \emph{jobs} del
     grupo, en ejes logarítmicos y con las dos configuraciones de compilación en
-    el mismo panel. Es la tercera de las leyes de escala, junto a las de tiempo
-    (Figura~\ref{fig:time_law}) y memoria (Figura~\ref{fig:vram_law}).}
+    el mismo panel. Es el tercero de los ajustes de escala, junto a los de
+    tiempo (Figura~\ref{fig:time_law}) y memoria
+    (Figura~\ref{fig:vram_law}).}
     \label{fig:energy_law}
 \end{figure}
 
-El detalle por experimento detrás de esa ley está en las
+El detalle por experimento detrás de ese ajuste está en las
 Figuras~\ref{fig:energy_eff_ensemble} y~\ref{fig:energy_eff_cv}.
 
 \begin{figure}[!htbp]
@@ -892,8 +900,8 @@ solapamiento entre las curvas.
 
 
 Los picos por experimento admiten además una lectura conjunta. Ordenados
-contra la cantidad de \emph{jobs} del grupo, los mismos puntos describen una ley
-(Figura~\ref{fig:vram_law}), y el exponente del ajuste ubica a cada estrategia
+contra la cantidad de \emph{jobs} del grupo, los mismos puntos admiten un ajuste
+(Figura~\ref{fig:vram_law}) cuyo exponente ubica a cada estrategia
 entre los dos extremos que delimitan lo posible: pagar la memoria de cada
 \emph{job} o pagar la de uno solo.
 \begin{figure}[!htbp]
@@ -914,8 +922,8 @@ $K^{0.57}$ ---intervalos al 95\,\% de $[0{,}58;\ 0{,}82]$ y
 $[0{,}44;\ 0{,}71]$---: comparten parte de la memoria ---el contexto CUDA en
 MPS, los pesos del \emph{dataset} en ambos--- pero el costo sigue creciendo
 con el tamaño del grupo. El Modelo Unificado crece como $K^{0.19}$, casi
-plano, con intervalo $[-0{,}05;\ 0{,}43]$ que contiene el cero. Es la ley
-mejor determinada de las tres ---el ajuste explica el 83 y el 74\,\% de la
+plano, con intervalo $[-0{,}05;\ 0{,}43]$ que contiene el cero. Es el ajuste
+mejor determinado de los tres ---el ajuste explica el 83 y el 74\,\% de la
 varianza en MPS y en Ray, contra menos de un 40\,\% en las de tiempo y
 energía--- y la única donde los intervalos separan al Modelo Unificado de las
 otras dos sin solaparse, que es la formulación cuantitativa de lo que las
@@ -925,7 +933,7 @@ barras muestran caso por caso.
 
 La distinción no es de grado sino de tipo, y decide qué escala. Con exponente
 $0.70$, duplicar el ancho del grupo cuesta un 62\,\% más de memoria; con
-$0.19$, un 14\,\%. La ley se ajusta sobre las dos configuraciones de
+$0.19$, un 14\,\%. El ajuste se hace sobre las dos configuraciones de
 compilación juntas: separadas, los exponentes difieren en menos que su propio
 error, de modo que dos ajustes reportarían una diferencia que los datos no
 sostienen.
@@ -1038,11 +1046,11 @@ en E08, E12, E13 y E14. Es decir que el tiempo y la utilización pueden moverse
 en sentidos opuestos: la estrategia que mejora el resultado es a veces la que
 menos ocupa el dispositivo.
 
-Esta dimensión es la única de las cuatro que no tiene ley de escala. Ajustada
+Esta dimensión es la única de las cuatro que no admite un ajuste de escala. Ajustada
 contra el tamaño del grupo, la ocupación de las tres estrategias cae ---
 $K^{-0.54}$ en MPS y en el Modelo Unificado, $K^{-0.19}$ en Ray--- pero con
 correlaciones de entre $-0.32$ y $-0.40$, que sobre quince puntos no sostienen
-una ley.
+un ajuste.
 
 La utilización \emph{máxima}, que \S\ref{sec:method:metrics} promete junto a
 la media, ordena a las tres estrategias igual que ella y con más distancia:
@@ -1340,17 +1348,17 @@ cada uno tomado solo.
     estrategia, de modo que por debajo de $1\times$ compilar acortó la corrida
     y por encima la alargó. La duración del eje horizontal es la del
     \emph{baseline} secuencial sin compilar del experimento, una medición
-    independiente del denominador de cada cociente. La recta punteada es la ley
-    común, de la que las cuatro son copias desplazadas; la clave da el punto en
+    independiente del denominador de cada cociente. La recta punteada es el
+    ajuste común, del que las cuatro son copias desplazadas; la clave da el punto en
     que cada una cruza $1\times$.}
     \label{fig:compile_effect}
 \end{figure}
 
-La Figura~\ref{fig:compile_effect} lo muestra, y admite la misma forma que las
-leyes de escala de las secciones anteriores: el ajuste de mínimos cuadrados
+La Figura~\ref{fig:compile_effect} lo muestra, y admite la misma forma que los
+ajustes de escala de las secciones anteriores: el ajuste de mínimos cuadrados
 sobre el logaritmo de ambos ejes da $T^{-0.20}$, es decir que cada vez que la
 corrida se hace diez veces más larga el cociente cae a dos tercios. La
-diferencia con las leyes en $K$ está en dónde queda el resultado. Allá cada
+diferencia con los ajustes en $K$ está en dónde queda el resultado. Allá cada
 estrategia tenía su propio exponente y por eso el exponente era la respuesta;
 acá el exponente es común a las cuatro. Dejar que
 cada estrategia tenga su propia pendiente agrega 2.4 puntos de $R^2$ y da
@@ -1405,7 +1413,7 @@ está en compilar mejor sino en compilar menos veces, y es exactamente la forma
 que toma en la figura: no una pendiente distinta, sino la misma recta corrida
 hacia abajo.
 
-Esa misma asimetría deja huella en la memoria, aunque la ley de la
+Esa misma asimetría deja huella en la memoria, aunque el ajuste de la
 Figura~\ref{fig:vram_law} no la separa: ajustados por configuración, los
 exponentes se mueven en la dirección esperada ---MPS y Ray hacia arriba, el
 Modelo Unificado hacia abajo--- pero por menos que su propio error, así que la
@@ -1464,7 +1472,7 @@ mientras MPS y Ray la empeoran.
 no es la duración ---en este banco correlacionan apenas, con un $\rho$ de
 Spearman de $0.50$, y los modelos pequeños van de los 28\,s de E05 a los
 1819\,s de E15---, pero es la variable con la que la guía de
-\S\ref{sec:exp:results} está escrita, y conviene traducir la ley a ella. La
+\S\ref{sec:exp:results} está escrita, y conviene traducir el ajuste a ella. La
 mediana del cociente por clase ordena así: en modelos pequeños, 1.53 en MPS,
 1.39 en Ray y 1.23 en el secuencial contra 1.30 en el Modelo Unificado; en
 medianos, 1.32, 1.32 y 1.16 contra 1.04; en grandes, 0.94, 0.94 y 0.96 contra
@@ -1485,8 +1493,8 @@ régimen es lo bastante largo para que compilar convenga.
 Dos reservas sobre este párrafo. La mediana de los pequeños del Modelo
 Unificado resume seis cocientes que van de 0.51 a 1.64, un rango de un factor
 de tres, mientras las otras columnas son bastante más compactas; y son entre
-cuatro y seis experimentos por celda. Es una tendencia consistente con la ley
-de la Figura~\ref{fig:compile_effect}, que es donde la afirmación está
+cuatro y seis experimentos por celda. Es una tendencia consistente con el
+ajuste de la Figura~\ref{fig:compile_effect}, que es donde la afirmación está
 medida, y no una medición independiente de ella.
 
 Las dos condiciones ---que el entrenamiento dure lo suficiente y que la
@@ -1719,7 +1727,7 @@ donde vendría la ganancia.
 % -----------------------------------------------------------------------
 
 El capítulo agrupó los resultados de tres maneras ---por tipo de carga en las
-figuras, por clase de tamaño en las tablas y por $K$ en las leyes de escala---
+figuras, por clase de tamaño en las tablas y por $K$ en los ajustes de escala---
 y las tres no están al mismo nivel de evidencia.
 
 La que el banco aísla es $K$. Los seis ensambles forman tres pares que
@@ -1731,8 +1739,9 @@ de Ray. Su pico de memoria, en la figura hermana de
 \S\ref{sec:exp:vram}, crece como $K^{0.19}$ contra $K^{0.70}$ y $K^{0.57}$.
 
 
-Las tres leyes juntas son el resultado central de esta evaluación. Ordenadas
-por estrategia, y ajustadas sobre las dos configuraciones de compilación:
+Lo que los tres exponentes dejan ver juntos ---y es el resultado central de
+esta evaluación--- es un canje. Ordenados por estrategia, y ajustados sobre las
+dos configuraciones de compilación:
 
 \begin{center}\small
 \begin{tabular}{@{} l c c c @{}}
