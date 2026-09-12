@@ -394,7 +394,88 @@ publicado depende de ella. El mecanismo es parte del diseño ---la clave de
 \emph{bucketing} deja \texttt{epochs} afuera precisamente para admitir
 presupuestos mixtos---, y por eso la propiedad se verifica al margen de la
 campaña, con casos construidos sobre las cuatro familias de la
-Proposición~\ref{prop:apx:freeze}.
+Proposición~\ref{prop:apx:freeze}
+(\texttt{tests/test\_epoch\_mask\_freeze.py}).
+
+% -----------------------------------------------------------------------
+\section{Correspondencia con la implementación}
+\label{sec:apx:puente}
+% -----------------------------------------------------------------------
+
+Los resultados anteriores son propiedades de un modelo matemático, y lo que el
+Capítulo~\ref{sec:experiments} mide es un sistema. La
+Tabla~\ref{tab:apx:puente} cierra esa distancia: para cada uno, la hipótesis
+que hay que asegurar y el lugar del banco (\S\ref{sec:publications}) donde
+queda asegurada. La distinción entre las dos columnas de la derecha importa:
+\emph{construcción} significa que el diseño no admite el caso que rompería la
+hipótesis, y \emph{prueba} que existe un caso que la comprueba contra la
+ejecución aislada, que es el oráculo natural ---la misma comparación que el
+Capítulo~\ref{sec:experiments} hace en grande.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Del enunciado formal al lugar que lo realiza. Las rutas son del
+  repositorio del banco.}
+\label{tab:apx:puente}
+\begin{tabular}{@{} p{3.1cm} p{4.2cm} p{5.6cm} @{}}
+\toprule
+\textbf{Resultado} & \textbf{Hipótesis a asegurar} & \textbf{Dónde} \\
+\midrule
+Lema~\ref{lem:apx:sep}
+  & Ningún estado mutable compartido entre filas
+  & Prueba: los estadísticos apilados contra los de una normalización ordinaria
+    (\texttt{test\_multimodel\_vmap.py}) \\
+\addlinespace[3pt]
+Cor.~\ref{cor:apx:onebackward}
+  & El \emph{forward} vectorizado computa lo mismo que $K$ separados
+  & Prueba: contra la ejecución secuencial con $K=3$
+    (\texttt{test\_multimodel\_vmap.py}) \\
+\addlinespace[3pt]
+Lema~\ref{lem:apx:pointwise}
+  & La regla del optimizador es puntual por coordenada
+  & Construcción: la clave de \emph{bucketing} admite sólo las tres familias.
+    Prueba: pesos fila por fila contra $K$ instancias de
+    \texttt{torch.optim} con tasas distintas, una por familia
+    (\texttt{test\_stacked\_optim.py}) \\
+\addlinespace[3pt]
+Prop.~\ref{prop:apx:sumavg}
+  & La pérdida suma y la tasa no se recompensa
+  & Prueba: la pérdida fusionada contra la no fusionada en las cuatro tareas
+    (\texttt{test\_unified\_kernels.py}), y la trayectoria con decaimiento
+    acoplado, que es donde el escalado importa
+    (\texttt{test\_stacked\_optim.py}) \\
+\addlinespace[3pt]
+Prop.~\ref{prop:apx:idx}
+  & El aplanado empareja predicción con etiqueta
+  & Prueba: objetivo por sub-modelo y objetivo compartido, en clasificación y
+    en regresión (\texttt{test\_unified\_kernels.py}) \\
+\addlinespace[3pt]
+Prop.~\ref{prop:apx:freeze}
+  & Enmascarar y anular la tasa, las dos cosas
+  & Prueba: las cuatro familias, más el decaimiento acoplado, que la máscara
+    sola no detiene (\texttt{test\_epoch\_mask\_freeze.py}) \\
+\addlinespace[3pt]
+Obs.~\ref{rem:apx:scaler}
+  & No hay desbordamiento
+  & \emph{Sin asegurar}: el escalador es de la ruta CUDA y la campaña no
+    registró sus pasos salteados \\
+\addlinespace[3pt]
+Prop.~\ref{prop:apx:drop}
+  & El descarte se descuenta del \emph{throughput}
+  & Verificación: las muestras consumidas se registran y no se calculan
+    (\S\ref{sec:method:metrics}); el máximo del banco es $0{,}16$\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Una fila queda sin asegurar, y conviene decir qué implica. La
+Observación~\ref{rem:apx:scaler} condiciona la igualdad de la trayectoria a que
+ningún sub-modelo desborde el rango representable, y esa condición no se
+comprueba: el escalado de pérdida sólo actúa en la ruta CUDA, que la suite de
+pruebas no ejercita, y la campaña no registró cuántos pasos salteó. El
+argumento de por qué fusionar no aumenta esa probabilidad se sostiene ---el
+gradiente de cada sub-modelo no depende de $K$, por el
+Lema~\ref{lem:apx:sep}---, pero es un argumento y no una medición.
 
 % -----------------------------------------------------------------------
 \section{Lo que la fusión no preserva}
