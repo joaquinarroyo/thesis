@@ -266,11 +266,8 @@ ninguno.
     La simetría está en validación cruzada, donde las particiones difieren y por
     eso se construyen $K$ \emph{loaders}. Con cinco pliegues cada muestra entrena
     en cuatro de los cinco, de manera que atraviesa el \emph{pipeline} de
-    transformación cuatro veces por época; y el
-    presupuesto de \emph{workers}, que se reparte entre los $K$ \emph{loaders} con
-    un mínimo por \emph{loader}, puede terminar reclamando más núcleos de los
-    que el estimador reservó. Compartir el \emph{pipeline} entre pliegues y seleccionar por
-    sub-modelo evitaría ese trabajo redundante. La tensión a resolver es que la
+    transformación cuatro veces por época. Compartirlo entre pliegues y
+    seleccionar por sub-modelo evitaría ese trabajo redundante. La tensión a resolver es que la
     forma directa de hacerlo ---un \emph{batch} común del que cada miembro descarta las
     muestras de su propio pliegue de validación--- vuelve estocástico el tamaño
     de \emph{batch} efectivo, y con él la equivalencia con una validación cruzada
