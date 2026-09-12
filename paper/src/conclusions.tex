@@ -196,8 +196,8 @@ métricas, de modo que sus resultados serían directamente comparables con los
 del Capítulo~\ref{sec:experiments}; las excepciones son la caracterización del
 techo, que pide instrumentar una métrica que el banco no recoge, y el escenario
 de nube, que exige extenderlo para modelar llegadas continuas. Van ordenadas
-por el impacto que cabe esperarles: las tres primeras son las que cambiarían un
-resultado de esta tesina y no sólo la implementación, y la última no cambia
+por el impacto que cabe esperarles: las cuatro primeras son las que cambiarían
+un resultado de esta tesina y no sólo la implementación, y la última no cambia
 ninguno.
 
 \begin{itemize}
@@ -240,24 +240,11 @@ ninguno.
     \S\ref{sec:exp:setup} explica, la vía practicable para medir la ocupación de
     SMs es el muestreo de los contadores de actividad que expone la biblioteca
     de gestión de centros de datos de NVIDIA, que no serializa y que este
-    trabajo no instrumentó.
-
-    \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
-    Salus~\cite{salus} y Zico~\cite{zico} logran sostener más entrenamientos
-    concurrentes de los que admite una asignación estática, y necesitan un
-    runtime intermediario para lograrlo (\S\ref{sec:related:scheduling}). El
-    Modelo Unificado no tiene esa barrera: sus sub-modelos comparten proceso,
-    contexto y asignador de memoria, de modo que la fase de cada uno ---\emph{forward},
-    \emph{backward}, actualización de pesos--- es directamente observable. Escalonar
-    la ejecución de los \emph{buckets} para que el \emph{backward} de uno, que libera
-    activaciones, solape con el \emph{forward} de otro, que las reserva, debería
-    reducir el pico agregado de VRAM sin modificar el \emph{stack} CUDA ni el
-    \emph{framework}; lo primero que habría que medir es cuánto del pico actual
-    corresponde a activaciones simultáneas de \emph{buckets} distintos, que es lo
-    que acota la ganancia posible. Esta
-    línea es complementaria al \emph{offload} de pesos del \emph{Model
-    Separator}, que se retoma más abajo: aquél ataca la memoria persistente de
-    los sub-modelos ya terminados, ésta la efímera de los que siguen activos.
+    trabajo no instrumentó. El barrido del tope de multiprocesadores por
+    cliente que MPS impone ---que \S\ref{sec:method:mps} deja planteado, porque
+    su sondeo descarta un efecto grande sobre tres experimentos y una corrida
+    por celda--- es el mismo problema por el otro lado: aquél pregunta cuántos
+    trabajos entran, éste cuánto cuesta el reparto entre los que ya entraron.
 
     \item \textbf{El \emph{loader} compartido, en sus dos direcciones.}
     Dentro de un \emph{bucket} cuyos trabajos comparten partición ---el caso de los
@@ -288,6 +275,43 @@ ninguno.
     muestras de su propio pliegue de validación--- vuelve estocástico el tamaño
     de \emph{batch} efectivo, y con él la equivalencia con una validación cruzada
     ejecutada de forma independiente.
+
+    \item \textbf{Separar lo que esta evaluación no separa.}
+    Tres afirmaciones del Capítulo~\ref{sec:experiments} están medidas pero no
+    atribuidas, y las tres piden un diseño que el banco todavía no tiene. La
+    primera es el efecto del tamaño del modelo: en tres de los cuatro
+    contrastes que lo aíslan cambia también el \emph{dataset}, de modo que
+    repetir la escalera de tamaños sobre uno solo es lo que separaría las dos
+    cosas ---y de eso depende que el tamaño ordene a una estrategia y no a las
+    otras, que es una de las conclusiones que este capítulo sostiene---. La
+    segunda es por qué los \emph{streams} rinden en E17 y no en E16: hay dos
+    explicaciones candidatas ---un cuello en la carga de datos, o
+    arquitecturas demasiado dispares para solaparse--- y las cifras de
+    utilización son compatibles con las dos; instrumentar la espera de datos
+    las distingue. La tercera es el aporte de cada forma de compartir por
+    separado: la ablación mide las extensiones \emph{sobre} el contexto
+    unificado y no el contexto unificado mismo, así que el criterio con el que
+    cierra este capítulo ---las cuatro estrategias se ordenan por cuánto de su
+    trabajo pueden compartir--- descansa hoy en una comparación entre
+    estrategias y no en una descomposición. Ninguna de las tres exige más
+    corridas de las que ya hay: exige otras.
+
+    \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
+    Salus~\cite{salus} y Zico~\cite{zico} logran sostener más entrenamientos
+    concurrentes de los que admite una asignación estática, y necesitan un
+    runtime intermediario para lograrlo (\S\ref{sec:related:scheduling}). El
+    Modelo Unificado no tiene esa barrera: sus sub-modelos comparten proceso,
+    contexto y asignador de memoria, de modo que la fase de cada uno ---\emph{forward},
+    \emph{backward}, actualización de pesos--- es directamente observable. Escalonar
+    la ejecución de los \emph{buckets} para que el \emph{backward} de uno, que libera
+    activaciones, solape con el \emph{forward} de otro, que las reserva, debería
+    reducir el pico agregado de VRAM sin modificar el \emph{stack} CUDA ni el
+    \emph{framework}; lo primero que habría que medir es cuánto del pico actual
+    corresponde a activaciones simultáneas de \emph{buckets} distintos, que es lo
+    que acota la ganancia posible. Esta
+    línea es complementaria al \emph{offload} de pesos del \emph{Model
+    Separator}, que se retoma más abajo: aquél ataca la memoria persistente de
+    los sub-modelos ya terminados, ésta la efímera de los que siguen activos.
 
     \item \textbf{Verificación automática de la vectorización por \emph{bucket}.}
     La condición que \texttt{vmap} impone sobre el código transformado
