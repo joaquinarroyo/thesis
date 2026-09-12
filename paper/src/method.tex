@@ -7,8 +7,8 @@ El \emph{framework} desacopla dos dimensiones de variabilidad: el \emph{tipo de 
 de trabajo} y la \emph{estrategia de ejecución}. El tipo de carga determina cómo
 se construye el grupo de \emph{jobs} a partir de la definición del experimento;
 la estrategia determina cómo se ejecutan esos \emph{jobs} sobre la GPU. Ambas
-dimensiones son en principio intercambiables, con una excepción que conviene
-declarar de entrada: el Modelo Unificado vectoriza sub-modelos de igual
+dimensiones son en principio intercambiables, con una excepción: el Modelo
+Unificado vectoriza sub-modelos de igual
 estructura, y la carga heterogénea sólo se ejecuta bajo él ---es la que su
 trabajo de referencia usa---, de modo que esa combinación no participa de la
 comparación entre estrategias.
@@ -28,8 +28,7 @@ semilla de aleatoriedad. Al finalizar, el ciclo registra el mismo
 conjunto de métricas que se emplea en todo el trabajo, detallado en
 \S\ref{sec:method:metrics}.
 
-Conviene separar desde acá qué es aporte propio y qué es configuración de
-mecanismos existentes. MPS y Ray Tune se configuran: lo que este trabajo aporta
+MPS y Ray Tune se configuran: lo que este trabajo aporta
 sobre ellos es el criterio con el que se los parametriza ---el tope de
 concurrencia, la alineación de la fracción declarada con la VRAM real--- y la
 instrumentación que los mide con el mismo instrumento. El Modelo Unificado, en
@@ -103,8 +102,8 @@ la VRAM, la CPU y la RAM disponibles. La estrategia mantiene un \emph{pool} de
 exactamente $k^*$ \emph{slots} activos: cuando un proceso termina, el siguiente \emph{job}
 en cola ocupa su \emph{slot} de inmediato. Este esquema de ventana deslizante evita
 los períodos de inactividad que surgen cuando se esperan a que un lote
-completo de $k^*$ procesos finalice antes de lanzar el siguiente. La
-Figura~\ref{fig:mps-pool} ilustra la diferencia entre ambos esquemas.
+completo de $k^*$ procesos finalice antes de lanzar el siguiente
+(Figura~\ref{fig:mps-pool}).
 \begin{figure}[!htbp]
   \centering
   % Los dos paneles van lado a lado y el dibujo no se escala. Apilados medían
@@ -222,8 +221,8 @@ de $k^*$ ranuras equivalentes (\S\ref{sec:method:estimator}): con el tope,
 ningún cliente puede monopolizar los SMs y estirar el tiempo de completitud
 del grupo, que se mide por el último trabajo en terminar.
 
-Esa decisión tiene un costo que conviene declarar. Se trata de un tope y no de
-una reserva: la capacidad que un proceso pequeño no utiliza no se redistribuye
+El tope no es una reserva: la capacidad que un proceso pequeño no utiliza
+no se redistribuye
 entre los demás, de modo que queda ociosa en lugar de beneficiar a los
 procesos concurrentes. Y el tope se vuelve estrecho a medida que crece $k^*$:
 con tres clientes cada uno dispone del 33\,\% de los SMs, pero con los quince
@@ -439,8 +438,8 @@ fragmentación por proceso y, cuando los \emph{jobs} son estructuralmente homog�
 los $K$ operadores equivalentes se despachan como un único operador por lotes.
 Hay una cuarta fuente, del lado del anfitrión y no del dispositivo: los
 sub-modelos que consumen los mismos datos comparten un \emph{pipeline} de carga
-en lugar de levantar uno cada uno. Conviene tenerla presente porque es
-independiente de las tres anteriores y, donde aplica, no es menor.
+en lugar de levantar uno cada uno. Es independiente de las tres anteriores y,
+donde aplica, no es menor.
 
 Ese último punto persigue el mismo objetivo que la fusión horizontal de
 HFTA~\cite{hfta} ---convertir $K$ operadores idénticos en uno solo, más ancho
@@ -458,8 +457,7 @@ varios sub-modelos se vectorizan y los que quedan solos se solapan por
 UnifiedNN~\cite{unifiednn} propone entrenar $K$ redes neuronales de forma
 concurrente en un solo proceso PyTorch, fusionando los sub-modelos en un
 único \emph{modelo híbrido} que comparte contexto CUDA, \emph{dataset} y allocator
-de memoria GPU. Conviene fijar desde el principio el escenario para el que fue
-concebido, porque condiciona todo su diseño: un \emph{proveedor de nube} que
+de memoria GPU. Su escenario condiciona todo el diseño: un \emph{proveedor de nube} que
 recibe solicitudes de entrenamiento de usuarios distintos, cada una con su
 arquitectura, su \emph{dataset} y sus hiperparámetros, y que las agrupa para
 amortizar el costo del acelerador. De ahí se siguen sus tres decisiones
@@ -480,8 +478,8 @@ las bibliotecas cuDNN \cite{chetlur2014cudnn} y los \emph{buffers} residentes se
 cargan una sola vez, en lugar de una vez por sub-modelo. El \emph{paper} reporta
 reducciones de memoria de hasta un 53\,\% y de tiempo de entrenamiento de hasta
 un 81\,\% frente a PyTorch secuencial, sobre una NVIDIA RTX~4090 (Ada Lovelace,
-24~GB VRAM). Esas dos cifras conviene leerlas con su alcance, porque el segundo
-es el titular del trabajo y no es una medida de grupo: el 81\,\% es la reducción
+24~GB VRAM). El 81\,\% es el titular del trabajo y no es una medida de grupo: es
+la reducción
 del tiempo \emph{de un sub-modelo} ---el más chico de tres, al que esa corrida
 le dio la prioridad más alta--- mientras que el grupo completo terminó un
 7{,}6\,\% antes. La distinción importa acá porque lo que este trabajo compara es
@@ -489,21 +487,18 @@ el tiempo del grupo (\S\ref{sec:method:metrics}), de modo que la cifra
 homologable es la segunda. Traducidas a la unidad en que el
 Capítulo~\ref{sec:experiments} reporta sus propios resultados, son
 $5{,}3\times$ para aquel sub-modelo y $1{,}08\times$ para el grupo. Del diseño de
-UnifiedNN se desprenden cuatro limitaciones. La primera es reconocida
+UnifiedNN se desprenden tres limitaciones. La primera es reconocida
 explícitamente por los propios autores: (i)~el \emph{scheduler} es
 \emph{non-preemptive} con granularidad mínima de una época, de modo que los
 sub-modelos más cortos se ven perjudicados cuando existe una gran disparidad
-en el tiempo por época entre sub-modelos~\cite{unifiednn}. Las tres restantes
+en el tiempo por época entre sub-modelos~\cite{unifiednn}. Las dos restantes
 se siguen de la descripción del sistema, sin que el trabajo las discuta:
 (ii)~el \emph{paper} no menciona en ningún momento el uso de \emph{streams} CUDA, por lo
 que los \emph{kernels} de todos los sub-modelos se emiten al \emph{default stream} y
 su ejecución no se solapa; (iii)~el Model Separator recibe una copia del
 modelo híbrido completo cada vez que un sub-modelo termina su entrenamiento,
-con un \emph{overhead} que crece con $K$; y (iv)~el diseño asume la llegada
-simultánea de múltiples solicitudes de entrenamiento ---está pensado para un
-proveedor de nube--- y no contempla el entrenamiento de un modelo individual.
-Las cuatro extensiones descritas a continuación abordan directamente (i),
-(ii) y (iii).
+con un \emph{overhead} que crece con $K$. Las cuatro extensiones descritas a
+continuación abordan directamente las tres.
 
 \textbf{Agrupación por homogeneidad.} Los $K$ \emph{jobs} se clasifican en
 \emph{buckets} según su homogeneidad estructural: dos \emph{jobs} pertenecen al
@@ -514,7 +509,7 @@ contener \emph{jobs} con distintos hiperparámetros (tasa de aprendizaje, semill
 siempre que la forma de los tensores no varíe. En cargas homogéneas
 (ensambles, CV, HPO con misma arquitectura), todos los \emph{jobs} forman un único
 \emph{bucket}; en cargas heterogéneas (E16, E17), cada par modelo-dataset forma su
-propio \emph{bucket}. La Figura~\ref{fig:diag-buckets} ilustra ambos casos.
+propio \emph{bucket} (Figura~\ref{fig:diag-buckets}).
 
 \begin{figure}[!htbp]
   \centering
@@ -558,10 +553,9 @@ propio \emph{bucket}. La Figura~\ref{fig:diag-buckets} ilustra ambos casos.
   \label{fig:diag-buckets}
 \end{figure}
 
-\textbf{Máscara de época.} Antes de describir las extensiones conviene
-introducir un mecanismo del que dos de ellas dependen y que no es una
-extensión en sí: no puede activarse ni desactivarse, es parte del diseño base
-y se sigue de una decisión de la clave de \emph{bucketing}. Como \texttt{epochs}
+\textbf{Máscara de época.} Dos de las extensiones dependen de un mecanismo que
+no es una extensión en sí: no puede activarse ni desactivarse, es parte del
+diseño base y se sigue de una decisión de la clave de \emph{bucketing}. Como \texttt{epochs}
 queda deliberadamente fuera de esa clave ---incluirlo fragmentaría en \emph{buckets}
 unitarios cualquier búsqueda que barra el número de épocas, que es donde la
 fusión más rinde---, dos trabajos con la misma arquitectura y distinto
@@ -589,10 +583,8 @@ CUDA~Graph. El costo es proporcional a la dispersión de los tiempos de
 convergencia dentro del \emph{bucket}, y nulo cuando todos sus sub-modelos comparten
 presupuesto de épocas.
 
-\textbf{Extensiones sobre el \emph{paper} original.} UnifiedNN~\cite{unifiednn}
-entrena los sub-modelos con un \emph{scheduler} \emph{round-robin} a nivel de época
-y sin \emph{streams} CUDA explícitos, por lo que los \emph{kernels} caen en el
-\emph{default stream} y se serializan. Esta implementación agrega cuatro extensiones. Dos de ellas
+\textbf{Extensiones sobre el \emph{paper} original.} Sobre ese diseño, esta
+implementación agrega cuatro extensiones. Dos de ellas
 ---la vectorización por \texttt{vmap} y la pérdida fusionada--- se aplican
 siempre; las otras dos no pueden coexistir, por lo que definen dos
 configuraciones alternativas a las que este trabajo llama \emph{rama streams}
@@ -603,7 +595,8 @@ adelante: la captura de CUDA~Graphs no tolera la asignación dinámica de
 
 \textbf{vmap} (\emph{intra-bucket}). Para $K > 1$ dentro de un \emph{bucket},
 los parámetros de los $K$ sub-modelos se apilan y el \emph{forward pass} pasa a
-despachar una invocación por operación en lugar de $K$:
+despachar una invocación por operación en lugar de $K$
+(Figura~\ref{fig:diag-vmap}):
 \begin{equation}
   \hat{Y} = \operatorname{vmap}(f_\theta)(P,\, \Phi,\, X)
     \;\in\; \mathbb{R}^{K \times B \times \cdots}
@@ -611,31 +604,17 @@ despachar una invocación por operación en lugar de $K$:
 donde $P$ son los parámetros apilados, $\Phi$ los \emph{buffers} apilados, $X$
 las entradas y $B$ el tamaño del \emph{minibatch}.
 
-Los pesos de los $K$ sub-modelos del \emph{bucket} se apilan en tensores de forma
-$(K, \ldots)$ y se invoca el \emph{forward} de una arquitectura de referencia
-sustituyéndolos mediante \texttt{functional\_call}
-(\S\ref{sec:prev:pytorch}). El resultado es un solo dispatch por operación que
-produce $\hat{Y} \in \mathbb{R}^{K \times B \times \cdots}$ en
-lugar de $K$ llamadas independientes.
-
-vmap exige que la función transformada sea \emph{pura} (sin efectos
-laterales sobre tensores externos) y que los $K$ sub-modelos tengan la
-\textbf{misma arquitectura}, ya que los parámetros deben apilarse
-dimensionalmente. Esa exigencia se satisface por construcción: los \emph{buckets}
-se forman agrupando los \emph{jobs} por clave de homogeneidad, de modo que un \emph{bucket}
-nunca mezcla arquitecturas. Lo que varía es su \emph{tamaño}. En cargas
-heterogéneas (E16, E17) cada arquitectura distinta constituye su propio
-\emph{bucket} y $K{=}1$, con lo cual no hay nada que vectorizar y la implementación
-recae en el dispatch \emph{eager} original. La ganancia de vmap depende, entonces,
-de cuántos sub-modelos comparten arquitectura dentro de un \emph{bucket}, y no de
-si la carga es homogénea en abstracto.
+La homogeneidad de arquitectura que \texttt{vmap} exige se satisface por
+construcción: los \emph{buckets} se forman agrupando los \emph{jobs} por clave
+de homogeneidad, de modo que un \emph{bucket} nunca mezcla arquitecturas. Lo que
+varía es su \emph{tamaño}: en cargas heterogéneas cada arquitectura forma su
+propio \emph{bucket} y $K{=}1$, y no hay nada que vectorizar. La ganancia de
+vmap depende, entonces, de cuántos sub-modelos comparten arquitectura dentro de
+un \emph{bucket}, y no de si la carga es homogénea en abstracto.
 La ventaja de vmap es proporcional al \emph{overhead} de dispatching Python
 relativo al tiempo de cómputo del \emph{kernel}: modelos pequeños (MLP, SimpleCNN)
 con pasos cortos se benefician más que modelos grandes (ResNet-50) cuyos
 \emph{kernels} dominan el tiempo.
-
-La Figura~\ref{fig:diag-vmap} ilustra la diferencia entre el enfoque del
-\emph{paper} y esta implementación.
 
 \begin{figure}[!htbp]
   \centering
@@ -729,8 +708,7 @@ activaciones, una combinación que fuera de \texttt{vmap} el \emph{kernel} nativ
 admite sin problema y que al atravesar la vectorización deja de funcionar. Es
 el objeto del apartado siguiente.
 
-\textbf{Por qué fusionar no acopla a los sub-modelos.} Antes de seguir
-conviene despejar la objeción natural a este diseño: si los $K$ modelos comparten
+\textbf{Por qué fusionar no acopla a los sub-modelos.} Si los $K$ modelos comparten
 un tensor de parámetros, una única pérdida y un único paso de optimización,
 ¿no se influyen entre sí? La respuesta es que no, y el motivo es elemental. La
 pérdida del \emph{bucket} es la suma $\mathcal{L} = \sum_i m_i \mathcal{L}_i$, donde
@@ -815,7 +793,7 @@ al \emph{default CUDA stream} y quedan serializados: aunque los
 vez. Esta extensión asigna un \emph{ambient stream} propio~\cite{pytorch_cuda_semantics}
 a cada \emph{bucket}, de modo que sus \emph{kernels} puedan ejecutarse de
 forma concurrente en los SMs de la GPU cuando los recursos lo permiten. Ese
-``cuando'' es restrictivo y conviene decirlo acá: hace falta que la GPU esté
+``cuando'' es restrictivo: hace falta que la GPU esté
 ocupada la mayor parte del tiempo y que cada \emph{kernel} por separado no la
 llene, porque un \emph{kernel} que ya satura los SMs no deja lugar a otro y el
 planificador lo serializa igual. De los seis experimentos de la ablación
@@ -825,9 +803,7 @@ de Python mediante un gestor de contexto; cualquier \emph{kernel} PyTorch emitid
 dentro de ese contexto se encola en ese \emph{stream} sin dispatch explícito. Esto
 permite solapamiento real entre \emph{buckets} independientes, a diferencia del
 \emph{round-robin} de épocas del \emph{paper} que logra solo separación temporal, no
-espacial (Figura~\ref{fig:diag-streams}). La extensión \emph{streams} es
-\textbf{mutuamente excluyente} con \emph{compile}, por razones que se describen
-en la extensión siguiente. Se complementa, en cambio, con \emph{fused loss},
+espacial (Figura~\ref{fig:diag-streams}). Se complementa, en cambio, con \emph{fused loss},
 que reduce a una única llamada el paso de pérdida de cada \emph{bucket} y, con ello,
 la cantidad de lanzamientos que cada \emph{stream} debe encolar.
 
@@ -945,8 +921,8 @@ independientes que se suman; con ella, en un único \emph{kernel} sobre el tenso
 apilado. La diferencia es únicamente cómo se computa esa suma: la extensión no
 cambia el resultado ni interviene en la forma de los tensores, y el enmascarado
 ocurre igual en ambos casos. Su efecto esperado era reducir de $K$ a $1$ los
-despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$.
-La Figura~\ref{fig:diag-loss} ilustra la operación.
+despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$
+(Figura~\ref{fig:diag-loss}).
 
 
 \begin{figure}[!htbp]
@@ -983,7 +959,6 @@ La Figura~\ref{fig:diag-loss} ilustra la operación.
 \end{figure}
 
 \textbf{Cuáles de estas extensiones habrían servido al trabajo original.}
-Descritas las cuatro, conviene distinguir dos situaciones entre ellas.
 Tres de las cuatro ---vectorización por \texttt{vmap}, pérdida fusionada y
 compilación estática--- solo rinden cuando un \emph{bucket} agrupa varios
 sub-modelos de la misma arquitectura, y esa condición es propia del régimen
@@ -997,10 +972,7 @@ contexto. No constituyen, por lo tanto, una carencia del
 trabajo original. La cuarta sí: la asignación de un \emph{stream} CUDA propio a cada
 \emph{bucket} ---a cada modelo, en su formulación--- es aplicable tal cual al diseño
 de Taki et al., cuyos sub-modelos son independientes entre sí. El trabajo
-original no la contempla: no menciona los \emph{streams} en ningún momento y, de
-hecho, no razona en ningún punto sobre la ejecución de \emph{kernels}, sino
-exclusivamente sobre consumo de memoria y turnos de planificación entre
-sub-modelos. Es la única de las cuatro extensiones que habría beneficiado
+original no la contempla. Es la única de las cuatro extensiones que habría beneficiado
 directamente al sistema original, y la ablación lo confirma sobre E17, la
 carga más parecida al escenario para el que UnifiedNN fue diseñado
 (\S\ref{sec:exp:ablation}).
@@ -1018,12 +990,11 @@ sub-modelos del \emph{bucket}. La reducción en el uso de CPU y RAM del sistema 
 proporcional a $K$, aliviando una de las principales fuentes de presión de
 recursos en cargas con muchos \emph{jobs} pequeños.
 
-La condición no es menor y conviene decir dónde no se cumple: en ensambles y en
+La condición no se cumple en todas las cargas: en ensambles y en
 HPO los $K$ sub-modelos ven la misma partición y el \emph{loader} se comparte,
 pero en validación cruzada cada uno entrena sobre un pliegue distinto y por lo
 tanto mantiene el suyo. Ese es el motivo por el que el ahorro de carga aparece
-en unas cargas y no en otras, y hay que tenerlo presente al leer las
-comparaciones de tiempo entre tipos de carga.
+en unas cargas y no en otras.
 
 \textbf{\emph{Scheduler} \emph{round-robin} a nivel de época.} El \emph{scheduler} reproduce la
 política \emph{round-robin} del \emph{paper} original: los \emph{buckets} rotan en turnos, y cada \emph{bucket}
@@ -1065,10 +1036,8 @@ Unificado sin y con compilación; el estudio de ablación
 La captura de CUDA~Graphs en la rama \emph{compile} introduce una fase de
 calentamiento durante las primeras iteraciones, tras la cual cada paso de
 entrenamiento ejecuta el grafo pre-compilado en lugar de despachar \emph{kernels}
-individualmente. En cargas heterogéneas (E16, E17), vmap no aplica porque
-cada \emph{bucket} contiene un único \emph{job} ($K = 1$), y la pérdida fusionada tampoco
-tiene sobre qué fusionar; la ganancia proviene exclusivamente de los
-\emph{streams}.
+individualmente. En cargas heterogéneas la ganancia proviene exclusivamente de
+los \emph{streams}.
 
 La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el \emph{paper}
 original y esta implementación, e identifica con~$(\star)$ las dos
@@ -1139,10 +1108,7 @@ casi a la vez. Lo que eso sesga, y en qué dirección, se discute en
 
 Un componente transversal al \emph{framework} es el estimador de concurrencia, que
 determina cuántos \emph{jobs} pueden ejecutarse simultáneamente sin que el sistema
-colapse por exceso de demanda de VRAM o de núcleos de CPU. En el repositorio
-(\S\ref{sec:publications}) el componente y la columna de resultados donde deja
-su decisión llevan el nombre de \emph{paralelismo}, anterior a la convención de
-vocabulario que este documento adopta.
+colapse por exceso de demanda de VRAM o de núcleos de CPU.
 
 El estimador modela tres restricciones independientes:
 
@@ -1180,8 +1146,7 @@ entrenando cada combinación con el \emph{batch} size máximo y registrando el p
 VRAM reportado por la interfaz NVML. Estos valores se consultan en tiempo de
 ejecución para cada experimento.
 
-La restricción de RAM tiene una parte medida y otra supuesta, y conviene
-distinguirlas. Bajo Ray, el estimador descuenta lo que ocupa el nodo de control
+La restricción de RAM tiene una parte medida y otra supuesta. Bajo Ray, el estimador descuenta lo que ocupa el nodo de control
 ---medido en vivo, antes y después de levantarlo--- más un término fijo por
 proceso trabajador. Ese segundo término no se midió: es un margen adoptado
 después de agotar la memoria del sistema en pruebas preliminares, y su efecto
@@ -1226,17 +1191,14 @@ de entrenamiento y sobre el de validación---, que son las que permiten
 verificar que la concurrencia no degrada lo que el modelo aprende
 (\S\ref{sec:exp:quality}).
 
-Conviene precisar qué es el segundo de esos conjuntos en cada tipo de carga,
-porque no es lo mismo en todos. En validación cruzada y en búsqueda de
+El segundo de esos conjuntos no es lo mismo en cada tipo de carga. En validación cruzada y en búsqueda de
 hiperparámetros es el pliegue o la partición reservada, y mide generalización.
 En los ensambles y en las cargas multi-modelo, que usan la partición completa
 del \emph{dataset} sin recortarla, coincide con el de entrenamiento. La cifra
 que se compara ahí no verifica entonces generalización sino que el ajuste
 alcanzado sea el mismo bajo cada estrategia ---que es exactamente lo que
 \S\ref{sec:exp:quality} plantea, contra la dispersión del propio
-\emph{baseline} y no como medida de calidad absoluta---. Es la pregunta que
-este trabajo hace, pero la palabra «validación» promete otra y por eso se
-aclara.
+\emph{baseline} y no como medida de calidad absoluta---.
 
 \textbf{Nivel de grupo.} Para el grupo completo de \emph{jobs} se registra: tiempo
 de completitud del grupo ($T_{\text{group}}$, desde el inicio del primer \emph{job}
