@@ -213,6 +213,20 @@ Ninguno de ellos interviene en esta implementación, y la restricción queda
 anotada: incorporar uno exigiría volver a la ruta de un optimizador por
 sub-modelo.
 
+La hipótesis de que los hiperparámetros sean escalares merece una precisión,
+porque el diseño parece contradecirla: un \emph{bucket} agrupa deliberadamente
+configuraciones con tasas de aprendizaje distintas, que es el caso de la
+búsqueda de hiperparámetros. No hay contradicción porque hay dos rutas de
+optimizador (\S\ref{sec:method:unified}). Cuando todos los \emph{jobs} del
+\emph{bucket} comparten hiperparámetros \emph{y} presupuesto de épocas ---la
+forma de todos los \emph{buckets} de la campaña publicada--- el paso corre
+sobre un único grupo de parámetros, y ahí los hiperparámetros son escalares y
+el lema aplica tal como está enunciado. Cuando difiere cualquiera de los dos,
+el paso corre sobre un optimizador por miembro, con su propia tasa por fila; es
+lo que la Proposición~\ref{prop:apx:freeze} necesita para poder fijar
+$\eta_i = 0$ sobre un sub-modelo terminado, y en esa ruta la puntualidad se
+cumple por construcción porque cada fila tiene su propia regla.
+
 % -----------------------------------------------------------------------
 \section{Suma frente a promedio}
 % -----------------------------------------------------------------------
