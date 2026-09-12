@@ -1,0 +1,42 @@
+# campaign/ — la evidencia de este PDF, congelada
+
+**No se edita.** Son los bytes exactos de los que salieron las figuras y tablas
+que este documento incluye. La copia de trabajo vive en el banco
+(`fugue/runs/`), es la que leen `fugue plots` y `--resume`, y puede migrar
+de esquema cuando la herramienta cambie. Ésta no.
+
+| | |
+| --- | --- |
+| Grupos | 504 (`master_groups.csv`) |
+| Trabajos individuales | 3078 (`master_individual.csv`) |
+| Experimentos | 17 (E01--E17) |
+| Estrategias | `seq`, `mp`, `ray`, `unified_model` |
+| GPUs | Tesla T4 (16 GB) y NVIDIA L4 (24 GB), en GCP |
+| Medido | 2026-08-04 a 2026-08-16 |
+
+## Procedencia
+
+| | |
+| --- | --- |
+| Commit de `fugue` que las renderizó | `` |
+| `master_groups.csv` | `sha256:dcd0772701f83aedbe74cceae6104c309acbd6b287e7963d25b34a8cba225285` |
+| `master_individual.csv` | `sha256:3cc6e07b9482533e7a527a866409838b3be434b71093b6f34509f82ec118b7b6` |
+
+Para reproducir una figura o una tabla de este documento: clonar `fugue` en ese
+commit, apuntar su directorio de corridas acá y pedirle el render. El capítulo 7
+del documento da la dirección del repositorio.
+
+## Por qué existe esta copia
+
+Porque la evidencia de una tesina no debería depender de una herramienta que
+sigue moviéndose. Cuando se archivó, estos CSV ya estaban **dos columnas atrás
+del esquema que el banco escribe**: `gpu_compute_mode` y `head_overhead_mb`
+se agregaron después de la campaña. Hoy es inocuo ---ninguna de las dos se lee
+al generar figuras, sólo se escriben--- pero es la segunda vez que el esquema se
+mueve por debajo de estos datos, y la primera dejó una columna con un nombre que
+el código nuevo ya no leía.
+
+## La otra medición
+
+`docs/s1/` tiene aparte el sondeo del tope de MPS, que es la única corrida
+posterior a la campaña y no forma parte de estos archivos.
