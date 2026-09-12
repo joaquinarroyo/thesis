@@ -456,9 +456,10 @@ Prop.~\ref{prop:apx:freeze}
     sola no detiene (\texttt{test\_epoch\_mask\_freeze.py}) \\
 \addlinespace[3pt]
 Obs.~\ref{rem:apx:scaler}
-  & No hay desbordamiento
-  & \emph{Sin asegurar}: el escalador es de la ruta CUDA y la campaña no
-    registró sus pasos salteados \\
+  & Un solo escalador por \emph{bucket}; no hay desbordamiento
+  & Construcción, lo primero: hay un escalador y un optimizador fusionado por
+    \emph{bucket}, de modo que la decisión de saltear es necesariamente común
+    a los $K$. Lo segundo no se asegura (ver abajo) \\
 \addlinespace[3pt]
 Prop.~\ref{prop:apx:drop}
   & El descarte se descuenta del \emph{throughput}
@@ -468,14 +469,18 @@ Prop.~\ref{prop:apx:drop}
 \end{tabular}
 \end{table}
 
-Una fila queda sin asegurar, y conviene decir qué implica. La
+Media fila queda sin asegurar, y conviene decir de qué tipo es la falta. La
 Observación~\ref{rem:apx:scaler} condiciona la igualdad de la trayectoria a que
-ningún sub-modelo desborde el rango representable, y esa condición no se
-comprueba: el escalado de pérdida sólo actúa en la ruta CUDA, que la suite de
-pruebas no ejercita, y la campaña no registró cuántos pasos salteó. El
-argumento de por qué fusionar no aumenta esa probabilidad se sostiene ---el
-gradiente de cada sub-modelo no depende de $K$, por el
-Lema~\ref{lem:apx:sep}---, pero es un argumento y no una medición.
+ningún sub-modelo desborde el rango representable. Que el desbordamiento de uno
+arrastre a los $K$ es construcción y no hace falta medirlo; que no haya
+ocurrido, en cambio, no es un enunciado que una demostración pueda establecer:
+depende de los valores concretos de cada corrida, y la campaña no registró
+cuántos pasos salteó el escalador. Es de los cuatro niveles de la
+Tabla~\ref{tab:apx:alcance} el único caso en que lo que falta no es una prueba
+sino una observación que no se hizo. El argumento de por qué fusionar no
+aumenta esa probabilidad sí se sostiene ---por el Lema~\ref{lem:apx:sep} el
+gradiente de $\theta_i$ no depende de $K$, y sumar $K$ pérdidas no amplifica
+ningún gradiente por bloque---.
 
 % -----------------------------------------------------------------------
 \section{Lo que la fusión no preserva}
