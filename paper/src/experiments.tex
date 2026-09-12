@@ -838,14 +838,6 @@ $1.83\times$ incluso con quince sub-modelos residentes.
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=\textwidth]{workload/vram_peak_cv.png}
-    \caption{Pico de VRAM en los cinco experimentos de validación
-    cruzada.}
-    \label{fig:vram_peak_cv}
-\end{figure}
-
-\begin{figure}[!htbp]
-    \centering
     \includegraphics[width=\textwidth]{workload/vram_peak_hpo.png}
     \caption{Pico de VRAM en los experimentos de HPO.}
     \label{fig:vram_peak_hpo}
@@ -994,14 +986,6 @@ ResNet-50, la carga más pesada del banco--- Ray es el que más ocupa el
 dispositivo, con un 99.1\,\%, y es a la vez el más lento de los tres
 ($1.45\times$ contra $1.79\times$ de MPS). El Modelo Unificado lo supera
 ocupando un 65.2\,\%.
-
-\begin{figure}[!htbp]
-    \centering
-    \includegraphics[width=\textwidth]{workload/gpu_util_cv.png}
-    \caption{Utilización media de GPU en los cinco experimentos de validación
-    cruzada.}
-    \label{fig:gpu_util_cv}
-\end{figure}
 
 El caso extremo es E06: allí Ray sostiene un 50.8\,\% de utilización y el
 Modelo Unificado apenas un 10.8\,\%, y sin embargo el segundo es tres veces
@@ -1396,8 +1380,8 @@ artefacto de que las dos variables estén ligadas: en este banco $\log K$ y
 $\log T$ correlacionan a $0.06$, es decir prácticamente nada. Lo que decide si
 compilar conviene es cuánto dura la corrida, no cuántos \emph{jobs} tiene el
 grupo; el tamaño del grupo entra por la otra puerta, moviendo la ordenada, y de
-ahí el factor de cinco entre el punto de equilibrio del Modelo Unificado y el
-de las demás.
+ahí el factor de casi cinco entre el punto de equilibrio del Modelo Unificado y
+los de MPS y Ray ---de algo menos de cuatro contra el secuencial---.
 
 Conviene ser explícito sobre la regla del eje horizontal. El cociente es
 $T_{\text{compilando}} / T_{\text{sin compilar}}$ de \emph{cada estrategia
@@ -1508,7 +1492,7 @@ medida, y no una medición independiente de ella.
 Las dos condiciones ---que el entrenamiento dure lo suficiente y que la
 compilación pueda compartirse--- son en realidad una sola: compartir el grafo
 entre $K$ sub-modelos divide el costo fijo por $K$, y eso es lo que adelanta el
-punto de equilibrio de unos 1300\,s a unos 270.
+punto de equilibrio desde los 1322 y 1325\,s de MPS y Ray hasta unos 270.
 
 % -----------------------------------------------------------------------
 \section{Ablación del Modelo Unificado}
@@ -1712,9 +1696,10 @@ sostiene es la de la Figura~\ref{fig:diag-streams} leída como esquema ---qué
 habilita asignar un \emph{stream} por \emph{bucket}--- y no una medición
 directa de concurrencia en el dispositivo.
 
-\textbf{\texttt{torch.compile}.} La compilación introduce ganancias sostenidas cuando
-el entrenamiento es suficientemente largo para amortizar el \emph{warm-up} y
-los sub-modelos comparten grafo. En E15 (HPO, 10 épocas por configuración)
+\textbf{\texttt{torch.compile}.} La compilación introduce ganancias sostenidas
+cuando el entrenamiento supera el punto de equilibrio de su configuración
+---que compartir el grafo entre los sub-modelos adelanta desde los 1322 y
+1325\,s de MPS y Ray hasta unos 270 (\S\ref{sec:exp:compile})---. En E15 (HPO, 10 épocas por configuración)
 alcanza $2.25\times$ sobre el \emph{Baseline}, frente al $1.08\times$ de la rama de
 \emph{streams}; es, con diferencia, la extensión más rentable de las cuatro.
 Conviene leer estas cifras teniendo presente que la Tabla~\ref{tab:ablation} es
@@ -1856,8 +1841,9 @@ $2\times$ a $5\times$.
 Compilando la mediana sube a $1.49\times$, por el costo de memoria que la
 compilación agrega (\S\ref{sec:exp:compile}): la ventaja se estrecha, y el
 argumento de admisión que sigue vale con esa reserva. En utilización el Modelo
-Unificado deja el dispositivo libre el 44\,\% del tiempo, contra el 25\,\% de
-MPS y el 11\,\% de Ray.
+Unificado ocupa el dispositivo una mediana del 56\,\% del tiempo, contra el
+74\,\% de MPS y el 89\,\% de Ray ---la media por tipo de carga, que es lo que
+reporta \S\ref{sec:exp:util}, ordena igual y comprime el rango---.
 
 Las dos cosas apuntan en la misma dirección. En E06, donde el grupo completo
 de quince MLP le cuesta $\approx 624$\,MB, la aritmética sobre los picos
@@ -1881,8 +1867,8 @@ de admisión. Multiplicando la utilización media por la duración se obtienen l
 del \emph{baseline} del mismo experimento se obtiene cuánto acelerador consumió
 cada estrategia para hacer exactamente el mismo trabajo. Es el rincón inferior
 izquierdo de la Figura~\ref{fig:scatter_util} convertido en un número, con el
-$1\times$ como frontera: por debajo, la estrategia deja más máquina libre que
-la ejecución secuencial; por encima, menos.
+$1\times$ como frontera: por debajo, la estrategia ocupa menos acelerador que
+la ejecución secuencial para el mismo trabajo; por encima, más.
 
 El Modelo Unificado queda en $0.89\times$ sin compilar y en $0.77$ compilando,
 MPS en $0.95$ y $0.91$, y Ray en $1.17$ y $1.16$. El orden acompaña al de
@@ -1950,9 +1936,12 @@ modelos chicos cae en dos---, así que se leen en el orden en que están escrito
 el primero que aplique manda. Las clases de tamaño son las de la
 Tabla~\ref{tab:experiments}, y $K$ se cuenta grande de ocho sub-modelos en
 adelante. Y las
-cuatro recomendaciones valen para una configuración de compilación dada:
-compilar o no es una decisión previa, que \S\ref{sec:exp:compile} resuelve por
-duración del entrenamiento.
+cuatro recomendaciones valen para una configuración de compilación dada, pero
+elegirla no es un paso previo e independiente: el umbral a partir del cual
+compilar conviene es el punto de equilibrio \emph{de cada estrategia} ---268\,s
+en el Modelo Unificado contra 1008, 1322 y 1325\,s en las otras tres
+(\S\ref{sec:exp:compile})---, de modo que la duración del entrenamiento decide
+junto con la estrategia y no antes que ella.
 
 \textbf{Modelos pequeños con $K$ grande.} Es el único régimen donde una
 estrategia gana todas las dimensiones a la vez: el Modelo Unificado es el más

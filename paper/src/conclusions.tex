@@ -129,7 +129,11 @@ que el efecto de compilar y el de los \emph{ambient streams} están
 CUDA obliga a apagar los \emph{streams} por \emph{bucket}, no hay ninguna celda
 de la T4 que los apague sin compilar, y por lo tanto todo lo que este trabajo
 llama «efecto de compilar» sobre esa estrategia es en rigor el efecto de
-$+$compilación y $-$\emph{streams} juntos (\S\ref{sec:exp:compile}). La segunda
+$+$compilación y $-$\emph{streams} juntos. La ablación sobre la L4 acota ese
+segundo término: con la compilación fija y los \emph{streams} apagados, el
+tiempo se mueve entre un $-0{,}7$ y un $+1{,}3$\,\% en E01, E06, E12 y E15,
+dentro del ruido de dos corridas, de modo que la salvedad queda acotada y no
+abierta (\S\ref{sec:exp:compile}). La segunda
 es que los mecanismos que se proponen para explicar los resultados ---la
 amortización del \emph{warm-up}, la contención de \emph{streaming
 multiprocessors}, el costo de coordinación--- se infieren de métricas agregadas
