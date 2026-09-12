@@ -78,7 +78,7 @@ adopta y la única que puede resultar más lenta que no hacer nada.
 
 \textbf{Contribuciones alcanzadas.} Las tres contribuciones enunciadas en el
 Capítulo~\ref{sec:introduction} fueron concretadas: el marco de \emph{benchmarking}
-con su estimador de paralelismo, sobre el que corrieron los diecisiete
+con su estimador de concurrencia, sobre el que corrieron los diecisiete
 experimentos; la comparación directa de las cuatro estrategias de concurrencia
 en cinco dimensiones y en las dos configuraciones de compilación, sobre los
 quince experimentos que tienen \emph{baseline} comparable, de la que se
@@ -230,7 +230,7 @@ cambiarían un resultado de esta tesina y no sólo la implementación.
     exponer, y no una constante del planificador.
 
     \item \textbf{Caracterización del techo de aprovechamiento.}
-    El estimador de paralelismo decide cuántos trabajos correr en concurrencia
+    El estimador de concurrencia decide cuántos trabajos correr en concurrencia
     a partir de un modelo estático de recursos ---VRAM libre, núcleos de CPU y
     RAM---, que ignora la contención de los recursos internos de la GPU cuando
     varios trabajos co-residen en ella. Contrastar ese techo analítico con uno

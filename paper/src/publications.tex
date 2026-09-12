@@ -1,19 +1,34 @@
 Al momento de la presentación de esta tesina no se han derivado de ella
-publicaciones en congresos ni en revistas con referato.
+publicaciones en congresos ni en revistas con referato. Lo que sí produjo son
+dos artefactos públicos, y conviene decir dónde quedó cada cosa porque entre
+los dos está todo lo necesario para reproducir este documento.
 
-El trabajo sí produjo un artefacto público de reproducibilidad. El banco de
-experimentos completo ---las cuatro estrategias de ejecución, las tres cargas
-de trabajo, las definiciones de los diecisiete experimentos y los \emph{scripts} de
-campaña--- junto con los resultados crudos de las 504 corridas y el código que
-genera todas las figuras y tablas de este documento están disponibles en
-\url{https://github.com/joaquinarroyo/Tesina}. Incluye, en particular, una
-implementación independiente del Modelo Unificado propuesto por Taki et
-al.~\cite{unifiednn}, cuyos autores no publicaron el código de su sistema.
+\textbf{El banco de experimentos} ---\emph{fugue}, en
+\url{https://github.com/joaquinarroyo/fugue}--- es la herramienta de
+\emph{benchmarking} que describe el Capítulo~\ref{sec:method}: las cuatro
+estrategias de ejecución, las tres cargas de trabajo, las definiciones de los
+diecisiete experimentos y los \emph{scripts} de campaña. Contiene además los
+resultados crudos de las 504 corridas y el código que genera todas las figuras y
+tablas de este documento, de modo que cada cifra citada acá puede recalcularse
+desde los datos.
 
-Dos líneas de las enunciadas en el trabajo futuro tienen potencial de
-publicación y quedan planteadas como continuación: la extracción del Modelo
-Unificado a una biblioteca instalable e independiente del banco de
-experimentos, y la incorporación de poda de configuraciones a la ejecución
-fusionada, que combina dos mecanismos ---reducir el trabajo pendiente y
-acelerar el que queda--- que hasta donde se ha relevado no fueron evaluados en
-conjunto.
+\textbf{La biblioteca} ---\emph{chorus}, en
+\url{https://github.com/joaquinarroyo/chorus}--- nació de la estrategia que este
+trabajo llama Modelo Unificado (\S\ref{sec:method:unified}). El banco necesita
+medir; una biblioteca necesita que su usuario declare los modelos a entrenar y
+nada más. Esa diferencia es la que \S\ref{sec:exp:guide} señala como el costo de
+adopción de la estrategia, y extraerla fue la forma de sacárselo de encima: sobre
+código PyTorch corriente, un ensamble o una validación cruzada se entrenan
+agrupados sin escribir el lazo de entrenamiento contra el banco.
+
+Esa extracción no cierra la línea sino que la abre, y es donde se conectan las
+propuestas del Capítulo~\ref{sec:conclusions}: la poda de configuraciones
+incorporada a la ejecución fusionada, la planificación coordinada de memoria
+entre sub-modelos, el \emph{loader} compartido en sus dos direcciones y la
+verificación automática de la vectorización son todas mejoras de la biblioteca
+antes que del banco, y todas se pueden medir con el banco tal como está. El
+documento se detiene acá porque lo que faltaba era la comparación; lo que sigue
+es un objeto de software con un criterio de evaluación ya construido.
+
+El texto de esta tesina, con las figuras y tablas del render que se incluyen, está
+en \url{https://github.com/joaquinarroyo/thesis}.

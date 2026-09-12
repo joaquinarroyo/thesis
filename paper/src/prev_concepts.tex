@@ -127,7 +127,7 @@ En escenarios de ejecución concurrente, el número total de \emph{workers} de t
 los \emph{jobs} activos puede saturar los núcleos de CPU disponibles, lo que
 introduce una interacción no obvia entre el paralelismo de datos y el
 paralelismo de modelos. Esta interacción es uno de los factores que el
-estimador de paralelismo de esta tesina toma en cuenta
+estimador de concurrencia de esta tesina toma en cuenta
 (véase \S\ref{sec:method}).
 
 % -----------------------------------------------------------------------
@@ -377,7 +377,7 @@ a nivel de \emph{driver}. La fracción declarada determina cuántos actors puede
 colocar el planificador en una GPU, pero no restringe el acceso de cada
 proceso a la memoria del dispositivo. Esto distingue a Ray de MIG, que sí
 realiza partición hardware real con aislamiento garantizado de VRAM y SM.
-El estimador de paralelismo de esta tesina es el único mecanismo que previene
+El estimador de concurrencia de esta tesina es el único mecanismo que previene
 que el consumo total de VRAM exceda la capacidad disponible
 (\S\ref{sec:method:estimator}).
 

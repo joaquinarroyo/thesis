@@ -35,7 +35,7 @@ concurrencia, la alineación de la fracción declarada con la VRAM real--- y la
 instrumentación que los mide con el mismo instrumento. El Modelo Unificado, en
 cambio, se implementó: no existe implementación pública del enfoque que
 reconstruye. Y el \emph{framework} que los ejecuta a los cuatro bajo el mismo
-protocolo ---el agrupamiento por \emph{buckets}, el estimador de paralelismo y
+protocolo ---el agrupamiento por \emph{buckets}, el estimador de concurrencia y
 el esquema de métricas--- es propio.
 
 % -----------------------------------------------------------------------
@@ -97,7 +97,7 @@ Este ciclo garantiza que la concurrencia de \emph{kernels} esté disponible desd
 primer \emph{job}, sin \emph{overhead} de activación por \emph{job}.
 
 \textbf{\emph{Pool} de \emph{slots} con ventana deslizante.} El número de procesos activos
-simultáneamente se determina mediante el estimador de paralelismo
+simultáneamente se determina mediante el estimador de concurrencia
 (\S\ref{sec:method:estimator}), que establece un límite $k^*$ en función de
 la VRAM, la CPU y la RAM disponibles. La estrategia mantiene un \emph{pool} de
 exactamente $k^*$ \emph{slots} activos: cuando un proceso termina, el siguiente \emph{job}
@@ -202,7 +202,7 @@ posteriores, mantienen espacios de direcciones virtuales separados
 \emph{pool} común sin partición, y un proceso que reserva de más deja sin
 memoria a los demás. MPS admite fijarle a cada cliente un techo de memoria
 anclada, pero esta implementación no lo adopta: el reparto lo decide el
-estimador de paralelismo, cuyo factor de seguridad $\alpha$ reserva el margen.
+estimador de concurrencia, cuyo factor de seguridad $\alpha$ reserva el margen.
 
 \textbf{Partición de SMs por proceso.} La variable de entorno
 \texttt{CUDA\_\allowbreak MPS\_\allowbreak ACTIVE\_\allowbreak THREAD\_\allowbreak
@@ -217,7 +217,7 @@ del padre y la variable surte efecto al establecerse la conexión con el
 servidor MPS.
 
 La razón de fijarlo es hacer explícito y uniforme el nivel de concurrencia,
-en línea con el criterio del estimador de paralelismo, que razona en términos
+en línea con el criterio del estimador de concurrencia, que razona en términos
 de $k^*$ ranuras equivalentes (\S\ref{sec:method:estimator}): con el tope,
 ningún cliente puede monopolizar los SMs y estirar el tiempo de completitud
 del grupo, que se mide por el último trabajo en terminar.
@@ -356,7 +356,7 @@ el tipo de carga, por razones que responden a la naturaleza de cada \emph{worklo
 \textbf{Declaración de recursos y concurrencia.} Cada \emph{job} declara una
 fracción de GPU y un número de núcleos de CPU. Ray utiliza estas
 declaraciones para decidir cuántos \emph{jobs} pueden coexistir dentro del presupuesto
-de recursos del nodo. El estimador de paralelismo
+de recursos del nodo. El estimador de concurrencia
 (\S\ref{sec:method:estimator}) se ejecuta en dos pasadas para derivar estos
 valores: una primera pasada estima el límite de \emph{jobs} paralelos descontando
 el \emph{overhead} del proceso coordinador de Ray, y una segunda ajusta el número
@@ -385,7 +385,7 @@ distingue a Ray de las otras estrategias evaluadas.
 \textbf{Alineación de la fracción declarada con la VRAM real.} Como
 \texttt{num\_gpus} es un token lógico de planificación y no una cuota de
 memoria (\S\ref{sec:prev:ray}), nada impide declarar más trabajos
-concurrentes de los que la VRAM admite. El estimador de paralelismo cierra
+concurrentes de los que la VRAM admite. El estimador de concurrencia cierra
 ese hueco en sentido inverso: deriva el máximo de trabajos admisibles a
 partir de los perfiles empíricos y retro-calcula
 \texttt{num\_gpus = 1 / max\_parallel}, de modo que el contador del
@@ -1122,13 +1122,16 @@ casi a la vez. Lo que eso sesga, y en qué dirección, se discute en
 
 
 % -----------------------------------------------------------------------
-\section{Estimación de paralelismo}
+\section{Estimación de la concurrencia admisible}
 \label{sec:method:estimator}
 % -----------------------------------------------------------------------
 
-Un componente transversal al \emph{framework} es el estimador de paralelismo, que
+Un componente transversal al \emph{framework} es el estimador de concurrencia, que
 determina cuántos \emph{jobs} pueden ejecutarse simultáneamente sin que el sistema
-colapse por exceso de demanda de VRAM o de núcleos de CPU.
+colapse por exceso de demanda de VRAM o de núcleos de CPU. En el repositorio
+(\S\ref{sec:publications}) el componente y la columna de resultados donde deja
+su decisión llevan el nombre de \emph{paralelismo}, anterior a la convención de
+vocabulario que este documento adopta.
 
 El estimador modela tres restricciones independientes:
 

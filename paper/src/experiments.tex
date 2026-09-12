@@ -47,7 +47,7 @@ independiente tres veces y se reporta la media. Las tres estrategias
 concurrentes ejecutaron los $K$ trabajos en simultáneo en todos los
 experimentos, con una única excepción: bajo Ray con compilación en E06 el
 presupuesto de memoria del anfitrión limitó la concurrencia a 13 y 14 trabajos
-en dos de las tres repeticiones. El estimador de paralelismo
+en dos de las tres repeticiones. El estimador de concurrencia
 (\S\ref{sec:method:estimator}) no fue por lo tanto un factor limitante de la
 comparación. Conviene dar de entrada la vara
 contra la que leer cualquier diferencia que las tablas citen: sobre las 144
@@ -1962,11 +1962,13 @@ disponer de permisos para hacerlo, algo que en un clúster compartido no
 siempre está a mano. Ray requiere instalar el \emph{framework}, gestionar el ciclo
 de vida del clúster y reescribir el código de entrenamiento contra su API de
 actores. El Modelo Unificado, en cambio, no depende de ninguna
-infraestructura fuera de PyTorch: extraído como biblioteca, su uso consistiría
-en declarar los modelos a entrenar y dejar que ella los agrupe, sobre código
-PyTorch corriente. Mientras eso no ocurra, el enfoque exige escribir el bucle
-de entrenamiento contra él. El argumento de adopción es sólido pero
-todavía potencial, y es independiente de su rendimiento.
+infraestructura fuera de PyTorch, y extraído como biblioteca su uso consiste en
+declarar los modelos a entrenar y dejar que ella los agrupe, sobre código
+PyTorch corriente. Esa extracción se hizo, y queda registrada en
+\S\ref{sec:publications}: lo que el banco exige ---escribir el lazo de
+entrenamiento contra él--- deja de ser una condición de la estrategia y pasa a
+ser una del instrumento con el que se la midió. El argumento de adopción es
+entonces el más fuerte de los tres, y es independiente de su rendimiento.
 
 La segunda es lo que cada una regala. Ray trae los planificadores con poda sin
 costo de implementación, y esa es la razón por la que gana los cuatro
