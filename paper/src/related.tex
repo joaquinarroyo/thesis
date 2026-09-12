@@ -28,34 +28,23 @@ interfaz estándar. Esta limitación tiene consecuencias para la medición
 experimental y se discute en \S\ref{sec:exp:setup}.
 
 El segundo mecanismo es \emph{Multi-Instance GPU} (MIG), introducido con la
-arquitectura Ampere (A100, A30) y presente en sus sucesoras de centro de datos
-(H100, de arquitectura Hopper). MIG permite particionar físicamente la GPU en
-instancias aisladas con recursos de cómputo y memoria garantizados por hardware,
-lo que ofrece aislamiento estricto entre tenants con soporte de infraestructura
-de nube. A diferencia de MPS, MIG no está disponible en ninguna de las dos GPUs
-de esta tesina: ni en la T4, de arquitectura Turing anterior a Ampere, ni en la
-L4, que aun siendo de arquitectura posterior no lo implementa.
+arquitectura Ampere, que particiona físicamente la GPU en instancias aisladas
+con cómputo y memoria garantizados por hardware. A diferencia de MPS, MIG no
+está disponible en ninguna de las dos GPUs de esta tesina: ni en la T4, de
+arquitectura Turing anterior a Ampere, ni en la L4, que aun siendo posterior no
+lo implementa.
 
-Trabajos recientes han explorado cómo combinar ambos mecanismos.
-MISO~\cite{miso} propone usar MPS como herramienta de \emph{profiling} liviana
-para predecir la partición MIG óptima en clusters multi-tenant, y reduce en
-promedio un 49\,\% el tiempo de completitud de los \emph{jobs} frente a la GPU
-sin particionar y un 16\,\% frente a la mejor partición estática. El segundo es
-el que mide lo que MISO aporta, porque no particionar es el punto de partida y
-no una alternativa que alguien elegiría. MIGER~\cite{miger} va un paso más allá e integra
-MIG y MPS en un esquema de dos niveles ---MIG para aislamiento por hardware
-entre \emph{tenants}, MPS para compartición espacial de los SMs dentro de cada
-instancia--- con el fin de co-ubicar trabajos de inferencia sensibles a
-latencia con trabajos de entrenamiento sin violar las garantías de calidad de
-servicio de los primeros; reporta mejoras de tiempo de completitud del 36 y del
-$46{,}6$\,\% frente al estado del arte basado en MIG y en MPS
-respectivamente. Dado que ambos sistemas
-requieren GPUs Ampere o posteriores, sus resultados no son directamente
-comparables con los de esta tesina. Son, sin embargo, un respaldo indirecto
-de la premisa que aquí se evalúa: aun disponiendo de particionamiento por
-hardware, MIGER recurre a MPS como mecanismo de compartición espacial
-\emph{dentro} de cada instancia, que es precisamente el escenario de una única GPU
-compartida entre varios entrenamientos.
+Dos trabajos recientes combinan los dos mecanismos: MISO~\cite{miso} usa MPS
+como \emph{profiling} liviano para predecir la partición MIG óptima en clusters
+multi-tenant, y MIGER~\cite{miger} los integra en dos niveles ---MIG para
+aislar \emph{tenants}, MPS para compartir los SMs dentro de cada instancia--- de
+modo que los trabajos de inferencia sensibles a latencia convivan con los de
+entrenamiento sin violar sus garantías de calidad de servicio. Ambos requieren
+Ampere o posterior, así que sus cifras no son comparables con las de acá; lo que
+aportan es un respaldo indirecto de la premisa que se evalúa, porque aun con
+particionamiento por hardware MIGER recurre a MPS para compartir \emph{dentro}
+de la instancia, que es exactamente el escenario de una GPU única compartida
+entre varios entrenamientos.
 
 El estudio empírico más cercano al de esta tesina es el de Robroek et
 al.~\cite{robroek2024collocation}, que compara sobre una A100 con MIG
@@ -93,13 +82,9 @@ activos. Salus actúa como runtime intermediario entre el \emph{framework} de
 aprendizaje profundo y la GPU,
 lo que le permite implementar políticas de \emph{scheduling} flexibles
 ---planificación por prioridad, \emph{packing} de \emph{jobs} pequeños--- sin requerir
-modificaciones al hardware. Salus reporta una mejora de $3{,}19\times$ en el
-tiempo medio de completitud de \emph{jobs} de entrenamiento respecto de FIFO,
-de $2{,}38\times$ en el \emph{makespan} de una campaña de búsqueda de
-hiperparámetros, y de $42\times$ en utilización de GPU para inferencia frente a
-no compartir el dispositivo ---$7\times$ frente a MPS---. Su motivación parte
-de una observación del mismo orden que la de esta tesina: la utilización media
-de memoria de GPU suele quedar por debajo del 50\,\%.
+modificaciones al hardware. Su motivación parte de una observación del mismo
+orden que la de esta tesina: la utilización media de memoria de GPU suele
+quedar por debajo del 50\,\%.
 Ambas primitivas requieren un runtime intermediario ---una capa que se
 interpone entre el \emph{framework} y el \emph{driver}, y que asume ella misma la gestión de
 la memoria y el despacho del cómputo--- precisamente porque los
@@ -112,51 +97,35 @@ expropiación por diseño.
 Zico~\cite{zico} aborda el problema desde la gestión de memoria: observa que
 el consumo de VRAM de los \emph{jobs} concurrentes tiene un patrón temporal
 predecible durante el entrenamiento ---las activaciones se acumulan durante el
-\emph{forward} y se liberan a medida que el \emph{backward} las consume--- y explota esa predictibilidad para compartir memoria entre
-\emph{jobs} de forma coordinada. Al reducir el footprint agregado de VRAM, Zico
-permite ejecutar más \emph{jobs} concurrentes de los que cabrían con una asignación
-estática, incrementando el \emph{throughput} del sistema sin comprometer la integridad
-numérica del entrenamiento. El contexto unificado llega al mismo ahorro por la vía opuesta: no explota el
+\emph{forward} y se liberan a medida que el \emph{backward} las consume--- y
+explota esa predictibilidad para compartir memoria entre \emph{jobs} de forma
+coordinada, lo que permite ejecutar más de los que cabrían con una asignación
+estática. El contexto unificado llega al mismo ahorro por la vía opuesta: no explota el
 desfasaje entre sub-modelos sino que lo elimina ---avanzan sincronizados en un
 mismo paso--- y lo que ahorra es el contexto CUDA y los \emph{buffers}
 residentes, que existen una sola vez en lugar de $K$.
 
-A diferencia de Salus y Zico ---que requieren un runtime intermediario
-especializado---, esta tesina evalúa estrategias que operan en la capa de
-aplicación, sin modificar el \emph{stack} CUDA ni el \emph{framework} PyTorch.
-Esa es la línea que separa a las cuatro de la literatura de planificación, y
-la que deja adentro al Modelo Unificado: hace que los resultados sean
-directamente aplicables por cualquier equipo sin infraestructura adicional.
-
 El caso de Zico expone además un límite común a los sistemas de esta sección:
 ninguno de ellos reporta consumo energético.
 
-PipeSwitch~\cite{pipeswitch} propone un esquema de conmutación rápida de
-contexto diseñado para co-ubicar trabajos de inferencia y entrenamiento en una
-misma GPU. Su mecanismo central explota la estructura en capas de las redes
-neuronales para hacer \emph{pipeline} de la transferencia de parámetros por
-el bus PCIe ---la interconexión que comunica la memoria del \emph{host} con la de la
-GPU y por la que deben viajar los pesos de un modelo antes de poder
-ejecutarlo--- mientras la capa anterior se ejecuta en la GPU, reduciendo el
-\emph{overhead} de switching a aproximadamente 3\,ms frente a los varios segundos del
-\emph{baseline}.
-El escenario de PipeSwitch ---co-ubicación de inferencia y entrenamiento---
-difiere del de esta tesina, y su métrica no es directamente comparable con la
-conmutación de contexto que evita MPS: los 3\,ms miden reemplazar un modelo
-por otro, transferencia de pesos incluida, y no el cambio de contexto CUDA.
-Lo que sí ilustra es que alternar trabajos sobre una misma GPU tiene un costo
-lo bastante alto como para justificar mecanismos dedicados a evitarlo.
+PipeSwitch~\cite{pipeswitch} co-ubica inferencia y entrenamiento haciendo
+\emph{pipeline} de la transferencia de parámetros por PCIe con la ejecución de
+la capa anterior, y baja el costo de conmutar de modelo a unos 3\,ms frente a
+los varios segundos del \emph{baseline}. Su escenario y su métrica ---reemplazar
+un modelo por otro, transferencia incluida--- no son los de acá; lo que ilustra
+es que alternar trabajos sobre una misma GPU cuesta lo bastante como para
+justificar mecanismos dedicados a evitarlo.
 
 En conjunto, los sistemas de planificación de la literatura operan \emph{desde
-adentro} del \emph{stack}: se ubican por debajo del \emph{framework} y asumen
-ellos mismos la gestión de la memoria y el despacho del cómputo, lo que les
-permite expropiar un entrenamiento en el límite de una iteración, reasignar
-memoria entre \emph{jobs} según su fase y solapar transferencias con cómputo
-conociendo la estructura del modelo. MPS y Ray, en cambio, operan desde afuera:
-no ven las reservas de memoria del \emph{framework}, no pueden expropiar en el
-límite de una iteración ---la granularidad de Ray Tune es el \emph{checkpoint}
-de época--- ni conocen la estructura interna del modelo, y a cambio son
-aplicables sin modificación a cualquier código PyTorch existente. Esa
+adentro} del \emph{stack}: asumen ellos mismos la gestión de la memoria y el
+despacho del cómputo, lo que les permite expropiar un entrenamiento en el
+límite de una iteración, reasignar memoria entre \emph{jobs} según su fase y
+solapar transferencias con cómputo conociendo la estructura del modelo. MPS y
+Ray, en cambio, operan desde afuera: no ven las reservas de memoria del
+\emph{framework}, no pueden expropiar en el límite de una iteración ---la
+granularidad de Ray Tune es el \emph{checkpoint} de época--- ni conocen la
+estructura interna del modelo, y a cambio son aplicables sin modificación a
+cualquier código PyTorch existente. Esa
 diferencia arquitectural es la que hace que sus
 cifras no se comparen directamente con las de aquí: Salus mide tiempo medio de
 completitud sobre una cola con expropiación y Zico, memoria compartida entre
@@ -177,15 +146,10 @@ HFTA~\cite{hfta} (\emph{Horizontally Fused Training Array}) introduce la
 \emph{fusión horizontal}: dado que los \emph{jobs} de HPO y de búsqueda de
 arquitecturas neuronales (\emph{neural architecture search}, NAS) suelen
 entrenar el mismo modelo con distintos hiperparámetros, HFTA fusiona los
-operadores
-del mismo tipo y forma de $K$ modelos en un único operador procesado en lote que
-equivale matemáticamente a las $K$ operaciones individuales pero que aprovecha
-las primitivas optimizadas del hardware (e.g., una única convolución de
-$K \cdot B$ muestras en lugar de $K$ convoluciones de $B$ muestras). Evaluado
-sobre seis arquitecturas de aprendizaje profundo en GPUs y TPUs, HFTA reporta
-aceleraciones de hasta
-$11{,}50\times$ en GPU y $15{,}13\times$ en TPU frente a la práctica
-estándar de dedicar un acelerador a cada \emph{job}. La
+operadores del mismo tipo y forma de $K$ modelos en un único operador procesado
+en lote (\S\ref{sec:prev:fusion}). Evaluado sobre seis arquitecturas en GPUs y
+TPUs, reporta aceleraciones de hasta $11{,}50\times$ en GPU frente a la
+práctica estándar de dedicar un acelerador a cada \emph{job}. La
 limitación principal del enfoque es de integración: HFTA exige reescribir el
 modelo sobre una biblioteca de capas fusionadas, mientras que la estrategia
 evaluada acá vectoriza módulos PyTorch sin modificar
@@ -266,18 +230,11 @@ energía como por los límites de potencia y disipación que impone la
 infraestructura. MLPerf Power~\cite{mlperfpower} es la iniciativa
 de la industria que extiende los \emph{benchmarks} de rendimiento MLPerf con medición
 simultánea de potencia eléctrica, definiendo la métrica de eficiencia como
-muestras por julio para \emph{benchmarks} de \emph{throughput}. Abarca plataformas desde microcontroladores ---con sistemas que consumen tan
-poco como unos pocos milivatios--- hasta instalaciones de centro de datos que
-llegan a los cientos de kilovatios, y descompone de dónde vienen las mejoras de
-eficiencia: un factor de cuatro atribuible a generaciones sucesivas de
-aceleradores, un 28\,\% a mejoras de software sobre el mismo hardware y hasta un
-70\,\% a cuantización agresiva que preserva la exactitud objetivo.
-
-Si bien MLPerf Power se enfoca en \emph{benchmarks} estandarizados a escala
-industrial ---y no aborda directamente la concurrencia de \emph{jobs} en una
-única GPU de propósito general---, cubre el entrenamiento además de la
-inferencia y establece el marco metodológico que justifica incluir la energía
-como métrica primaria en esta tesina.
+muestras por julio para \emph{benchmarks} de \emph{throughput}. Se enfoca en
+\emph{benchmarks} estandarizados a escala industrial ---y no aborda la
+concurrencia de \emph{jobs} en una única GPU de propósito general---, pero cubre
+el entrenamiento además de la inferencia y establece el marco metodológico que
+justifica incluir la energía como métrica primaria en esta tesina.
 
 Existe además una línea de trabajo que interviene sobre el consumo en lugar de
 sólo medirlo, y que conviene situar porque delimita por contraste lo que este
