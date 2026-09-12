@@ -11,8 +11,8 @@ UnifiedNN~\cite{unifiednn}, junto con el estudio de ablación ---que además de
 E16 y E17 repite sobre esa misma instancia los experimentos E01, E06, E12 y
 E15--- se ejecutaron en una instancia con GPU NVIDIA L4 (arquitectura Ada Lovelace, 24\,GB GDDR6),
 que comparte la misma familia arquitectural que la RTX 4090 utilizada en el
-trabajo original y es el hardware de nube más próximo disponible para
-su reproducción.
+trabajo original ---con cerca de un tercio de su cómputo y de su ancho de
+banda--- y es el hardware de nube más próximo disponible para su reproducción.
 
 \textbf{Software.} La campaña principal (E01--E15 sobre la T4) se ejecutó con
 Python~3.13.15, PyTorch~2.11.0 (\emph{build} \texttt{cu130}), CUDA~13.0 y
@@ -237,10 +237,9 @@ propia a partir de la descripción del artículo
 de aquel diseño, porque cualquier diferencia observada podría ser atribuible a
 esta implementación y no al enfoque.
 
-La divergencia relevante es el \emph{Model Separator}: al terminar un
-sub-modelo, el sistema original copia sus pesos a memoria de CPU y libera la
-VRAM correspondiente. Esta implementación no lo incorpora
-(Tabla~\ref{tab:design-vs-paper}), y la omisión sesga las mediciones en dos
+La divergencia relevante es el \emph{Model Separator}
+(\S\ref{sec:method:unified}), que esta implementación no incorpora
+(Tabla~\ref{tab:design-vs-paper}): la omisión sesga las mediciones en dos
 direcciones opuestas. A favor de estos resultados, no se paga el costo de esa
 transferencia, que el diseño original incurre una vez por cada sub-modelo que
 finaliza. En contra, la memoria de los sub-modelos terminados se retiene hasta

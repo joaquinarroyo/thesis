@@ -213,14 +213,14 @@ $K$ modelos idénticos en un único operador procesado en lote, Taki et al.\
 proponen encapsular $K$ modelos de arquitecturas distintas en un contenedor
 compartido ---un ``modelo híbrido unificado''--- donde cada sub-modelo
 conserva su propio optimizador y función de pérdida pero comparte un único
-contexto CUDA con tensores y allocations de memoria comunes. El trabajo ---un
-\emph{preprint} sin revisión por pares--- reporta frente a PyTorch vanilla hasta
-un 81\,\% de reducción de tiempo de entrenamiento y un 53\,\% de memoria, y
-frente a los dos sistemas con los que se compara ---PipeDream~\cite{pipedream} y
-DropIT~\cite{dropit}--- hasta un 41\,\% en tiempo y un 52\,\% en memoria. El
-81\,\% es una cifra de un sub-modelo y no del grupo, cuyo tiempo mejora un
-7{,}6\,\% en esa misma corrida; \S\ref{sec:method:unified} lo detalla, porque es
-la comparación que este trabajo hace.
+contexto CUDA con tensores y allocations de memoria comunes
+(\S\ref{sec:method:unified}). El trabajo ---un \emph{preprint} sin revisión por
+pares--- reporta frente a PyTorch vanilla hasta un 81\,\% de reducción de
+tiempo de entrenamiento y un 53\,\% de memoria, y frente a los dos sistemas con
+los que se compara ---PipeDream~\cite{pipedream} y DropIT~\cite{dropit}---
+hasta un 41\,\% en tiempo y un 52\,\% en memoria. Esa cifra titular no es una
+medida de grupo, y \S\ref{sec:method:unified} la traduce a la unidad que este
+trabajo compara.
 
 Un aspecto que ninguno de estos trabajos aborda es la interacción entre la
 concurrencia y la compilación estática de modelos
@@ -251,13 +251,9 @@ las consecuencias que \S\ref{sec:method:unified} detalla sobre la
 reconstrucción. A esto se suma que los autores no
 publicaron el código, de modo que el enfoque no puede verificarse ni reutilizarse
 sin reconstruirlo. Esta tesina lo reconstruye a partir de la descripción del
-\emph{paper} ---el Modelo Unificado--- y lo evalúa sobre el hardware de nube
-más próximo al del trabajo original: una GPU NVIDIA L4, que comparte la
-arquitectura Ada Lovelace y la capacidad de VRAM con la RTX~4090 allí
-utilizada, con cerca de un tercio de su cómputo y de su ancho de banda. La
-comparación contra MPS y Ray se hace sobre las cargas homogéneas en T4; las
-dos configuraciones heterogéneas descritas por sus autores se usan en la
-ablación.
+\emph{paper} ---el Modelo Unificado---, lo compara contra MPS y Ray sobre las
+cargas homogéneas y usa en la ablación las dos configuraciones heterogéneas
+descritas por sus autores (\S\ref{sec:exp:setup}).
 
 % -----------------------------------------------------------------------
 \section{Eficiencia energética en sistemas de aprendizaje automático}
