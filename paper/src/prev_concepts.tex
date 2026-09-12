@@ -11,24 +11,13 @@ que domina el entrenamiento de redes neuronales.
 
 \textbf{Ocupación de SM vs.\ utilización reportada por NVML.}
 La \emph{ocupación} de un SM mide los \emph{warps} residentes en él sobre el
-máximo que admite ---un indicador de cuán bien el compilador y el programador
-explotan el paralelismo disponible---. La
-\emph{utilización de GPU} reportada por NVML (\texttt{gpu\_util}) es una
-métrica diferente: mide la fracción del tiempo de muestreo durante la cual
-al menos un \emph{kernel} estuvo activo en cualquier SM. Una GPU puede tener alta
-utilización NVML ($\approx 100\%$) y baja ocupación de SM si los \emph{kernels}
-son cortos y se suceden sin solapamiento. La recíproca no tiene sentido:
-mientras el proceso espera datos no hay \emph{kernels} en vuelo, así que no hay
-ocupación que medir.
-
-La distinción importa para esta tesina porque \texttt{gpu\_util} es una de
-las métricas que se reportan, y es la única observable de ocupación que
-expone la instrumentación adoptada acá. Una estrategia de concurrencia puede
-elevarla sin realizar más trabajo útil ---basta con que haya algún \emph{kernel}
-activo durante más fracción del tiempo---, de modo que por sí sola no permite
-concluir que el acelerador se está aprovechando mejor. Por eso se la
-interpreta siempre junto al \emph{throughput} y a la energía, que sí miden,
-respectivamente, trabajo completado y costo incurrido.
+máximo que admite. La \emph{utilización de GPU} que reporta NVML
+(\texttt{gpu\_util}) mide otra cosa: la fracción del tiempo de muestreo durante
+la cual al menos un \emph{kernel} estuvo activo en cualquier SM. Una GPU puede
+tener alta utilización NVML y baja ocupación si los \emph{kernels} son cortos y
+se suceden sin solapamiento. Es la única observable de ocupación que expone la
+instrumentación adoptada acá, y lo que eso permite y no permite concluir se
+discute donde se la lee (\S\ref{sec:exp:setup}).
 
 El modelo de programación CUDA~\cite{cuda_programming_guide} estructura el
 trabajo en \emph{kernels}, funciones que se ejecutan en la GPU sobre una
@@ -305,27 +294,19 @@ acceso a la GPU en nombre de múltiples procesos cliente, permitiendo que los
 \emph{kernels} de distintos procesos se ejecuten de forma concurrente en los SMs
 del dispositivo en lugar de alternarse temporalmente.
 
-\textbf{Arquitectura.} MPS corre un proceso servidor que es el propietario
-exclusivo del contexto CUDA de la GPU y recibe las llamadas a la API de todos
-sus clientes, más un daemon que gestiona su ciclo de vida. Cualquier proceso
-CUDA lanzado mientras el servidor está activo se convierte automáticamente en
-cliente, sin binarios adicionales ni cambios en su código~\cite{nvidia_mps}.
+\textbf{Arquitectura.} Un proceso servidor es el propietario exclusivo del
+contexto CUDA de la GPU y recibe las llamadas a la API de todos sus clientes,
+más un daemon que gestiona su ciclo de vida~\cite{nvidia_mps}.
 
 \textbf{Contexto compartido y multiplexado espacial.} Sin MPS, cada proceso
-CUDA crea un contexto CUDA independiente que incluye el espacio de
-direcciones de la GPU, los módulos compilados y los descriptores de cola de
-trabajo hardware. Alternar entre procesos exige salvar y restaurar el estado
-del dispositivo ---registros, memoria compartida, punteros de instrucción---,
-un costo tan alto que el \emph{driver} evita las conmutaciones completas y mantiene
-residente buena parte del estado de cada proceso entre rebanadas de
-tiempo~\cite{gilman2021concurrency}. Con MPS, el servidor crea
-un único contexto CUDA compartido en el dispositivo; los procesos cliente
-mantienen solo un contexto proxy que reenvía llamadas al servidor. El
-mecanismo que habilita la ejecución simultánea es \textbf{Hyper-Q}: la
-capacidad de las arquitecturas Kepler y posteriores de mantener múltiples
-colas de trabajo hardware activas entre el \emph{host} y la GPU, de modo que
-\emph{kernels} enviados por distintos clientes MPS coexisten en el planificador de
-SMs sin multiplexación temporal~\cite{cuda_programming_guide}. El resultado es
+CUDA crea su propio contexto ---espacio de direcciones, módulos compilados y
+descriptores de cola de trabajo--- y alternar entre procesos obliga a salvar y
+restaurar estado del dispositivo, con un costo que el \emph{driver} prefiere
+evitar manteniendo residente buena parte de ese estado entre rebanadas de
+tiempo~\cite{gilman2021concurrency}. Con MPS el servidor crea un único contexto
+compartido y los clientes mantienen sólo un contexto proxy que le reenvía
+llamadas, de modo que sus \emph{kernels} coexisten en el planificador de SMs sin
+multiplexación temporal~\cite{cuda_programming_guide}. El resultado es
 multiplexado espacial: si el cliente~A ocupa el 40\,\% de los SMs y el
 cliente~B otro 40\,\%, ambos ejecutan al mismo tiempo y entre los dos llegan al
 80\,\% de los SMs. Es ocupación, no la utilización temporal que reporta NVML
@@ -344,11 +325,10 @@ La concurrencia real de \emph{kernels} eleva la utilización del acelerador
 cuando cada \emph{job} individual no satura los recursos: varios modelos
 pequeños ocupan juntos los SMs que uno solo dejaría ociosos. A cambio, MPS no
 aísla fallos entre clientes ---comparten contexto, de modo que un error
-irrecuperable en uno los termina a todos---. Es además un mecanismo por
-software, disponible desde Kepler y sin hardware específico, a diferencia de
-MIG, que particiona la GPU a nivel de silicio; la T4 usada acá no dispone de
-MIG, introducido en Ampere, así que MPS es la única compartición a nivel de
-\emph{driver} disponible.
+irrecuperable en uno los termina a todos---. Y es un mecanismo por software,
+sin hardware específico, a diferencia de MIG
+(\S\ref{sec:related:driver}), que ninguna de las dos GPU de esta tesina tiene:
+MPS es la única compartición a nivel de \emph{driver} disponible acá.
 
 % -----------------------------------------------------------------------
 \section{Arquitectura de Ray}
@@ -388,17 +368,13 @@ sobre un actor y le pide al planificador de HPO (\S\ref{sec:prev:hpo}) una
 decisión al final de cada época ---continuar, detener, o pausar guardando un
 \emph{checkpoint}---. Esa granularidad de época es la unidad de expropiación de
 Ray, y es lo único que la distingue de un lanzador de procesos: sin poda, un
-\emph{trial} corre hasta el final igual que bajo MPS. De ahí que las cargas de
-ensamble y validación cruzada, donde podar no tiene sentido, se ejecuten bajo
-FIFO, y que sólo las de HPO recorran los cuatro planificadores.
+\emph{trial} corre hasta el final igual que bajo MPS.
 
-\textbf{Despliegue en nodo único.} Cuando se llama a \texttt{ray.init()}
-sin dirección de clúster, Ray inicia un clúster de un solo nodo: GCS,
-almacén Plasma, \emph{raylet} (\emph{daemon} de planificación local) y panel de
-control corren en la misma máquina. Este despliegue introduce un \emph{overhead}
-de entre 200 y 400~MB de RAM y varios procesos de fondo, que el estimador
-de paralelismo de esta tesina descuenta al calcular los recursos disponibles
-para los \emph{jobs} (\S\ref{sec:method:estimator}).
+\textbf{Despliegue en nodo único.} Llamar a \texttt{ray.init()} sin dirección
+de clúster levanta un clúster de un solo nodo, cuyos procesos de control
+introducen un \emph{overhead} de entre 200 y 400~MB de RAM que el estimador de
+concurrencia descuenta al calcular los recursos disponibles para los
+\emph{jobs} (\S\ref{sec:method:estimator}).
 
 % -----------------------------------------------------------------------
 \section{Fusión de modelos en un único contexto}
@@ -483,11 +459,11 @@ muestras por la duración medida:
     E = \bar{P} \cdot (t_1 - t_0) \quad \text{[J]}
 \end{equation}
 
-La frecuencia de muestreo determina la precisión de la estimación: frecuencias
-bajas pueden perder variaciones rápidas de potencia, mientras que frecuencias
-muy altas introducen \emph{overhead} de CPU. Dos decisiones acotan lo que estas
-cifras significan. La lectura es \emph{del dispositivo}, no del sistema: no
-incluye CPU, memoria del \emph{host} ni fuente. Y no se descuenta el consumo en
+Tres decisiones acotan lo que estas cifras significan. La lectura es \emph{del
+dispositivo} ---la placa completa: el procesador gráfico, sus reguladores y su
+memoria---, no del sistema: no incluye CPU, memoria del \emph{host} ni fuente.
+Tampoco es \emph{del proceso}, de modo que bajo MPS no hay forma de atribuir
+consumo a un cliente individual. Y no se descuenta el consumo en
 reposo, de modo que la energía informada es la del dispositivo encendido
 ejecutando la carga, no el incremento sobre estar ocioso; como todas las
 estrategias cargan el mismo término, las comparaciones entre ellas no se ven

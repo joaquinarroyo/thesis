@@ -9,24 +9,19 @@ unificación dentro del \emph{framework} y, aparte, la medición de energía.
 % -----------------------------------------------------------------------
 
 En la capa más cercana al hardware, la GPU se comparte entre procesos por
-omisión mediante multiplexación temporal ---el \emph{driver} alterna entre los
-contextos, de modo que en cualquier instante sólo uno ocupa el dispositivo--- y
-NVIDIA expone dos mecanismos que la reemplazan por compartición efectiva. El
-primero es \emph{Multi-Process Service}
-(MPS)~\cite{nvidia_mps}, un cliente-servidor que permite que múltiples procesos
-CUDA compartan los \emph{Streaming Multiprocessors} (SMs) de un mismo
-dispositivo, habilitando la ejecución de \emph{kernels} de distintos procesos de forma
-verdaderamente concurrente. Al hacerlo elimina la conmutación de contexto que
-impone la multiplexación temporal por defecto ---un costo que la
-caracterización de Gilman y Walls~\cite{gilman2021concurrency} describe como
-lo bastante alto para que el propio \emph{driver} evite realizar conmutaciones
-completas--- y puede mejorar la utilización del acelerador sin
-modificaciones al código de usuario.
+omisión mediante multiplexación temporal, y NVIDIA expone dos mecanismos que la
+reemplazan por compartición efectiva. El primero es \emph{Multi-Process
+Service} (MPS)~\cite{nvidia_mps}, un cliente-servidor que permite a varios
+procesos CUDA ejecutar \emph{kernels} de forma concurrente sobre los
+\emph{Streaming Multiprocessors} (SMs) de un mismo dispositivo, sin
+modificaciones al código de usuario y evitando la conmutación de contexto que
+impone la multiplexación por defecto ---un costo que la caracterización de
+Gilman y Walls~\cite{gilman2021concurrency} describe como lo bastante alto para
+que el propio \emph{driver} evite realizar conmutaciones completas---. El
+mecanismo se detalla en \S\ref{sec:prev:mps}.
 
-MPS fue introducido originalmente en el contexto de aplicaciones HPC con
-múltiples ranks MPI, donde cada rank necesita acceso simultáneo a la GPU.
-Su adopción en aprendizaje profundo es más reciente y sus garantías difieren
-de las esperadas en ese dominio: en particular, NVML reporta métricas de
+Sus garantías difieren de las esperadas en el dominio del aprendizaje
+profundo: en particular, NVML reporta métricas de
 utilización GPU de forma \emph{agregada} para el servidor MPS, de modo que es
 imposible atribuir utilización a un proceso cliente individual mediante la
 interfaz estándar. Esta limitación tiene consecuencias para la medición
@@ -134,11 +129,7 @@ la que deja adentro al Modelo Unificado: hace que los resultados sean
 directamente aplicables por cualquier equipo sin infraestructura adicional.
 
 El caso de Zico expone además un límite común a los sistemas de esta sección:
-ninguno de ellos reporta consumo energético. Como ejecutar más trabajos
-concurrentes eleva la carga media sobre el acelerador ---y con ella su
-potencia instantánea---, de sus resultados no puede deducirse si la reducción
-del tiempo total se traduce efectivamente en una reducción de la energía
-consumida.
+ninguno de ellos reporta consumo energético.
 
 PipeSwitch~\cite{pipeswitch} propone un esquema de conmutación rápida de
 contexto diseñado para co-ubicar trabajos de inferencia y entrenamiento en una
@@ -310,25 +301,7 @@ mismo dispositivo. El \emph{energy bloat} de Perseus es, sin embargo, el
 fenómeno que aparece acá cuando la concurrencia eleva la potencia media sin
 proporción con el trabajo completado (\S\ref{sec:exp:energy}).
 
-En el contexto de la
-compartición de GPU, una estrategia que reduce el tiempo total de ejecución no
-necesariamente reduce la energía consumida: la concurrencia aumenta la carga
-media sobre el acelerador, lo que puede incrementar la potencia instantánea y
-compensar parcialmente la ganancia en tiempo. Cuantificar este compromiso es uno
-de los objetivos del presente trabajo.
-
-El mecanismo de medición empleado en esta tesina se basa en NVML
-(\emph{NVIDIA Management Library}): la potencia instantánea del dispositivo se
-muestrea periódicamente y se integra numéricamente para obtener la energía
-total en julios (véase \S\ref{sec:prev:energy}). Este enfoque es el mismo
-adoptado por herramientas de \emph{profiling} de NVIDIA y permite estimar el consumo
-sin instrumentar el código del modelo, al período de muestreo que
-\S\ref{sec:prev:energy} declara. Dos limitaciones conocidas lo acotan. La
-lectura es de la placa de la GPU completa ---el procesador gráfico, sus
-reguladores y su memoria---, no del proceso, de modo que bajo MPS no hay forma
-de atribuir consumo a un cliente. Y el contador del sensor se refresca en el
-orden de las decenas de milisegundos, un techo del dispositivo que ninguna
-frecuencia de muestreo mayor mejora. La energía sí se estudia en
+La energía sí se estudia en
 entrenamiento ---es la línea del párrafo anterior--- pero no sobre el eje de la
 compartición entre trabajos concurrentes: ninguno de los sistemas de
 \S\ref{sec:related:driver} y \S\ref{sec:related:scheduling} reporta consumo, y los

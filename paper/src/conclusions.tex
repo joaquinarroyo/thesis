@@ -242,13 +242,12 @@ cambiarían un resultado de esta tesina y no sólo la implementación.
     concurrentes hasta localizar la rodilla de la curva de \emph{throughput} agregado,
     mediría cuánto del margen previsto se pierde por contención y permitiría
     descontarlo en vez de sobre-aprovisionar. El barrido requiere co-ejecución
-    espacial real entre procesos, que se instrumenta con MPS; medir la
-    ocupación de SMs de forma directa por la vía de los contadores de nivel
-    \emph{profiler} (\texttt{ncu}, CUPTI) no sirve acá, porque serializan los
-    lanzamientos y con ellos el tiempo \emph{wall-clock}, que es el eje central
-    de esta tesina; la vía practicable es el muestreo de los contadores de
-    actividad de SM que expone la biblioteca de gestión de centros de datos de
-    NVIDIA, que no serializa y que este trabajo no instrumentó.
+    espacial real entre procesos, que se instrumenta con MPS. Y como los
+    contadores de nivel \emph{profiler} quedan descartados por lo que
+    \S\ref{sec:exp:setup} explica, la vía practicable para medir la ocupación de
+    SMs es el muestreo de los contadores de actividad que expone la biblioteca
+    de gestión de centros de datos de NVIDIA, que no serializa y que este
+    trabajo no instrumentó.
 
     \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
     Salus~\cite{salus} y Zico~\cite{zico} muestran que conmutar trabajos en el
