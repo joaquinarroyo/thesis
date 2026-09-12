@@ -1,8 +1,7 @@
 Al momento de la presentación de esta tesina no se han derivado de ella
 publicaciones en congresos ni en revistas con referato. Lo que sí produjo son
-tres repositorios públicos, y conviene decir qué hay en cada uno porque entre
-los tres está todo lo necesario para reproducir este documento y para continuar
-la línea que abre.
+tres repositorios públicos, y entre los tres está todo lo necesario para
+reproducir este documento y para continuar la línea que abre.
 
 \textbf{El documento y sus resultados} ---\emph{thesis}, en
 \url{https://github.com/joaquinarroyo/thesis}--- contiene la fuente de este
@@ -35,17 +34,14 @@ no hace falta GPU ni volver a correr una campaña que toma días.
 \url{https://github.com/joaquinarroyo/chorus}--- nació de la estrategia que este
 trabajo llama Modelo Unificado (\S\ref{sec:method:unified}). El banco necesita
 medir; una biblioteca necesita que su usuario declare los modelos a entrenar y
-nada más. Esa diferencia es la que \S\ref{sec:exp:guide} identifica como el costo
-de adopción de la estrategia, y extraerla fue la forma de sacárselo de encima:
-sobre código PyTorch corriente, un ensamble o una validación cruzada se entrenan
-agrupados sin escribir el lazo de entrenamiento contra el banco.
+nada más. Extraerla fue la forma de sacarle a la estrategia su costo de
+adopción (\S\ref{sec:exp:guide}): sobre código PyTorch corriente, un ensamble o
+una validación cruzada se entrenan agrupados sin escribir el lazo de
+entrenamiento contra el banco.
 
-Esa extracción no cierra la línea sino que la abre, y es donde se conectan las
-propuestas del Capítulo~\ref{sec:conclusions}: la poda de configuraciones
-incorporada a la ejecución fusionada, la planificación coordinada de memoria
-entre sub-modelos, el \emph{loader} compartido en sus dos direcciones y la
-verificación automática de la vectorización son todas mejoras de la biblioteca
-antes que del banco, y todas se pueden medir con el banco tal como está y contra
-los resultados archivados. El documento se detiene acá porque lo que faltaba era
+Esa extracción no cierra la línea sino que la abre: las propuestas del
+Capítulo~\ref{sec:conclusions} son mejoras de la biblioteca antes que del
+banco, y todas se pueden medir con el banco tal como está y contra los
+resultados archivados. El documento se detiene acá porque lo que faltaba era
 la comparación; lo que sigue es un objeto de software con un criterio de
 evaluación ya construido y una línea base contra la que medirse.

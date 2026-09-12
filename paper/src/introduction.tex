@@ -58,11 +58,10 @@ de redes neuronales sobre una única GPU.
 
 Para ello se diseñó un banco de quince experimentos comparables que cubre los
 tres tipos de carga más comunes ---ensambles, validación cruzada y HPO--- con
-modelos de tres rangos de tamaño (pequeño, mediano y grande) sobre una GPU
-NVIDIA T4, más dos cargas multi-modelo heterogéneas tomadas del trabajo de
-referencia que sirven a la ablación y corren sobre una L4.
-Cuatro estrategias se comparan bajo condiciones controladas ---detalladas en
-\S\ref{sec:exp:setup} junto con lo que quedó fuera de control---:
+modelos de tres rangos de tamaño, más dos cargas multi-modelo heterogéneas
+tomadas del trabajo de referencia que sirven a la ablación
+(\S\ref{sec:exp:setup}).
+Cuatro estrategias se comparan bajo condiciones controladas:
 la ejecución \emph{secuencial} como \emph{baseline}, el servicio
 \emph{Multi-Process Service} (MPS) de NVIDIA, la orquestación de procesos
 concurrentes con \emph{Ray}, y una implementación propia del enfoque de

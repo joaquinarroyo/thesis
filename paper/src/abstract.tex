@@ -9,18 +9,15 @@ que fusiona múltiples modelos en un único contexto CUDA, compartiendo
 memoria intermedia y operaciones de cómputo entre los entrenamientos---,
 evaluadas contra un \emph{baseline} de ejecución secuencial.
 
-Para ello se diseñó e implementó un marco de \emph{benchmarking} que
-desacopla las cargas de trabajo de las estrategias de ejecución y las
-evalúa sobre un conjunto de experimentos que abarca modelos de distintos
-tamaños y tres tipos de carga ---ensambles, validación cruzada y
-optimización de hiperparámetros---, ejecutados sobre una GPU NVIDIA T4 en
-infraestructura de nube; las cargas heterogéneas de referencia y el estudio de
-ablación corren sobre una L4.
+Para ello se diseñó e implementó un marco de \emph{benchmarking} y se lo corrió
+sobre quince experimentos que abarcan modelos de distintos tamaños y tres tipos
+de carga ---ensambles, validación cruzada y optimización de
+hiperparámetros--- en una GPU NVIDIA T4, más dos cargas heterogéneas de
+referencia en una L4.
 Las métricas relevadas son: tiempo total de ejecución, \emph{throughput}
-agregado (muestras por segundo), energía consumida, memoria pico en VRAM,
-utilización de GPU y, para verificar que la concurrencia no degrada de forma
-medible lo que el modelo aprende, la \emph{accuracy} y la pérdida de validación
-de cada entrenamiento.
+agregado, energía consumida, memoria pico en VRAM, utilización de GPU y, para
+verificar que la concurrencia no degrada de forma medible lo que el modelo
+aprende, la \emph{accuracy} y la pérdida de cada entrenamiento.
 
 Los resultados muestran que ninguna estrategia domina, y que la elección
 depende del tipo de carga, del tamaño del modelo y de cuántos trabajos tenga
@@ -36,14 +33,11 @@ puede resultar más lento que el \emph{baseline}. Compilar es un factor cruzado
 del diseño y no una variante del protocolo: cambia el orden de las estrategias
 y sólo conviene por encima de un umbral de duración que depende de cuál se use.
 Una ablación sobre sus componentes muestra que la vectorización con
-\texttt{vmap} solo rinde cuando hay suficientes sub-modelos entre los
-cuales amortizar su costo fijo, que los \emph{streams} CUDA aportan
-en una de las dos cargas heterogéneas evaluadas, la que ocupa la GPU sin
-llenarla ($1.47\times$ y un 33\,\% menos de energía), y que la pérdida fusionada no
-tiene efecto medible sobre el rendimiento.
+\texttt{vmap} rinde sólo con suficientes sub-modelos, que los \emph{streams}
+CUDA aportan $1.47\times$ y un 33\,\% menos de energía en una de las dos cargas
+heterogéneas, y que la pérdida fusionada no tiene efecto medible.
 Finalmente, el análisis energético revela que maximizar el rendimiento y
-minimizar la energía no siempre coinciden, y que el punto óptimo depende
-del tipo de carga y del tamaño del modelo y del grupo.
+minimizar la energía no siempre coinciden.
 
 \medskip
 \noindent\textbf{Palabras clave:} GPU, concurrencia, compartición de GPU,
