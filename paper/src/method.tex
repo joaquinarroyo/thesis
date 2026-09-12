@@ -714,16 +714,9 @@ sobre esa copia y se perdería al descartarla, dejando los estadísticos
 acumulados en su inicialización. La consecuencia no sería visible durante el
 entrenamiento ---que no los lee--- sino en cualquier evaluación posterior.
 Esta implementación evita esa vía llamando al \emph{kernel} \emph{sin} los
-estadísticos acumulados, con lo que no hay dtypes que reconciliar y la
-operación corre entera en la precisión de la activación, y aplicando después la
-actualización de momento ---con factor $\rho$--- de forma explícita sobre los \emph{buffers} reales:
-\begin{align}
-  \texttt{running\_mean} &\leftarrow (1-\rho)\,\texttt{running\_mean} + \rho\,\hat\mu, \\
-  \texttt{running\_var}  &\leftarrow (1-\rho)\,\texttt{running\_var}  + \rho\,\hat\sigma^2_{\mathrm{u}},
-\end{align}
-donde $\hat\sigma^2_{\mathrm{u}} = (\texttt{save\_invstd}^{-2} - \varepsilon)\,
-n/(n-1)$ reconstruye la varianza insesgada a partir de lo que el \emph{kernel}
-devuelve, con $n$ el número de elementos por canal.
+estadísticos acumulados ---con lo que no hay dtypes que reconciliar y la
+operación corre entera en la precisión de la activación--- y aplicando después
+la actualización de momento de forma explícita sobre los \emph{buffers} reales.
 
 La función no se vuelve pura ---sigue escribiendo los \emph{buffers} in
 place---, pero la escritura deja de ocurrir dentro de un \emph{kernel} opaco y

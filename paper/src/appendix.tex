@@ -11,8 +11,8 @@ distribución y dónde directamente no la hay.
 \section{Alcance de la equivalencia}
 % -----------------------------------------------------------------------
 
-Conviene empezar por el resultado. La Tabla~\ref{tab:apx:alcance} resume qué
-se preserva y qué no; el resto del apéndice lo justifica.
+La Tabla~\ref{tab:apx:alcance} resume qué se preserva y qué no; el resto del
+apéndice lo justifica.
 
 \begin{table}[!htbp]
 \centering\small
@@ -84,8 +84,6 @@ Las dos filas de igualdad en distribución explican por qué la comparación de
 calidad del Capítulo~\ref{sec:experiments} se plantea contra la dispersión del
 propio \emph{baseline} y no como una igualdad punto a punto: hay fuentes de variación
 que la concurrencia introduce legítimamente y que no constituyen degradación.
-Cada fila remite al resultado que la establece, y las secciones que siguen los
-demuestran en ese mismo orden.
 
 % -----------------------------------------------------------------------
 \section{Notación}
@@ -200,10 +198,7 @@ normalización por capa ---LARS, LAMB--- y los de segundo momento factorizado
 ---Adafactor---, porque bajo el apilado el conjunto sobre el que se toma la
 norma deja de ser el de un sub-modelo y pasa a ser la unión de los $K$. Ninguno
 de ellos interviene en esta implementación, y la restricción queda anotada:
-incorporar uno exigiría volver a la ruta de un optimizador por sub-modelo. Es
-también la razón por la que el diseño puede permitirse un solo grupo de
-parámetros cuando los hiperparámetros coinciden, y tiene que romperlo en varios
-cuando no.
+incorporar uno exigiría volver a la ruta de un optimizador por sub-modelo.
 
 % -----------------------------------------------------------------------
 \section{Suma frente a promedio}
@@ -268,10 +263,8 @@ tasa: con $K\eta$ el término pasa a $-K\eta\lambda\theta$.
 \end{proof}
 
 \begin{remark}[Escalado de pérdida bajo precisión mixta]\label{rem:apx:scaler}
-El entrenamiento en precisión mixta ---activo en quince de los diecisiete
-experimentos--- multiplica la pérdida por un factor $S_t$ antes del
-\emph{backward} y divide los gradientes por él antes del paso, de modo que la
-actualización es la misma a menos de redondeo. Ese factor, sin embargo, es
+El escalado de pérdida de la precisión mixta ---activa en quince de los
+diecisiete experimentos, \S\ref{sec:prev:training}--- usa un factor $S_t$ que es
 único por \emph{bucket}: es estado compartido por los $K$ sub-modelos, y su
 calendario de crecimiento y retroceso es común. Se sigue de ahí que si el
 gradiente de un sub-modelo desborda el rango representable, el paso se saltea
@@ -289,11 +282,7 @@ del gradiente sobrevive exactamente mientras todos los términos del paso sean
 proporcionales al gradiente, o bien no dependan del gradiente en absoluto. El
 decaimiento acoplado incumple las dos condiciones ---entra al gradiente y por
 lo tanto se reescala mal--- y es el que rompe la equivalencia; el desacoplado
-cumple la segunda y por eso no la rompe. La suma preserva entonces la
-equivalencia exacta con el entrenamiento aislado para las tres familias de
-optimizador utilizadas, mientras que el promedio la rompe en SGD y la perturba
-en Adam. Sumar evita tener que verificar de cuál de las dos clases es el
-decaimiento configurado, y no es una convención de escritura.
+cumple la segunda y por eso no la rompe.
 
 % -----------------------------------------------------------------------
 \section{Alineación entre predicciones y etiquetas}
@@ -370,13 +359,12 @@ porque $\eta$ aparece como factor en todos los términos anteriores.
 \begin{remark}[Lo que ni la máscara ni la tasa alcanzan]
 Los dos mecanismos anteriores operan sobre el paso del optimizador, y los
 estadísticos acumulados de las capas de normalización no se escriben ahí sino
-en el \emph{forward}, que tiene que seguir ejecutándose para que la forma
-despachada no cambie. Un sub-modelo terminado sigue por lo tanto absorbiendo los
-lotes de las épocas que le restan a su \emph{bucket}, y es evaluado con
-estadísticos que no son los que tenía al terminar de entrenar. El efecto es
-acotado: con los pesos ya quietos, las estadísticas de los lotes que siguen
-llegando son estacionarias, de modo que la media móvil converge al mismo valor
-en lugar de derivar. Es una perturbación sin signo y no una corrupción, y sólo
+en el \emph{forward}, que sigue ejecutándose (\S\ref{sec:method:unified}). Un
+sub-modelo terminado es entonces evaluado con estadísticos que no son los que
+tenía al terminar de entrenar. El efecto es acotado: con los pesos ya quietos
+las estadísticas de los lotes que siguen llegando son estacionarias, de modo
+que la media móvil converge en lugar de derivar. Es una perturbación sin signo
+y no una corrupción, y sólo
 aparece cuando los sub-modelos de un \emph{bucket} tienen presupuestos de época
 distintos ---validación cruzada y búsqueda de hiperparámetros con poda---.
 \end{remark}
@@ -398,30 +386,15 @@ congelamiento de la tasa de aprendizaje para que la equivalencia con el
 entrenamiento aislado sea exacta, y por eso el diseño anula ambas cosas a la
 vez.
 
-En los experimentos de esta tesina la situación no llega a presentarse, por
-dos razones distintas según el tipo de carga. En las homogéneas (E01--E15)
-todos los sub-modelos de un \emph{bucket} comparten presupuesto de épocas: los cuatro
-experimentos de búsqueda de hiperparámetros incluyen \texttt{epochs} en la
-grilla con un único valor, de modo que barren la tasa de aprendizaje y el
-tamaño de \emph{minibatch} pero no el número de épocas. En las heterogéneas (E16 y
-E17) los presupuestos sí difieren ampliamente ---20, 100 y 120 épocas en
-E16---, pero allí cada par modelo--\emph{dataset} forma su propio \emph{bucket}, de manera
-que ningún \emph{bucket} llega a contener dos sub-modelos con presupuestos distintos.
-En ambos casos los sub-modelos de un \emph{bucket} terminan simultáneamente y la
-máscara nunca toma un valor distinto de uno.
-
-Que la campaña no atraviese ese caso explica por qué ningún número publicado
-depende de él, pero el mecanismo forma parte del diseño y la clave de
+La campaña no atraviesa este caso: en las cargas homogéneas todos los
+sub-modelos de un \emph{bucket} comparten presupuesto de épocas, y en las
+heterogéneas cada par modelo--\emph{dataset} forma su propio \emph{bucket}, de
+modo que la máscara nunca toma un valor distinto de uno y ningún número
+publicado depende de ella. El mecanismo es parte del diseño ---la clave de
 \emph{bucketing} deja \texttt{epochs} afuera precisamente para admitir
-\emph{buckets} con presupuestos mixtos. Por eso la propiedad se verifica al
-margen de la campaña, con casos construidos sobre las cuatro familias de la
-Proposición~\ref{prop:apx:freeze}: se comprueba que un
-gradiente nulo por sí solo \emph{no} detiene a un sub-modelo con momento
----la contraparte empírica de los puntos (2) a (4)---, que anular su tasa de
-aprendizaje lo deja exactamente inmóvil mientras los demás siguen entrenando,
-que un gradiente espurio posterior no lo revive, y que el decaimiento
-desacoplado de AdamW también queda detenido. La proposición y esa verificación
-cubren, entonces, el caso que el banco no ejercita.
+presupuestos mixtos---, y por eso la propiedad se verifica al margen de la
+campaña, con casos construidos sobre las cuatro familias de la
+Proposición~\ref{prop:apx:freeze}.
 
 % -----------------------------------------------------------------------
 \section{Lo que la fusión no preserva}
@@ -443,41 +416,33 @@ alteran la distribución de la que entrena cada sub-modelo, sino la dependencia
 entre ellos.
 
 \begin{remark}[Orden de minibatches]\label{rem:apx:order}
-Con un \emph{loader} compartido, los $K$ miembros de un \emph{bucket} recorren en cada
-época \emph{la misma} permutación de los datos y, donde hay aumento, reciben
-también las mismas transformaciones: consumen literalmente el mismo tensor. Con
-$K$ procesos independientes, cada uno sortea su permutación y sus recortes. La
-distribución marginal que ve cada miembro es idéntica en ambos casos ---una
-permutación uniforme, un aumento con la misma ley---, de modo que ningún
-sub-modelo entrena sobre una muestra sesgada. Lo que cambia es la distribución
-conjunta: esas fuentes de azar pasan de ser independientes entre miembros a
-estar perfectamente correlacionadas.
+Con un \emph{loader} compartido los $K$ miembros de un \emph{bucket} consumen
+literalmente el mismo tensor, mientras que con $K$ procesos independientes cada
+uno sortea su permutación y sus recortes. La distribución marginal que ve cada
+miembro es idéntica en ambos casos, de modo que ningún sub-modelo entrena sobre
+una muestra sesgada; lo que cambia es la conjunta, porque esas fuentes de azar
+pasan de independientes a perfectamente correlacionadas.
 
 En un ensamble eso importa por una razón que la exactitud individual no
 captura: la ganancia de un comité no viene de que sus miembros sean buenos sino
 de que se equivoquen en muestras distintas~\cite{nnensembles}. Al compartir el
-\emph{loader}, la diversidad deja de tener el orden y el aumento como fuentes y
-queda librada a la inicialización, que el diseño sí mantiene distinta en cada
-sub-modelo. Cabe esperar un efecto acotado ---la inicialización es la fuente de
-mayor peso---, pero su signo no es ambiguo: menos diversidad, a igualdad de
-exactitud individual, no puede mejorar al comité.
-
-Ninguna medición del Capítulo~\ref{sec:experiments} es sensible a esa pérdida,
-porque la evaluación de calidad reporta la exactitud de cada sub-modelo por
-separado y no la del comité agregado, que el banco no calcula.
+\emph{loader} la diversidad queda librada a la inicialización, que el diseño sí
+mantiene distinta en cada sub-modelo. Cabe esperar un efecto acotado ---la
+inicialización es la fuente de mayor peso---, pero su signo no es ambiguo:
+menos diversidad, a igualdad de exactitud individual, no puede mejorar al
+comité. Ninguna medición del Capítulo~\ref{sec:experiments} es sensible a esa
+pérdida, porque la evaluación de calidad reporta la exactitud de cada
+sub-modelo por separado y no la del comité agregado.
 \end{remark}
 
 \begin{remark}[Aleatoriedad en el dispositivo]\label{rem:apx:rng}
 El \emph{dropout} consume del generador de números aleatorios del dispositivo,
-que es único por proceso. Bajo entrelazado de \emph{buckets}, el orden en que
-estos se ejecutan determina qué valores recibe cada uno. Que las máscaras de los
-$K$ sub-modelos sean además independientes entre sí no es automático bajo
-vectorización ---lo natural sería replicar una sola--- sino que se configura
-explícitamente para que cada uno consuma su propia secuencia
-(\S\ref{sec:method:unified}). Con eso cada máscara sigue siendo Bernoulli($p$) e
-independiente, por lo que tampoco aquí se altera la distribución marginal; lo que se pierde es la reproducibilidad de la
-realización concreta a partir de una semilla, comparada con la ejecución
-secuencial.
+que es único por proceso, y bajo entrelazado de \emph{buckets} el orden en que
+estos se ejecutan determina qué valores recibe cada uno. Las máscaras siguen
+siendo Bernoulli($p$) e independientes entre sí
+(\S\ref{sec:method:unified}), por lo que tampoco aquí se altera la distribución
+marginal; lo que se pierde es la reproducibilidad de la realización concreta a
+partir de una semilla.
 \end{remark}
 
 La cuarta sí es una diferencia en el trabajo realizado, y admite una cota
@@ -503,24 +468,16 @@ La igualdad es la definición del resto entero y la desigualdad se sigue de
 $N \bmod B \le B-1$.
 \end{proof}
 
-El descarte no alcanza a todas las cargas, y conviene decir a cuáles sí. Los
-ensambles (E01--E06) reúnen sus $K$ miembros en un único \emph{bucket} sobre
-una partición idéntica, y esa combinación habilita un lazo simplificado que
-despacha el mismo \emph{minibatch} a los $K$ sub-modelos: como el eje de modelo
-no se apila con el de \emph{batch}, un último lote incompleto no cambia
-ninguna forma y el \emph{loader} no lo descarta. Donde sí se descarta es en las
-cargas que apilan un lote por sub-modelo ---validación cruzada, E07--E11--- y
-en las que reparten los trabajos en varios \emph{buckets} ---búsqueda de
-hiperparámetros, E12--E15, y multi-modelo, E16--E17---.
-
-Allí el déficit real es $N \bmod B$ y no la cota, que es holgada. El máximo del
-banco son $96$ muestras sobre $60{.}000$ en el par LeNet--MNIST de E16, un
-$0{,}16$\,\%, y en cinco de los once experimentos afectados es exactamente cero
-porque $B$ divide a $N$. Las muestras que caen no son siempre las mismas en
-identidad, porque el barajado cambia cuáles quedan al final, pero sí en
-número. La contabilidad de muestras del Capítulo~\ref{sec:experiments}
-descuenta ese resto, de modo que el \emph{throughput} reportado no se ve
-favorecido por lo que no se consumió.
+El descarte no alcanza a todas las cargas. En los ensambles los $K$ miembros
+comparten partición y reciben el mismo \emph{minibatch}, de modo que un último
+lote incompleto no cambia ninguna forma y el \emph{loader} no lo descarta; sí se
+descarta donde se apila un lote por sub-modelo ---validación cruzada--- y donde
+los trabajos se reparten en varios \emph{buckets}. El déficit real es
+$N \bmod B$ y no la cota, que es holgada: el máximo del banco es un
+$0{,}16$\,\% en el par LeNet--MNIST de E16, y en cinco de los once experimentos
+afectados es exactamente cero porque $B$ divide a $N$. La contabilidad de
+muestras del Capítulo~\ref{sec:experiments} descuenta ese resto, de modo que el
+\emph{throughput} reportado no se ve favorecido por lo que no se consumió.
 
 La condición de forma constante que motiva el descarte no es, sin embargo, la
 misma que habilita la captura del grafo. Esta última exige forma constante a lo
