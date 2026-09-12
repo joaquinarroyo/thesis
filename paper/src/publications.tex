@@ -1,24 +1,43 @@
 Al momento de la presentación de esta tesina no se han derivado de ella
 publicaciones en congresos ni en revistas con referato. Lo que sí produjo son
-dos artefactos públicos, y conviene decir dónde quedó cada cosa porque entre
-los dos está todo lo necesario para reproducir este documento.
+tres repositorios públicos, y conviene decir qué hay en cada uno porque entre
+los tres está todo lo necesario para reproducir este documento y para continuar
+la línea que abre.
+
+\textbf{El documento y sus resultados} ---\emph{thesis}, en
+\url{https://github.com/joaquinarroyo/thesis}--- contiene la fuente de este
+texto, las figuras y tablas tal como se incluyen, y \textbf{los resultados de las 504
+corridas sobre las que se construye cada cifra citada acá}, archivados junto al
+documento y no sólo en la herramienta que los produjo. El archivo lleva el
+identificador del commit del banco que generó estas figuras y la huella
+criptográfica de cada uno de los dos ficheros de resultados, de modo que
+cualquier lector puede verificar que los datos que tiene enfrente son los que
+este PDF usó. Están ahí también las mediciones del sondeo que
+\S\ref{sec:method:mps} reporta sobre el tope de multiprocesadores, que es
+posterior a la campaña y no forma parte de esos ficheros.
 
 \textbf{El banco de experimentos} ---\emph{fugue}, en
 \url{https://github.com/joaquinarroyo/fugue}--- es la herramienta de
 \emph{benchmarking} que describe el Capítulo~\ref{sec:method}: las cuatro
 estrategias de ejecución, las tres cargas de trabajo, las definiciones de los
-diecisiete experimentos y los \emph{scripts} de campaña. Contiene además los
-resultados crudos de las 504 corridas y el código que genera todas las figuras y
-tablas de este documento, de modo que cada cifra citada acá puede recalcularse
-desde los datos.
+diecisiete experimentos, los \emph{scripts} de campaña y el código que genera
+todas las figuras y tablas de este documento. Mantiene su propia copia de los
+resultados, que es la que sus comandos leen por omisión. La diferencia con la
+copia archivada es de rol, y conviene decirla porque decide cuál usar: la del
+banco acompaña a la herramienta y migra con ella cuando el esquema de resultados
+cambia ---al archivar la otra, los datos de la campaña ya iban dos columnas por
+detrás de lo que el banco escribe---, mientras que la del documento es la
+evidencia de \emph{este} PDF y no se modifica. Reproducir una figura es entonces
+clonar el banco en el commit indicado y apuntarlo a los resultados archivados;
+no hace falta GPU ni volver a correr una campaña que toma días.
 
 \textbf{La biblioteca} ---\emph{chorus}, en
 \url{https://github.com/joaquinarroyo/chorus}--- nació de la estrategia que este
 trabajo llama Modelo Unificado (\S\ref{sec:method:unified}). El banco necesita
 medir; una biblioteca necesita que su usuario declare los modelos a entrenar y
-nada más. Esa diferencia es la que \S\ref{sec:exp:guide} señala como el costo de
-adopción de la estrategia, y extraerla fue la forma de sacárselo de encima: sobre
-código PyTorch corriente, un ensamble o una validación cruzada se entrenan
+nada más. Esa diferencia es la que \S\ref{sec:exp:guide} identifica como el costo
+de adopción de la estrategia, y extraerla fue la forma de sacárselo de encima:
+sobre código PyTorch corriente, un ensamble o una validación cruzada se entrenan
 agrupados sin escribir el lazo de entrenamiento contra el banco.
 
 Esa extracción no cierra la línea sino que la abre, y es donde se conectan las
@@ -26,15 +45,7 @@ propuestas del Capítulo~\ref{sec:conclusions}: la poda de configuraciones
 incorporada a la ejecución fusionada, la planificación coordinada de memoria
 entre sub-modelos, el \emph{loader} compartido en sus dos direcciones y la
 verificación automática de la vectorización son todas mejoras de la biblioteca
-antes que del banco, y todas se pueden medir con el banco tal como está. El
-documento se detiene acá porque lo que faltaba era la comparación; lo que sigue
-es un objeto de software con un criterio de evaluación ya construido.
-
-El texto de esta tesina, con las figuras y tablas del render que se incluyen,
-está en \url{https://github.com/joaquinarroyo/thesis}. Ahí va también una copia
-congelada de los resultados de las 504 corridas, con el identificador del commit
-del banco que produjo estas figuras y la huella de cada archivo. La distinción
-entre las dos copias es de rol y conviene decirla: la del banco es la de trabajo
-y acompaña a la herramienta cuando ésta cambia; la del documento es la evidencia
-de \emph{este} PDF y no se modifica. Al momento de archivarla, los datos de la
-campaña ya iban dos columnas por detrás del esquema que el banco escribe.
+antes que del banco, y todas se pueden medir con el banco tal como está y contra
+los resultados archivados. El documento se detiene acá porque lo que faltaba era
+la comparación; lo que sigue es un objeto de software con un criterio de
+evaluación ya construido y una línea base contra la que medirse.
