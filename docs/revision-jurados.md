@@ -7,6 +7,87 @@ bloqueantes, 84 mayores, 67 menores.**
 Los informes completos de cada jurado están al final de este archivo, en el
 mismo orden.
 
+---
+
+## Estado al cerrar la rama `fix/revision-jurados`
+
+⚠️ **Las casillas de los checklists de abajo son el estado del análisis, no el
+de la ejecución.** Se dejan como están porque su valor es el registro de qué se
+decidió y por qué ---sobre todo de los descartes, que es lo que no se puede
+reconstruir mirando el `.tex`---. Lo que efectivamente se bajó está en el
+historial de la rama, un commit por archivo o por familia.
+
+### Cerrado
+
+- **Los siete arreglos de código.** `F1` a `F5` y `F7` en `fugue`, `F7` en
+  `chorus`, `F2` en `fugue`. Tres cambian números publicados: la fila FIFO de
+  las tablas resumen, la dispersión de las tablas de tiempo, y la banda de
+  significancia de las figuras de calidad, que baja las celdas detectables de 5
+  a 3 sin compilar y de 9 a 1 compilando.
+- **`S1`**, el sondeo del tope de MPS. Única corrida nueva. Datos en
+  `docs/s1/`.
+- **La bajada al documento**, archivo por archivo: capítulos 2, 3, 4, 5, 6, el
+  apéndice, el resumen, la introducción y la estructura anunciada.
+- **La maquetación**, verificada sobre el PDF: ningún flotante abre ni cierra
+  una sección, los 44 quedan a menos de una página de alguna referencia suya, y
+  los parámetros de colocación quedan en un solo lugar. Más los índices de
+  figuras y tablas.
+- **El capítulo de disponibilidad** (`T1.1`), reescrito: `fugue` como banco,
+  `chorus` como la biblioteca que salió de la estrategia, y las líneas futuras
+  conectadas a ella.
+
+### Bloqueado por falta de la fuente primaria
+
+Ocho objeciones sobre citas, todas de la forma «esta cita no dice lo que se le
+atribuye»: `J02-12`, `J02-13`, `J02-14`, `J02-15`, `J02-17`, `J05-13`,
+`J05-15`, `J10-O11`. No se tocaron porque escribir una cifra sin verificarla es
+el error que los jurados marcaron, y **dos veces el jurado tuvo la cifra mal**
+---Salus y HFTA---.
+
+### Bloqueado por decisión: no se corren más experimentos
+
+`J04-4`/`J06-10` (barrido completo del tope de MPS), `J07-12` (contraste del
+pico contra el contador por proceso), `J08-2` (cronometrar la compilación en
+frío), `J08-12` (instrumentar la espera de datos), `J07-4` (calidad del comité
+agregado), `J03-O15` (semántica del tope). **Las seis están declaradas en el
+texto como pendientes o como hipótesis**, de modo que el documento no
+sobreafirma en ningún caso.
+
+### Diferido
+
+- **`J02-18`** ---ausencias del capítulo 2 y tabla comparativa de cierre---,
+  pendiente de decisión.
+- **`T1.2`** ---agradecimientos---, lo escribe el autor.
+- El renombre del estimador se hizo **sólo en el documento**; el repositorio
+  conserva el nombre anterior porque cambiarlo rompe la columna de los CSV ya
+  registrados.
+
+### Hallazgos que ningún jurado vio
+
+1. **El modo de `torch.compile` difiere por estrategia** (`N1`). Sólo el Modelo
+   Unificado captura el paso en un grafo, porque es el único que impone la forma
+   de lote constante que la captura exige. El 5,8× del titular no está
+   contaminado ---es sin compilar contra sin compilar--- pero los puntos de
+   equilibrio sí lo estaban sin declararlo.
+2. **El reparto asimétrico de procesos de carga** (`N4`), que acompaña al ahorro
+   del *pipeline* compartido cada vez que aparece.
+3. **Las corridas se ejecutaron por bloques de estrategia**, lo que confunde
+   estrategia con bloque temporal.
+4. **Dieciocho corridas sobre un anfitrión 10 % más rápido**: las tres
+   repeticiones de la configuración compilada del Modelo Unificado en los seis
+   ensambles. El sesgo favorece a la rama compilada y en E05 y E06 compilar
+   pierde igual, así que las conclusiones se sostienen *a pesar* del sesgo ---pero
+   §5.1 afirmaba que las diferencias de reloj se limitaban a la otra instancia.
+5. **La banda de significancia degeneraba en dos experimentos** ($\sigma = 0$
+   entre repeticiones), con lo que cualquier desviación disparaba.
+
+### Premisas del jurado que resultaron falsas
+
+Tres, verificadas contra la fuente: el compartir caché de Inductor de `J04-1`,
+el signo de las detecciones de `J07-3`, y la inverificabilidad de `J08-1`. Y dos
+correcciones propuestas por jurados eran a su vez incorrectas: el título de
+Salus y las cifras de HFTA. **Ninguna se aplicó.**
+
 ## Cómo se usa
 
 **Las casillas viven solo en este checklist**, no en los informes de abajo. Un
