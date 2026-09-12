@@ -1077,6 +1077,14 @@ El estimador modela tres restricciones independientes:
     disponible, lo que añade un tercer límite independiente de la VRAM.
 \end{enumerate}
 
+El estimador es uno solo y las cuatro estrategias pasan por él; lo que cambia
+es qué le declara cada una. MPS y Ray piden varios trabajos simultáneos, de
+modo que el modelo de CPU les cuenta un lazo principal por trabajo. Ray agrega
+además el descuento de su nodo de control, que se detalla más abajo. El Modelo
+Unificado corre en un solo proceso y por lo tanto pide una sola unidad, con las
+consecuencias que se declaran al cierre de esta sección. Y la ejecución
+secuencial no lo consulta: su concurrencia es uno por definición.
+
 El número efectivo de \emph{jobs} paralelos es el mínimo de las tres
 restricciones, y las dos últimas están acopladas por $w$: más \emph{workers} por
 trabajo bajan el techo de CPU y suben el de RAM. Por eso el estimador no
