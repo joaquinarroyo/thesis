@@ -156,8 +156,10 @@ E15 & MobileNetV3-S    & CIFAR-100     & HPO      & 9  & Pequeño \\
 \caption{Experimentos E01--E17. $K$: tamaño del comité, número de pliegues o
 número de \emph{trials} HPO; en E16--E17, número de modelos del grupo. Para estos
 dos, el paréntesis indica las épocas asignadas a cada modelo. La clase de tamaño
-se define por cantidad de parámetros: pequeño por debajo de un millón, grande
-por encima de diez, mediano entre los dos.}
+se define por cantidad de parámetros ---pequeño por debajo de un millón, grande
+por encima de diez, mediano entre los dos---, y las tres quedan separadas
+también por el pico de VRAM medido de un trabajo aislado: 20--97\,MB, 229\,MB y
+443--446\,MB respectivamente.}
 \label{tab:experiments}
 \end{table}
 
@@ -831,6 +833,15 @@ allocator} de PyTorch se arrastra de un \emph{job} al siguiente: lo que se mide
 como pico del \emph{baseline} no es la huella de un modelo aislado sino la marca de
 agua del proceso completo. Es una cota conservadora, no un error, pero explica
 que una estrategia concurrente pueda quedar marginalmente por debajo.
+
+Dos propiedades más de esta medición acotan lo que las cifras significan. Es
+muestreada, con el mismo período que la potencia (\S\ref{sec:prev:energy}), de
+modo que un pico más breve que ese intervalo puede no quedar registrado. Y es
+del dispositivo entero: incluye el contexto CUDA y lo que cualquier otro proceso
+tenga reservado, no sólo los trabajos del grupo. Las corridas se hicieron sin
+carga externa, así que el segundo término es el contexto; contrastar estas
+cifras contra el contador de reserva que el propio \emph{framework} expone
+---que sí es por proceso--- queda pendiente.
 
 \begin{figure}[!htbp]
     \centering
