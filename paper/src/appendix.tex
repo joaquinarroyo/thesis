@@ -7,6 +7,21 @@ apéndice responde que no, y precisa el alcance de esa respuesta: dónde hay
 igualdad exacta con el entrenamiento aislado, dónde la igualdad es sólo en
 distribución y dónde directamente no la hay.
 
+La pregunta no es del enfoque sino de esta implementación. UnifiedNN comparte
+el contexto CUDA y la memoria, pero conserva un optimizador y una función de
+pérdida por sub-modelo (\S\ref{sec:related:fusion}): cada uno tiene su propio
+paso y su propio estado, y no hay nada que acoplar. Lo que este trabajo agrega
+---y de donde sale su ganancia--- es colapsar las $K$ pérdidas en una y los $K$
+optimizadores en uno sobre un tensor apilado, que es lo que reduce a un
+despacho por operador y a un recorrido del grafo lo que antes eran $K$. Cada
+resultado de este apéndice corresponde a algo que ese colapso pone en riesgo:
+una pérdida única obliga a preguntar por el gradiente que recibe cada
+sub-modelo; un optimizador único, por si su regla mezcla filas; un tensor de
+forma fija, por cómo se retira un sub-modelo que terminó; y un \emph{forward}
+vectorizado, por el estado que se escribe ahí y no en el paso. El apéndice no
+verifica que entrenar funcione: acota el precio de fusionar el cómputo, y
+muestra dónde ese precio es cero.
+
 % -----------------------------------------------------------------------
 \section{Alcance de la equivalencia}
 % -----------------------------------------------------------------------
