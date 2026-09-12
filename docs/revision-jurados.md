@@ -55,8 +55,28 @@ sobreafirma en ningún caso.
 
 ### Diferido
 
-- **`J02-18`** ---ausencias del capítulo 2 y tabla comparativa de cierre---,
-  pendiente de decisión.
+- **`J02-18`** ---resuelto parcialmente y por decisión (2026-09-12)---. Se
+  agrega la referencia al \emph{ensembling} por `vmap` de la documentación de
+  PyTorch, porque **usa las mismas tres primitivas** que el Modelo Unificado
+  (`stack_module_state` + `functional_call` + `vmap`) y no citarla dejaba un
+  flanco de atribución. Lo decisivo, verificado en la fuente: su \emph{benchmark}
+  es `Predictions without vmap` / `Predictions with vmap`, o sea **inferencia
+  sobre un ensamble ya entrenado**, sin \emph{backward} ni optimizador. Eso
+  convierte la cita en defensa: la primitiva está documentada, y lo está para el
+  caso donde no existe nada de lo que el Apéndice A demuestra.
+  **Se desestiman AntMan, Gandiva y la tabla comparativa de cierre.** Ninguno es
+  nuevo ---Gandiva es OSDI'18 y AntMan OSDI'20, los dos anteriores a Salus, Zico,
+  MISO y UnifiedNN, y con Wencong Xiao como primer autor de ambos y coautor de
+  Zico---. **Gandiva** es de nivel de clúster: hace \emph{time-slicing} y
+  migración entre nodos, un nivel por encima de todo lo que la tesina compara.
+  **AntMan** sí es compartición de una GPU con escalado dinámico dentro del
+  \emph{framework}, pero no compite con ninguna estrategia evaluada, no cambia
+  ninguna afirmación del documento y es un tercer ejemplar de la categoría que
+  Salus y Zico ya representan; lo único propio que aportaría ---estar desplegado
+  en producción a escala--- lo cubre mejor el relevamiento de telemetría de la
+  motivación, que da utilización medida. ⚠️ Corrección de mi propio análisis:
+  llegué a recomendar AntMan por tener «el mecanismo más cercano», que no es lo
+  mismo que cambiar algo.
 - **`T1.2`** ---agradecimientos---, lo escribe el autor.
 - El renombre del estimador se hizo **sólo en el documento**; el repositorio
   conserva el nombre anterior porque cambiarlo rompe la columna de los CSV ya

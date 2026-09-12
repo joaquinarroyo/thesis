@@ -206,6 +206,15 @@ mezcla arquitecturas. Ninguna de las dos diferencias es una medición: son
 argumentos de ingeniería, y una comparación directa contra HFTA sobre estas
 cargas queda pendiente.
 
+Conviene decir que la vectorización por sí misma no es un aporte de este
+trabajo: la documentación de PyTorch la recomienda, con las mismas primitivas,
+para evaluar un ensamble~\cite{pytorch_ensembling}. Lo que ese caso no cubre es
+el entrenamiento, que es donde aparecen las condiciones que el
+Apéndice~\ref{sec:apx:algebra} tiene que establecer ---la separabilidad del
+gradiente, la actualización puntual del optimizador, los estadísticos de
+normalización que en evaluación sólo se leen--- y donde tiene sentido preguntar
+cuánto rinde frente a las alternativas, que es lo que acá se mide.
+
 UnifiedNN~\cite{unifiednn} aborda el mismo problema ---el entrenamiento
 concurrente de múltiples modelos en una GPU--- desde una arquitectura
 distinta. A diferencia de HFTA, que fusiona matemáticamente los operadores de
