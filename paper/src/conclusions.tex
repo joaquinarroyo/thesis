@@ -64,14 +64,28 @@ amortizar, y por lo tanto a partir de qué duración conviene.
 las mediciones muestran que la fusión no compite en el mismo eje que las
 demás. Sin compilar es la única estrategia que no multiplica la huella de
 memoria ---compilando la multiplica por 1,5, que sigue siendo la mitad de lo que
-cuestan las otras dos--- y la única que acorta el tiempo dejando el acelerador
-libre casi la mitad del intervalo, que
+cuestan las otras dos--- y la única que acorta el tiempo ocupando el
+acelerador algo más de la mitad del intervalo, que
 son precisamente las dos dimensiones que determinan cuánto trabajo adicional
 admite el mismo dispositivo. En el escenario que mide esta tesina ---un grupo
 de trabajos por vez--- esa holgura no se cobra. En uno donde los trabajos
-llegan de forma continua, es la diferencia entre admitirlos y rechazarlos. A
-cambio, es la más frágil ante fallos, la que exige más del código de quien la
-adopta y la única que puede resultar más lenta que no hacer nada.
+llegan de forma continua, es la diferencia entre admitirlos y rechazarlos.
+
+Cuánto de esa holgura se cobra en la práctica es una proyección sobre los picos
+medidos y no una medición: no descuenta la contención de los recursos internos
+de la GPU ni el presupuesto de núcleos del anfitrión, y el estimador que decide
+cuántos trabajos entran tampoco los modela
+(\S\ref{sec:method:estimator}). El pico, además, se mide con los
+\emph{buckets} avanzando sincronizados en un mismo paso: sus activaciones se
+reservan y se liberan a la vez, de modo que el máximo agregado es la suma de
+todas ellas y nada coordina las fases para achicarlo.
+
+A cambio, es la más frágil ante fallos y la única que puede resultar más lenta
+que no hacer nada. Y lo que le exige al código tiene una parte que no se
+automatizó: que el paso de un sub-modelo no escriba estado por fuera de sus
+parámetros se verificó capa por capa, sobre las capas con estado de los cinco
+modelos evaluados, de modo que incorporar uno con otras capas obliga a repetir
+ese análisis y nada lo advertiría (\S\ref{sec:method:unified}).
 
 \textbf{Contribuciones alcanzadas.} Las tres contribuciones enunciadas en el
 Capítulo~\ref{sec:introduction} fueron concretadas: el marco de \emph{benchmarking}
@@ -111,7 +125,7 @@ Finalmente, las conclusiones son directamente aplicables a GPUs NVIDIA con sopor
 (disponible desde la arquitectura Kepler, con aislamiento por cliente desde Volta); la transferibilidad a otras arquitecturas o a GPUs de otros
 fabricantes requiere validación adicional \cite{nvidia_mps}.
 
-Hay además cinco salvedades que el capítulo anterior declara en el lugar donde
+Hay además seis salvedades que el capítulo anterior declara en el lugar donde
 cada una aparece, y que juntas acotan el alcance de lo que se afirma más de lo
 que lo hace cualquiera por separado. La primera es que el efecto de compilar y
 el de los \emph{ambient streams} están confundidos en el Modelo Unificado, con
@@ -127,13 +141,18 @@ no una observación directa. La tercera es que la ablación corre sobre una L4,
 con dos repeticiones y únicamente sobre el Modelo Unificado, de modo que aísla
 la contribución de cada mecanismo dentro de esa estrategia pero no verifica que
 el orden entre las cuatro se transfiera a otra generación de GPU. La cuarta es
-que la implementación no incluye el \emph{Model Separator}
+que la implementación no incluye el \emph{Model Separator} ni tres de las
+cuatro políticas de planificación entre sub-modelos
 (\S\ref{sec:method:unified}), lo cual es razonable en cargas homogéneas ---todos
 los sub-modelos terminan casi a la vez--- pero deja sin medir el escenario
-heterogéneo, que es justamente donde esa pieza rinde. Y la
+heterogéneo, que es justamente donde esas piezas rinden. Y la
 quinta es que la recomendación de Ray para búsqueda de hiperparámetros es
 condicional: descansa en la poda, y la poda cuesta calidad cuando el espacio de
-búsqueda es chico (\S\ref{sec:exp:hpo}).
+búsqueda es chico (\S\ref{sec:exp:hpo}). Y la sexta es que en los ensambles los
+$K$ miembros comparten el \emph{pipeline} de carga y con él la permutación y el
+aumento de los lotes, de modo que lo verificado es la calidad de cada miembro
+por separado y no la del comité agregado, que no se midió
+(\S\ref{sec:exp:quality}).
 
 % -----------------------------------------------------------------------
 % Cierre
@@ -149,7 +168,9 @@ código; y el Modelo Unificado comparte además el \emph{pipeline} de datos y el
 grafo, cuando la carga se lo permite. De ahí que rinda en proporción a cuánto
 haya para repartir, y que pierda donde no hay con quién ---dos ResNet-50 son el
 caso--- o donde la carga le niega lo que comparte: en validación cruzada cada
-pliegue lleva su propio \emph{pipeline}, y ahí su ventaja se achica.
+pliegue lleva su propio \emph{pipeline}, y ahí su ventaja se achica ---no
+porque la carga lo impida, sino porque esta implementación no lo comparte entre
+pliegues---.
 
 Ese único criterio explica las tres observaciones cruzadas de más arriba, que
 mirada de a una parecen anomalías: son el mismo mecanismo visto desde tres
