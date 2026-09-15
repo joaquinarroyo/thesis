@@ -332,8 +332,11 @@ las tablas.
 % -----------------------------------------------------------------------
 \subsection{Ensamble y validación cruzada}
 
-Las Tablas~\ref{tab:base_ensemble} y~\ref{tab:base_cv} reúnen los resultados
-completos de E01--E11, una por tipo de carga.
+Las dos cargas reparten el mismo trabajo entre los $K$ \emph{jobs} de un grupo
+y se diferencian en una sola cosa: en un ensamble todos entrenan sobre la misma
+partición del \emph{dataset}, mientras que en validación cruzada cada uno recibe
+la suya. Esa diferencia decide cuánto hay para compartir, y con ella el margen
+de cada estrategia, así que conviene leerlas por separado.
 
 \begin{figure}[!htbp]
     \centering
@@ -345,27 +348,12 @@ completos de E01--E11, una por tipo de carga.
     \label{fig:speedup_ensemble}
 \end{figure}
 
-\begin{figure}[!htbp]
-    \centering
-    \includegraphics[width=\textwidth]{workload/speedup_cv.png}
-    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
-    compilar, en los cinco experimentos de validación cruzada.}
-    \label{fig:speedup_cv}
-\end{figure}
-
 \begin{table}[!htbp]
 \caption{Resultados de los seis experimentos de ensamble: tiempo de grupo,
 utilización GPU y \emph{speedup} respecto del \emph{baseline} secuencial sin
 compilar.}
 \label{tab:base_ensemble}
 \input{src/table_base_ensemble.tex}
-\end{table}
-
-\begin{table}[!htbp]
-\caption{Resultados de los cinco experimentos de validación cruzada, en la
-misma forma que la Tabla~\ref{tab:base_ensemble}.}
-\label{tab:base_cv}
-\input{src/table_base_cv.tex}
 \end{table}
 
 \textbf{Ensamble.} Es donde el Modelo Unificado rinde mejor, y donde el banco
@@ -405,6 +393,21 @@ En los cuatro ensambles que no son el par del MLP ---E01, E02, E03 y
 E04--- la estrategia más efectiva sin compilar es MPS ($1.43$--$1.68\times$),
 con Ray algo por detrás en los cuatro.
 
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{workload/speedup_cv.png}
+    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
+    compilar, en los cinco experimentos de validación cruzada.}
+    \label{fig:speedup_cv}
+\end{figure}
+
+\begin{table}[!htbp]
+\caption{Resultados de los cinco experimentos de validación cruzada, en la
+misma forma que la Tabla~\ref{tab:base_ensemble}.}
+\label{tab:base_cv}
+\input{src/table_base_cv.tex}
+\end{table}
+
 \textbf{Validación cruzada.} Acá el ahorro del \emph{loader} no está
 disponible, porque cada pliegue entrena sobre su propia partición, y con él se
 va la ventaja del Modelo Unificado: sin compilar, MPS lidera los cinco
@@ -435,7 +438,11 @@ largas como para recuperar el \emph{warm-up} que queda
 
 
 
+
+
+
 % -----------------------------------------------------------------------
+
 \subsection{Búsqueda de hiperparámetros}
 \label{sec:exp:hpo}
 % -----------------------------------------------------------------------
