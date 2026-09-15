@@ -10,7 +10,7 @@ El enfoque adoptado fue diseñar, implementar y comparar tres estrategias de eje
 concurrente ---la multiplexación mediante CUDA MPS, la asignación fraccional con Ray y el
 Modelo Unificado--- contra un \emph{baseline} de ejecución secuencial,
 sobre un banco de quince experimentos comparativos con y sin compilación
-estática (\texttt{torch.compile}) en una T4, más dos cargas heterogéneas de
+(\texttt{torch.compile}) en una T4, más dos cargas heterogéneas de
 referencia en una L4 que sostienen el estudio de ablación
 (\S\ref{sec:exp:design}).
 Los resultados demuestran que la concurrencia en GPU es viable y beneficiosa en la mayoría
@@ -23,25 +23,21 @@ grupo, y además del tipo de carga y de si se compila.
 % -----------------------------------------------------------------------
 \textbf{Qué estrategia conviene, y por qué la pregunta no tiene una sola
 respuesta.} El resultado que atraviesa toda la evaluación es que ninguna
-estrategia domina, y que la elección depende de tres cosas: el tamaño de los
-modelos, cuántos son y si se compila. MPS resulta la opción más robusta \emph{mientras no se compile} ---gana ahí la
-mediana de tiempo y la de energía, y es la que menos varía entre
-experimentos---, Ray gana sin compilación los cuatro experimentos de búsqueda de
-hiperparámetros por una razón ajena a la concurrencia, que es podar
-configuraciones que no prometen ---con un costo en calidad que
-\S\ref{sec:exp:quality} mide---, y el Modelo Unificado es el de mayor
-dispersión: pierde contra la ejecución secuencial cuando agrupa dos
+estrategia domina, y que la elección depende de cuánto trabajo hay para repartir
+entre los sub-modelos del grupo y de qué recurso se agota primero. MPS es la
+opción más robusta cuando el grupo es chico ---gana ahí la mediana de tiempo y
+la de energía, y es la que menos varía entre experimentos---, Ray gana los
+cuatro experimentos de búsqueda de hiperparámetros por una razón ajena a la
+concurrencia, que es podar configuraciones que no prometen ---con un costo en
+calidad que \S\ref{sec:exp:quality} mide---, y el Modelo Unificado es el de
+mayor dispersión: pierde contra la ejecución secuencial cuando agrupa dos
 ResNet-50 y la supera por casi seis veces cuando agrupa quince MLP. Esa
-dispersión no es un defecto de la estrategia sino la expresión de su
-condición de uso: la fusión reparte un costo fijo por paso entre los
-sub-modelos del grupo, de modo que rinde en proporción a cuántos haya y a lo
-liviano que sea cada uno (\S\ref{sec:exp:discussion}). Compilar da vuelta ese
-orden: el Modelo Unificado pasa a ganar tiempo, energía y memoria a la vez, y
-MPS retrocede en las tres (\S\ref{sec:exp:discussion}). La elección de
-estrategia no es entonces separable de la decisión de compilar, y es el
-resultado con consecuencia práctica más inmediata de los que el capítulo
-anterior deja: quien fije primero una de las dos cosas está fijando la otra
-sin saberlo.
+dispersión no es un defecto de la estrategia sino la expresión de su condición
+de uso: la fusión reparte un costo fijo por paso entre los sub-modelos del
+grupo, de modo que rinde en proporción a cuántos haya y a lo liviano que sea
+cada uno (\S\ref{sec:exp:discussion}). Y donde la memoria es lo que limita, la
+elección no admite discusión: su pico crece como $K^{0.19}$ contra $K^{0.70}$ y
+$K^{0.57}$ (\S\ref{sec:exp:vram}).
 
 \textbf{Lo que no se ve mirando solo el tiempo.} Tres observaciones
 independientes apuntan en la misma dirección y son, quizá, el aporte más
@@ -52,11 +48,10 @@ concurrencia no ahorra energía ---el consumo es potencia por tiempo, y el
 \emph{baseline} paga en tiempo lo que ahorra en potencia---. La segunda es que la
 utilización de GPU que reportan las herramientas habituales no sirve para
 ordenar estrategias: en la carga más pesada del banco, la que más ocupa el
-dispositivo es la más lenta. Y la tercera es que la compilación estática no
-es una mejora uniforme: encarece el tiempo en las estrategias basadas en
-procesos ---que compilan todas a la vez, cada una con su propia caché, sin que
-ninguna aproveche lo que compilaron las demás--- y lo abarata en la que compila
-un único grafo para todo el grupo. El banco no detecta que la tasa a la que se
+dispositivo es la más lenta. Y la tercera es que la compilación no es una mejora
+uniforme: encarece el tiempo en las estrategias basadas en procesos ---que
+compilan todas a la vez, sin que ninguna aproveche lo que compilaron las
+demás--- y lo abarata en la que compila un único grafo para todo el grupo. El banco no detecta que la tasa a la que se
 amortiza dependa de la estrategia; lo que sí separa es cuánto hay que
 amortizar, y por lo tanto a partir de qué duración conviene.
 
@@ -69,7 +64,8 @@ acelerador algo más de la mitad del intervalo, que
 son precisamente las dos dimensiones que determinan cuánto trabajo adicional
 admite el mismo dispositivo. En el escenario que mide esta tesina ---un grupo
 de trabajos por vez--- esa holgura no se cobra. En uno donde los trabajos
-llegan de forma continua, es la diferencia entre admitirlos y rechazarlos.
+llegan de forma continua, es \textbf{la diferencia entre admitirlos y
+rechazarlos}.
 
 Cuánto de esa holgura se cobra en la práctica es una proyección sobre los picos
 medidos y no una medición: no descuenta la contención de los recursos internos
@@ -102,14 +98,15 @@ Unificado, con su ablación y con la mejora que de ella se desprende, los
 % -----------------------------------------------------------------------
 \textbf{Limitaciones.}
 Los resultados de esta tesina deben interpretarse en su contexto experimental.
-Tres repeticiones por celda y dos en la ablación caracterizan la variabilidad
-de forma limitada (\S\ref{sec:exp:setup}): las diferencias de pocos puntos
-porcentuales no se distinguen del ruido entre corridas.
+Tres repeticiones por celda y dos en la ablación acotan la resolución del banco:
+con un coeficiente de variación de alrededor del 1,5\,\% entre repeticiones
+(\S\ref{sec:exp:setup}), las diferencias por debajo de unos dos o tres puntos
+porcentuales no se separan del ruido.
 Una segunda salvedad afecta específicamente a MPS: sus clientes corren con el
 tope de \emph{streaming multiprocessors} que describe \S\ref{sec:method:mps}, y
 no con la configuración por defecto, que no impone ninguno. El sondeo reportado
-ahí descarta un efecto grande pero no uno chico, y el barrido completo queda
-pendiente.
+ahí descarta un efecto grande pero no uno chico; medirlo entra en la
+caracterización del techo que plantea \S\ref{sec:conclusions:future}.
 
 Los experimentos se realizaron además sobre una GPU sin carga externa, con un
 único usuario y un único dispositivo: es un escenario de laboratorio, y en
@@ -118,47 +115,16 @@ de otros usuarios degradarían el rendimiento de las estrategias concurrentes de
 formas que este banco no captura. El banco cubre un rango amplio de cargas pero
 permanece en el dominio del entrenamiento supervisado estándar ---arquitecturas
 de visión clásicas y \emph{datasets} de mediana escala--- y los experimentos de
-HPO usan espacios de búsqueda acotados ($K \leq 9$ configuraciones); en
-búsquedas mayores el costo de coordinación de Ray se amortizaría más
-favorablemente frente a MPS.
+HPO usan espacios de búsqueda acotados ($K \leq 9$ configuraciones).
 Finalmente, las conclusiones son directamente aplicables a GPUs NVIDIA con soporte CUDA MPS
 (disponible desde la arquitectura Kepler, con aislamiento por cliente desde Volta); la transferibilidad a otras arquitecturas o a GPUs de otros
 fabricantes requiere validación adicional \cite{nvidia_mps}.
 
-Hay además seis salvedades que el capítulo anterior declara en el lugar donde
-cada una aparece, y que juntas acotan el alcance de lo que se afirma más de lo
-que lo hace cualquiera por separado. La primera es que el efecto de compilar y
-el de los \emph{ambient streams} están confundidos en el Modelo Unificado, con
-la acotación que la ablación sobre la L4 les pone: entre un $-0{,}7$ y un
-$+1{,}3$\,\% para el término de \emph{streams}, dentro del ruido de dos
-corridas, de modo que la salvedad queda acotada y no abierta
-(\S\ref{sec:exp:compile}). La segunda
-es que los mecanismos que se proponen para explicar los resultados ---la
-amortización del \emph{warm-up}, la contención de \emph{streaming
-multiprocessors}, el costo de coordinación--- se infieren de métricas agregadas
-y no de una traza de \emph{kernels}: son la lectura más económica de lo medido,
-no una observación directa. La tercera es que la ablación corre sobre una L4,
-con dos repeticiones y únicamente sobre el Modelo Unificado, de modo que aísla
-la contribución de cada mecanismo dentro de esa estrategia pero no verifica que
-el orden entre las cuatro se transfiera a otra generación de GPU. La cuarta es
-que la implementación no incluye el \emph{Model Separator} ni tres de las
-cuatro políticas de planificación entre sub-modelos
-(\S\ref{sec:method:unified}), lo cual es razonable en cargas homogéneas ---todos
-los sub-modelos terminan casi a la vez--- pero deja sin medir el escenario
-heterogéneo, que es justamente donde esas piezas rinden. Y la
-quinta es que la recomendación de Ray para búsqueda de hiperparámetros es
-condicional: descansa en la poda, y la poda cuesta calidad cuando el espacio de
-búsqueda es chico (\S\ref{sec:exp:hpo}). Y la sexta es que en los ensambles los
-$K$ miembros comparten el \emph{pipeline} de carga y con él la permutación y el
-aumento de los lotes, de modo que lo verificado es la calidad de cada miembro
-por separado y no la del comité agregado, que no se midió
-(\S\ref{sec:exp:quality}).
-
 % -----------------------------------------------------------------------
 % Cierre
 % -----------------------------------------------------------------------
-Lo que este trabajo deja no es una estrategia ganadora sino un criterio. Las
-cuatro formas de ejecutar un grupo de entrenamientos en una sola GPU se ordenan
+Lo que este trabajo deja no es una estrategia ganadora sino un criterio. El
+\emph{baseline} y las tres estrategias se ordenan
 por cuánto de su trabajo pueden compartir ---el contexto CUDA, el
 \emph{pipeline} de datos, el grafo compilado--- y no por cómo se reparten el
 dispositivo entre ellas. La ejecución secuencial no comparte nada y tampoco
@@ -168,26 +134,29 @@ código; y el Modelo Unificado comparte además el \emph{pipeline} de datos y el
 grafo, cuando la carga se lo permite. De ahí que rinda en proporción a cuánto
 haya para repartir, y que pierda donde no hay con quién ---dos ResNet-50 son el
 caso--- o donde la carga le niega lo que comparte: en validación cruzada cada
-pliegue lleva su propio \emph{pipeline}, y ahí su ventaja se achica ---no
-porque la carga lo impida, sino porque esta implementación no lo comparte entre
-pliegues---.
+pliegue lleva su propio \emph{pipeline}, y ahí su ventaja se achica ---los
+pliegues no comparten un lote común, de modo que compartir el \emph{loader}
+exigiría enmascarar por sub-modelo y aceptar tamaños de lote efectivos
+desiguales---.
 
-Ese único criterio explica las tres observaciones cruzadas de más arriba, que
-mirada de a una parecen anomalías: son el mismo mecanismo visto desde tres
-métricas.
+Ese único criterio explica las tres observaciones cruzadas del comienzo del
+capítulo ---que el orden por energía no sea el del tiempo, que la utilización no
+ordene estrategias, y que compilar no rinda igual en todas---, que miradas de a
+una parecen anomalías: son el mismo mecanismo visto desde tres métricas.
 
 Y tiene una consecuencia que excede al banco. Sobre una GPU de gama media, sin
 infraestructura adicional y sin tocar el \emph{stack} CUDA, un grupo de quince
 entrenamientos pequeños se completa en menos de una quinta parte del tiempo que
 cuesta ejecutarlos de a uno, con una sexta parte de la energía y ocupando la
 memoria de uno solo. Lo que hace falta para llegar ahí no es más hardware: es
-reconocer, en la carga que se tiene, qué parte del trabajo es la misma para
-todos.
+\textbf{reconocer, en la carga que se tiene, qué parte del trabajo es la misma
+para todos}.
 
 
 % -----------------------------------------------------------------------
 
 \section{Trabajo futuro}
+\label{sec:conclusions:future}
 
 A partir de las limitaciones identificadas, se proponen las siguientes líneas
 de trabajo futuro. Ninguna basta con implementarla: hay que medir qué aporta.
@@ -279,8 +248,7 @@ ninguno.
     primera es el efecto del tamaño del modelo: en tres de los cuatro
     contrastes que lo aíslan cambia también el \emph{dataset}, de modo que
     repetir la escalera de tamaños sobre uno solo es lo que separaría las dos
-    cosas ---y de eso depende que el tamaño ordene a una estrategia y no a las
-    otras, que es una de las conclusiones que este capítulo sostiene---. La
+    cosas. La
     segunda es por qué los \emph{streams} rinden en E17 y no en E16: hay dos
     explicaciones candidatas ---un cuello en la carga de datos, o
     arquitecturas demasiado dispares para solaparse--- y las cifras de

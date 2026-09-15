@@ -67,7 +67,7 @@ la ejecución \emph{secuencial} como \emph{baseline}, el servicio
 concurrentes con \emph{Ray}, y una implementación propia del enfoque de
 UnifiedNN~\cite{unifiednn} ---a la que llamamos \emph{Modelo Unificado}---,
 desarrollada desde cero dado que sus autores no publicaron el código
-original. Cada estrategia se evalúa con y sin compilación estática
+original. Cada estrategia se evalúa con y sin compilación
 (\texttt{torch.compile}) y los resultados se analizan en cinco dimensiones:
 tiempo de ejecución, eficiencia energética, memoria en VRAM, utilización de
 GPU y la invariancia de la calidad del entrenamiento.
@@ -89,14 +89,10 @@ Las contribuciones principales de esta tesina son:
     que ninguna estrategia degrade de forma medible lo que el modelo aprende,
     contrastando \emph{accuracy} y pérdida contra el ruido propio del
     \emph{baseline} en las cargas que entrenan todas las configuraciones hasta
-    el final, algo que los trabajos previos rara vez reportan. Se evalúa cada estrategia con y sin
-    compilación estática (\texttt{torch.compile}), lo que revela un efecto que
-    ningún trabajo previo estudia: la compilación es un costo fijo que se
-    amortiza con la duración del entrenamiento, y el banco no detecta que la
-    tasa a la que se amortiza dependa de la estrategia. Lo que la estrategia
-    cambia es el punto de equilibrio ---cuánto tiene que durar una corrida para
-    que compilar convenga---, y ese punto separa al Modelo Unificado de las
-    otras dos estrategias concurrentes por un factor de cinco.
+    el final, algo que los trabajos previos rara vez reportan. Se evalúa cada
+    estrategia con y sin compilación, un cruce que ningún trabajo previo
+    estudia y que revela que compilar no es una mejora uniforme sino un costo
+    fijo cuya conveniencia depende de cuánto dure el entrenamiento.
 
     \item \textbf{Una implementación independiente del Modelo Unificado}
     propuesto por UnifiedNN \cite{unifiednn}, dado que sus autores no
@@ -106,7 +102,5 @@ Las contribuciones principales de esta tesina son:
     acompañada de una ablación que cuantifica el aporte de cada uno de sus
     componentes. Esa ablación identifica además una
     mejora aplicable al diseño original: la asignación de un \emph{stream} CUDA por
-    \emph{bucket}, que el \emph{paper} no contempla en ningún momento, rinde
-    $1.47\times$ con un 33\,\% menos de energía sobre su propia carga de
-    referencia.
+    \emph{bucket}, que el \emph{paper} no contempla en ningún momento.
 \end{enumerate}

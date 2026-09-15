@@ -80,16 +80,12 @@ mitad.
 La carga de datos se vuelve un cuello de botella si la GPU consume
 \emph{minibatches} más rápido de lo que la CPU los prepara; el
 \texttt{DataLoader} de PyTorch lo mitiga con varios procesos trabajadores
-(\emph{workers}). En ejecución concurrente el total de \emph{workers} de los
-\emph{jobs} activos compite por los mismos núcleos, y es una de las
-restricciones que resuelve el estimador de concurrencia
-(\S\ref{sec:method:estimator}).
-
-Una métrica natural de rendimiento es el \emph{throughput}: la cantidad de
-muestras procesadas por segundo (samples/s). Para comparar estrategias de
-ejecución concurrente, el \emph{throughput} \emph{agregado} ---la suma de muestras
-por segundo de todos los \emph{jobs} activos--- mide cuánto trabajo útil realiza el
-sistema por unidad de tiempo.
+(\emph{workers}). Cada uno es un proceso aparte, con su propia copia de las
+transformaciones y de los \emph{buffers} de lote, de modo que suma a la huella
+de RAM del anfitrión lo que descarga de la GPU. En ejecución concurrente los
+\emph{workers} de los \emph{jobs} activos compiten además por los mismos
+núcleos, y las dos cosas son restricciones que resuelve el estimador de
+concurrencia (\S\ref{sec:method:estimator}).
 
 % -----------------------------------------------------------------------
 \section{PyTorch y compilación de modelos}
@@ -109,8 +105,15 @@ operación por separado. El grafo queda condicionado a los tipos y las formas de
 las entradas: una forma que cambia durante el entrenamiento se paga en
 recompilaciones y no una sola vez.
 
-\textbf{CUDA Graphs.} Una optimización adicional habilitada por
-\texttt{torch.compile} en la rama de compilación del Modelo Unificado son los
+\textbf{Modos de compilación.} \texttt{torch.compile} admite varios modos que
+deciden hasta dónde llega la optimización. El modo por defecto genera los
+\emph{kernels} y los sigue despachando uno por uno desde la CPU. El modo
+\texttt{reduce-overhead} agrega la captura en un CUDA Graph, de modo que el
+paso entero se reproduce con una sola llamada. En los dos casos la compilación
+es en tiempo de ejecución y las guardas siguen vigentes: lo que el modo cambia
+es qué se hace con el grafo una vez trazado, no cuándo se traza.
+
+\textbf{CUDA Graphs.} Lo que el modo \texttt{reduce-overhead} agrega son los
 \emph{CUDA Graphs}~\cite{cuda_graphs}. En modo \emph{eager} cada operación
 lanzada desde la CPU cuesta una llamada al \emph{driver}, del orden de unos
 pocos microsegundos por \emph{kernel}; CUDA Graphs capturan la secuencia
@@ -118,9 +121,11 @@ completa durante una ejecución de calentamiento y la reproducen después con un
 única llamada, cualquiera sea el número de \emph{kernels}. Eso exige un grafo
 estático ---mismas formas, misma secuencia--- a lo largo de los
 \emph{minibatches}, y la captura no ocurre por el solo hecho de compilar: hay
-que pedirla, y sólo se sostiene si el paso cumple esa condición. Descartar el último \emph{minibatch} incompleto de cada época es
-lo que la garantiza, y es la razón por la que la rama compilada del Modelo
-Unificado lo hace (\S\ref{sec:method:unified}).
+que pedirla, y sólo se sostiene si el paso cumple esa condición. Descartar el
+último \emph{minibatch} incompleto de cada época es lo que la garantiza, y es la
+razón por la que la rama compilada del Modelo Unificado lo hace
+(\S\ref{sec:method:unified}); lo que ese descarte cambia en las muestras que un
+sub-modelo ve está acotado en la Proposición~\ref{prop:apx:drop}.
 
 \textbf{Transformaciones funcionales: vmap y functional\_call.}
 \texttt{torch.func.vmap}~\cite{pytorch_vmap} vectoriza una función sobre un
@@ -168,8 +173,8 @@ generalización con más robustez que con un único corte. Los trabajos siguen
 siendo independientes, pero ya no comparten datos.
 
 \textbf{Optimización de hiperparámetros (HPO)}: $K$ \emph{trials} con
-configuraciones distintas ---tasa de aprendizaje, \textbf{tamaño de
-\emph{minibatch}}, decaimiento de pesos--- evaluadas sobre un conjunto de
+configuraciones distintas ---tasa de aprendizaje, tamaño de
+\emph{minibatch}, decaimiento de pesos--- evaluadas sobre un conjunto de
 validación. Acá el espacio de búsqueda deja fija la arquitectura, que es lo que
 mantiene homogénea a la carga; una búsqueda que la varíe cae del lado
 heterogéneo.
@@ -178,8 +183,7 @@ eliminar temprano los menos prometedores (\S\ref{sec:prev:hpo}).
 
 \textbf{Entrenamiento multi-modelo (heterogéneo).} Modelos de arquitecturas
 distintas sobre \emph{datasets} diferentes en un mismo grupo, posiblemente con
-duraciones dispares: la heterogeneidad impide vectorizar el \emph{forward pass}
-de forma conjunta. Es el escenario que considera UnifiedNN~\cite{unifiednn} y el
+duraciones dispares. Es el escenario que considera UnifiedNN~\cite{unifiednn} y el
 de E16 y E17, los dos experimentos que sostienen el estudio de ablación
 (\S\ref{sec:method:unified}).
 
@@ -348,11 +352,14 @@ pequeños rara vez saturan los SMs por separado, mientras que un solo
 \emph{kernel} de $K \cdot b$ muestras aprovecha las primitivas optimizadas del
 hardware. Se reemplaza un \emph{kernel} por operador y por modelo por un
 \emph{kernel} por operador; el número de operadores no cambia.
-HFTA~\cite{hfta} es la realización canónica de esta idea.
-
-En PyTorch se obtiene sin reescribir los operadores a mano, apilando parámetros
-y aplicando \texttt{vmap} (\S\ref{sec:prev:pytorch}), al precio de exigir que
-los $K$ sub-modelos tengan idéntica estructura de parámetros.
+HFTA~\cite{hfta} es la realización canónica de esta idea: una biblioteca sobre
+PyTorch con la regla de \emph{batching} de cada operador derivada a mano, para
+que la fusión caiga en primitivas que cuDNN y XLA ya optimizan; a cambio, el
+modelo se escribe con sus capas. Esas reglas hoy las trae el propio PyTorch, y
+\texttt{vmap} (\S\ref{sec:prev:pytorch}) las aplica sobre módulos sin
+modificar; HFTA las derivó, presumiblemente, porque esas transformaciones son
+posteriores. La restricción es la misma para las dos: los $K$ sub-modelos deben
+compartir estructura.
 
 \textbf{Pérdida fusionada.} La vectorización deja $K$ salidas apiladas en un
 mismo tensor, y con ellas se puede calcular una \emph{pérdida fusionada}: en
@@ -365,7 +372,7 @@ recorridos del grafo.
 forma no existe operador en lote posible. En ese caso se los agrupa en
 \emph{buckets} por arquitectura y cada \emph{bucket} se emite a un \emph{stream} CUDA
 distinto (\S\ref{sec:prev:gpu}), de modo que sus \emph{kernels} puedan solaparse en
-los SMs. Acá el solapamiento no requiere MPS: todos los \emph{streams}
+los SMs. El solapamiento no requiere MPS: todos los \emph{streams}
 pertenecen al mismo contexto, por lo que no hay multiplexación temporal entre
 contextos que evitar.
 

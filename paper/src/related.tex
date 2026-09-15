@@ -70,9 +70,12 @@ nivel de aplicación ni la fusión de los entrenamientos en un único proceso.
 % -----------------------------------------------------------------------
 
 Los sistemas de esta familia deciden \emph{cuándo} y \emph{con cuánta
-memoria} corre cada entrenamiento. Ray Tune~\cite{raytune} pertenece también a
-ella, pero se trata en detalle en el Capítulo~\ref{sec:method} porque es una
-de las estrategias evaluadas y no un trabajo con el que se contrasta.
+memoria} corre cada entrenamiento. Ray~\cite{ray, raytune} pertenece también
+a ella: un \emph{framework} de ejecución distribuida que reparte los
+\emph{jobs} entre actores según los recursos que cada uno declara, sin
+modificaciones al código de usuario. Su arquitectura se detalla en
+\S\ref{sec:prev:ray}, y la estrategia que se evalúa sobre ella en
+\S\ref{sec:method:ray}.
 
 Salus~\cite{salus} introduce dos primitivas de compartición fina para
 aplicaciones de aprendizaje profundo: \emph{fast job switching}, que permite
@@ -123,7 +126,7 @@ límite de una iteración, reasignar memoria entre \emph{jobs} según su fase y
 solapar transferencias con cómputo conociendo la estructura del modelo. MPS y
 Ray, en cambio, operan desde afuera: no ven las reservas de memoria del
 \emph{framework}, no pueden expropiar en el límite de una iteración ---la
-granularidad de Ray Tune es el \emph{checkpoint} de época--- ni conocen la
+granularidad es el \emph{checkpoint} de época--- ni conocen la
 estructura interna del modelo, y a cambio son aplicables sin modificación a
 cualquier código PyTorch existente. Esa
 diferencia arquitectural es la que hace que sus
@@ -164,15 +167,10 @@ cargas queda pendiente.
 Ni la vectorización ni la separabilidad del gradiente bajo pérdida fusionada
 son aportes de este trabajo: la documentación de PyTorch recomienda las mismas
 primitivas para evaluar un ensamble~\cite{pytorch_ensembling}, y HFTA deriva la
-separabilidad para su fusión~\cite{hfta}. Lo que ninguno de los dos cubre es el
-paso completo. El tutorial se detiene en las predicciones ---no hay pérdida, ni
-\emph{backward}, ni optimizador---, y HFTA reconstruye el gradiente y da por
-sentado que con eso la trayectoria coincide, cuando el paso tiene términos que
-el gradiente no gobierna. Tampoco lo cubre UnifiedNN, que conserva un
-optimizador y una pérdida por sub-modelo y por lo tanto no se plantea la
-pregunta. El Apéndice~\ref{sec:apx:algebra} establece las condiciones que
-faltan ---cuándo la identidad del gradiente implica la de la trayectoria, y qué
-estado del \emph{forward} puede romperla--- y dónde quedan aseguradas.
+separabilidad para su fusión~\cite{hfta}. Lo que ninguno de los dos cubre es
+el paso completo ---el tutorial se detiene en las predicciones, y HFTA razona
+sobre el gradiente---; el Apéndice~\ref{sec:apx:algebra} establece las
+condiciones que faltan.
 
 UnifiedNN~\cite{unifiednn} aborda el mismo problema ---el entrenamiento
 concurrente de múltiples modelos en una GPU--- desde una arquitectura
@@ -191,9 +189,9 @@ medida de grupo, y \S\ref{sec:method:unified} la traduce a la unidad que este
 trabajo compara.
 
 Un aspecto que ninguno de estos trabajos aborda es la interacción entre la
-concurrencia y la compilación estática de modelos
+concurrencia y la compilación de modelos
 (\S\ref{sec:prev:pytorch}). Tanto HFTA como UnifiedNN se evalúan sin ella, y
-no encontramos trabajos que estudien cómo la compilación estática interactúa con
+no encontramos trabajos que estudien cómo la compilación interactúa con
 estrategias de concurrencia. Esta tesina cubre esa brecha con un diseño cruzado: las cuatro
 estrategias por las dos configuraciones de compilación sobre los mismos quince
 experimentos, que es lo que permite estimar el efecto de cada factor y su
