@@ -338,6 +338,11 @@ partición del \emph{dataset}, mientras que en validación cruzada cada uno reci
 la suya. Esa diferencia decide cuánto hay para compartir, y con ella el margen
 de cada estrategia, así que conviene leerlas por separado.
 
+\FloatBarrier
+
+\textbf{Ensamble.} Es donde el Modelo Unificado rinde mejor, y donde el banco
+permite ver por qué.
+
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/speedup_ensemble.png}
@@ -356,8 +361,7 @@ compilar.}
 \input{src/table_base_ensemble.tex}
 \end{table}
 
-\textbf{Ensamble.} Es donde el Modelo Unificado rinde mejor, y donde el banco
-permite ver por qué. En los tres pares que aíslan $K$
+En los tres pares que aíslan $K$
 (\S\ref{sec:exp:design}) el Modelo Unificado mejora al crecer $K$ mientras MPS
 y Ray apenas se mueven (Tabla~\ref{tab:base_ensemble}), y el efecto es del
 mismo signo en las tres clases de tamaño.
@@ -392,6 +396,14 @@ muy por encima del punto de equilibrio de esta estrategia
 En los cuatro ensambles que no son el par del MLP ---E01, E02, E03 y
 E04--- la estrategia más efectiva sin compilar es MPS ($1.43$--$1.68\times$),
 con Ray algo por detrás en los cuatro.
+\FloatBarrier
+
+\textbf{Validación cruzada.} Acá el ahorro del \emph{loader} no está
+disponible, porque cada pliegue entrena sobre su propia partición, y con él se
+va la ventaja del Modelo Unificado: sin compilar, MPS lidera los cinco
+experimentos ---entre $1.31\times$ en E08 y $2.48\times$ en E09---, con Ray a
+distancia indistinguible de la variabilidad entre corridas en E07 y E09 y algo
+por detrás en los otros tres, y el Modelo Unificado entre $1.04$ y $1.67\times$.
 
 \begin{figure}[!htbp]
     \centering
@@ -408,12 +420,7 @@ misma forma que la Tabla~\ref{tab:base_ensemble}.}
 \input{src/table_base_cv.tex}
 \end{table}
 
-\textbf{Validación cruzada.} Acá el ahorro del \emph{loader} no está
-disponible, porque cada pliegue entrena sobre su propia partición, y con él se
-va la ventaja del Modelo Unificado: sin compilar, MPS lidera los cinco
-experimentos ---entre $1.31\times$ en E08 y $2.48\times$ en E09---, con Ray a
-distancia indistinguible de la variabilidad entre corridas en E07 y E09 y algo
-por detrás en los otros tres, y el Modelo Unificado entre $1.04$ y $1.67\times$. Es el
+Es el
 mismo mecanismo del apartado anterior leído al revés: lo que en un ensamble se
 comparte, en validación cruzada se replica.
 Compilar da vuelta ese resultado en los cinco. El Modelo Unificado pasa a
@@ -435,12 +442,6 @@ $0.94\times$ del Modelo Unificado son el mejor de cuatro resultados malos. Lo
 que decide de qué lado cae cada experimento es si las épocas son lo bastante
 largas como para recuperar el \emph{warm-up} que queda
 (Figuras~\ref{fig:speedup_ensemble} y~\ref{fig:speedup_cv}).
-
-
-
-
-
-
 % -----------------------------------------------------------------------
 
 \subsection{Búsqueda de hiperparámetros}
