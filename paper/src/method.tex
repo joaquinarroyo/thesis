@@ -561,7 +561,9 @@ y \emph{rama compile} y que se contrastan en la ablación
 adelante: la captura de CUDA~Graphs no tolera la asignación dinámica de
 \emph{streams}.
 
-\textbf{Extensión 1 --- vmap} (\emph{intra-bucket}). Para $K > 1$ dentro de un \emph{bucket},
+\subsection*{Extensión 1 --- vmap (\emph{intra-bucket})}
+
+Para $K > 1$ dentro de un \emph{bucket},
 los parámetros de los $K$ sub-modelos se apilan y el \emph{forward pass} pasa a
 despachar una invocación por operación en lugar de $K$
 (Figura~\ref{fig:diag-vmap}):
@@ -749,7 +751,9 @@ siguen de que los $K$ sub-modelos pasen a compartir un mismo despacho.
   línea de trabajo futuro (Capítulo~\ref{sec:conclusions}).
 \end{itemize}
 
-\textbf{Extensión 2 --- \emph{Streams}} (\emph{inter-bucket}, rama \emph{streams}). Como el trabajo original no
+\subsection*{Extensión 2 --- \emph{Streams} (\emph{inter-bucket}, rama \emph{streams})}
+
+Como el trabajo original no
 contempla el uso de \emph{streams}, los \emph{kernels} de todos sus sub-modelos se emiten
 al \emph{default CUDA stream} y quedan serializados: aunque los
 \emph{buckets} son matemáticamente independientes, la GPU los procesa uno a la
@@ -831,7 +835,9 @@ la cantidad de lanzamientos que cada \emph{stream} debe encolar.
   \label{fig:diag-streams}
 \end{figure}
 
-\textbf{Extensión 3 --- \emph{Compile}} (\emph{intra-bucket}, rama \emph{compile}). Se aplica
+\subsection*{Extensión 3 --- \emph{Compile} (\emph{intra-bucket}, rama \emph{compile})}
+
+Se aplica
 \texttt{torch.compile}~\cite{ansel2024pytorch2} sobre el \emph{forward} de cada
 \emph{bucket}, lo que permite a TorchInductor emitir el grafo como un
 CUDA~Graph~\cite{nvidia_cuda_graphs} y pasar a modo \emph{graph replay} a
@@ -873,8 +879,9 @@ optimización. Al comparar configuraciones compiladas se contrastan entonces
 despliegues completos, y no un mismo tratamiento aplicado a cuatro
 estrategias.
 
-\textbf{Extensión 4 --- Fused \emph{loss}} (\emph{intra-bucket}, compatible con ambas
-ramas). Sin esta
+\subsection*{Extensión 4 --- Fused \emph{loss} (\emph{intra-bucket}, ambas ramas)}
+
+Sin esta
 extensión, la pérdida enmascarada del \emph{bucket} se obtiene con $K$ llamadas
 independientes que se suman; con ella, en un único \emph{kernel} sobre el tensor
 apilado. La diferencia es únicamente cómo se computa esa suma: la extensión no
