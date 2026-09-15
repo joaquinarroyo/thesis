@@ -803,12 +803,6 @@ lejísimos de los 16\,GB del dispositivo: no hay presión de memoria ni
 es el costo fijo de la vectorización repartido entre solo dos sub-modelos.
 
 
-El perfil de la Figura~\ref{fig:profile_vram} dice lo mismo por acumulación y
-en el orden inverso al del tiempo: por debajo de $1.25\times$ el pico del
-\emph{baseline} quedan 11 corridas del Modelo Unificado, 1 de MPS y ninguna de
-Ray. Es la separación más limpia de todo el capítulo: no hay solapamiento entre
-las curvas.
-
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.82\textwidth]{tradeoff_profile_vram.png}
@@ -819,12 +813,12 @@ las curvas.
     \label{fig:profile_vram}
 \end{figure}
 
+El perfil de la Figura~\ref{fig:profile_vram} dice lo mismo por acumulación y
+en el orden inverso al del tiempo: por debajo de $1.25\times$ el pico del
+\emph{baseline} quedan 11 corridas del Modelo Unificado, 1 de MPS y ninguna de
+Ray. Es la separación más limpia de todo el capítulo: no hay solapamiento entre
+las curvas.
 
-Los picos por experimento admiten además una lectura conjunta. Ordenados
-contra la cantidad de \emph{jobs} del grupo, los mismos puntos admiten un ajuste
-(Figura~\ref{fig:vram_law}) cuyo exponente ubica a cada estrategia
-entre los dos extremos que delimitan lo posible: pagar la memoria de cada
-\emph{job} o pagar la de uno solo.
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{tradeoff_vram_law.png}
@@ -836,6 +830,12 @@ entre los dos extremos que delimitan lo posible: pagar la memoria de cada
     horizontal.}
     \label{fig:vram_law}
 \end{figure}
+
+Los picos por experimento admiten además una lectura conjunta. Ordenados
+contra la cantidad de \emph{jobs} del grupo, los mismos puntos admiten un ajuste
+(Figura~\ref{fig:vram_law}) cuyo exponente ubica a cada estrategia
+entre los dos extremos que delimitan lo posible: pagar la memoria de cada
+\emph{job} o pagar la de uno solo.
  La comparación que tiene sentido es dentro de
 cada columna, entre estrategias que corrieron la misma cantidad de
 \emph{jobs}. MPS crece como $K^{0.70}$ y Ray como

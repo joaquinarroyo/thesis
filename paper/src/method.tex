@@ -466,16 +466,50 @@ lo que sigue ---el agrupamiento por homogeneidad y la máscara de época--- y se
 describen primero; sobre ellos, las cuatro extensiones abordan directamente las
 tres carencias.
 
-\textbf{Agrupación por homogeneidad.} Los $K$ \emph{jobs} se clasifican en
-\emph{buckets} según su homogeneidad estructural: dos \emph{jobs} pertenecen al
-mismo \emph{bucket} si comparten modelo, \emph{dataset}, tamaño de \emph{minibatch}, tarea y
-configuración del optimizador. Con esta clave, todos los \emph{jobs} del \emph{bucket}
-tienen la misma forma de tensores de entrada y salida. Un \emph{bucket} puede
-contener \emph{jobs} con distintos hiperparámetros (tasa de aprendizaje, semilla)
-siempre que la forma de los tensores no varíe. En cargas homogéneas
-(ensambles, CV, HPO con misma arquitectura), todos los \emph{jobs} forman un único
-\emph{bucket}; en cargas heterogéneas (E16, E17), cada par modelo-dataset forma su
-propio \emph{bucket} (Figura~\ref{fig:diag-buckets}).
+\begin{itemize}
+  \item \emph{Agrupación por homogeneidad.} Los $K$ \emph{jobs} se clasifican en
+  \emph{buckets} según su homogeneidad estructural: dos \emph{jobs} pertenecen al
+  mismo \emph{bucket} si comparten modelo, \emph{dataset}, tamaño de \emph{minibatch}, tarea y
+  configuración del optimizador. Con esta clave, todos los \emph{jobs} del \emph{bucket}
+  tienen la misma forma de tensores de entrada y salida. Un \emph{bucket} puede
+  contener \emph{jobs} con distintos hiperparámetros (tasa de aprendizaje, semilla)
+  siempre que la forma de los tensores no varíe. En cargas homogéneas
+  (ensambles, CV, HPO con misma arquitectura), todos los \emph{jobs} forman un único
+  \emph{bucket}; en cargas heterogéneas (E16, E17), cada par modelo-dataset forma su
+  propio \emph{bucket} (Figura~\ref{fig:diag-buckets}).
+
+  \item \emph{Máscara de época.} Dos de las extensiones dependen de un mecanismo que
+  no es una extensión en sí: no puede activarse ni desactivarse, es parte del
+  diseño base y se sigue de una decisión de la clave de \emph{bucketing}. Como \texttt{epochs}
+  queda deliberadamente fuera de esa clave ---incluirlo fragmentaría en \emph{buckets}
+  unitarios cualquier búsqueda que barra el número de épocas, que es donde la
+  fusión más rinde---, dos trabajos con la misma arquitectura y distinto
+  presupuesto de épocas comparten \emph{bucket}. Cuando uno agota el suyo, la máscara
+  $m_i = 0$ anula su contribución a la pérdida del \emph{bucket}
+  \begin{equation}
+    \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i)
+  \end{equation}
+  y su tasa de aprendizaje se congela, mientras el sub-modelo sigue consumiendo lotes para que la forma del
+  tensor despachado no cambie. Que hagan falta las dos cosas ---la máscara sola no
+  alcanza para dejar quieto un sub-modelo terminado--- es la
+  Proposición~\ref{prop:apx:freeze}.
+
+  Esa forma constante es lo que hace posible la captura de CUDA~Graphs en la
+  rama \emph{compile}: si el grupo se encogiera al terminar cada sub-modelo, el grafo
+  se invalidaría y habría que recapturarlo en cada finalización, anulando el
+  beneficio. La máscara es, en ese sentido, un mecanismo de corrección que
+  además preserva la condición que la compilación necesita, y opera dentro del
+  \emph{bucket} porque el \emph{bucket} es la unidad sobre la que se apilan los parámetros, se
+  construye el optimizador y se compila el \emph{forward}.
+
+  Mantener esa forma tiene un costo: aunque $m_i = 0$ anula la contribución del
+  sub-modelo $i$ a la pérdida, su paso de \emph{backward} se ejecuta igualmente y
+  propaga gradientes nulos. Eliminarlo exigiría reconstruir el grafo de cómputo
+  en cada finalización, que es justamente lo que impediría capturar el
+  CUDA~Graph. El costo es proporcional a la dispersión de los tiempos de
+  convergencia dentro del \emph{bucket}, y nulo cuando todos sus sub-modelos comparten
+  presupuesto de épocas.
+\end{itemize}
 
 \begin{figure}[!htbp]
   \centering
@@ -518,38 +552,6 @@ propio \emph{bucket} (Figura~\ref{fig:diag-buckets}).
     E12.}
   \label{fig:diag-buckets}
 \end{figure}
-
-\textbf{Máscara de época.} Dos de las extensiones dependen de un mecanismo que
-no es una extensión en sí: no puede activarse ni desactivarse, es parte del
-diseño base y se sigue de una decisión de la clave de \emph{bucketing}. Como \texttt{epochs}
-queda deliberadamente fuera de esa clave ---incluirlo fragmentaría en \emph{buckets}
-unitarios cualquier búsqueda que barra el número de épocas, que es donde la
-fusión más rinde---, dos trabajos con la misma arquitectura y distinto
-presupuesto de épocas comparten \emph{bucket}. Cuando uno agota el suyo, la máscara
-$m_i = 0$ anula su contribución a la pérdida del \emph{bucket}
-\begin{equation}
-  \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i)
-\end{equation}
-y su tasa de aprendizaje se congela, mientras el sub-modelo sigue consumiendo lotes para que la forma del
-tensor despachado no cambie. Que hagan falta las dos cosas ---la máscara sola no
-alcanza para dejar quieto un sub-modelo terminado--- es la
-Proposición~\ref{prop:apx:freeze}.
-
-Esa forma constante es lo que hace posible la captura de CUDA~Graphs en la
-rama \emph{compile}: si el grupo se encogiera al terminar cada sub-modelo, el grafo
-se invalidaría y habría que recapturarlo en cada finalización, anulando el
-beneficio. La máscara es, en ese sentido, un mecanismo de corrección que
-además preserva la condición que la compilación necesita, y opera dentro del
-\emph{bucket} porque el \emph{bucket} es la unidad sobre la que se apilan los parámetros, se
-construye el optimizador y se compila el \emph{forward}.
-
-Mantener esa forma tiene un costo: aunque $m_i = 0$ anula la contribución del
-sub-modelo $i$ a la pérdida, su paso de \emph{backward} se ejecuta igualmente y
-propaga gradientes nulos. Eliminarlo exigiría reconstruir el grafo de cómputo
-en cada finalización, que es justamente lo que impediría capturar el
-CUDA~Graph. El costo es proporcional a la dispersión de los tiempos de
-convergencia dentro del \emph{bucket}, y nulo cuando todos sus sub-modelos comparten
-presupuesto de épocas.
 
 \textbf{Extensiones sobre el \emph{paper} original.} Sobre ese diseño, esta
 implementación agrega cuatro extensiones. Dos de ellas
@@ -953,65 +955,64 @@ Las tres piezas que siguen no son extensiones y no entran en la ablación: son
 componentes activos en todas las configuraciones, que se describen acá porque
 condicionan lo que se mide.
 
-\textbf{DataLoader compartido.} Dentro de un \emph{bucket}, todos los \emph{jobs}
-comparten el mismo objeto DataLoader cuando sus configuraciones de partición
-coinciden. Esto elimina la duplicación de procesos de carga de datos: en lugar
-de $K$ DataLoaders corriendo en paralelo ---cada uno con sus propios
-\emph{workers} de prefetch---, un único DataLoader alimenta a todos los
-sub-modelos del \emph{bucket}. La reducción en el uso de CPU y RAM del sistema es
-proporcional a $K$, aliviando una de las principales fuentes de presión de
-recursos en cargas con muchos \emph{jobs} pequeños.
+\begin{itemize}
+  \item \emph{DataLoader compartido.} Dentro de un \emph{bucket}, todos los \emph{jobs}
+  comparten el mismo objeto DataLoader cuando sus configuraciones de partición
+  coinciden. Esto elimina la duplicación de procesos de carga de datos: en lugar
+  de $K$ DataLoaders corriendo en paralelo ---cada uno con sus propios
+  \emph{workers} de prefetch---, un único DataLoader alimenta a todos los
+  sub-modelos del \emph{bucket}. La reducción en el uso de CPU y RAM del sistema es
+  proporcional a $K$, aliviando una de las principales fuentes de presión de
+  recursos en cargas con muchos \emph{jobs} pequeños.
 
-La condición no se cumple en todas las cargas: en ensambles y en
-HPO los $K$ sub-modelos ven la misma partición y el \emph{loader} se comparte,
-pero en validación cruzada cada uno entrena sobre un pliegue distinto y por lo
-tanto mantiene el suyo. Ese es el motivo por el que el ahorro de carga aparece
-en unas cargas y no en otras.
+  La condición no se cumple en todas las cargas: en ensambles y en
+  HPO los $K$ sub-modelos ven la misma partición y el \emph{loader} se comparte,
+  pero en validación cruzada cada uno entrena sobre un pliegue distinto y por lo
+  tanto mantiene el suyo. Ese es el motivo por el que el ahorro de carga aparece
+  en unas cargas y no en otras.
 
-\textbf{\emph{Scheduler} \emph{round-robin} a nivel de época.} El \emph{scheduler} reproduce la
-política \emph{round-robin} del \emph{paper} original: los \emph{buckets} rotan en turnos, y cada \emph{bucket}
-procesa todas sus iteraciones de una época antes de ceder el turno al
-siguiente. Este esquema es \emph{non-preemptive}: una vez que un \emph{bucket}
-comienza una época, la completa íntegramente. Cuando los sub-modelos de un
-\emph{bucket} tienen distinta duración de entrenamiento, los que terminan antes
-dejan de contribuir a la pérdida mediante la máscara $m_i = 0$, pero el
-\emph{bucket} sigue avanzando hasta que todos sus sub-modelos completan sus épocas.
-A diferencia del \emph{paper} original, que ofrece cuatro políticas de planificación
-(FCFS, Prioridad, Shortest \emph{Job} First y Round Robin), esta implementación solo
-contempla \emph{round-robin}. El propio \emph{paper} reconoce que este esquema perjudica a
-los sub-modelos cortos cuando existe una gran disparidad en la duración de
-época entre sub-modelos~\cite{unifiednn}; en las cargas homogéneas que abarca
-esta tesina la diferencia es menor, pero queda como limitación en escenarios
-heterogéneos con tiempos de época muy dispares.
+  \item \emph{Scheduler round-robin a nivel de época.} El \emph{scheduler} reproduce la
+  política \emph{round-robin} del \emph{paper} original: los \emph{buckets} rotan en turnos, y cada \emph{bucket}
+  procesa todas sus iteraciones de una época antes de ceder el turno al
+  siguiente. Este esquema es \emph{non-preemptive}: una vez que un \emph{bucket}
+  comienza una época, la completa íntegramente. Cuando los sub-modelos de un
+  \emph{bucket} tienen distinta duración de entrenamiento, los que terminan antes
+  dejan de contribuir a la pérdida mediante la máscara $m_i = 0$, pero el
+  \emph{bucket} sigue avanzando hasta que todos sus sub-modelos completan sus épocas.
+  A diferencia del \emph{paper} original, que ofrece cuatro políticas de planificación
+  (FCFS, Prioridad, Shortest \emph{Job} First y Round Robin), esta implementación solo
+  contempla \emph{round-robin}. El propio \emph{paper} reconoce que este esquema perjudica a
+  los sub-modelos cortos cuando existe una gran disparidad en la duración de
+  época entre sub-modelos~\cite{unifiednn}; en las cargas homogéneas que abarca
+  esta tesina la diferencia es menor, pero queda como limitación en escenarios
+  heterogéneos con tiempos de época muy dispares.
 
-\textbf{Gestión de optimizadores.} Cada sub-modelo conserva su tasa de
-aprendizaje y su configuración, pero el mecanismo depende de la ruta. En la
-ruta no vectorizada hay literalmente un optimizador por sub-modelo, y al
-terminar el \emph{backward} se llama al paso de cada uno de los activos. En la
-ruta vectorizada hay un único optimizador sobre el tensor apilado, con un grupo
-de parámetros por configuración distinta ---uno solo cuando los hiperparámetros
-coinciden---, y lo que garantiza que cada fila avance como avanzaría aislada no
-es la existencia de $K$ optimizadores sino que la regla de actualización sea
-puntual en cada coordenada, condición que cumplen SGD, Adam y AdamW y que
-rompen las de normalización por capa como LARS o LAMB. La
-demostración está en el Apéndice~\ref{sec:apx:algebra}
-(Lema~\ref{lem:apx:pointwise}), junto con las reglas que no la cumplen y que
-por lo tanto exigirían volver a la primera ruta.
+  \item \emph{Gestión de optimizadores.} Cada sub-modelo conserva su tasa de
+  aprendizaje y su configuración, pero el mecanismo depende de la ruta. En la
+  ruta no vectorizada hay literalmente un optimizador por sub-modelo, y al
+  terminar el \emph{backward} se llama al paso de cada uno de los activos. En la
+  ruta vectorizada hay un único optimizador sobre el tensor apilado, con un grupo
+  de parámetros por configuración distinta ---uno solo cuando los hiperparámetros
+  coinciden---, y lo que garantiza que cada fila avance como avanzaría aislada no
+  es la existencia de $K$ optimizadores sino que la regla de actualización sea
+  puntual en cada coordenada, condición que cumplen SGD, Adam y AdamW y que
+  rompen las de normalización por capa como LARS o LAMB. La
+  demostración está en el Apéndice~\ref{sec:apx:algebra}
+  (Lema~\ref{lem:apx:pointwise}), junto con las reglas que no la cumplen y que
+  por lo tanto exigirían volver a la primera ruta.
 
-Vueltos a las extensiones: según la configuración de compilación, la estrategia
-activa automáticamente la rama correspondiente, evaluada siempre en su configuración \emph{terminal}
----con todas las extensiones aplicables activas---: sin \texttt{torch.compile},
-la rama \emph{streams} (\texttt{vmap\,+\,streams\,+\,fl}); con él, la rama \emph{compile}
-(\texttt{vmap\,+\,compile\,+\,fl}). Estas dos configuraciones son las que la
-comparación de estrategias (\S\ref{sec:exp:results}) rotula como el Modelo
-Unificado sin y con compilación; el estudio de ablación
-(\S\ref{sec:exp:ablation}) descompone el aporte de cada extensión por separado.
-En cargas heterogéneas la ganancia proviene exclusivamente de
-los \emph{streams}.
+  Vueltos a las extensiones: según la configuración de compilación, la estrategia
+  activa automáticamente la rama correspondiente, evaluada siempre en su configuración \emph{terminal}
+  ---con todas las extensiones aplicables activas---: sin \texttt{torch.compile},
+  la rama \emph{streams} (\texttt{vmap\,+\,streams\,+\,fl}); con él, la rama \emph{compile}
+  (\texttt{vmap\,+\,compile\,+\,fl}). Estas dos configuraciones son las que la
+  comparación de estrategias (\S\ref{sec:exp:results}) rotula como el Modelo
+  Unificado sin y con compilación; el estudio de ablación
+  (\S\ref{sec:exp:ablation}) descompone el aporte de cada extensión por separado.
+  En cargas heterogéneas la ganancia proviene exclusivamente de
+  los \emph{streams}.
 
-La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el \emph{paper}
-original y esta implementación, e identifica con~$(\star)$ las dos
-limitaciones de esta implementación respecto del \emph{paper} original.
+\end{itemize}
 
 \begin{table}[!htbp]
 \centering
@@ -1062,6 +1063,10 @@ Sub-modelos terminados $(\star)$
 \bottomrule
 \end{tabular}
 \end{table}
+
+La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el \emph{paper}
+original y esta implementación, e identifica con~$(\star)$ las dos
+limitaciones de esta implementación respecto del \emph{paper} original.
 
 La primera de las dos limitaciones marcadas con $(\star)$ es una decisión y no
 un olvido: el \emph{offload} a CPU cobra sentido en el contexto \emph{cloud} del
