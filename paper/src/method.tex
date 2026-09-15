@@ -561,7 +561,7 @@ y \emph{rama compile} y que se contrastan en la ablación
 adelante: la captura de CUDA~Graphs no tolera la asignación dinámica de
 \emph{streams}.
 
-\textbf{vmap} (\emph{intra-bucket}). Para $K > 1$ dentro de un \emph{bucket},
+\textbf{Extensión 1 --- vmap} (\emph{intra-bucket}). Para $K > 1$ dentro de un \emph{bucket},
 los parámetros de los $K$ sub-modelos se apilan y el \emph{forward pass} pasa a
 despachar una invocación por operación en lugar de $K$
 (Figura~\ref{fig:diag-vmap}):
@@ -664,87 +664,92 @@ Proposición~\ref{prop:apx:idx}.
   \label{fig:diag-vmap}
 \end{figure}
 
-\textbf{Precisión mixta.} El entrenamiento en precisión mixta
-(\S\ref{sec:prev:training}) está activado en todos los experimentos del banco
-salvo los dos que entrenan un MLP sobre un problema de regresión, donde el
-modelo es demasiado chico para que el cambio de precisión rinda. Es la
-configuración que PyTorch recomienda~\cite{pytorch_amp_blog} y esta tesina no
-mide el efecto de activarla: no es una variable del diseño experimental. Sí
-tiene dos consecuencias de las que hay que hacerse cargo. Al ser un atributo de
-cada trabajo, forma parte de la clave de homogeneidad, de modo que los
-sub-modelos de un \emph{bucket} la comparten. Y deja los estadísticos
-acumulados de las capas de normalización en un tipo distinto del de las
-activaciones, una combinación que fuera de \texttt{vmap} el \emph{kernel} nativo
-admite sin problema y que al atravesar la vectorización deja de funcionar. Es
-el objeto del apartado siguiente.
+Tres condiciones gobiernan cuándo la vectorización es válida, y las tres se
+siguen de que los $K$ sub-modelos pasen a compartir un mismo despacho.
 
-\textbf{Por qué fusionar no acopla a los sub-modelos.} Si los $K$ modelos comparten
-un tensor de parámetros, una única pérdida y un único paso de optimización,
-¿no se influyen entre sí? No: la pérdida del \emph{bucket} es la suma
-$\mathcal{L} = \sum_i m_i \mathcal{L}_i$ y cada $\mathcal{L}_i$ depende
-únicamente de $\theta_i$, de modo que el gradiente que recibe cada sub-modelo
-es exactamente el que tendría entrenando aislado sobre el mismo lote y un
-\emph{backward} fusionado equivale a $K$ backwards independientes
-(Lema~\ref{lem:apx:sep}).
+\begin{itemize}
+  \item \emph{Precisión mixta.} El entrenamiento en precisión mixta
+  (\S\ref{sec:prev:training}) está activado en todos los experimentos del banco
+  salvo los dos que entrenan un MLP sobre un problema de regresión, donde el
+  modelo es demasiado chico para que el cambio de precisión rinda. Es la
+  configuración que PyTorch recomienda~\cite{pytorch_amp_blog} y esta tesina no
+  mide el efecto de activarla: no es una variable del diseño experimental. Sí
+  tiene dos consecuencias de las que hay que hacerse cargo. Al ser un atributo de
+  cada trabajo, forma parte de la clave de homogeneidad, de modo que los
+  sub-modelos de un \emph{bucket} la comparten. Y deja los estadísticos
+  acumulados de las capas de normalización en un tipo distinto del de las
+  activaciones, una combinación que fuera de \texttt{vmap} el \emph{kernel} nativo
+  admite sin problema y que al atravesar la vectorización deja de funcionar. Es
+  el objeto del apartado siguiente.
 
-Esto importa más allá del diseño: toda la comparación de tiempos del
-Capítulo~\ref{sec:experiments} presupone que las estrategias computan la misma
-función. El Apéndice~\ref{sec:apx:algebra} precisa su
-alcance ---qué se preserva de forma exacta, qué solo en distribución y qué
-no---, e incluye la justificación de dos decisiones que de él se desprenden:
-sumar las pérdidas en lugar de promediarlas, y el orden en que se aparean
-predicciones y etiquetas al aplanar el tensor apilado.
+  \item \emph{Por qué fusionar no acopla a los sub-modelos.} Si los $K$ modelos comparten
+  un tensor de parámetros, una única pérdida y un único paso de optimización,
+  ¿no se influyen entre sí? No: la pérdida del \emph{bucket} es la suma
+  $\mathcal{L} = \sum_i m_i \mathcal{L}_i$ y cada $\mathcal{L}_i$ depende
+  únicamente de $\theta_i$, de modo que el gradiente que recibe cada sub-modelo
+  es exactamente el que tendría entrenando aislado sobre el mismo lote y un
+  \emph{backward} fusionado equivale a $K$ backwards independientes
+  (Lema~\ref{lem:apx:sep}).
 
-\textbf{La condición que impone \texttt{vmap}.} \texttt{vmap} no itera:
-sustituye cada operación por su regla de \emph{batching}
-(\S\ref{sec:prev:pytorch}). La vectorización se configura además para que cada sub-modelo
-consuma su propia secuencia de números aleatorios, de modo que sus máscaras de
-\emph{dropout} son independientes entre sí y no una misma máscara replicada $K$
-veces. Eso garantiza el \emph{valor devuelto}, no los \emph{efectos
-laterales}: una función que además escribe sobre memoria que no le pertenece
-tiene un segundo canal de salida, y la regla de \emph{batching} puede reemplazar
-el \emph{kernel}, plegar dimensiones o reconciliar tipos e interponer un tensor
-temporal entre esa escritura y su destino~\cite{functorch_ux}.
+  Esto importa más allá del diseño: toda la comparación de tiempos del
+  Capítulo~\ref{sec:experiments} presupone que las estrategias computan la misma
+  función. El Apéndice~\ref{sec:apx:algebra} precisa su
+  alcance ---qué se preserva de forma exacta, qué solo en distribución y qué
+  no---, e incluye la justificación de dos decisiones que de él se desprenden:
+  sumar las pérdidas en lugar de promediarlas, y el orden en que se aparean
+  predicciones y etiquetas al aplanar el tensor apilado.
 
-En los modelos de este trabajo la única construcción que cae fuera de esa
-cobertura es la normalización por lotes. BatchNorm mantiene dos estadísticos
-acumulados por canal que escribe en cada paso y lee únicamente en evaluación
----durante el entrenamiento normaliza con la media y la varianza del propio
-\emph{minibatch}---. Bajo precisión mixta esos \emph{buffers} se conservan en \texttt{fp32}
-mientras las activaciones son \texttt{fp16}, una combinación que el \emph{kernel}
-nativo admite sin problema fuera de \texttt{vmap}. Con los \emph{buffers} apilados en
-$(K, C)$, en cambio, la regla de \emph{batching} pliega la dimensión de modelo dentro
-de la de canales y re-despacha a un camino que exige un dtype único. La
-capacidad se pierde exactamente al atravesar la vectorización.
+  \item \emph{La condición que impone \texttt{vmap}.} \texttt{vmap} no itera:
+  sustituye cada operación por su regla de \emph{batching}
+  (\S\ref{sec:prev:pytorch}). La vectorización se configura además para que cada sub-modelo
+  consuma su propia secuencia de números aleatorios, de modo que sus máscaras de
+  \emph{dropout} son independientes entre sí y no una misma máscara replicada $K$
+  veces. Eso garantiza el \emph{valor devuelto}, no los \emph{efectos
+  laterales}: una función que además escribe sobre memoria que no le pertenece
+  tiene un segundo canal de salida, y la regla de \emph{batching} puede reemplazar
+  el \emph{kernel}, plegar dimensiones o reconciliar tipos e interponer un tensor
+  temporal entre esa escritura y su destino~\cite{functorch_ux}.
 
-Reconciliar los tipos casteando los \emph{buffers} resolvería el conflicto en
-apariencia, pero el casteo materializa un tensor nuevo: la actualización caería
-sobre esa copia y se perdería al descartarla, dejando los estadísticos
-acumulados en su inicialización. La consecuencia no sería visible durante el
-entrenamiento ---que no los lee--- sino en cualquier evaluación posterior.
-Esta implementación evita esa vía llamando al \emph{kernel} \emph{sin} los
-estadísticos acumulados ---con lo que no hay dtypes que reconciliar y la
-operación corre entera en la precisión de la activación--- y aplicando después
-la actualización de momento de forma explícita sobre los \emph{buffers} reales.
+  En los modelos de este trabajo la única construcción que cae fuera de esa
+  cobertura es la normalización por lotes. BatchNorm mantiene dos estadísticos
+  acumulados por canal que escribe en cada paso y lee únicamente en evaluación
+  ---durante el entrenamiento normaliza con la media y la varianza del propio
+  \emph{minibatch}---. Bajo precisión mixta esos \emph{buffers} se conservan en \texttt{fp32}
+  mientras las activaciones son \texttt{fp16}, una combinación que el \emph{kernel}
+  nativo admite sin problema fuera de \texttt{vmap}. Con los \emph{buffers} apilados en
+  $(K, C)$, en cambio, la regla de \emph{batching} pliega la dimensión de modelo dentro
+  de la de canales y re-despacha a un camino que exige un dtype único. La
+  capacidad se pierde exactamente al atravesar la vectorización.
 
-La función no se vuelve pura ---sigue escribiendo los \emph{buffers} in
-place---, pero la escritura deja de ocurrir dentro de un \emph{kernel} opaco y
-pasa a expresarse en operaciones elemento a elemento, cuya regla de
-\emph{batching} no puede interponer copias porque para ellas la dimensión $K$
-es simplemente más elementos.
+  Reconciliar los tipos casteando los \emph{buffers} resolvería el conflicto en
+  apariencia, pero el casteo materializa un tensor nuevo: la actualización caería
+  sobre esa copia y se perdería al descartarla, dejando los estadísticos
+  acumulados en su inicialización. La consecuencia no sería visible durante el
+  entrenamiento ---que no los lee--- sino en cualquier evaluación posterior.
+  Esta implementación evita esa vía llamando al \emph{kernel} \emph{sin} los
+  estadísticos acumulados ---con lo que no hay dtypes que reconciliar y la
+  operación corre entera en la precisión de la activación--- y aplicando después
+  la actualización de momento de forma explícita sobre los \emph{buffers} reales.
 
-El tratamiento se aplica por sustitución recursiva a las capas de BatchNorm y
-LayerNorm, y con eso queda cubierta la totalidad de lo evaluado: de los cinco
-modelos que alcanzan la ruta vectorizada, dos ---el MLP y SimpleCNN--- no
-declaran \emph{buffer} alguno y son puros por construcción, y los tres restantes
-concentran todos sus \emph{buffers} en capas de normalización. GroupNorm se deja
-deliberadamente sin tocar, ya que no mantiene estadísticos acumulados. La
-contrapartida honesta es que el alcance no es transportable: incorporar al
-registro un modelo con otras capas con estado exigiría repetir este análisis, y
-nada en el código lo advertiría de forma automática. De ahí se desprende una
-línea de trabajo futuro (Capítulo~\ref{sec:conclusions}).
+  La función no se vuelve pura ---sigue escribiendo los \emph{buffers} in
+  place---, pero la escritura deja de ocurrir dentro de un \emph{kernel} opaco y
+  pasa a expresarse en operaciones elemento a elemento, cuya regla de
+  \emph{batching} no puede interponer copias porque para ellas la dimensión $K$
+  es simplemente más elementos.
 
-\textbf{\emph{Streams}} (\emph{inter-bucket}, rama \emph{streams}). Como el trabajo original no
+  El tratamiento se aplica por sustitución recursiva a las capas de BatchNorm y
+  LayerNorm, y con eso queda cubierta la totalidad de lo evaluado: de los cinco
+  modelos que alcanzan la ruta vectorizada, dos ---el MLP y SimpleCNN--- no
+  declaran \emph{buffer} alguno y son puros por construcción, y los tres restantes
+  concentran todos sus \emph{buffers} en capas de normalización. GroupNorm se deja
+  deliberadamente sin tocar, ya que no mantiene estadísticos acumulados. La
+  contrapartida honesta es que el alcance no es transportable: incorporar al
+  registro un modelo con otras capas con estado exigiría repetir este análisis, y
+  nada en el código lo advertiría de forma automática. De ahí se desprende una
+  línea de trabajo futuro (Capítulo~\ref{sec:conclusions}).
+\end{itemize}
+
+\textbf{Extensión 2 --- \emph{Streams}} (\emph{inter-bucket}, rama \emph{streams}). Como el trabajo original no
 contempla el uso de \emph{streams}, los \emph{kernels} de todos sus sub-modelos se emiten
 al \emph{default CUDA stream} y quedan serializados: aunque los
 \emph{buckets} son matemáticamente independientes, la GPU los procesa uno a la
@@ -826,7 +831,7 @@ la cantidad de lanzamientos que cada \emph{stream} debe encolar.
   \label{fig:diag-streams}
 \end{figure}
 
-\textbf{\emph{Compile}} (\emph{intra-bucket}, rama \emph{compile}). Se aplica
+\textbf{Extensión 3 --- \emph{Compile}} (\emph{intra-bucket}, rama \emph{compile}). Se aplica
 \texttt{torch.compile}~\cite{ansel2024pytorch2} sobre el \emph{forward} de cada
 \emph{bucket}, lo que permite a TorchInductor emitir el grafo como un
 CUDA~Graph~\cite{nvidia_cuda_graphs} y pasar a modo \emph{graph replay} a
@@ -868,7 +873,8 @@ optimización. Al comparar configuraciones compiladas se contrastan entonces
 despliegues completos, y no un mismo tratamiento aplicado a cuatro
 estrategias.
 
-\textbf{Fused \emph{loss}} (\emph{intra-bucket}, compatible con ambas ramas). Sin esta
+\textbf{Extensión 4 --- Fused \emph{loss}} (\emph{intra-bucket}, compatible con ambas
+ramas). Sin esta
 extensión, la pérdida enmascarada del \emph{bucket} se obtiene con $K$ llamadas
 independientes que se suman; con ella, en un único \emph{kernel} sobre el tensor
 apilado. La diferencia es únicamente cómo se computa esa suma: la extensión no
