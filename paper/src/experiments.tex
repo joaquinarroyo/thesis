@@ -1440,99 +1440,102 @@ independientes por modelo; \emph{fl}: pérdida fusionada; \emph{Compile}:
     \label{fig:ablation}
 \end{figure}
 
-\textbf{Pérdida fusionada (fl).} No se detecta ningún aporte atribuible a esta
-extensión, como resume la Figura~\ref{fig:ablation}. En cinco de los seis experimentos su efecto sobre el tiempo queda
-entre $-1.3$ y $+2.6$\,\%, con signos que alternan sin patrón: en E06 mejora
-un 1.8\,\% en la rama de compilación y empeora un 1.1\,\% en la de \emph{streams}.
-La única desviación mayor es E12, y se contradice a sí misma: en la rama de
-\emph{streams} la pérdida fusionada cuesta un 7.8\,\%, mientras que en la de
-compilación es indistinguible ($+0.2$\,\%). Con dos corridas por
-configuración, esas magnitudes no se separan de la variabilidad entre
-repeticiones y no admiten interpretación.
+\begin{itemize}
+  \item \emph{Pérdida fusionada (fl).} No se detecta ningún aporte atribuible a esta
+  extensión, como resume la Figura~\ref{fig:ablation}. En cinco de los seis experimentos su efecto sobre el tiempo queda
+  entre $-1.3$ y $+2.6$\,\%, con signos que alternan sin patrón: en E06 mejora
+  un 1.8\,\% en la rama de compilación y empeora un 1.1\,\% en la de \emph{streams}.
+  La única desviación mayor es E12, y se contradice a sí misma: en la rama de
+  \emph{streams} la pérdida fusionada cuesta un 7.8\,\%, mientras que en la de
+  compilación es indistinguible ($+0.2$\,\%). Con dos corridas por
+  configuración, esas magnitudes no se separan de la variabilidad entre
+  repeticiones y no admiten interpretación.
 
-El resultado contradice la expectativa de diseño ---sustituir $K$ llamadas a
-\texttt{backward()} por una sola sobre la pérdida acumulada debería
-ahorrar tiempo--- y admite una explicación. La ganancia esperada es de
-\emph{dispatch}: menos invocaciones desde Python al motor de autograd. Ese
-costo es fijo por llamada y del orden de decenas de microsegundos, de modo que
-se vuelve despreciable frente a pasos de entrenamiento que duran milisegundos.
-La conclusión que se sostiene es que la pérdida fusionada no perjudica y
-simplifica el paso de la pérdida, pero no es una optimización de rendimiento.
+  El resultado contradice la expectativa de diseño ---sustituir $K$ llamadas a
+  \texttt{backward()} por una sola sobre la pérdida acumulada debería
+  ahorrar tiempo--- y admite una explicación. La ganancia esperada es de
+  \emph{dispatch}: menos invocaciones desde Python al motor de autograd. Ese
+  costo es fijo por llamada y del orden de decenas de microsegundos, de modo que
+  se vuelve despreciable frente a pasos de entrenamiento que duran milisegundos.
+  La conclusión que se sostiene es que la pérdida fusionada no perjudica y
+  simplifica el paso de la pérdida, pero no es una optimización de rendimiento.
 
-No hay que confundirla con la \textbf{máscara de época}
-(\S\ref{sec:method:unified}), que no es una extensión sino parte del diseño
-base y es lo que sostiene la condición de la que depende compilar: la forma de
-los tensores no cambia en ninguna iteración. En E01--E17 esa condición se
-cumpliría igual sin la máscara, porque los sub-modelos de un \emph{bucket}
-comparten presupuesto de épocas y terminan a la vez; lo que la máscara aporta
-es garantizarla por construcción. La ablación es consistente con esa lectura:
-con la pérdida fusionada desactivada, la compilación sigue rindiendo
-$2.25\times$ en E15.
+  No hay que confundirla con la \textbf{máscara de época}
+  (\S\ref{sec:method:unified}), que no es una extensión sino parte del diseño
+  base y es lo que sostiene la condición de la que depende compilar: la forma de
+  los tensores no cambia en ninguna iteración. En E01--E17 esa condición se
+  cumpliría igual sin la máscara, porque los sub-modelos de un \emph{bucket}
+  comparten presupuesto de épocas y terminan a la vez; lo que la máscara aporta
+  es garantizarla por construcción. La ablación es consistente con esa lectura:
+  con la pérdida fusionada desactivada, la compilación sigue rindiendo
+  $2.25\times$ en E15.
 
-\textbf{Vmap.} Su aporte depende del tamaño del grupo, y el contraste entre
-E06 y E01 lo aísla con nitidez porque ambos son homogéneos y solo difieren en
-$K$. En E06 ($K=15$) la vectorización rinde $1.58\times$ sobre el \emph{Baseline};
-en E01 ($K=3$) \emph{cuesta} un 10\,\% ($0.90\times$). El mecanismo es el
-mismo que gobierna la comparación de estrategias: agrupar sub-modelos añade un
-costo fijo por paso ---apilar parámetros, enmascarar, deshacer el
-agrupamiento--- que solo se amortiza cuando hay suficientes sub-modelos entre
-los cuales repartirlo. Con tres ResNet-18 no los hay. En E15 ($K=9$, tres
-grupos de tres) el aporte es intermedio, $1.08\times$. En E16 y E17
-\texttt{vmap} no cambia nada, como corresponde: sus grupos son unitarios y no
-hay nada que vectorizar.
+  \item \emph{Vmap.} Su aporte depende del tamaño del grupo, y el contraste entre
+  E06 y E01 lo aísla con nitidez porque ambos son homogéneos y solo difieren en
+  $K$. En E06 ($K=15$) la vectorización rinde $1.58\times$ sobre el \emph{Baseline};
+  en E01 ($K=3$) \emph{cuesta} un 10\,\% ($0.90\times$). El mecanismo es el
+  mismo que gobierna la comparación de estrategias: agrupar sub-modelos añade un
+  costo fijo por paso ---apilar parámetros, enmascarar, deshacer el
+  agrupamiento--- que solo se amortiza cuando hay suficientes sub-modelos entre
+  los cuales repartirlo. Con tres ResNet-18 no los hay. En E15 ($K=9$, tres
+  grupos de tres) el aporte es intermedio, $1.08\times$. En E16 y E17
+  \texttt{vmap} no cambia nada, como corresponde: sus grupos son unitarios y no
+  hay nada que vectorizar.
 
-\textbf{\emph{Streams}.} Rinden en un único experimento, E17, y allí de forma
-contundente: $1.47\times$ sobre el \emph{Baseline}, con las dos corridas coincidiendo
-dentro de medio punto porcentual. La mejora no se limita al tiempo: sobre la
-misma carga, los \emph{streams} reducen la energía del grupo de
-$2.16\times10^{5}$ a $1.45\times10^{5}$~J, un 33\,\% menos. En los demás
-experimentos su efecto es nulo o levemente negativo, incluido E16, que es
-también heterogéneo.
+  \item \emph{\emph{Streams}.} Rinden en un único experimento, E17, y allí de forma
+  contundente: $1.47\times$ sobre el \emph{Baseline}, con las dos corridas coincidiendo
+  dentro de medio punto porcentual. La mejora no se limita al tiempo: sobre la
+  misma carga, los \emph{streams} reducen la energía del grupo de
+  $2.16\times10^{5}$ a $1.45\times10^{5}$~J, un 33\,\% menos. En los demás
+  experimentos su efecto es nulo o levemente negativo, incluido E16, que es
+  también heterogéneo.
 
-Que E16 y E17 se comporten de forma opuesta pese a compartir estructura es lo
-que revela cuándo sirven los \emph{streams}. E17 opera al 88\,\% de utilización
-temporal con \emph{batches} de entre 10 y 64 muestras: la GPU está casi siempre
-ocupada, pero cada \emph{kernel} individual usa una fracción pequeña del
-dispositivo, y solapar tres modelos llena ese hueco. E16 opera al 30\,\%, y la
-explicación más simple de esa diferencia es un cuello en la carga de datos, que
-solapar \emph{kernels} no repara porque es externo a la GPU. Es una hipótesis
-compatible con las cifras de utilización y no un mecanismo medido: separarla de
-la otra candidata ---que los tres modelos de E16 son de arquitecturas más
-dispares y por lo tanto peor solapables--- exige instrumentar la espera de
-datos, y queda planteado en el Capítulo~\ref{sec:conclusions}.
+  Que E16 y E17 se comporten de forma opuesta pese a compartir estructura es lo
+  que revela cuándo sirven los \emph{streams}. E17 opera al 88\,\% de utilización
+  temporal con \emph{batches} de entre 10 y 64 muestras: la GPU está casi siempre
+  ocupada, pero cada \emph{kernel} individual usa una fracción pequeña del
+  dispositivo, y solapar tres modelos llena ese hueco. E16 opera al 30\,\%, y la
+  explicación más simple de esa diferencia es un cuello en la carga de datos, que
+  solapar \emph{kernels} no repara porque es externo a la GPU. Es una hipótesis
+  compatible con las cifras de utilización y no un mecanismo medido: separarla de
+  la otra candidata ---que los tres modelos de E16 son de arquitecturas más
+  dispares y por lo tanto peor solapables--- exige instrumentar la espera de
+  datos, y queda planteado en el Capítulo~\ref{sec:conclusions}.
 
-De las cuatro extensiones
-evaluadas, los \emph{streams} por \emph{bucket} son la única aplicable sin modificaciones
-al diseño original de UnifiedNN, que trata a sus sub-modelos como
-independientes pero los emite todos al mismo \emph{stream}
-(\S\ref{sec:method:unified}). Que sea además la única que rinde sobre una
-carga heterogénea ---el escenario para el que ese sistema fue concebido---
-sugiere que la ganancia reportada aquí no es específica de esta
-reimplementación, sino que estaba disponible en el planteo original y quedó
-sin explotar. La condición para que aparezca queda acotada por el contraste
-con E16: hace falta que la GPU esté ocupada la mayor parte del tiempo y que
-cada \emph{kernel} por separado no la llene.
+  De las cuatro extensiones
+  evaluadas, los \emph{streams} por \emph{bucket} son la única aplicable sin modificaciones
+  al diseño original de UnifiedNN, que trata a sus sub-modelos como
+  independientes pero los emite todos al mismo \emph{stream}
+  (\S\ref{sec:method:unified}). Que sea además la única que rinde sobre una
+  carga heterogénea ---el escenario para el que ese sistema fue concebido---
+  sugiere que la ganancia reportada aquí no es específica de esta
+  reimplementación, sino que estaba disponible en el planteo original y quedó
+  sin explotar. La condición para que aparezca queda acotada por el contraste
+  con E16: hace falta que la GPU esté ocupada la mayor parte del tiempo y que
+  cada \emph{kernel} por separado no la llene.
 
-Lo medido acá es tiempo
-extremo a extremo, no ocupación simultánea de los SMs: no hay traza de
-\emph{kernels} que muestre dos \emph{buckets} ejecutándose a la vez. El
-$1{,}47\times$ de E17 es compatible con el solapamiento, y el mecanismo
-propuesto lo explica, pero también lo sería con una reducción de las burbujas
-entre lanzamientos sin superposición efectiva. La afirmación que la evidencia
-sostiene es la de la Figura~\ref{fig:diag-streams} leída como esquema ---qué
-habilita asignar un \emph{stream} por \emph{bucket}--- y no una medición
-directa de concurrencia en el dispositivo.
+  Lo medido acá es tiempo
+  extremo a extremo, no ocupación simultánea de los SMs: no hay traza de
+  \emph{kernels} que muestre dos \emph{buckets} ejecutándose a la vez. El
+  $1{,}47\times$ de E17 es compatible con el solapamiento, y el mecanismo
+  propuesto lo explica, pero también lo sería con una reducción de las burbujas
+  entre lanzamientos sin superposición efectiva. La afirmación que la evidencia
+  sostiene es la de la Figura~\ref{fig:diag-streams} leída como esquema ---qué
+  habilita asignar un \emph{stream} por \emph{bucket}--- y no una medición
+  directa de concurrencia en el dispositivo.
 
-\textbf{\texttt{torch.compile}.} Es la extensión más rentable de las cuatro y
-también la más desigual. En E15 alcanza $2.25\times$ sobre el \emph{Baseline},
-contra el $1.08\times$ de la rama de \emph{streams}, y sobre la vectorización
-aporta un $2{,}08\times$ ahí y un 16\,\% en E12; en E01 no aporta nada y en E06
-\emph{cuesta} un 11\,\%, por debajo de lo que la vectorización ya daba sola. El
-reparto sigue al punto de equilibrio de \S\ref{sec:exp:compile}: rinde donde la
-corrida es larga. En E16 y E17 no aporta nada sobre la vectorización, y el
-criterio no lo explica: son las dos corridas más largas de la ablación.
+  \item \emph{\texttt{torch.compile}.} Es la extensión más rentable de las cuatro y
+  también la más desigual. En E15 alcanza $2.25\times$ sobre el \emph{Baseline},
+  contra el $1.08\times$ de la rama de \emph{streams}, y sobre la vectorización
+  aporta un $2{,}08\times$ ahí y un 16\,\% en E12; en E01 no aporta nada y en E06
+  \emph{cuesta} un 11\,\%, por debajo de lo que la vectorización ya daba sola. El
+  reparto sigue al punto de equilibrio de \S\ref{sec:exp:compile}: rinde donde la
+  corrida es larga. En E16 y E17 no aporta nada sobre la vectorización, y el
+  criterio no lo explica: son las dos corridas más largas de la ablación.
 
-% -----------------------------------------------------------------------
+  % -----------------------------------------------------------------------
+\end{itemize}
+
 \section{Síntesis de resultados}
 \label{sec:exp:discussion}
 % -----------------------------------------------------------------------
