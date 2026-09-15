@@ -169,8 +169,8 @@ por el impacto que cabe esperarles: las cuatro primeras son las que cambiarían
 un resultado de esta tesina y no sólo la implementación, y la última no cambia
 ninguno.
 
-\begin{itemize}
-    \item \textbf{Poda de configuraciones en optimización de hiperparámetros.}
+\begin{enumerate}
+    \item \textbf{Poda de configuraciones en optimización de hiperparámetros.}\label{fut:poda}
     Es la carencia que la evaluación deja más expuesta. Ray gana sin compilación los cuatro
     experimentos de HPO, y no por ejecutar más rápido sino por
     \emph{ejecutar menos}: sus planificadores descartan tempranamente las
@@ -195,7 +195,7 @@ ninguno.
     partir del cual descartar es seguro debe ser un parámetro de la extensión y
     no una constante del planificador.
 
-    \item \textbf{Caracterización del techo de aprovechamiento.}
+    \item \textbf{Caracterización del techo de aprovechamiento.}\label{fut:techo}
     El estimador de concurrencia decide cuántos trabajos correr en concurrencia
     a partir de un modelo estático de recursos ---VRAM libre, núcleos de CPU y
     RAM---, que ignora la contención de los recursos internos de la GPU cuando
@@ -215,7 +215,7 @@ ninguno.
     por celda--- es el mismo problema por el otro lado: aquél pregunta cuántos
     trabajos entran, éste cuánto cuesta el reparto entre los que ya entraron.
 
-    \item \textbf{El \emph{loader} compartido, en sus dos direcciones.}
+    \item \textbf{El \emph{loader} compartido, en sus dos direcciones.}\label{fut:loader}
     Dentro de un \emph{bucket} cuyos trabajos comparten partición ---el caso de los
     ensambles--- un único DataLoader alimenta a los $K$ sub-modelos, que es una
     de las razones por las que el Modelo Unificado gana en las cargas limitadas
@@ -242,7 +242,7 @@ ninguno.
     de \emph{batch} efectivo, y con él la equivalencia con una validación cruzada
     ejecutada de forma independiente.
 
-    \item \textbf{Separar lo que esta evaluación no separa.}
+    \item \textbf{Separar lo que esta evaluación no separa.}\label{fut:separar}
     Tres afirmaciones del Capítulo~\ref{sec:experiments} están medidas pero no
     atribuidas, y las tres piden un diseño que el banco todavía no tiene. La
     primera es el efecto del tamaño del modelo: en tres de los cuatro
@@ -261,7 +261,7 @@ ninguno.
     estrategias y no en una descomposición. Ninguna de las tres exige más
     corridas de las que ya hay: exige otras.
 
-    \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}
+    \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}\label{fut:planif}
     Salus~\cite{salus} y Zico~\cite{zico} logran sostener más entrenamientos
     concurrentes de los que admite una asignación estática, y necesitan un
     runtime intermediario para lograrlo (\S\ref{sec:related:scheduling}). El
@@ -278,7 +278,7 @@ ninguno.
     Separator}, que se retoma más abajo: aquél ataca la memoria persistente de
     los sub-modelos ya terminados, ésta la efímera de los que siguen activos.
 
-    \item \textbf{Verificación automática de la vectorización por \emph{bucket}.}
+    \item \textbf{Verificación automática de la vectorización por \emph{bucket}.}\label{fut:verif}
     La condición que \texttt{vmap} impone sobre el código transformado
     (\S\ref{sec:method:unified}) se resolvió aquí de forma acotada, cubriendo
     las capas con estado de los cinco modelos evaluados. Incorporar un modelo
@@ -305,7 +305,7 @@ ninguno.
     prácticamente gratuita; determinarlo indicaría a partir de qué punto vale
     la pena especializar una capa nueva.
 
-    \item \textbf{Completar el diseño original y llevarlo a su escenario.}
+    \item \textbf{Completar el diseño original y llevarlo a su escenario.}\label{fut:completar}
     Esta implementación omite dos componentes del sistema de referencia: el
     \emph{Model Separator} (\S\ref{sec:method:unified}) y tres de las
     cuatro políticas de planificación entre sub-modelos ---provee
@@ -320,7 +320,7 @@ ninguno.
     llegadas, y la única que permitiría comparar ambos enfoques en igualdad de
     condiciones sobre el escenario original.
 
-    \item \textbf{Extraer la estrategia como biblioteca.}
+    \item \textbf{Extraer la estrategia como biblioteca.}\label{fut:biblioteca}
     El costo de adopción que \S\ref{sec:exp:guide} le atribuye al Modelo
     Unificado es del banco y no de la estrategia: entrenar un grupo con ella
     exige hoy escribir el lazo contra el instrumento de medición. Separarla en
@@ -331,4 +331,4 @@ ninguno.
     ejercer. No cambia ningún resultado de esta tesina, y por eso va última;
     pero es la que decide si lo medido acá llega a usarse.
 
-\end{itemize}
+\end{enumerate}

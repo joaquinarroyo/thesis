@@ -227,7 +227,8 @@ Las métricas de la campaña no permiten decidir si ese límite llega a apretar
 tope en tres experimentos, entre ellos el de mayor concurrencia, no arrojó
 diferencias de tiempo por encima de la variabilidad entre repeticiones. Es una
 corrida por celda y no tres, así que descarta un efecto grande y no uno
-chico.
+chico; medirlo entra en la caracterización del techo que plantea la línea
+\ref{fut:techo} del Capítulo~\ref{sec:conclusions}.
 
 \textbf{Recolección de métricas.} Cada proceso hijo registra sus propias
 métricas de entrenamiento (\emph{throughput}, utilización de GPU, energía) y las
@@ -461,7 +462,9 @@ se siguen de la descripción del sistema, sin que el trabajo las discuta:
 que los \emph{kernels} de todos los sub-modelos se emiten al \emph{default stream} y
 su ejecución no se solapa; (iii)~el Model Separator recibe una copia del
 modelo híbrido completo cada vez que un sub-modelo termina su entrenamiento,
-con un \emph{overhead} que crece con $K$. Dos mecanismos del diseño sostienen
+con un \emph{overhead} que crece con $K$; completar esas piezas y llevarlas a
+su escenario es la línea \ref{fut:completar} del
+Capítulo~\ref{sec:conclusions}. Dos mecanismos del diseño sostienen
 lo que sigue ---el agrupamiento por homogeneidad y la máscara de época--- y se
 describen primero; sobre ellos, las cuatro extensiones abordan directamente las
 tres carencias.
@@ -723,7 +726,10 @@ siguen de que los $K$ sub-modelos pasen a compartir un mismo despacho.
   nativo admite sin problema fuera de \texttt{vmap}. Con los \emph{buffers} apilados en
   $(K, C)$, en cambio, la regla de \emph{batching} pliega la dimensión de modelo dentro
   de la de canales y re-despacha a un camino que exige un dtype único. La
-  capacidad se pierde exactamente al atravesar la vectorización.
+  capacidad se pierde exactamente al atravesar la vectorización. Que esa
+  condición se verifique hoy capa por capa, y no de forma automática, es lo que
+  la línea \ref{fut:verif} del Capítulo~\ref{sec:conclusions} propone
+  resolver.
 
   Reconciliar los tipos casteando los \emph{buffers} resolvería el conflicto en
   apariencia, pero el casteo materializa un tensor nuevo: la actualización caería
@@ -969,7 +975,9 @@ condicionan lo que se mide.
   HPO los $K$ sub-modelos ven la misma partición y el \emph{loader} se comparte,
   pero en validación cruzada cada uno entrena sobre un pliegue distinto y por lo
   tanto mantiene el suyo. Ese es el motivo por el que el ahorro de carga aparece
-  en unas cargas y no en otras.
+  en unas cargas y no en otras. Extenderlo en sus dos direcciones ---compartirlo
+  entre pliegues, y no compartirlo cuando el aumento debe diferir--- es la línea
+  \ref{fut:loader} del Capítulo~\ref{sec:conclusions}.
 
   \item \emph{Scheduler round-robin a nivel de época.} El \emph{scheduler} reproduce la
   política \emph{round-robin} del \emph{paper} original: los \emph{buckets} rotan en turnos, y cada \emph{bucket}
@@ -981,7 +989,9 @@ condicionan lo que se mide.
   \emph{bucket} sigue avanzando hasta que todos sus sub-modelos completan sus épocas.
   A diferencia del \emph{paper} original, que ofrece cuatro políticas de planificación
   (FCFS, Prioridad, Shortest \emph{Job} First y Round Robin), esta implementación solo
-  contempla \emph{round-robin}. El propio \emph{paper} reconoce que este esquema perjudica a
+  contempla \emph{round-robin} ---completar las cuatro y coordinarlas con la
+  memoria es la línea \ref{fut:planif} del Capítulo~\ref{sec:conclusions}---.
+  El propio \emph{paper} reconoce que este esquema perjudica a
   los sub-modelos cortos cuando existe una gran disparidad en la duración de
   época entre sub-modelos~\cite{unifiednn}; en las cargas homogéneas que abarca
   esta tesina la diferencia es menor, pero queda como limitación en escenarios
