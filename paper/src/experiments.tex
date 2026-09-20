@@ -85,18 +85,19 @@ cinco conjuntos de datos.
 Las arquitecturas cubren tres órdenes de tamaño. En el extremo chico están un
 \textbf{perceptrón multicapa} (MLP) de unos $10^5$ parámetros y
 \textbf{SimpleCNN}, una red convolucional de pocas capas; en el medio,
-\textbf{MobileNetV3-Small}, diseñada para dispositivos con
-recursos limitados, y \textbf{ResNet-18}; y en el extremo grande
+\textbf{MobileNetV3-Small}~\cite{mobilenetv3}, diseñada para dispositivos con
+recursos limitados, y \textbf{ResNet-18}~\cite{resnet}; y en el extremo grande
 \textbf{ResNet-50}, la variante profunda de la misma familia residual. Las dos
-cargas heterogéneas agregan modelos de otras familias ---\textbf{LeNet},
-\textbf{VGG16} con atención convolucional (CBAM), un \textbf{Transformer} y
-\textbf{XLM-RoBERTa}--- porque su propósito es justamente que
+cargas heterogéneas agregan modelos de otras familias ---\textbf{LeNet}~\cite{lenet},
+\textbf{VGG16}~\cite{vgg} con atención convolucional (CBAM)~\cite{cbam}, un
+\textbf{Transformer}~\cite{transformer} y \textbf{XLM-RoBERTa}~\cite{xlmroberta}--- porque su propósito es justamente que
 las arquitecturas no coincidan.
 
-Los conjuntos de datos son \textbf{CIFAR-10} y \textbf{CIFAR-100}
+Los conjuntos de datos son \textbf{CIFAR-10} y \textbf{CIFAR-100}~\cite{cifar}
 ---60\,000 imágenes de $32\times32$ en 10 y 100 clases respectivamente---,
-\textbf{MNIST} e \textbf{Imagenette} para las cargas heterogéneas de visión, y
-\textbf{SST-2} y \textbf{WikiText} para las de texto. La excepción a la
+\textbf{MNIST}~\cite{mnist} e \textbf{Imagenette} para las cargas heterogéneas de
+visión, y \textbf{SST-2}~\cite{sst2} y \textbf{WikiText}~\cite{wikitext} para las
+de texto. La excepción a la
 clasificación es \textbf{California Housing}, un problema de regresión tabular
 que acompaña al MLP en E05 y E06.
 
