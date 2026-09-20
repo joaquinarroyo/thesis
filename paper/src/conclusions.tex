@@ -118,6 +118,41 @@ formas que este banco no captura. El banco cubre un rango amplio de cargas pero
 permanece en el dominio del entrenamiento supervisado estándar ---arquitecturas
 de visión clásicas y \emph{datasets} de mediana escala--- y los experimentos de
 HPO usan espacios de búsqueda acotados ($K \leq 9$ configuraciones).
+
+Una última salvedad afecta al alcance de la carga heterogénea. Las dos
+configuraciones que la representan ---E16 y E17--- difieren a la vez en
+arquitectura y en conjunto de datos, que es el caso extremo y el que toma el
+trabajo de referencia, pero no el único: entre la homogeneidad completa y ese
+extremo hay dos situaciones intermedias que este banco no mide y en las que el
+orden entre estrategias podría ser otro.
+
+La primera es 	extbf{varias arquitecturas sobre un mismo conjunto de datos}.
+Como la vectorización exige que los sub-modelos compartan la forma de sus
+parámetros, esos trabajos caen en \emph{buckets} unitarios igual que en la
+heterogeneidad total, de modo que no hay operador en lote que ganar. Lo que sí
+quedaría disponible es el solapamiento por \emph{streams} ---cuando el
+dispositivo tenga margen, como en E17--- y un único DataLoader compartido entre
+arquitecturas distintas, que consumen los mismos datos. El \emph{framework}
+actual no lo contempla: la clave de \emph{bucketing} exige coincidencia total,
+modelo incluido, de modo que separa trabajos que podrían compartir el
+\emph{pipeline} de datos. Para MPS y Ray el caso no cambia nada, porque a
+ninguna de las dos le importa si el conjunto de datos coincide.
+
+La segunda es 	extbf{una misma arquitectura sobre varios conjuntos de datos},
+y es la más interesante de las dos. Si la arquitectura es la misma, sus
+parámetros tienen idéntica forma venga de donde venga cada lote ---salvo que el
+número de clases de salida difiera, en cuyo caso ya no sería estrictamente el
+mismo modelo---, así que la vectorización sería aplicable exactamente igual que
+en un ensamble: la única diferencia es que cada sub-modelo recibe un lote de un
+conjunto distinto en lugar de una partición distinta del mismo. Pero la clave de
+homogeneidad exige coincidencia literal de conjunto de datos y no sólo de forma
+de los tensores, de modo que también acá los trabajos caen en \emph{buckets}
+unitarios. La clave resulta entonces más conservadora de lo que el mecanismo
+necesita, y descarta una vectorización que no violaría ninguna de sus
+restricciones. Relajarla ---agrupar por forma de los tensores en vez de por
+identidad del conjunto de datos--- es una extensión natural del estimador y
+queda planteada en \S
+ef{sec:conclusions:future}.
 Finalmente, las conclusiones son directamente aplicables a GPUs NVIDIA con soporte CUDA MPS
 (disponible desde la arquitectura Kepler, con aislamiento por cliente desde Volta); la transferibilidad a otras arquitecturas o a GPUs de otros
 fabricantes requiere validación adicional \cite{nvidia_mps}.
@@ -245,6 +280,19 @@ ninguno.
     muestras de su propio \emph{fold} de validación--- vuelve estocástico el tamaño
     de \emph{batch} efectivo, y con él la equivalencia con una validación cruzada
     ejecutada de forma independiente.
+
+    \item \textbf{Una clave de agrupamiento por forma y no por identidad.}\label{fut:clave}
+    La clave de homogeneidad exige que dos trabajos coincidan en modelo, conjunto
+    de datos, tamaño de lote, tarea y configuración del optimizador. Para la
+    vectorización, sin embargo, lo único que hace falta es que los parámetros
+    compartan forma: una misma arquitectura entrenada sobre conjuntos de datos
+    distintos ---con igual número de clases de salida--- se vectoriza exactamente
+    como un ensamble, y hoy cae en \emph{buckets} unitarios sólo porque la clave
+    compara identidades en vez de formas. Relajarla en esa dirección abre el caso
+    intermedio que las limitaciones señalan, y su costo es acotado: exige derivar
+    la forma de los parámetros antes de agrupar y decidir qué hacer con el
+    \emph{pipeline} de datos, que ya no puede ser único. Medir cuánto se gana
+    requiere cargas que hoy el banco no tiene.
 
     \item \textbf{Separar lo que esta evaluación no separa.}\label{fut:separar}
     Tres afirmaciones del Capítulo~\ref{sec:experiments} están medidas pero no
