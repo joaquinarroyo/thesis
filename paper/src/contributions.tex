@@ -1,0 +1,47 @@
+Para ello se diseñó un banco de quince experimentos comparables que cubre los
+tres tipos de carga más comunes ---ensambles, validación cruzada y HPO--- con
+modelos de tres rangos de tamaño, más dos cargas multi-modelo heterogéneas
+tomadas del trabajo de referencia que sirven a la ablación
+(\S\ref{sec:exp:setup}).
+Cuatro estrategias se comparan bajo condiciones controladas:
+la ejecución \emph{secuencial} como \emph{baseline}, el servicio
+\emph{Multi-Process Service} (MPS) de NVIDIA, la orquestación de procesos
+concurrentes con \emph{Ray}, y una implementación propia del enfoque de
+UnifiedNN~\cite{unifiednn} ---a la que llamamos \emph{Modelo Unificado}---,
+dado que sus autores no publicaron el código original. Cada estrategia se
+evalúa con y sin compilación (\texttt{torch.compile}) y los resultados se
+analizan en cinco dimensiones: tiempo de ejecución, eficiencia energética,
+memoria en VRAM, utilización de GPU y la invariancia de la calidad del
+entrenamiento.
+
+Las contribuciones principales de esta tesina son:
+
+\begin{enumerate}
+    \item \textbf{Un marco de \emph{benchmarking} reutilizable} que desacopla
+    las cargas de trabajo de las estrategias de ejecución, de modo que
+    agregar una estrategia o una carga no requiere tocar el resto. Incluye un
+    estimador de concurrencia (\S\ref{sec:method:estimator}).
+
+    \item \textbf{La primera comparación directa}, hasta donde sabemos, entre
+    multiprocesamiento con MPS, orquestación de procesos con Ray y fusión de
+    modelos en un único contexto CUDA, evaluada contra un \emph{baseline} secuencial
+    sobre las mismas cargas, el mismo hardware y el mismo esquema de métricas.
+    La comparación cubre tiempo, energía, memoria y utilización
+    ---dimensiones cuyos rankings no coinciden entre sí--- y verifica además
+    que ninguna estrategia degrade de forma medible lo que el modelo aprende,
+    contrastando \emph{accuracy} y pérdida contra el ruido propio del
+    \emph{baseline} en las cargas que entrenan todas las configuraciones hasta
+    el final. Se evalúa cada estrategia con y sin compilación, un cruce que
+    ningún trabajo previo estudia y que revela que compilar no es una mejora
+    uniforme sino un costo fijo cuya conveniencia depende de cuánto dure el
+    entrenamiento.
+
+    \item \textbf{Una implementación propia del Modelo Unificado}
+    propuesto por UnifiedNN~\cite{unifiednn}, medida sobre sus dos cargas de
+    referencia ---sin pretender reproducir sus cifras, obtenidas sobre otro
+    acelerador---, extendida a las cargas homogéneas que el trabajo original no
+    contempla; también se acompaña de una ablación que cuantifica el aporte de
+    cada uno de sus componentes. Esa ablación identifica además una
+    mejora aplicable al diseño original: la asignación de un \emph{stream} CUDA por
+    \emph{bucket}, que el artículo no contempla.
+\end{enumerate}

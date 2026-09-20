@@ -419,7 +419,7 @@ donde aplica, no es menor.
 
 Ese último punto persigue el mismo objetivo que la fusión horizontal
 (\S\ref{sec:prev:fusion}) por un camino distinto, con las dos diferencias que
-\S\ref{sec:related:fusion} señala frente a HFTA~\cite{hfta}.
+\S\ref{sec:related} señala frente a HFTA~\cite{hfta}.
 
 \textbf{El \emph{paper} original: UnifiedNN (Taki et al., 2024).}
 UnifiedNN~\cite{unifiednn} propone entrenar $K$ redes neuronales de forma
@@ -444,7 +444,7 @@ resto continúa en GPU.
 El beneficio central de la arquitectura híbrida es que el contexto CUDA,
 las bibliotecas cuDNN \cite{chetlur2014cudnn} y los \emph{buffers} residentes se
 cargan una sola vez, en lugar de una vez por sub-modelo. De las cifras que
-reporta (\S\ref{sec:related:fusion}), el 81\,\% titular no es una medida de
+reporta (\S\ref{sec:related}), el 81\,\% titular no es una medida de
 grupo: es la reducción del tiempo \emph{de un sub-modelo} ---el más chico de
 tres, al que esa corrida le dio la prioridad más alta--- mientras que el grupo
 completo terminó un 7{,}6\,\% antes. La distinción importa acá porque lo que este trabajo compara es
