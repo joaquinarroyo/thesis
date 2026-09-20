@@ -7,7 +7,8 @@ Una GPU moderna organiza miles de núcleos de cómputo en \emph{Streaming
 Multiprocessors} (SMs), cada uno de los cuales ejecuta en paralelo grupos de
 hilos (\emph{warps}) que corren la misma instrucción sobre datos distintos. De
 ahí su capacidad masivamente paralela, adecuada para el álgebra lineal densa
-que domina el entrenamiento de redes neuronales.
+---el producto matricial es el caso típico--- que domina el entrenamiento de
+redes neuronales.
 
 \textbf{Ocupación de SM vs.\ utilización reportada por NVML.}
 La \emph{ocupación} de un SM mide los \emph{warps} residentes en él sobre el
@@ -59,7 +60,8 @@ la multiplexación subyacente (Ray, \S\ref{sec:prev:ray}).
 % -----------------------------------------------------------------------
 
 Lo que gobierna cuántos trabajos caben simultáneamente en una GPU es la huella
-de memoria, y va bastante más allá del tamaño de los parámetros: hay que
+de memoria, e involucra aspectos que van más allá del espacio ocupado por los
+parámetros: hay que
 sumarle los gradientes, el estado del optimizador y, sobre todo, las
 activaciones intermedias que el \emph{backward pass} ---el recorrido inverso que
 propaga el error capa por capa para obtener los gradientes--- necesita retener,
@@ -84,8 +86,10 @@ La carga de datos se vuelve un cuello de botella si la GPU consume
 transformaciones y de los \emph{buffers} de lote, de modo que suma a la huella
 de RAM del anfitrión lo que descarga de la GPU. En ejecución concurrente los
 \emph{workers} de los \emph{jobs} activos compiten además por los mismos
-núcleos, y las dos cosas son restricciones que resuelve el estimador de
-concurrencia (\S\ref{sec:method:estimator}).
+núcleos, y las dos cosas son restricciones que resuelve el \textbf{estimador de
+concurrencia} ---el componente que decide cuántos \emph{jobs} admite el
+dispositivo sin quedarse sin VRAM ni sin núcleos---
+(\S\ref{sec:method:estimator}).
 
 % -----------------------------------------------------------------------
 \section{PyTorch y compilación de modelos}
@@ -151,15 +155,17 @@ de él compilar sale más caro.
 \label{sec:prev:workloads}
 % -----------------------------------------------------------------------
 
-Esta tesina considera cuatro tipos de carga de trabajo. Los tres primeros son
-\emph{homogéneos}: todos los \emph{jobs} del grupo entrenan el mismo modelo sobre el
-mismo \emph{dataset}. El cuarto, introducido para la comparación con
-UnifiedNN~\cite{unifiednn}, es \emph{heterogéneo}: los \emph{jobs} combinan modelos y
-\emph{datasets} distintos dentro del mismo grupo.
+Esta tesina considera cuatro tipos de carga de trabajo. En los cuatro los $K$
+trabajos son independientes entre sí, y lo que los separa es si comparten
+arquitectura: los tres primeros son \emph{homogéneos} porque sus $K$ modelos
+tienen la misma; el cuarto es \emph{heterogéneo} porque no. La distinción no
+cambia nada para las estrategias que reparten los trabajos en procesos, pero es
+determinante para la que los fusiona en un único contexto
+(\S\ref{sec:prev:fusion}).
 
-En los cuatro los $K$ trabajos son independientes entre sí. Lo que los
-distingue, y lo que después decide qué puede compartirse, es qué datos consume
-cada uno.
+Compartir o no los datos no define la clase, pero decide si un único DataLoader
+alcanza para los $K$ o si cada trabajo necesita el suyo; los tres tipos
+homogéneos difieren en eso.
 
 \textbf{Ensambles}~\cite{deepensembles, nnensembles}: $K$ modelos de la misma
 arquitectura entrenados con distinta inicialización sobre \textbf{los mismos
@@ -181,11 +187,12 @@ heterogéneo.
 Los planificadores modernos introducen dependencias entre \emph{trials} al
 eliminar temprano los menos prometedores (\S\ref{sec:prev:hpo}).
 
-\textbf{Entrenamiento multi-modelo (heterogéneo).} Modelos de arquitecturas
-distintas sobre \emph{datasets} diferentes en un mismo grupo, posiblemente con
-duraciones dispares. Es el escenario que considera UnifiedNN~\cite{unifiednn} y el
-de E16 y E17, los dos experimentos que sostienen el estudio de ablación
-(\S\ref{sec:method:unified}).
+\textbf{Entrenamiento multi-modelo (heterogéneo).} Arquitecturas distintas en un
+mismo grupo, posiblemente con duraciones dispares. E16 y E17, los dos
+experimentos que sostienen el estudio de ablación
+(\S\ref{sec:method:unified}), llevan además \emph{datasets} diferentes ---el
+escenario que considera UnifiedNN~\cite{unifiednn}---, pero la heterogeneidad no
+lo exige.
 
 % -----------------------------------------------------------------------
 \section{Planificadores de HPO}
@@ -252,7 +259,7 @@ evitar manteniendo residente buena parte de ese estado entre rebanadas de
 tiempo~\cite{gilman2021concurrency}. Con MPS el servidor crea un único contexto
 compartido y los clientes mantienen sólo un contexto proxy que le reenvía
 llamadas, de modo que sus \emph{kernels} coexisten en el planificador de SMs sin
-multiplexación temporal~\cite{cuda_programming_guide}. El resultado es
+multiplexación temporal (\emph{Hyper-Q})~\cite{cuda_programming_guide}. El resultado es
 multiplexado espacial: si el cliente~A ocupa el 40\,\% de los SMs y el
 cliente~B otro 40\,\%, ambos ejecutan al mismo tiempo y entre los dos llegan al
 80\,\% de los SMs. Es ocupación, no la utilización temporal que reporta NVML
@@ -285,7 +292,7 @@ Ray~\cite{ray} es un \emph{framework} de ejecución distribuida desarrollado en 
 Berkeley que expone una interfaz unificada para dos primitivas de cómputo:
 \emph{tasks} (funciones sin estado) y \emph{actores} (objetos con estado
 persistente). Su motor de ejecución mantiene un grafo de dependencias
-dinámico que reasigna recursos en tiempo de ejecución sin requerir una
+que reasigna recursos en tiempo de ejecución sin requerir una
 planificación estática.
 
 \textbf{Actores.} Un \emph{actor} es una clase Python decorada con
@@ -302,9 +309,8 @@ asignación es \emph{lógica}, no física: Ray no impone cuotas de SM ni de VRAM
 a nivel de \emph{driver}. La fracción declarada determina cuántos actors puede
 colocar el planificador en una GPU, pero no restringe el acceso de cada
 proceso a la memoria del dispositivo. Esto distingue a Ray de MIG, que sí
-realiza partición hardware real con aislamiento garantizado de VRAM y SM.
-El estimador de concurrencia de esta tesina es el único mecanismo que previene
-que el consumo total de VRAM exceda la capacidad disponible
+realiza partición del hardware real con aislamiento garantizado de VRAM y SM;
+acotar el consumo agregado queda del lado del estimador
 (\S\ref{sec:method:estimator}).
 
 \textbf{Ray Tune.} Sobre esas primitivas Ray construye Ray
@@ -369,7 +375,7 @@ pérdidas individuales (\S\ref{sec:method:unified}); lo que se ahorra son $K-1$
 recorridos del grafo.
 
 \textbf{\emph{Streams} para cargas heterogéneas.} Cuando los modelos no comparten
-forma no existe operador en lote posible. En ese caso se los agrupa en
+forma, no existe operador en lote posible. En ese caso se los agrupa en
 \emph{buckets} por arquitectura y cada \emph{bucket} se emite a un \emph{stream} CUDA
 distinto (\S\ref{sec:prev:gpu}), de modo que sus \emph{kernels} puedan solaparse en
 los SMs. El solapamiento no requiere MPS: todos los \emph{streams}

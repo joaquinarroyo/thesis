@@ -1,6 +1,6 @@
 Buena parte de las cargas de trabajo habituales en la experimentación con
 aprendizaje automático consisten en múltiples entrenamientos independientes
-que individualmente no saturan una GPU moderna, dejando recursos de
+que individualmente no saturan el acelerador que los ejecuta, dejando recursos de
 cómputo y memoria ociosos cuando se ejecutan de forma secuencial.
 Esta tesina estudia de manera sistemática y reproducible tres estrategias
 de ejecución concurrente sobre una única GPU ---multiprocesamiento con CUDA
@@ -9,21 +9,22 @@ que fusiona múltiples modelos en un único contexto CUDA, compartiendo
 memoria intermedia y operaciones de cómputo entre los entrenamientos---,
 evaluadas contra un \emph{baseline} de ejecución secuencial.
 
-Para ello se diseñó e implementó un marco de \emph{benchmarking} y se lo corrió
+Para ello se diseñó e implementó un \emph{benchmark} y se lo corrió
 sobre quince experimentos que abarcan modelos de distintos tamaños y tres tipos
-de carga ---ensambles, validación cruzada y optimización de
+de carga de trabajo ---ensambles, validación cruzada y optimización de
 hiperparámetros--- en una GPU NVIDIA T4, más dos cargas heterogéneas de
 referencia en una L4.
 Las métricas relevadas son: tiempo total de ejecución, \emph{throughput}
 agregado, energía consumida, memoria pico en VRAM, utilización de GPU y, para
 verificar que la concurrencia no degrada de forma medible lo que el modelo
-aprende, la \emph{accuracy} y la pérdida de cada entrenamiento.
+aprende, el \emph{accuracy} y la pérdida de cada entrenamiento.
 
 Los resultados muestran que ninguna estrategia domina, y que la elección
 depende del tipo de carga, del tamaño del modelo y de cuántos trabajos tenga
 el grupo. MPS es la más robusta ---sin compilar, una media geométrica de $1.56\times$
 sobre los quince experimentos, con un máximo de $2.5\times$---, mientras que Ray
-gana los cuatro experimentos de HPO sin compilación gracias a la poda de
+gana los cuatro experimentos de optimización de hiperparámetros sin compilación
+gracias a la poda de
 \emph{trials} de sus planificadores ---ejecuta menos trabajo, no lo ejecuta más
 rápido---. El Modelo Unificado es netamente superior donde la carga agrupa
 muchos sub-modelos pequeños de la misma arquitectura: su máximo de $5.8\times$,
@@ -37,7 +38,11 @@ Una ablación sobre sus componentes muestra que la vectorización con
 CUDA aportan $1.47\times$ y un 33\,\% menos de energía en una de las dos cargas
 heterogéneas, y que la pérdida fusionada no tiene efecto medible.
 Finalmente, el análisis energético revela que maximizar el rendimiento y
-minimizar la energía no siempre coinciden.
+minimizar la energía no siempre coinciden. A diferencia de MPS, que es un
+componente del \emph{driver} de NVIDIA, el mecanismo de fusión del Modelo
+Unificado no depende de soporte a nivel de dispositivo: opera dentro del
+\emph{framework}, lo que lo vuelve aplicable también sobre aceleradores de
+generaciones anteriores, donde el particionamiento por hardware no existe.
 
 \medskip
 \noindent\textbf{Palabras clave:} GPU, concurrencia, compartición de GPU,

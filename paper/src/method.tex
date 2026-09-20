@@ -7,7 +7,7 @@ El \emph{framework} desacopla dos dimensiones de variabilidad: el \emph{tipo de 
 de trabajo} y la \emph{estrategia de ejecución}. El tipo de carga determina cómo
 se construye el grupo de \emph{jobs} a partir de la definición del experimento;
 la estrategia determina cómo se ejecutan esos \emph{jobs} sobre la GPU. Ambas
-dimensiones son en principio intercambiables, con una excepción: la carga
+dimensiones pueden combinarse de diferentes maneras, con una excepción: la carga
 heterogénea se ejecuta sólo bajo el Modelo Unificado, porque es la carga de
 referencia de su trabajo original y lo que el estudio de ablación mide
 (\S\ref{sec:exp:ablation}). Esa combinación queda entonces fuera de la
@@ -490,7 +490,7 @@ tres carencias.
   presupuesto de épocas comparten \emph{bucket}. Cuando uno agota el suyo, la máscara
   $m_i = 0$ anula su contribución a la pérdida del \emph{bucket}
   \begin{equation}
-    \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i)
+    \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i),
   \end{equation}
   y su tasa de aprendizaje se congela, mientras el sub-modelo sigue consumiendo lotes para que la forma del
   tensor despachado no cambie. Que hagan falta las dos cosas ---la máscara sola no
@@ -725,7 +725,7 @@ siguen de que los $K$ sub-modelos pasen a compartir un mismo despacho.
   mientras las activaciones son \texttt{fp16}, una combinación que el \emph{kernel}
   nativo admite sin problema fuera de \texttt{vmap}. Con los \emph{buffers} apilados en
   $(K, C)$, en cambio, la regla de \emph{batching} pliega la dimensión de modelo dentro
-  de la de canales y re-despacha a un camino que exige un dtype único. La
+  de la de canales y re-despacha a un camino que exige un \emph{dtype} único. La
   capacidad se pierde exactamente al atravesar la vectorización. Que esa
   condición se verifique hoy capa por capa, y no de forma automática, es lo que
   la línea \ref{fut:verif} del Capítulo~\ref{sec:conclusions} propone
@@ -737,7 +737,7 @@ siguen de que los $K$ sub-modelos pasen a compartir un mismo despacho.
   acumulados en su inicialización. La consecuencia no sería visible durante el
   entrenamiento ---que no los lee--- sino en cualquier evaluación posterior.
   Esta implementación evita esa vía llamando al \emph{kernel} \emph{sin} los
-  estadísticos acumulados ---con lo que no hay dtypes que reconciliar y la
+  estadísticos acumulados ---con lo que no hay \emph{dtypes} que reconciliar y la
   operación corre entera en la precisión de la activación--- y aplicando después
   la actualización de momento de forma explícita sobre los \emph{buffers} reales.
 
@@ -770,7 +770,7 @@ a cada \emph{bucket}, de modo que sus \emph{kernels} puedan ejecutarse de
 forma concurrente en los SMs de la GPU cuando los recursos lo permiten ---un
 ``cuando'' restrictivo, que \S\ref{sec:exp:ablation} acota midiéndolo---.
 Esto permite solapamiento real entre \emph{buckets} independientes, a diferencia del
-\emph{round-robin} de épocas del \emph{paper} que logra solo separación temporal, no
+\emph{round-robin} de épocas de UnifiedNN~\cite{unifiednn} que logra solo separación temporal, no
 espacial (Figura~\ref{fig:diag-streams}). Se complementa, en cambio, con \emph{fused loss},
 que reduce a una única llamada el paso de pérdida de cada \emph{bucket} y, con ello,
 la cantidad de lanzamientos que cada \emph{stream} debe encolar.
@@ -934,7 +934,7 @@ despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$
   \label{fig:diag-loss}
 \end{figure}
 
-\textbf{Cuáles de estas extensiones habrían servido al trabajo original.}
+\textbf{Ventajas potenciales de las extensiones sobre el trabajo original.}
 Dos de las cuatro ---vectorización por \texttt{vmap} y pérdida fusionada---
 solo rinden cuando un \emph{bucket} agrupa varios sub-modelos de la misma
 arquitectura, y esa condición es propia del régimen homogéneo que estudia esta
@@ -948,7 +948,7 @@ por lo tanto, una carencia del trabajo original.
 
 Las otras dos sí. La asignación de un \emph{stream} CUDA propio a cada
 \emph{bucket} ---a cada modelo, en su formulación--- es aplicable tal cual al
-diseño de Taki et al., cuyos sub-modelos son independientes entre sí; el
+diseño de Taki \emph{et al.}, cuyos sub-modelos son independientes entre sí; el
 trabajo original no la contempla, y la ablación lo confirma sobre E17, la carga
 más parecida al escenario para el que UnifiedNN fue diseñado
 (\S\ref{sec:exp:ablation}). Y la compilación no depende del tamaño del
@@ -973,10 +973,10 @@ condicionan lo que se mide.
 
   La condición no se cumple en todas las cargas: en ensambles y en
   HPO los $K$ sub-modelos ven la misma partición y el \emph{loader} se comparte,
-  pero en validación cruzada cada uno entrena sobre un pliegue distinto y por lo
+  pero en validación cruzada cada uno entrena sobre un \emph{fold} distinto y por lo
   tanto mantiene el suyo. Ese es el motivo por el que el ahorro de carga aparece
   en unas cargas y no en otras. Extenderlo en sus dos direcciones ---compartirlo
-  entre pliegues, y no compartirlo cuando el aumento debe diferir--- es la línea
+  entre \emph{folds}, y no compartirlo cuando el aumento debe diferir--- es la línea
   \ref{fut:loader} del Capítulo~\ref{sec:conclusions}.
 
   \item \emph{Scheduler round-robin a nivel de época.} El \emph{scheduler} reproduce la
@@ -992,7 +992,7 @@ condicionan lo que se mide.
   contempla \emph{round-robin} ---completar las cuatro y coordinarlas con la
   memoria es la línea \ref{fut:planif} del Capítulo~\ref{sec:conclusions}---.
   El propio \emph{paper} reconoce que este esquema perjudica a
-  los sub-modelos cortos cuando existe una gran disparidad en la duración de
+  los sub-modelos pequeños cuando existe una gran disparidad en la duración de
   época entre sub-modelos~\cite{unifiednn}; en las cargas homogéneas que abarca
   esta tesina la diferencia es menor, pero queda como limitación en escenarios
   heterogéneos con tiempos de época muy dispares.
@@ -1059,7 +1059,7 @@ Concurrencia en el dispositivo
 \addlinespace
 Opciones de \emph{scheduler} $(\star)$
   & FCFS, Prioridad, Shortest \emph{Job} First y Round Robin.
-    El \emph{paper} reconoce que Round Robin perjudica modelos cortos ante
+    El \emph{paper} reconoce que Round Robin perjudica a los modelos pequeños ante
     duraciones dispares~\cite{unifiednn}
   & Solo Round Robin. FCFS, Prioridad y SJF no están implementados \\
 \addlinespace
@@ -1126,6 +1126,12 @@ además el descuento de su nodo de control, que se detalla más abajo. El Modelo
 Unificado corre en un solo proceso y por lo tanto pide una sola unidad, con las
 consecuencias que se declaran al cierre de esta sección. Y la ejecución
 secuencial no lo consulta: su concurrencia es uno por definición.
+
+Ninguna de las tres acota por sí misma el consumo agregado de VRAM: MPS aísla
+los espacios de direcciones pero no limita cuánto pide cada cliente, Ray declara
+fracciones que el planificador usa para colocar actores sin restringir su acceso
+a la memoria del dispositivo, y el Modelo Unificado corre en un único proceso sin
+techo propio. El estimador es el único punto donde ese límite se impone.
 
 El número efectivo de \emph{jobs} paralelos es el mínimo de las tres
 restricciones, y las dos últimas están acopladas por $w$: más \emph{workers} por

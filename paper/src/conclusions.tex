@@ -3,7 +3,7 @@
 % -----------------------------------------------------------------------
 % Apertura: cierre del arco narrativo
 % -----------------------------------------------------------------------
-Esta tesina abordó el problema de maximizar el aprovechamiento de una única GPU de gama media de centro de datos
+Esta tesina abordó el problema de maximizar el aprovechamiento de una única GPU de gama media ---de centro de datos o de escritorio---
 en escenarios donde la carga de trabajo está compuesta por múltiples entrenamientos
 independientes: ensambles, validación cruzada y optimización de hiperparámetros.
 El enfoque adoptado fue diseñar, implementar y comparar tres estrategias de ejecución
@@ -28,10 +28,12 @@ entre los sub-modelos del grupo y de qué recurso se agota primero. MPS es la
 opción más robusta cuando el grupo es chico ---gana ahí la mediana de tiempo y
 la de energía, y es la que menos varía entre experimentos---, Ray gana los
 cuatro experimentos de búsqueda de hiperparámetros por una razón ajena a la
-concurrencia, que es podar configuraciones que no prometen ---con un costo en
+concurrencia, que es podar las configuraciones cuyo desempeño parcial queda
+por detrás del resto ---con un costo en
 calidad que \S\ref{sec:exp:quality} mide---, y el Modelo Unificado es el de
 mayor dispersión: pierde contra la ejecución secuencial cuando agrupa dos
-ResNet-50 y la supera por casi seis veces cuando agrupa quince MLP. Esa
+modelos ResNet-50 y la supera por casi seis veces cuando agrupa quince modelos
+MLP. Esa
 dispersión no es un defecto de la estrategia sino la expresión de su condición
 de uso: la fusión reparte un costo fijo por paso entre los sub-modelos del
 grupo, de modo que rinde en proporción a cuántos haya y a lo liviano que sea
@@ -43,7 +45,7 @@ $K^{0.57}$ (\S\ref{sec:exp:vram}).
 independientes apuntan en la misma dirección y son, quizá, el aporte más
 transferible del trabajo. La primera es que el \emph{ranking} por velocidad y el
 \emph{ranking} por energía no coinciden: la ejecución secuencial es la de mayor
-consumo en 26 de las 30 combinaciones medidas, de modo que reducir la
+consumo en 26 de las 30 combinaciones de experimento y compilación, de modo que reducir la
 concurrencia no ahorra energía ---el consumo es potencia por tiempo, y el
 \emph{baseline} paga en tiempo lo que ahorra en potencia---. La segunda es que la
 utilización de GPU que reportan las herramientas habituales no sirve para
@@ -56,18 +58,18 @@ amortiza dependa de la estrategia; lo que sí separa es cuánto hay que
 amortizar, y por lo tanto a partir de qué duración conviene.
 
 \textbf{Dónde queda el Modelo Unificado.} Leídas por columnas y no por filas,
-las mediciones muestran que la fusión no compite en el mismo eje que las
+las mediciones de este banco muestran que la fusión no compite en el mismo eje que las
 demás. Sin compilar es la única estrategia que no multiplica la huella de
 memoria ---compilando la multiplica por 1,5, que sigue siendo la mitad de lo que
 cuestan las otras dos--- y la única que acorta el tiempo ocupando el
 acelerador algo más de la mitad del intervalo, que
 son precisamente las dos dimensiones que determinan cuánto trabajo adicional
 admite el mismo dispositivo. En el escenario que mide esta tesina ---un grupo
-de trabajos por vez--- esa holgura no se cobra. En uno donde los trabajos
+de trabajos por vez--- esa holgura queda sin aprovechar. En uno donde los trabajos
 llegan de forma continua, es \textbf{la diferencia entre admitirlos y
 rechazarlos}.
 
-Cuánto de esa holgura se cobra en la práctica es una proyección sobre los picos
+Cuánto de esa holgura se aprovecha en la práctica es una proyección sobre los picos
 medidos y no una medición: no descuenta la contención de los recursos internos
 de la GPU ni el presupuesto de núcleos del anfitrión, y el estimador que decide
 cuántos trabajos entran tampoco los modela
@@ -96,7 +98,7 @@ Unificado, con su ablación y con la mejora que de ella se desprende, los
 % -----------------------------------------------------------------------
 % Limitaciones
 % -----------------------------------------------------------------------
-\textbf{Limitaciones.}
+\textbf{Limitaciones de los experimentos.}
 Los resultados de esta tesina deben interpretarse en su contexto experimental.
 Tres repeticiones por celda y dos en la ablación acotan la resolución del banco:
 con un coeficiente de variación de alrededor del 1,5\,\% entre repeticiones
@@ -132,10 +134,11 @@ concurre; Ray concurre y no comparte, y paga la coordinación en memoria y en
 potencia; MPS comparte el contexto, que es lo que puede compartirse sin tocar el
 código; y el Modelo Unificado comparte además el \emph{pipeline} de datos y el
 grafo, cuando la carga se lo permite. De ahí que rinda en proporción a cuánto
-haya para repartir, y que pierda donde no hay con quién ---dos ResNet-50 son el
+haya para repartir, y que pierda donde no hay con quién ---dos modelos ResNet-50
+son el
 caso--- o donde la carga le niega lo que comparte: en validación cruzada cada
-pliegue lleva su propio \emph{pipeline}, y ahí su ventaja se achica ---los
-pliegues no comparten un lote común, de modo que compartir el \emph{loader}
+\emph{fold} lleva su propio \emph{pipeline}, y ahí su ventaja se achica ---los
+\emph{folds} no comparten un lote común, de modo que compartir el \emph{loader}
 exigiría enmascarar por sub-modelo y aceptar tamaños de lote efectivos
 desiguales---.
 
@@ -174,7 +177,8 @@ ninguno.
     Es la carencia que la evaluación deja más expuesta. Ray gana sin compilación los cuatro
     experimentos de HPO, y no por ejecutar más rápido sino por
     \emph{ejecutar menos}: sus planificadores descartan tempranamente las
-    configuraciones que no prometen. La comparación dentro del propio Ray lo
+    configuraciones cuyo desempeño parcial queda por detrás del resto. La
+    comparación dentro del propio Ray lo
     aísla (\S\ref{sec:exp:hpo}), de modo que la poda aporta más que toda la
     diferencia entre estrategias de concurrencia. Incorporarla al Modelo Unificado es
     ortogonal a la fusión y ambas se componen: el enmascarado por época que
@@ -201,7 +205,7 @@ ninguno.
     RAM---, que ignora la contención de los recursos internos de la GPU cuando
     varios trabajos co-residen en ella. Contrastar ese techo analítico con uno
     empírico, obtenido por un barrido que incremente el número de trabajos
-    concurrentes hasta localizar la rodilla de la curva de \emph{throughput} agregado,
+    concurrentes hasta localizar el codo de la curva de \emph{throughput} agregado,
     mediría cuánto del margen previsto se pierde por contención y permitiría
     descontarlo en vez de sobre-aprovisionar. El barrido requiere co-ejecución
     espacial real entre procesos, que se instrumenta con MPS. Y como los
@@ -233,12 +237,12 @@ ninguno.
     calcula.
 
     La simetría está en validación cruzada, donde las particiones difieren y por
-    eso se construyen $K$ \emph{loaders}. Con cinco pliegues cada muestra entrena
+    eso se construyen $K$ \emph{loaders}. Con cinco \emph{folds} cada muestra entrena
     en cuatro de los cinco, de manera que atraviesa el \emph{pipeline} de
-    transformación cuatro veces por época. Compartirlo entre pliegues y
+    transformación cuatro veces por época. Compartirlo entre \emph{folds} y
     seleccionar por sub-modelo evitaría ese trabajo redundante. La tensión a resolver es que la
     forma directa de hacerlo ---un \emph{batch} común del que cada miembro descarta las
-    muestras de su propio pliegue de validación--- vuelve estocástico el tamaño
+    muestras de su propio \emph{fold} de validación--- vuelve estocástico el tamaño
     de \emph{batch} efectivo, y con él la equivalencia con una validación cruzada
     ejecutada de forma independiente.
 
