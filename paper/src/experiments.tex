@@ -26,7 +26,7 @@ NVIDIA L4 & Xeon 2.20\,GHz & 8 & 32\,GB & 24\,GB \\
 \end{center}
 
 \textbf{Software.} El entorno es homogéneo entre las 504 corridas de ambas
-campañas: Python~3.13.15, PyTorch~2.11.0 (\emph{build} \texttt{cu130}),
+series: Python~3.13.15, PyTorch~2.11.0 (\emph{build} \texttt{cu130}),
 CUDA~13.0, \emph{driver} NVIDIA~610.57.04 y Ray~2.53.0. La energía se midió
 mediante NVML (\texttt{pynvml}, \S\ref{sec:prev:energy}).
 
@@ -53,7 +53,7 @@ presupuesto de memoria del anfitrión limitó la concurrencia a 13 y 14 trabajos
 en dos de las tres repeticiones. El estimador de concurrencia
 (\S\ref{sec:method:estimator}) no fue por lo tanto un factor limitante de la
 comparación. La vara contra la que leer las diferencias que las tablas citen: sobre las 144
-celdas de la campaña principal, el coeficiente de variación entre las tres
+celdas de la serie principal, el coeficiente de variación entre las tres
 repeticiones tiene una mediana del 1.5\,\% en tiempo, del 1.6\,\% en energía y
 del 0.9\,\% en utilización. El pico de VRAM es la excepción, con un 6.2\,\%,
 porque no mide la huella de un modelo sino la marca de agua del asignador de
@@ -77,6 +77,32 @@ tres estrategias concurrentes y no se descompone por trabajo.
 \section{Diseño de experimentos}
 \label{sec:exp:design}
 % -----------------------------------------------------------------------
+
+Todas las cargas del banco son de \textbf{clasificación supervisada}, con una
+excepción que se señala más abajo, y se arman combinando cinco arquitecturas con
+cinco conjuntos de datos.
+
+Las arquitecturas cubren tres órdenes de tamaño. En el extremo chico están un
+\textbf{perceptrón multicapa} (MLP) de unos $10^5$ parámetros y
+\textbf{SimpleCNN}, una red convolucional de pocas capas; en el medio,
+\textbf{MobileNetV3-Small}, diseñada para dispositivos con
+recursos limitados, y \textbf{ResNet-18}; y en el extremo grande
+\textbf{ResNet-50}, la variante profunda de la misma familia residual. Las dos
+cargas heterogéneas agregan modelos de otras familias ---\textbf{LeNet},
+\textbf{VGG16} con atención convolucional (CBAM), un \textbf{Transformer} y
+\textbf{XLM-RoBERTa}--- porque su propósito es justamente que
+las arquitecturas no coincidan.
+
+Los conjuntos de datos son \textbf{CIFAR-10} y \textbf{CIFAR-100}
+---60\,000 imágenes de $32\times32$ en 10 y 100 clases respectivamente---,
+\textbf{MNIST} e \textbf{Imagenette} para las cargas heterogéneas de visión, y
+\textbf{SST-2} y \textbf{WikiText} para las de texto. La excepción a la
+clasificación es \textbf{California Housing}, un problema de regresión tabular
+que acompaña al MLP en E05 y E06.
+
+La métrica de calidad es el \emph{accuracy} sobre el conjunto de validación, y
+la pérdida correspondiente a cada tarea; las métricas de ejecución ---tiempo,
+energía, memoria y utilización--- son las que define \S\ref{sec:method:metrics}.
 
 La Tabla~\ref{tab:experiments} describe el banco completo. Los quince primeros
 cubren los tres tipos de carga de trabajo sobre tres categorías de tamaño; los
@@ -162,7 +188,9 @@ de primera línea---.
 
 \textbf{Los dos experimentos traídos del \emph{paper}.} E16 y E17 no siguen ese
 criterio: son los grupos A y B de UnifiedNN~\cite{unifiednn}, reproducidos con
-sus modelos, \emph{datasets} y presupuestos de épocas originales. Se incluyen porque
+sus modelos, \emph{datasets} y presupuestos de épocas originales ---la cantidad
+de pasadas sobre los datos que sus autores asignan a cada sub-modelo, distinta
+para cada uno---. Se incluyen porque
 son el único punto de contacto directo con el trabajo que esta tesina toma
 como referencia, y porque aportan el régimen que los quince anteriores no
 cubren: cargas \emph{multi-modelo heterogéneas}, donde cada \emph{job} del grupo
@@ -196,7 +224,7 @@ finaliza. En contra, la memoria de los sub-modelos terminados se retiene hasta
 el final del grupo, de modo que el consumo \emph{sostenido} sobre el tramo
 final es mayor que el que tendría el sistema original.
 
-Lo que la omisión no altera es la métrica que se compara. El pico de VRAM se
+La omisión no afecta, sin embargo, a lo que este banco mide. El pico de VRAM se
 alcanza con todos los sub-modelos residentes, es decir antes de que termine el
 primero y antes de que el separador pueda liberar nada; la reducción de
 memoria que reporta el trabajo original proviene del contexto CUDA único, no
@@ -223,7 +251,7 @@ cerrado, con el conjunto de \emph{jobs} fijado de antemano.
 \textbf{Qué población cubre cada dimensión.} Las cinco dimensiones cubren los
 mismos quince experimentos, E01--E15, todos sobre la T4. El único apartamiento
 no es tácito: la \textbf{ablación} (\S\ref{sec:exp:ablation}) no es un
-subconjunto de esos quince sino una campaña propia sobre la L4 ---seis
+subconjunto de esos quince sino una serie propia sobre la L4 ---seis
 experimentos, que son E16 y E17 más repeticiones de E01, E06, E12 y E15 sobre
 esa misma instancia---, de modo que sus números no se comparan contra los del
 resto del capítulo y vive en una sección aparte.
@@ -463,7 +491,11 @@ dos cosas: leer el \emph{throughput} además del tiempo, porque las estrategias
 no procesan las mismas muestras, y medir aparte lo que la poda cuesta en
 calidad.
 
-La Tabla~\ref{tab:hpo} reúne los resultados de E12--E15.
+La Tabla~\ref{tab:hpo} reúne los resultados de E12--E15. Conviene tener presente
+que las clases mediana y grande aportan un experimento cada una ---E12 y E13---,
+de modo que lo que se lea ahí describe una configuración y no una tendencia
+sobre varias; el par de la clase pequeña, E14 y E15, es el único que permite
+contrastar dentro del mismo tamaño.
 
 \begin{table}[p]
 \caption{Resultados E12--E15 (HPO): comparación de estrategias y
@@ -536,9 +568,19 @@ justamente lo que Ray aporta.
 La energía es potencia por tiempo, y los dos factores no tienen por qué
 moverse juntos: concurrir puede acortar la corrida sin que la placa consuma
 más por segundo, o puede subir la potencia y devolver en consumo lo que ahorró
-en reloj.
+en reloj. El peso de esta dimensión depende del contexto: en una máquina de
+escritorio la energía rara vez decide nada, mientras que en infraestructura
+alquilada o en un clúster compartido es a la vez un costo directo y un límite
+de diseño.
 
-La Tabla~\ref{tab:summary_energy} da el agregado.
+La Tabla~\ref{tab:summary_energy} da el agregado por estrategia, y las figuras
+que siguen lo abren por experimento. Cada barra es la \emph{eficiencia
+energética} ---muestras procesadas por julio consumido--- relativa a la del
+\emph{baseline} secuencial sin compilar del mismo experimento, de modo que el
+$1\times$ marca el consumo de ejecutar los trabajos de a uno: por encima, la
+estrategia entrega más muestras por julio; por debajo, menos. La lectura es
+entonces por experimento y no entre experimentos, porque cada uno se compara
+contra su propia referencia.
 
 \begin{table}[!htbp]
 \caption{Energía agregada por estrategia, entera y por tipo de carga.}
@@ -550,7 +592,7 @@ Sin compilar las tres consumen menos que ejecutar de a uno, y con márgenes
 parecidos ---0.67, 0.72 y 0.73---, de modo que la columna entera no separa
 nada. Lo que separa es abrirla: MPS es indiferente a lo que corre, mientras el
 Modelo Unificado recorre el rango completo, del 0.61 del ensamble ---el mejor
-resultado de la campaña--- al 0.90 de la búsqueda, donde apenas se despega del
+resultado de la serie--- al 0.90 de la búsqueda, donde apenas se despega del
 secuencial.
 
 Compilar mueve el punto de partida además de las estrategias. El propio
@@ -599,7 +641,7 @@ Figuras~\ref{fig:energy_eff_ensemble} y~\ref{fig:energy_eff_cv}.
 \end{figure}
 
 
-Los dos extremos de la campaña son del Modelo Unificado y están en las puntas
+Los dos extremos de la serie son del Modelo Unificado y están en las puntas
 de ese mismo eje. En E06 consume $\approx 403$\,J sin compilación frente a
 $\approx 1559$\,J de MPS y $\approx 1941$\,J de Ray, sobre un \emph{baseline}
 de $\approx 2463$\,J: \textbf{entrenar los quince MLP a la vez cuesta el
@@ -684,7 +726,7 @@ Los dos factores del producto no pesan igual. La
 Figura~\ref{fig:power_time} los separa: como la energía es el
 producto de los dos ejes, cada isocurva del fondo reúne a las configuraciones
 que gastan lo mismo por caminos distintos ---más potencia durante menos tiempo,
-o al revés---. El grueso de la campaña se apila sobre la horizontal de $1\times$, y en los
+o al revés---. El grueso de las corridas se apila sobre la horizontal de $1\times$, y en los
 modelos grandes las cuatro estrategias convergen cerca del límite de potencia
 del dispositivo sin alcanzarlo, de modo que la convergencia no es un efecto de
 ese techo. Concurrir no hace que la placa tire más: el ahorro de energía es casi
@@ -865,7 +907,11 @@ La utilización temporal que reporta NVML~\cite{nvml_util} confirma la premisa
 de esta tesina y al mismo tiempo advierte contra usarla como métrica de
 rendimiento.
 
-La Tabla~\ref{tab:summary_util} da el agregado por estrategia.
+La Tabla~\ref{tab:summary_util} da el agregado por estrategia, y las
+Figuras~\ref{fig:gpu_util_ensemble} a~\ref{fig:gpu_util_hpo} lo abren por
+experimento: cada barra es la utilización media del dispositivo durante la
+corrida del grupo, con el \emph{baseline} a la izquierda y las tres estrategias
+concurrentes a continuación, en sus dos configuraciones de compilación.
 
 
 \begin{table}[!htbp]
@@ -893,7 +939,8 @@ mayor cuanto más pequeño es el modelo.
 \end{figure}
 
 
-Pero la advertencia es igual de clara, y aparece al ordenar las estrategias
+La advertencia contra usarla como métrica de rendimiento es igual de clara, y
+aparece al ordenar las estrategias
 de las Figuras~\ref{fig:gpu_util_ensemble} a~\ref{fig:gpu_util_hpo} por
 utilización en lugar de por tiempo. Las
 tres elevan la ocupación sobre el \emph{baseline} ---que promedia un 44\,\%
@@ -1441,101 +1488,98 @@ independientes por modelo; \emph{fl}: pérdida fusionada; \emph{Compile}:
     \label{fig:ablation}
 \end{figure}
 
-\begin{itemize}
-  \item \emph{Pérdida fusionada (fl).} No se detecta ningún aporte atribuible a esta
-  extensión, como resume la Figura~\ref{fig:ablation}. En cinco de los seis experimentos su efecto sobre el tiempo queda
-  entre $-1.3$ y $+2.6$\,\%, con signos que alternan sin patrón: en E06 mejora
-  un 1.8\,\% en la rama de compilación y empeora un 1.1\,\% en la de \emph{streams}.
-  La única desviación mayor es E12, y se contradice a sí misma: en la rama de
-  \emph{streams} la pérdida fusionada cuesta un 7.8\,\%, mientras que en la de
-  compilación es indistinguible ($+0.2$\,\%). Con dos corridas por
-  configuración, esas magnitudes no se separan de la variabilidad entre
-  repeticiones y no admiten interpretación.
+\textbf{Pérdida fusionada.} No se detecta ningún aporte atribuible a esta
+extensión, como resume la Figura~\ref{fig:ablation}. En cinco de los seis experimentos su efecto sobre el tiempo queda
+entre $-1.3$ y $+2.6$\,\%, con signos que alternan sin patrón: en E06 mejora
+un 1.8\,\% en la rama de compilación y empeora un 1.1\,\% en la de \emph{streams}.
+La única desviación mayor es E12, y se contradice a sí misma: en la rama de
+\emph{streams} la pérdida fusionada cuesta un 7.8\,\%, mientras que en la de
+compilación es indistinguible ($+0.2$\,\%). Con dos corridas por
+configuración, esas magnitudes no se separan de la variabilidad entre
+repeticiones y no admiten interpretación.
 
-  El resultado contradice la expectativa de diseño ---sustituir $K$ llamadas a
-  \texttt{backward()} por una sola sobre la pérdida acumulada debería
-  ahorrar tiempo--- y admite una explicación. La ganancia esperada es de
-  \emph{dispatch}: menos invocaciones desde Python al motor de autograd. Ese
-  costo es fijo por llamada y del orden de decenas de microsegundos, de modo que
-  se vuelve despreciable frente a pasos de entrenamiento que duran milisegundos.
-  La conclusión que se sostiene es que la pérdida fusionada no perjudica y
-  simplifica el paso de la pérdida, pero no es una optimización de rendimiento.
+El resultado contradice la expectativa de diseño ---sustituir $K$ llamadas a
+\texttt{backward()} por una sola sobre la pérdida acumulada debería
+ahorrar tiempo--- y admite una explicación. La ganancia esperada es de
+\emph{dispatch}: menos invocaciones desde Python al motor de autograd. Ese
+costo es fijo por llamada y del orden de decenas de microsegundos, de modo que
+se vuelve despreciable frente a pasos de entrenamiento que duran milisegundos.
+La conclusión que se sostiene es que la pérdida fusionada no perjudica y
+simplifica el paso de la pérdida, pero no es una optimización de rendimiento.
 
-  No hay que confundirla con la \textbf{máscara de época}
-  (\S\ref{sec:method:unified}), que no es una extensión sino parte del diseño
-  base y es lo que sostiene la condición de la que depende compilar: la forma de
-  los tensores no cambia en ninguna iteración. En E01--E17 esa condición se
-  cumpliría igual sin la máscara, porque los sub-modelos de un \emph{bucket}
-  comparten presupuesto de épocas y terminan a la vez; lo que la máscara aporta
-  es garantizarla por construcción. La ablación es consistente con esa lectura:
-  con la pérdida fusionada desactivada, la compilación sigue rindiendo
-  $2.25\times$ en E15.
+No hay que confundirla con la \textbf{máscara de época}
+(\S\ref{sec:method:unified}), que no es una extensión sino parte del diseño
+base y es lo que sostiene la condición de la que depende compilar: la forma de
+los tensores no cambia en ninguna iteración. En E01--E17 esa condición se
+cumpliría igual sin la máscara, porque los sub-modelos de un \emph{bucket}
+comparten presupuesto de épocas y terminan a la vez; lo que la máscara aporta
+es garantizarla por construcción. La ablación es consistente con esa lectura:
+con la pérdida fusionada desactivada, la compilación sigue rindiendo
+$2.25\times$ en E15.
 
-  \item \emph{Vmap.} Su aporte depende del tamaño del grupo, y el contraste entre
-  E06 y E01 lo aísla con nitidez porque ambos son homogéneos y solo difieren en
-  $K$. En E06 ($K=15$) la vectorización rinde $1.58\times$ sobre el \emph{Baseline};
-  en E01 ($K=3$) \emph{cuesta} un 10\,\% ($0.90\times$). El mecanismo es el
-  mismo que gobierna la comparación de estrategias: agrupar sub-modelos añade un
-  costo fijo por paso ---apilar parámetros, enmascarar, deshacer el
-  agrupamiento--- que solo se amortiza cuando hay suficientes sub-modelos entre
-  los cuales repartirlo. Con tres ResNet-18 no los hay. En E15 ($K=9$, tres
-  grupos de tres) el aporte es intermedio, $1.08\times$. En E16 y E17
-  \texttt{vmap} no cambia nada, como corresponde: sus grupos son unitarios y no
-  hay nada que vectorizar.
+\textbf{Vectorización con \texttt{vmap}.} Su aporte depende del tamaño del grupo, y el contraste entre
+E06 y E01 lo aísla con nitidez porque ambos son homogéneos y solo difieren en
+$K$. En E06 ($K=15$) la vectorización rinde $1.58\times$ sobre el \emph{Baseline};
+en E01 ($K=3$) \emph{cuesta} un 10\,\% ($0.90\times$). El mecanismo es el
+mismo que gobierna la comparación de estrategias: agrupar sub-modelos añade un
+costo fijo por paso ---apilar parámetros, enmascarar, deshacer el
+agrupamiento--- que solo se amortiza cuando hay suficientes sub-modelos entre
+los cuales repartirlo. Con tres ResNet-18 no los hay. En E15 ($K=9$, tres
+grupos de tres) el aporte es intermedio, $1.08\times$. En E16 y E17
+\texttt{vmap} no cambia nada, como corresponde: sus grupos son unitarios y no
+hay nada que vectorizar.
 
-  \item \emph{\emph{Streams}.} Rinden en un único experimento, E17, y allí de forma
-  contundente: $1.47\times$ sobre el \emph{Baseline}, con las dos corridas coincidiendo
-  dentro de medio punto porcentual. La mejora no se limita al tiempo: sobre la
-  misma carga, los \emph{streams} reducen la energía del grupo de
-  $2.16\times10^{5}$ a $1.45\times10^{5}$~J, un 33\,\% menos. En los demás
-  experimentos su efecto es nulo o levemente negativo, incluido E16, que es
-  también heterogéneo.
+\textbf{\emph{Streams} por \emph{bucket}.} Rinden en un único experimento, E17, y allí de forma
+contundente: $1.47\times$ sobre el \emph{Baseline}, con las dos corridas coincidiendo
+dentro de medio punto porcentual. La mejora no se limita al tiempo: sobre la
+misma carga, los \emph{streams} reducen la energía del grupo de
+$2.16\times10^{5}$ a $1.45\times10^{5}$~J, un 33\,\% menos. En los demás
+experimentos su efecto es nulo o levemente negativo, incluido E16, que es
+también heterogéneo.
 
-  Que E16 y E17 se comporten de forma opuesta pese a compartir estructura es lo
-  que revela cuándo sirven los \emph{streams}. E17 opera al 88\,\% de utilización
-  temporal con \emph{batches} de entre 10 y 64 muestras: la GPU está casi siempre
-  ocupada, pero cada \emph{kernel} individual usa una fracción pequeña del
-  dispositivo, y solapar tres modelos llena ese hueco. E16 opera al 30\,\%, y la
-  explicación más simple de esa diferencia es un cuello en la carga de datos, que
-  solapar \emph{kernels} no repara porque es externo a la GPU. Es una hipótesis
-  compatible con las cifras de utilización y no un mecanismo medido: separarla de
-  la otra candidata ---que los tres modelos de E16 son de arquitecturas más
-  dispares y por lo tanto peor solapables--- exige instrumentar la espera de
-  datos, y es la línea \ref{fut:separar} del Capítulo~\ref{sec:conclusions}.
+Que E16 y E17 se comporten de forma opuesta pese a compartir estructura es lo
+que revela cuándo sirven los \emph{streams}. E17 opera al 88\,\% de utilización
+temporal con \emph{batches} de entre 10 y 64 muestras: la GPU está casi siempre
+ocupada, pero cada \emph{kernel} individual usa una fracción pequeña del
+dispositivo, y solapar tres modelos llena ese hueco. E16 opera al 30\,\%, y la
+explicación más simple de esa diferencia es un cuello en la carga de datos, que
+solapar \emph{kernels} no repara porque es externo a la GPU. Es una hipótesis
+compatible con las cifras de utilización y no un mecanismo medido: separarla de
+la otra candidata ---que los tres modelos de E16 son de arquitecturas más
+dispares y por lo tanto peor solapables--- exige instrumentar la espera de
+datos, y es la línea \ref{fut:separar} del Capítulo~\ref{sec:conclusions}.
 
-  De las cuatro extensiones
-  evaluadas, los \emph{streams} por \emph{bucket} son la única aplicable sin modificaciones
-  al diseño original de UnifiedNN, que trata a sus sub-modelos como
-  independientes pero los emite todos al mismo \emph{stream}
-  (\S\ref{sec:method:unified}). Que sea además la única que rinde sobre una
-  carga heterogénea ---el escenario para el que ese sistema fue concebido---
-  sugiere que la ganancia reportada aquí no es específica de esta
-  reimplementación, sino que estaba disponible en el planteo original y quedó
-  sin explotar. La condición para que aparezca queda acotada por el contraste
-  con E16: hace falta que la GPU esté ocupada la mayor parte del tiempo y que
-  cada \emph{kernel} por separado no la llene.
+De las cuatro extensiones
+evaluadas, los \emph{streams} por \emph{bucket} son la única aplicable sin modificaciones
+al diseño original de UnifiedNN, que trata a sus sub-modelos como
+independientes pero los emite todos al mismo \emph{stream}
+(\S\ref{sec:method:unified}). Que sea además la única que rinde sobre una
+carga heterogénea ---el escenario para el que ese sistema fue concebido---
+sugiere que la ganancia reportada aquí no es específica de esta
+reimplementación, sino que estaba disponible en el planteo original y quedó
+sin explotar. La condición para que aparezca queda acotada por el contraste
+con E16: hace falta que la GPU esté ocupada la mayor parte del tiempo y que
+cada \emph{kernel} por separado no la llene.
 
-  Lo medido acá es tiempo
-  extremo a extremo, no ocupación simultánea de los SMs: no hay traza de
-  \emph{kernels} que muestre dos \emph{buckets} ejecutándose a la vez. El
-  $1{,}47\times$ de E17 es compatible con el solapamiento, y el mecanismo
-  propuesto lo explica, pero también lo sería con una reducción de las burbujas
-  entre lanzamientos sin superposición efectiva. La afirmación que la evidencia
-  sostiene es la de la Figura~\ref{fig:diag-streams} leída como esquema ---qué
-  habilita asignar un \emph{stream} por \emph{bucket}--- y no una medición
-  directa de concurrencia en el dispositivo.
+Lo medido acá es tiempo
+extremo a extremo, no ocupación simultánea de los SMs: no hay traza de
+\emph{kernels} que muestre dos \emph{buckets} ejecutándose a la vez. El
+$1{,}47\times$ de E17 es compatible con el solapamiento, y el mecanismo
+propuesto lo explica, pero también lo sería con una reducción de las burbujas
+entre lanzamientos sin superposición efectiva. La afirmación que la evidencia
+sostiene es la de la Figura~\ref{fig:diag-streams} leída como esquema ---qué
+habilita asignar un \emph{stream} por \emph{bucket}--- y no una medición
+directa de concurrencia en el dispositivo.
 
-  \item \emph{\texttt{torch.compile}.} Es la extensión más rentable de las cuatro y
-  también la más desigual. En E15 alcanza $2.25\times$ sobre el \emph{Baseline},
-  contra el $1.08\times$ de la rama de \emph{streams}, y sobre la vectorización
-  aporta un $2{,}08\times$ ahí y un 16\,\% en E12; en E01 no aporta nada y en E06
-  \emph{cuesta} un 11\,\%, por debajo de lo que la vectorización ya daba sola. El
-  reparto sigue al punto de equilibrio de \S\ref{sec:exp:compile}: rinde donde la
-  corrida es larga. En E16 y E17 no aporta nada sobre la vectorización, y el
-  criterio no lo explica: son las dos corridas más largas de la ablación.
+\textbf{Compilación con \texttt{torch.compile}.} Es la extensión más rentable de las cuatro y
+también la más desigual. En E15 alcanza $2.25\times$ sobre el \emph{Baseline},
+contra el $1.08\times$ de la rama de \emph{streams}, y sobre la vectorización
+aporta un $2{,}08\times$ ahí y un 16\,\% en E12; en E01 no aporta nada y en E06
+\emph{cuesta} un 11\,\%, por debajo de lo que la vectorización ya daba sola. El
+reparto sigue al punto de equilibrio de \S\ref{sec:exp:compile}: rinde donde la
+corrida es larga. En E16 y E17 no aporta nada sobre la vectorización, y el
+criterio no lo explica: son las dos corridas más largas de la ablación.
 
-  % -----------------------------------------------------------------------
-\end{itemize}
 
 \section{Síntesis de resultados}
 \label{sec:exp:discussion}
@@ -1585,7 +1629,13 @@ de compilación.}
 \input{src/table_integral.tex}
 \end{table}
 
-Leída fila por fila, la mitad sin compilación de la Tabla~\ref{tab:integral}
+Para resumir el impacto de cada estrategia sobre las cinco dimensiones, la
+Tabla~\ref{tab:integral} reúne los resultados anteriores en una sola vista: una
+fila por estrategia y configuración de compilación, y una columna por
+dimensión, con la mediana sobre los quince experimentos en cada celda. Admite
+dos lecturas, y dicen cosas distintas.
+
+Leída fila por fila, la mitad sin compilación
 favorece a MPS: gana la mediana de tiempo y la de energía sin costo en
 calidad. Ray no lidera ninguna columna con ninguno de sus dos planificadores.
 Dejarlo podar ---la fila del más rápido de cada experimento--- le compra menos

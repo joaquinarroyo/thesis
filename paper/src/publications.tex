@@ -11,22 +11,22 @@ cualquier lector puede verificar que los datos que tiene enfrente son los que
 este PDF usó, y las figuras quedan archivadas tal como se imprimen, de modo que
 comprobarlas no exige volver a generarlas. Están ahí también las mediciones del sondeo que
 \S\ref{sec:method:mps} reporta sobre el tope de multiprocesadores, que es
-posterior a la campaña y no forma parte de esos ficheros.
+posterior a la serie y no forma parte de esos ficheros.
 
 \textbf{El banco de experimentos} ---\emph{fugue}, en
 \url{https://github.com/joaquinarroyo/fugue}--- es la herramienta de
 \emph{benchmarking} que describe el Capítulo~\ref{sec:method}: las cuatro
 estrategias de ejecución, las tres cargas de trabajo, las definiciones de los
-diecisiete experimentos, los \emph{scripts} de campaña y el código que genera
+diecisiete experimentos, los \emph{scripts} de serie y el código que genera
 todas las figuras y tablas de este documento. Mantiene su propia copia de los
 resultados, que es la que sus comandos leen por omisión. La diferencia con la
 copia archivada es de rol, y conviene decirla porque decide cuál usar: la del
 banco acompaña a la herramienta y migra con ella cuando el esquema de resultados
-cambia ---al archivar la otra, los datos de la campaña ya iban dos columnas por
+cambia ---al archivar la otra, los datos de la serie ya iban dos columnas por
 detrás de lo que el banco escribe---, mientras que la del documento es la
 evidencia de \emph{este} PDF y no se modifica. Reproducir una figura es entonces
 clonar el banco y apuntarlo a los resultados archivados;
-no hace falta GPU ni volver a correr una campaña que toma días.
+no hace falta GPU ni volver a correr una serie que toma días.
 
 Entre los dos, cualquiera de las líneas que plantea el
 Capítulo~\ref{sec:conclusions} se puede medir contra los resultados

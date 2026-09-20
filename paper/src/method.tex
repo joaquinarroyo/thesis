@@ -221,7 +221,7 @@ beneficiar a los procesos concurrentes. Y se vuelve estrecho a medida que crece
 $k^*$: con tres clientes cada uno dispone del 33\,\% de los SMs, pero con los
 quince de E06 apenas del 6\,\%.
 
-Las métricas de la campaña no permiten decidir si ese límite llega a apretar
+Las métricas de la serie no permiten decidir si ese límite llega a apretar
 ---la utilización que reporta NVML es temporal y no mide ocupación de SMs
 (\S\ref{sec:exp:setup})---, de modo que se lo sondeó aparte: una corrida sin
 tope en tres experimentos, entre ellos el de mayor concurrencia, no arrojó
@@ -483,8 +483,9 @@ tres carencias.
 
   \item \emph{Máscara de época.} Dos de las extensiones dependen de un mecanismo que
   no es una extensión en sí: no puede activarse ni desactivarse, es parte del
-  diseño base y se sigue de una decisión de la clave de \emph{bucketing}. Como \texttt{epochs}
-  queda deliberadamente fuera de esa clave ---incluirlo fragmentaría en \emph{buckets}
+  diseño base y se sigue de una decisión de la clave de \emph{bucketing}. Como
+  \texttt{epochs} ---el parámetro que fija cuántas pasadas completas sobre el
+  conjunto de datos entrena cada trabajo--- queda deliberadamente fuera de esa clave ---incluirlo fragmentaría en \emph{buckets}
   unitarios cualquier búsqueda que barra el número de épocas, que es donde la
   fusión más rinde---, dos trabajos con la misma arquitectura y distinto
   presupuesto de épocas comparten \emph{bucket}. Cuando uno agota el suyo, la máscara
@@ -936,7 +937,7 @@ despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$
 
 \textbf{Ventajas potenciales de las extensiones sobre el trabajo original.}
 Dos de las cuatro ---vectorización por \texttt{vmap} y pérdida fusionada---
-solo rinden cuando un \emph{bucket} agrupa varios sub-modelos de la misma
+solo compensan su costo fijo cuando un \emph{bucket} agrupa varios sub-modelos de la misma
 arquitectura, y esa condición es propia del régimen homogéneo que estudia esta
 tesina: en el escenario de nube para el que UnifiedNN fue concebido, las
 solicitudes llegan con arquitecturas distintas, de modo que los \emph{buckets}
@@ -1221,3 +1222,27 @@ El \emph{throughput} agregado se registra en todos los experimentos, pero solo
 informa en los de búsqueda de hiperparámetros, donde las estrategias no
 procesan la misma cantidad de muestras (\S\ref{sec:exp:hpo}).
 
+A esas métricas de ejecución se suman las del entrenamiento en sí, que el
+\emph{framework} toma del propio bucle y no de la instrumentación del
+dispositivo: el \emph{accuracy} sobre el conjunto de validación y el valor de la
+función de pérdida, ambos al cierre del presupuesto de épocas de cada trabajo.
+No miden rendimiento sino que actúan como control: si una estrategia concurrente
+alterara lo que el modelo aprende, sus números de tiempo y energía no estarían
+midiendo una aceleración sino un atajo. Todas las cargas de este banco son de
+clasificación, de modo que el \emph{accuracy} es comparable entre estrategias
+dentro de un mismo experimento; lo que no es comparable entre experimentos es su
+valor absoluto, por tratarse de tareas distintas (\S\ref{sec:exp:quality}).
+
+
+% -----------------------------------------------------------------------
+\section{Asistencia de herramientas de IA}
+\label{sec:method:ia}
+% -----------------------------------------------------------------------
+
+\emph{[Pendiente de redacción: qué herramientas de IA se usaron, para qué y
+cómo, durante el desarrollo de este trabajo. Alcanza a dos registros distintos
+---el código del banco de experimentos, que produce las cifras que este
+documento reporta, y la redacción y revisión del documento en sí--- y conviene
+declararlos por separado. Se incluye por el mismo criterio con el que se
+declaran el hardware y el software empleados (\S\ref{sec:exp:setup}): son parte
+de cómo se llevó adelante el proyecto.]}

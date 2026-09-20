@@ -3,12 +3,29 @@
 \label{sec:prev:gpu}
 % -----------------------------------------------------------------------
 
-Una GPU moderna organiza miles de núcleos de cómputo en \emph{Streaming
+Una GPU organiza miles de núcleos de cómputo en \emph{Streaming
 Multiprocessors} (SMs), cada uno de los cuales ejecuta en paralelo grupos de
 hilos (\emph{warps}) que corren la misma instrucción sobre datos distintos. De
 ahí su capacidad masivamente paralela, adecuada para el álgebra lineal densa
 ---el producto matricial es el caso típico--- que domina el entrenamiento de
-redes neuronales.
+redes neuronales. Los datos sobre los que operan esos núcleos son
+\emph{tensores}: arreglos multidimensionales de números, de los que una matriz
+es el caso de dos dimensiones, y que son la unidad con la que un
+\emph{framework} como PyTorch representa tanto los parámetros de un modelo como
+los lotes de datos que lo atraviesan.
+
+El modelo de programación CUDA~\cite{cuda_programming_guide} estructura el
+trabajo en \emph{kernels}: funciones que la GPU ejecuta sobre muchos hilos a la
+vez. Los hilos se agrupan en \emph{bloques} ---cada bloque se asigna entero a un
+mismo SM, y sus hilos pueden cooperar entre sí---, y el conjunto de bloques que
+lanza un \emph{kernel} forma su \emph{grilla}. El programa de CPU (\emph{host}) lanza \emph{kernels} en una
+\emph{stream}, una cola de operaciones que la GPU ejecuta en orden. Múltiples
+\emph{streams} pueden ejecutarse de forma concurrente si los recursos del
+dispositivo lo permiten, y se ordenan entre sí por eventos, no por el orden en
+que el \emph{host} los emitió: un \emph{stream} espera a otro cuando registra un
+evento sobre él. El solapamiento tiene además un techo del lado del
+\emph{host}, porque el hilo que lanza es uno solo y los \emph{kernels} salen a
+las colas de a uno.
 
 \textbf{Ocupación de SM vs.\ utilización reportada por NVML.}
 La \emph{ocupación} de un SM mide los \emph{warps} residentes en él sobre el
@@ -19,17 +36,6 @@ tener alta utilización NVML y baja ocupación si los \emph{kernels} son cortos 
 se suceden sin solapamiento. Es la única observable de ocupación que expone la
 instrumentación adoptada acá, y lo que eso permite y no permite concluir se
 discute donde se la lee (\S\ref{sec:exp:setup}).
-
-El modelo de programación CUDA~\cite{cuda_programming_guide} estructura el
-trabajo en \emph{kernels}, funciones que se ejecutan en la GPU sobre una
-grilla de bloques de hilos. El programa de CPU (\emph{host}) lanza \emph{kernels} en una
-\emph{stream}, una cola de operaciones que la GPU ejecuta en orden. Múltiples
-\emph{streams} pueden ejecutarse de forma concurrente si los recursos del
-dispositivo lo permiten, y se ordenan entre sí por eventos, no por el orden en
-que el \emph{host} los emitió: un \emph{stream} espera a otro cuando registra un
-evento sobre él. El solapamiento tiene además un techo del lado del
-\emph{host}, porque el hilo que lanza es uno solo y los \emph{kernels} salen a
-las colas de a uno.
 
 \textbf{Ambient \emph{stream}.} PyTorch emite al \emph{ambient stream} del
 contexto actual toda operación tensorial que no especifique uno, y un gestor de
@@ -65,7 +71,9 @@ parámetros: hay que
 sumarle los gradientes, el estado del optimizador y, sobre todo, las
 activaciones intermedias que el \emph{backward pass} ---el recorrido inverso que
 propaga el error capa por capa para obtener los gradientes--- necesita retener,
-que dependen del tamaño del \emph{minibatch} y de la resolución de la entrada.
+que dependen del tamaño del \emph{minibatch} ---el subconjunto de datos que el
+modelo procesa de una vez, antes de actualizar sus pesos--- y de la resolución
+de la entrada.
 En las mediciones de esta tesina un ResNet-50 sobre CIFAR a $32\times32$ ocupa
 unos 445~MB por \emph{job} y un MLP de $10^5$ parámetros apenas supera los
 50~MB: es esa dependencia, y no el tamaño del modelo, la que decide cuántos
@@ -103,9 +111,12 @@ grafo entero.
 
 \textbf{\texttt{torch.compile}.} Desde PyTorch~2.0~\cite{ansel2024pytorch2},
 \texttt{torch.compile()} extrae ese grafo del \emph{bytecode} de la función y
-genera \emph{kernels} CUDA optimizados ---con fusión de operadores, eliminación
-de copias intermedias y uso de las Tensor Cores--- en lugar de despachar cada
-operación por separado. El grafo queda condicionado a los tipos y las formas de
+genera \emph{kernels} CUDA optimizados en lugar de despachar cada operación por
+separado. Las optimizaciones son de tres clases: fusionar operadores contiguos
+en un único \emph{kernel}, eliminar los tensores intermedios que sólo existían
+para pasar un resultado al operador siguiente, y emitir el cómputo sobre las
+\emph{Tensor Cores}, las unidades del SM dedicadas a multiplicar matrices
+pequeñas en una sola instrucción. El grafo queda condicionado a los tipos y las formas de
 las entradas: una forma que cambia durante el entrenamiento se paga en
 recompilaciones y no una sola vez.
 
@@ -187,7 +198,7 @@ heterogéneo.
 Los planificadores modernos introducen dependencias entre \emph{trials} al
 eliminar temprano los menos prometedores (\S\ref{sec:prev:hpo}).
 
-\textbf{Entrenamiento multi-modelo (heterogéneo).} Arquitecturas distintas en un
+\textbf{Entrenamiento multi-modelo.} Arquitecturas distintas en un
 mismo grupo, posiblemente con duraciones dispares. E16 y E17, los dos
 experimentos que sostienen el estudio de ablación
 (\S\ref{sec:method:unified}), llevan además \emph{datasets} diferentes ---el
@@ -200,8 +211,13 @@ lo exige.
 % -----------------------------------------------------------------------
 
 La optimización de hiperparámetros (\emph{HPO}) requiere evaluar muchas
-configuraciones candidatas con recursos limitados. Los planificadores
-adaptativos formalizan el problema como una asignación de un
+configuraciones candidatas con recursos limitados. El esquema más simple es
+secuencial ---entrenar cada configuración hasta el final y quedarse con la
+mejor---, pero es lento en proporción al tamaño del espacio de búsqueda, y gasta
+el grueso del presupuesto en configuraciones que ya se sabían malas a mitad de
+camino. De ahí surgieron los planificadores \emph{adaptativos}, cuyo objetivo es
+concentrar el cómputo en las candidatas que van mostrando mejor desempeño.
+Formalizan el problema como una asignación de un
 \emph{presupuesto} (e.g., épocas de entrenamiento) entre configuraciones
 candidatas, deteniendo de forma anticipada aquellas que muestran bajo
 rendimiento y concentrando los recursos en las prometedoras.
@@ -218,7 +234,9 @@ las mejores de las que ya llegaron, sin esperar a los \emph{stragglers}, de modo
 que un \emph{trial} lento no bloquea a los más prometedores. Es el
 \emph{scheduler} que Ray Tune recomienda por defecto.
 
-\textbf{\emph{Median Stopping}~\cite{vizier}.} Un \emph{trial} se detiene en el
+\textbf{\emph{Median Stopping}~\cite{vizier}.}\footnote{La regla proviene de
+Google Vizier, el servicio interno de optimización de hiperparámetros de Google
+sobre el que se describió por primera vez.} Un \emph{trial} se detiene en el
 paso $t$ si su mejor métrica hasta ahí es peor que la mediana de los promedios
 acumulados de los \emph{trials} ya completados. No exige definir tandas ni
 presupuestos y es bastante menos agresivo que ASHA, porque sólo elimina lo que
@@ -232,7 +250,7 @@ poda de \emph{jobs} no aplica semánticamente.
 
 Los cuatro deciden \emph{cuánto} recurso recibe cada configuración, no
 \emph{cuál} se prueba: proponer las configuraciones es una decisión separada, y
-la campaña de esta tesina las fija de antemano ---una grilla--- para que lo
+la serie de esta tesina las fija de antemano ---una grilla--- para que lo
 único que varíe entre corridas sea el planificador.
 
 % -----------------------------------------------------------------------
@@ -271,7 +289,7 @@ esta tesina), cada cliente mantiene su propio espacio de direcciones virtual
 en la GPU, lo que proporciona aislamiento de memoria entre procesos a nivel
 de hardware. MPS admite además fijarle a cada cliente un tope de \emph{slots}
 de SM, con \emph{enforcement} en el descriptor de cola de trabajo; qué valor
-recibe ese tope en esta campaña, y por qué, se trata en
+recibe ese tope en esta serie, y por qué, se trata en
 \S\ref{sec:method:mps}.
 
 La concurrencia real de \emph{kernels} eleva la utilización del acelerador
@@ -289,11 +307,18 @@ MPS es la única compartición a nivel de \emph{driver} disponible acá.
 % -----------------------------------------------------------------------
 
 Ray~\cite{ray} es un \emph{framework} de ejecución distribuida desarrollado en UC
-Berkeley que expone una interfaz unificada para dos primitivas de cómputo:
-\emph{tasks} (funciones sin estado) y \emph{actores} (objetos con estado
-persistente). Su motor de ejecución mantiene un grafo de dependencias
-que reasigna recursos en tiempo de ejecución sin requerir una
-planificación estática.
+Berkeley. Se organiza en dos capas: abajo, un motor que reparte unidades de
+trabajo entre procesos según los recursos que cada una declara; arriba, las
+bibliotecas que se construyen sobre él, de las que acá interesa Ray Tune. Esta
+sección describe primero las primitivas del motor y después esa capa.
+
+El motor expone dos primitivas de cómputo. Una \emph{task} es una función que
+se envía a ejecutar sin estado asociado: recibe sus argumentos, devuelve un
+resultado y no sobrevive a la llamada, de modo que dos invocaciones no
+comparten nada. Un \emph{actor}, en cambio, es un objeto con estado
+persistente, que conserva entre llamadas lo que haya cargado. Su motor de
+ejecución mantiene un grafo de dependencias que reasigna recursos en tiempo de
+ejecución sin requerir una planificación estática.
 
 \textbf{Actores.} Un \emph{actor} es una clase Python decorada con
 \texttt{@ray.remote}: instanciarla lanza un proceso del sistema operativo
@@ -322,8 +347,11 @@ decisión al final de cada época ---continuar, detener, o pausar guardando un
 Ray, y es lo único que la distingue de un lanzador de procesos: sin poda, un
 \emph{trial} corre hasta el final igual que bajo MPS.
 
-\textbf{Despliegue en nodo único.} Llamar a \texttt{ray.init()} sin dirección
-de clúster levanta un clúster de un solo nodo, cuyos procesos de control
+\textbf{Despliegue en nodo único.} Antes de poder enviarle trabajo, un programa
+inicializa Ray con \texttt{ray.init()}. La llamada admite la dirección de un
+clúster ya levantado al que conectarse; omitirla ---que es el caso de esta
+tesina, donde todo corre en una sola máquina--- levanta un clúster de un solo
+nodo en el acto, cuyos procesos de control
 introducen un \emph{overhead} de entre 200 y 400~MB de RAM que el estimador de
 concurrencia descuenta al calcular los recursos disponibles para los
 \emph{jobs} (\S\ref{sec:method:estimator}).

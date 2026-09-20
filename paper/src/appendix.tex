@@ -219,7 +219,7 @@ configuraciones con tasas de aprendizaje distintas, que es el caso de la
 búsqueda de hiperparámetros. No hay contradicción porque hay dos rutas de
 optimizador (\S\ref{sec:method:unified}). Cuando todos los \emph{jobs} del
 \emph{bucket} comparten hiperparámetros \emph{y} presupuesto de épocas ---la
-forma de todos los \emph{buckets} de la campaña publicada--- el paso corre
+forma de todos los \emph{buckets} de la serie publicada--- el paso corre
 sobre un único grupo de parámetros, y ahí los hiperparámetros son escalares y
 el lema aplica tal como está enunciado. Cuando difiere cualquiera de los dos,
 el paso corre sobre un optimizador por miembro, con su propia tasa por fila; es
@@ -395,14 +395,14 @@ congelamiento de la tasa de aprendizaje para que la equivalencia con el
 entrenamiento aislado sea exacta, y por eso el diseño anula ambas cosas a la
 vez.
 
-La campaña no atraviesa este caso: en las cargas homogéneas todos los
+La serie no atraviesa este caso: en las cargas homogéneas todos los
 sub-modelos de un \emph{bucket} comparten presupuesto de épocas, y en las
 heterogéneas cada par modelo--\emph{dataset} forma su propio \emph{bucket}, de
 modo que la máscara nunca toma un valor distinto de uno y ningún número
 publicado depende de ella. El mecanismo es parte del diseño ---la clave de
 \emph{bucketing} deja \texttt{epochs} afuera precisamente para admitir
 presupuestos mixtos---, y por eso la propiedad se verifica al margen de la
-campaña, con casos construidos sobre las cuatro familias de la
+serie, con casos construidos sobre las cuatro familias de la
 Proposición~\ref{prop:apx:freeze}
 (\texttt{tests/test\_epoch\_mask\_freeze.py}).
 
@@ -483,7 +483,7 @@ Observación~\ref{rem:apx:scaler} condiciona la igualdad de la trayectoria a que
 ningún sub-modelo desborde el rango representable. Que el desbordamiento de uno
 arrastre a los $K$ es construcción y no hace falta medirlo; que no haya
 ocurrido, en cambio, no es un enunciado que una demostración pueda establecer:
-depende de los valores concretos de cada corrida, y la campaña no registró
+depende de los valores concretos de cada corrida, y la serie no registró
 cuántos pasos salteó el escalador. Es de los cuatro niveles de la
 Tabla~\ref{tab:apx:alcance} el único caso en que lo que falta no es una prueba
 sino una observación que no se hizo. El argumento de por qué fusionar no
