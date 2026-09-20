@@ -485,7 +485,8 @@ largas como para recuperar el \emph{warm-up} que queda
 La búsqueda de hiperparámetros se separa de las dos cargas anteriores por una
 razón que no es de tamaño ni de forma: es la única donde una estrategia puede
 decidir \emph{no} terminar un \emph{job}. Los planificadores de Ray descartan
-tempranamente las configuraciones que no prometen, de modo que el grupo que
+tempranamente las configuraciones cuyo desempeño parcial queda por detrás del
+resto, de modo que el grupo que
 llega al final no es el que empezó, y la comparación deja de ser entre
 mecanismos de concurrencia para incluir cuánto trabajo se ejecuta. Eso obliga a
 dos cosas: leer el \emph{throughput} además del tiempo, porque las estrategias
@@ -520,7 +521,8 @@ peor desempeño parcial, cada uno con su criterio
 E14 a $2.83\times$ en E15--- y tres de los cuatro con ella. Es el único
 régimen donde una estrategia domina de forma consistente, y el motivo no es
 que ejecute más rápido sino que \emph{ejecuta menos}: sus planificadores
-descartan tempranamente las configuraciones que no prometen. La comparación
+descartan tempranamente las configuraciones cuyo desempeño parcial queda por
+detrás del resto. La comparación
 dentro del propio Ray lo aísla, porque FIFO entrena todos los \emph{trials}
 hasta el final y los demás no. En E12, ASHA tarda 134 segundos contra
 190 de FIFO; en E15, 643 contra 789. La poda aporta entre un 18 y un 30\,\%,
@@ -770,7 +772,8 @@ Tabla~\ref{tab:summary_vram} da el promedio de ese pico.
 \end{table}
 
 
-La ejecución secuencial marca el piso en 87 de las 90 combinaciones medidas,
+La ejecución secuencial marca el piso en 87 de las 90 combinaciones de
+experimento, estrategia y compilación,
 porque nunca hay más de un modelo residente.
 Las tres excepciones ---el Modelo Unificado en E03 con y sin compilación, y MPS
 en E03 con compilación--- son un artefacto del asignador de memoria. La
