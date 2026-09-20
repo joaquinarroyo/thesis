@@ -499,7 +499,10 @@ contrastar dentro del mismo tamaño.
 
 \begin{table}[p]
 \caption{Resultados E12--E15 (HPO): comparación de estrategias y
-planificadores de Ray Tune.}
+planificadores de Ray Tune. FIFO ejecuta todos los \emph{trials} hasta el final
+sin podar; ASHA, HyperBand y \emph{Median Stopping} descartan temprano los de
+peor desempeño parcial, cada uno con su criterio
+(\S\ref{sec:prev:hpo}).}
 \label{tab:hpo}
 \input{src/table_hpo.tex}
 \end{table}
