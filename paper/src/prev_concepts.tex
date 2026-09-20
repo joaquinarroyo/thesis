@@ -14,6 +14,75 @@ es el caso de dos dimensiones, y que son la unidad con la que un
 \emph{framework} como PyTorch representa tanto los parámetros de un modelo como
 los lotes de datos que lo atraviesan.
 
+% El dibujo va antes del párrafo que lo discute: así LaTeX lo ubica arriba de la
+% página y el texto fluye debajo, en vez de empujarlo a una página propia.
+% Mide 14 x 4.6 unidades, que entran en la caja de 16 cm sin escalar, de modo
+% que la letra queda en su cuerpo real.
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+    >=Stealth, font=\normalsize,
+    sm/.style={draw, fill=blue!20, minimum width=1.5cm, minimum height=1.9cm},
+    blk/.style={draw, fill=green!22, minimum width=0.72cm, minimum height=0.62cm,
+                inner sep=0pt, font=\small},
+    warp/.style={draw, fill=white, minimum width=1.15cm, minimum height=0.2cm,
+                 inner sep=0pt},
+    frame/.style={draw, rounded corners=2pt, gray!60},
+    ttl/.style={font=\bfseries\normalsize},
+    lbl/.style={font=\small}
+  ]
+
+  % ===== (a) El trabajo que se lanza =====
+  % Los rótulos de los dos marcos van FUERA, encima del borde: adentro pisaban
+  % el primer bloque y la primera columna de warps.
+  \node[ttl] at (2.6, 4.5) {(a)~El trabajo que se lanza};
+
+  % La flecha del kernel baja por el centro y el rótulo de la grilla va al
+  % extremo derecho del marco: puestos los dos a la izquierda se tocaban.
+  \node[lbl, anchor=south] at (2.6, 3.35) {un \emph{kernel}\ldots};
+  \draw[->, gray!70] (2.6, 3.25) -- (2.6, 2.72);
+
+  \node[lbl, anchor=south east, text=black!65] at (4.95, 2.5) {grilla};
+  \draw[frame] (0.3, 1.2) rectangle (4.95, 2.45);
+  \foreach \i in {0,...,4}{
+    \node[blk] at (0.95 + \i*0.88, 1.83) {};
+  }
+  \node[lbl, anchor=north] at (2.6, 1.12) {bloques de hilos};
+
+  % ===== flecha entre paneles =====
+  % Rótulo corto: el hueco entre los dos marcos es de 2.35 unidades y cualquier
+  % frase más larga monta sobre uno de los dos. El resto lo dice el epígrafe.
+  \draw[->, line width=1pt, gray!75] (5.3, 1.83) -- (6.9, 1.83);
+  \node[lbl, anchor=south, text=black!70] at (6.1, 1.95) {entero};
+
+  % ===== (b) El dispositivo =====
+  \node[ttl] at (10.85, 4.5) {(b)~El dispositivo};
+
+  \node[lbl, anchor=south west, text=black!65] at (7.3, 3.6) {GPU};
+  \draw[frame] (7.3, 1.2) rectangle (14.4, 3.55);
+
+  \foreach \i/\n in {0/0, 1/1, 2/2}{
+    \node[sm] (sm\i) at (8.85 + \i*2.25, 2.1) {};
+    \node[lbl, anchor=north] at (8.85 + \i*2.25, 3.05) {SM$_\n$};
+    \foreach \j in {0,1,2}{
+      \node[warp] at (8.85 + \i*2.25, 2.0 - \j*0.34) {};
+    }
+  }
+  % La nota de los warps va debajo del marco, sin flecha: cualquier leader que
+  % entre al marco cruza una caja de SM.
+  \node[lbl, anchor=north, text=black!70] at (10.85, 1.12)
+       {cada SM aloja varios \emph{warps} residentes};
+
+  \end{tikzpicture}
+  \caption{Modelo de ejecución CUDA. Un \emph{kernel} se lanza sobre una
+  \emph{grilla} de bloques de hilos~(a); cada bloque se asigna entero a un
+  \emph{Streaming Multiprocessor}~(b), que ejecuta sus hilos en grupos de
+  ancho fijo ---los \emph{warps}--- que corren la misma instrucción sobre
+  datos distintos. Un bloque no se reparte entre SMs, y un SM puede alojar
+  varios bloques a la vez: cuántos, es lo que mide la \emph{ocupación}.}
+  \label{fig:prev:cuda}
+\end{figure}
+
 El modelo de programación CUDA~\cite{cuda_programming_guide} estructura el
 trabajo en \emph{kernels}: funciones que la GPU ejecuta sobre muchos hilos a la
 vez. Los hilos se agrupan en \emph{bloques} ---cada bloque se asigna entero a un
@@ -36,6 +105,74 @@ tener alta utilización NVML y baja ocupación si los \emph{kernels} son cortos 
 se suceden sin solapamiento. Es la única observable de ocupación que expone la
 instrumentación adoptada acá, y lo que eso permite y no permite concluir se
 discute donde se la lee (\S\ref{sec:exp:setup}).
+
+% Antes del bloque que discute el ambient stream. El dibujo tiene que mostrar
+% las dos cosas que el texto afirma y no se ven en el modelo de ejecución: que
+% una stream es una cola en orden, y que el hilo que lanza es uno solo.
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+    >=Stealth, font=\normalsize,
+    host/.style={draw, fill=gray!15, minimum width=1.9cm, minimum height=2.4cm,
+                 align=center, font=\small},
+    ka/.style={draw, fill=blue!20,  minimum width=0.85cm, minimum height=0.46cm,
+               inner sep=0pt, anchor=west},
+    kb/.style={draw, fill=green!22, minimum width=0.85cm, minimum height=0.46cm,
+               inner sep=0pt, anchor=west},
+    kc/.style={draw, fill=orange!25, minimum width=0.85cm, minimum height=0.46cm,
+               inner sep=0pt, anchor=west},
+    frame/.style={draw, rounded corners=2pt, gray!60},
+    lbl/.style={font=\small},
+    ttl/.style={font=\bfseries\normalsize}
+  ]
+
+  % Los nombres de los carriles van ADENTRO del marco: anclados por fuera
+  % cruzaban su borde izquierdo y se montaban sobre la caja del host.
+  % ===== host =====
+  \node[host] (h) at (1.05, 2.05) {\emph{host}\\(un hilo)};
+  \node[lbl, anchor=north, text=black!70, align=center] at (1.05, 0.72)
+       {lanza de a uno:\\es el techo};
+
+  % ===== las tres colas =====
+  \node[lbl, anchor=south west, text=black!65] at (3.1, 3.45) {\emph{streams}};
+  \draw[frame] (3.1, 0.95) rectangle (9.4, 3.4);
+
+  \foreach \y/\nm in {2.85/{ambient}, 2.05/{\emph{s}$_1$}, 1.25/{\emph{s}$_2$}}{
+    \node[lbl, anchor=west] at (3.25, \y) {\nm};
+    \draw[gray!45] (5.05, \y) -- (9.2, \y);
+  }
+  \node[ka] at (5.15, 2.85) {}; \node[ka] at (6.1, 2.85) {}; \node[ka] at (7.05, 2.85) {};
+  \node[kb] at (5.15, 2.05) {}; \node[kb] at (6.1, 2.05) {};
+  \node[kc] at (5.15, 1.25) {}; \node[kc] at (6.1, 1.25) {}; \node[kc] at (7.05, 1.25) {};
+
+  \node[lbl, anchor=north, text=black!70] at (6.25, 0.85)
+       {cada cola, en orden; entre colas, no};
+
+  \draw[->, gray!75, line width=1pt] (2.05, 2.05) -- (3.0, 2.05);
+
+  % ===== dispositivo =====
+  % El hueco entre los dos marcos es de 1.95 unidades: el rótulo va corto y
+  % centrado, y el matiz lo da el epígrafe.
+  \draw[->, line width=1pt, gray!75] (9.6, 2.05) -- (11.15, 2.05);
+  \node[lbl, anchor=south, text=black!70] at (10.38, 2.15) {si entra};
+
+  \node[lbl, anchor=south west, text=black!65] at (11.35, 3.45) {GPU};
+  \draw[frame] (11.35, 0.95) rectangle (14.4, 3.4);
+  \node[ka, minimum width=2.45cm] at (11.65, 2.75) {};
+  \node[kb, minimum width=2.45cm] at (11.65, 2.15) {};
+  \node[kc, minimum width=2.45cm] at (11.65, 1.55) {};
+  \node[lbl, anchor=north, text=black!70] at (12.88, 1.35) {a la vez};
+
+  \end{tikzpicture}
+  \caption{\emph{Streams} y ambient \emph{stream}. Una \emph{stream} es una cola
+  de operaciones que la GPU consume en orden; dos \emph{streams} distintas no
+  se ordenan entre sí salvo que se registre un evento, de modo que sus
+  \emph{kernels} pueden solaparse si el dispositivo tiene recursos libres.
+  PyTorch emite a la \emph{ambient stream} del contexto toda operación que no
+  indique otra. El solapamiento tiene un techo del lado del \emph{host}: el
+  hilo que lanza es uno solo y los \emph{kernels} salen a las colas de a uno.}
+  \label{fig:prev:streams}
+\end{figure}
 
 \textbf{Ambient \emph{stream}.} PyTorch emite al \emph{ambient stream} del
 contexto actual toda operación tensorial que no especifique uno, y un gestor de
@@ -222,6 +359,73 @@ Formalizan el problema como una asignación de un
 candidatas, deteniendo de forma anticipada aquellas que muestran bajo
 rendimiento y concentrando los recursos en las prometedoras.
 
+% Los tres planificadores en un solo dibujo y no en tres: lo que hay que ver es
+% la diferencia entre ellos, y puestos en paneles separados el lector la
+% reconstruye de memoria. Cada barra es un trial; el eje, su presupuesto.
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+    >=Stealth, font=\normalsize,
+    viva/.style={draw, fill=green!22, minimum height=0.34cm, inner sep=0pt,
+                 anchor=west},
+    podada/.style={draw, fill=gray!18, minimum height=0.34cm, inner sep=0pt,
+                   anchor=west},
+    ocio/.style={fill=gray!12, draw=gray!35, thin},
+    corte/.style={dashed, red!55, line width=0.9pt},
+    ttl/.style={font=\bfseries\small},
+    nota/.style={font=\small, text=black!70},
+    eje/.style={->, gray!70}
+  ]
+
+  % ================= (a) FIFO =================
+  \node[ttl] at (2.1, 3.15) {(a)~FIFO};
+  \foreach \i in {0,...,3}{ \node[viva, minimum width=3.0cm] at (0.6, 2.55-\i*0.5) {}; }
+  \draw[eje] (0.6, 0.6) -- (3.9, 0.6);
+  \node[nota, anchor=north] at (2.1, 0.5) {presupuesto};
+  \node[nota, anchor=north, align=center] at (2.1, 0.0) {nadie se poda:\\todos llegan al final};
+
+  % ================= (b) HyperBand =================
+  \node[ttl] at (7.0, 3.15) {(b)~HyperBand};
+  % nivel 1: los cuatro corren; se corta en el mismo punto para todos
+  \node[viva,   minimum width=1.3cm] at (5.2, 2.55) {};
+  \node[viva,   minimum width=1.3cm] at (5.2, 2.05) {};
+  \node[podada, minimum width=1.3cm] at (5.2, 1.55) {};
+  \node[podada, minimum width=1.3cm] at (5.2, 1.05) {};
+  % la espera: las dos que siguen no arrancan hasta que todas completan el nivel
+  \fill[ocio] (6.5, 2.38) rectangle (7.0, 2.72);
+  \fill[ocio] (6.5, 1.88) rectangle (7.0, 2.22);
+  \node[viva, minimum width=1.5cm] at (7.0, 2.55) {};
+  \node[viva, minimum width=1.5cm] at (7.0, 2.05) {};
+  % Sin rótulo: a esta altura pisaba el título del panel, y la línea punteada
+  % se explica una sola vez en el epígrafe.
+  \draw[corte] (6.5, 0.85) -- (6.5, 2.82);
+  \draw[eje] (5.2, 0.6) -- (8.7, 0.6);
+  \node[nota, anchor=north] at (6.9, 0.5) {presupuesto};
+  \node[nota, anchor=north, align=center] at (6.9, 0.0) {sincrónico: la promoción\\espera a toda la tanda};
+
+  % ================= (c) ASHA =================
+  \node[ttl] at (11.9, 3.15) {(c)~ASHA};
+  \node[viva,   minimum width=2.8cm] at (10.1, 2.55) {};
+  \node[viva,   minimum width=2.6cm] at (10.1, 2.05) {};
+  \node[podada, minimum width=1.1cm] at (10.1, 1.55) {};
+  \node[podada, minimum width=1.4cm] at (10.1, 1.05) {};
+  \draw[corte] (11.4, 0.85) -- (11.4, 2.82);
+  \draw[eje] (10.1, 0.6) -- (13.6, 0.6);
+  \node[nota, anchor=north] at (11.8, 0.5) {presupuesto};
+  \node[nota, anchor=north, align=center] at (11.8, 0.0) {asincrónico: promueve\\sin esperar al resto};
+
+  \end{tikzpicture}
+  \caption{Los tres regímenes de planificación que se comparan. La línea
+  punteada marca el nivel de recurso en el que se decide a quién promover. Con FIFO~(a)
+  todos los \emph{trials} agotan su presupuesto. HyperBand~(b) elimina por
+  niveles de recurso, pero de forma sincrónica: ningún \emph{trial} se promueve
+  hasta que toda la tanda completa el nivel, y los que terminan antes esperan
+  ---el hueco gris es ese tiempo ocioso---. ASHA~(c) aplica el mismo criterio
+  de forma asincrónica, promoviendo en cuanto hay evidencia y sin barrera. En
+  gris, los \emph{trials} podados. Los anchos son ilustrativos.}
+  \label{fig:prev:sched}
+\end{figure}
+
 \textbf{HyperBand~\cite{hyperband}.} Reparte un presupuesto de iteraciones
 entre configuraciones y elimina por niveles de recurso a las de peor
 rendimiento, de forma \emph{sincrónica}: todos los \emph{trials} de una tanda
@@ -258,6 +462,72 @@ la serie de esta tesina las fija de antemano ---una grilla--- para que lo
 \label{sec:prev:mps}
 % -----------------------------------------------------------------------
 
+% Va antes del párrafo que la discute. Dos paneles al costado, no apilados: el
+% eje es el tiempo en los dos, y leerlos a la misma altura es el punto.
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+    >=Stealth, font=\normalsize,
+    ka/.style={draw, fill=blue!20,  minimum height=0.5cm, inner sep=3pt,
+               anchor=west, font=\small},
+    kb/.style={draw, fill=green!22, minimum height=0.5cm, inner sep=3pt,
+               anchor=west, font=\small},
+    kc/.style={draw, fill=orange!25, minimum height=0.5cm, inner sep=3pt,
+               anchor=west, font=\small},
+    lbl/.style={font=\small, anchor=east},
+    ttl/.style={font=\bfseries\normalsize},
+    ax/.style={->, gray!70}
+  ]
+
+  % ===== (a) Multiplexación temporal por defecto =====
+  \node[ttl] at (3.0, 3.5) {(a)~Sin MPS: turnos};
+
+  \node[lbl] at (1.05, 2.6) {proc.~A};
+  \node[lbl] at (1.05, 2.0) {proc.~B};
+  \node[lbl] at (1.05, 1.4) {proc.~C};
+
+  \node[ka, minimum width=1.0cm] at (1.2, 2.6) {};
+  \node[kb, minimum width=1.0cm] at (2.3, 2.0) {};
+  \node[kc, minimum width=1.0cm] at (3.4, 1.4) {};
+  \node[ka, minimum width=1.0cm] at (4.5, 2.6) {};
+
+  \draw[ax] (1.2, 0.95) -- (6.0, 0.95);
+  \node[font=\small, anchor=north] at (3.6, 0.85) {tiempo};
+
+  % Un solo contexto activo por vez: las cajas no se pisan en vertical.
+  % anchor=north explícito: sin él el nodo queda centrado en su y y su primera
+  % línea sube hasta el rótulo del eje.
+  \node[font=\small, align=center, text=black!70, anchor=north] at (3.2, 0.45)
+       {un contexto por vez\\en el dispositivo};
+
+  % ===== (b) MPS =====
+  \node[ttl] at (11.0, 3.5) {(b)~Con MPS: a la vez};
+
+  \node[lbl] at (9.05, 2.6) {cliente~A};
+  \node[lbl] at (9.05, 2.0) {cliente~B};
+  \node[lbl] at (9.05, 1.4) {cliente~C};
+
+  \node[ka, minimum width=2.6cm] at (9.2, 2.6) {};
+  \node[kb, minimum width=2.2cm] at (9.2, 2.0) {};
+  \node[kc, minimum width=2.9cm] at (9.2, 1.4) {};
+
+  \draw[ax] (9.2, 0.95) -- (14.0, 0.95);
+  \node[font=\small, anchor=north] at (11.6, 0.85) {tiempo};
+
+  \node[font=\small, align=center, text=black!70, anchor=north] at (11.6, 0.45)
+       {un contexto compartido:\\los \emph{kernels} coexisten};
+
+  \end{tikzpicture}
+  \caption{Cómo se reparte la GPU entre procesos. Sin MPS, el planificador del
+  \emph{driver} alterna entre los contextos y en cada instante sólo uno ocupa
+  el dispositivo~(a): los \emph{kernels} de procesos distintos nunca corren a
+  la vez, aunque ninguno llene los SMs. Con MPS, el servidor crea un único
+  contexto compartido y los clientes le reenvían sus llamadas, de modo que sus
+  \emph{kernels} coexisten en el planificador de SMs~(b). El ancho de las
+  cajas es ilustrativo y no una medición.}
+  \label{fig:prev:mps}
+\end{figure}
+
 \emph{Multi-Process Service} (MPS)~\cite{nvidia_mps} es un componente del
 \emph{driver} CUDA de NVIDIA que modifica el esquema de multiplexación descrito
 anteriormente. Con MPS activo, un proceso servidor centralizado gestiona el
@@ -283,6 +553,57 @@ cliente~B otro 40\,\%, ambos ejecutan al mismo tiempo y entre los dos llegan al
 80\,\% de los SMs. Es ocupación, no la utilización temporal que reporta NVML
 (\S\ref{sec:prev:gpu}): esa última ya estaba en el 100\,\% con un solo cliente
 que mantuviera algún \emph{kernel} en vuelo.
+
+% La línea de tiempo que pidió el codirector: ubica las dos GPU del banco entre
+% las arquitecturas y muestra desde cuál está disponible cada mecanismo, que es
+% lo que decide qué se pudo evaluar acá.
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+    >=Stealth, font=\normalsize,
+    hito/.style={circle, draw, fill=gray!25, inner sep=1.6pt},
+    usada/.style={draw, fill=blue!20, rounded corners=2pt, inner sep=3pt,
+                  font=\small},
+    lbl/.style={font=\small},
+    nota/.style={font=\small, text=black!70},
+    barra/.style={line width=3pt, rounded corners=1pt}
+  ]
+
+  % eje
+  \draw[->, gray!70, line width=0.9pt] (0.4, 2.15) -- (14.2, 2.15);
+  \foreach \x/\arq/\anio in {1.5/Kepler/2012, 4.3/Volta/2017, 6.6/Turing/2018,
+                             9.4/Ampere/2020, 12.2/{Ada Lovelace}/2022}{
+    \node[hito] at (\x, 2.15) {};
+    \node[lbl, anchor=south] at (\x, 2.33) {\arq};
+    \node[nota, anchor=north] at (\x, 2.0) {\anio};
+  }
+
+  % las dos GPU del banco
+  \node[usada] at (6.6, 3.15) {T4};
+  \draw[gray!60] (6.6, 2.93) -- (6.6, 2.62);
+  \node[usada] at (12.2, 3.15) {L4};
+  \draw[gray!60] (12.2, 2.93) -- (12.2, 2.62);
+  \node[nota, anchor=west] at (0.4, 3.15) {GPU de esta tesina:};
+
+  % barras de disponibilidad
+  \draw[barra, green!45] (1.5, 1.25) -- (14.0, 1.25);
+  \node[nota, anchor=west] at (1.5, 0.95) {MPS};
+
+  \draw[barra, blue!40] (4.3, 0.45) -- (14.0, 0.45);
+  \node[nota, anchor=west] at (4.3, 0.15) {aislamiento de memoria por cliente};
+
+  \draw[barra, orange!45] (9.4, -0.35) -- (14.0, -0.35);
+  \node[nota, anchor=west] at (9.4, -0.65) {MIG (no disponible en la T4 ni en la L4)};
+
+  \end{tikzpicture}
+  \caption{Arquitecturas de GPU de NVIDIA y desde cuál está disponible cada
+  mecanismo de compartición. MPS existe desde Kepler, pero el aislamiento del
+  espacio de direcciones entre clientes llega con Volta. MIG aparece con
+  Ampere y ninguna de las dos GPU de esta tesina lo implementa: la T4 es
+  anterior, y la L4, aun siendo posterior, no lo incluye. Por eso MPS es acá
+  la única compartición a nivel de \emph{driver} disponible.}
+  \label{fig:prev:arqs}
+\end{figure}
 
 En arquitecturas Volta y posteriores (incluida la T4~Turing utilizada en
 esta tesina), cada cliente mantiene su propio espacio de direcciones virtual
@@ -375,6 +696,78 @@ Una alternativa es prescindir de los procesos: alojar los $K$ entrenamientos
 dentro de un único proceso, un único contexto CUDA y un único grafo de
 cómputo. A este enfoque lo denominamos \emph{fusión de modelos}, y se apoya en
 tres mecanismos complementarios.
+
+% Los dos caminos de la fusión en un solo dibujo: es una disyuntiva ---o las
+% formas coinciden o no--- y separarlos en dos figuras obliga a sostener la
+% mitad en la cabeza.
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+    >=Stealth, font=\normalsize,
+    mod/.style={draw, fill=green!22, minimum width=0.85cm, minimum height=0.52cm,
+                inner sep=0pt, font=\small},
+    modg/.style={draw, fill=orange!25, inner sep=0pt, font=\small},
+    op/.style={draw, fill=blue!20, minimum width=1.5cm, minimum height=1.55cm,
+               align=center, font=\small},
+    frame/.style={draw, rounded corners=2pt, gray!60},
+    lbl/.style={font=\small},
+    nota/.style={font=\small, text=black!70},
+    ttl/.style={font=\bfseries\normalsize}
+  ]
+
+  % Una sola nota por panel y sobre la misma línea de base: la versión anterior
+  % tenía tres por panel a alturas distintas y se pisaban entre sí. Lo que cada
+  % caja es, lo dice el epígrafe.
+
+  % ================= (a) misma forma =================
+  \node[ttl] at (3.3, 3.5) {(a)~Misma forma: un operador en lote};
+
+  \foreach \i in {0,1,2}{ \node[mod] at (0.95, 2.55 - \i*0.65) {}; }
+
+  % La caja crece más allá de su minimum width por el texto que lleva adentro,
+  % así que el rótulo de la flecha va con holgura y no pegado al borde nominal.
+  \draw[->, gray!75, line width=1pt] (1.55, 1.9) -- (2.85, 1.9);
+  \node[nota, anchor=south] at (2.2, 1.98) {\texttt{vmap}};
+
+  \node[op, minimum width=2.2cm] at (4.35, 1.9) {un \emph{kernel}\\vectorizado};
+
+  \node[nota, anchor=north, align=center] at (3.3, 0.95)
+       {$K$ modelos de la misma arquitectura};
+
+  % ================= (b) formas distintas =================
+  \node[ttl] at (11.0, 3.5) {(b)~Formas distintas: un \emph{stream} por \emph{bucket}};
+
+  \node[modg, minimum width=0.85cm, minimum height=0.5cm]  at (8.5, 2.55) {};
+  \node[modg, minimum width=0.85cm, minimum height=0.32cm] at (8.5, 1.9) {};
+  \node[modg, minimum width=0.85cm, minimum height=0.66cm] at (8.5, 1.25) {};
+
+  \draw[->, gray!75, line width=1pt] (9.1, 1.9) -- (10.2, 1.9);
+  \node[nota, anchor=south] at (9.65, 1.98) {\emph{buckets}};
+
+  \foreach \y in {2.55, 1.9, 1.25}{
+    \draw[gray!45] (10.5, \y) -- (13.5, \y);
+  }
+  \node[draw, fill=orange!25, minimum width=1.5cm, minimum height=0.38cm,
+        inner sep=0pt, anchor=west] at (10.6, 2.55) {};
+  \node[draw, fill=orange!25, minimum width=2.1cm, minimum height=0.38cm,
+        inner sep=0pt, anchor=west] at (10.6, 1.9) {};
+  \node[draw, fill=orange!25, minimum width=1.2cm, minimum height=0.38cm,
+        inner sep=0pt, anchor=west] at (10.6, 1.25) {};
+
+  \node[nota, anchor=north, align=center] at (11.0, 0.95)
+       {$K$ modelos de arquitecturas distintas};
+
+  \end{tikzpicture}
+  \caption{Los dos caminos de la fusión. Si los $K$ modelos comparten
+  arquitectura sus parámetros tienen la misma forma, se apilan en un tensor y
+  el paso hacia adelante se reemplaza por una única invocación vectorizada
+  sobre todos~(a). Si no la comparten no existe operador en lote posible: se
+  los agrupa en \emph{buckets} por arquitectura y cada \emph{bucket} se emite a
+  su propia \emph{stream}, que sólo solapan si el dispositivo tiene recursos
+  libres~(b). En el primer caso se ahorra trabajo; en el segundo, sólo
+  espera.}
+  \label{fig:prev:fusion}
+\end{figure}
 
 \textbf{Fusión horizontal.} Cuando los $K$ modelos comparten arquitectura y
 forma de tensores, las $K$ invocaciones de un mismo operador pueden
