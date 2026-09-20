@@ -58,7 +58,9 @@ Tune~\cite{raytune}, hasta esquemas que fusionan varios modelos dentro
 de un mismo contexto de ejecución. Estos últimos se dividen en dos familias:
 HFTA~\cite{hfta} fusiona los operadores de $K$ modelos idénticos en uno solo
 procesado en lote, mientras que UnifiedNN~\cite{unifiednn} comparte contexto y
-asignador de memoria entre modelos que no fusiona. Elegir entre ellos no es
+asignador de memoria entre modelos que no fusiona.\footnote{UnifiedNN es una
+propuesta reciente, publicada como \emph{preprint} sin revisión por pares y sin
+implementación disponible: sus autores no liberaron el código.} Elegir entre ellos no es
 trivial: cada uno introduce su propio \emph{overhead}
 (Capítulo~\ref{sec:prev_concepts}), y cuántos trabajos caben en simultáneo
 depende de recursos que hay que estimar (\S\ref{sec:method:estimator}).

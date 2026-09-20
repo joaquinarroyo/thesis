@@ -28,10 +28,11 @@ Las contribuciones principales de esta tesina son:
     sobre las mismas cargas, el mismo hardware y el mismo esquema de métricas.
     La comparación cubre tiempo, energía, memoria y utilización
     ---dimensiones cuyos rankings no coinciden entre sí--- y verifica además
-    que ninguna estrategia degrade de forma medible lo que el modelo aprende,
-    contrastando \emph{accuracy} y pérdida contra el ruido propio del
-    \emph{baseline} en las cargas que entrenan todas las configuraciones hasta
-    el final. Se evalúa cada estrategia con y sin compilación, un cruce que
+    que ninguna estrategia degrade de forma medible lo que el modelo aprende:
+    para cada experimento se compara el \emph{accuracy} y la pérdida de la
+    corrida concurrente contra los de la secuencial, y se declara detectable
+    sólo la diferencia que supere el ruido propio del \emph{baseline} entre
+    repeticiones de la misma configuración. Se evalúa cada estrategia con y sin compilación, un cruce que
     ningún trabajo previo estudia y que revela que compilar no es una mejora
     uniforme sino un costo fijo cuya conveniencia depende de cuánto dure el
     entrenamiento.

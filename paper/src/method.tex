@@ -3,6 +3,14 @@
 \label{sec:method:arch}
 % -----------------------------------------------------------------------
 
+Este capítulo describe el \emph{framework} de \emph{benchmarking} construido para
+esta tesina. Las cuatro estrategias de ejecución son su pieza central y ocupan el
+grueso de las páginas que siguen, pero no son lo único: el capítulo cierra con
+los dos componentes transversales que todas comparten ---el estimador que decide
+cuántos trabajos caben a la vez (\S\ref{sec:method:estimator}) y el esquema de
+métricas con el que se las compara (\S\ref{sec:method:metrics})---, porque
+pertenecen al \emph{framework} y no a ninguna estrategia en particular.
+
 El \emph{framework} desacopla dos dimensiones de variabilidad: el \emph{tipo de carga
 de trabajo} y la \emph{estrategia de ejecución}. El tipo de carga determina cómo
 se construye el grupo de \emph{jobs} a partir de la definición del experimento;
@@ -15,10 +23,8 @@ comparación entre estrategias.
 
 Los cuatro tipos de carga soportados ---ensamble, validación cruzada, HPO y
 multi-modelo--- se describen en \S\ref{sec:prev:workloads}. Los tres primeros
-son homogéneos (mismo modelo y \emph{dataset} para todos los \emph{jobs}); el cuarto,
-heterogéneo, se utiliza en el estudio de ablación del Modelo Unificado, cuyo
-objetivo es cuantificar las extensiones de esa estrategia sobre la carga de
-referencia del \emph{paper} original. Los experimentos concretos que instancian cada
+son homogéneos, es decir que sus \emph{jobs} comparten arquitectura; el cuarto,
+heterogéneo, se utiliza en el estudio de ablación del Modelo Unificado. Los experimentos concretos que instancian cada
 tipo de carga se identifican con los códigos E01--E17 y se definen en
 \S\ref{sec:exp:design}.
 
@@ -432,10 +438,13 @@ amortizar el costo del acelerador. De ahí se siguen sus tres decisiones
 características ---la elección de \emph{scheduler} queda en manos del proveedor, cada
 sub-modelo se devuelve a su usuario apenas termina, y no se contempla el
 entrenamiento de un modelo individual---, y de ahí también que sus cargas de
-referencia sean heterogéneas. El sistema se descompone en tres componentes: el
+referencia sean heterogéneas. Lo último no es una carencia: un trabajo solo no
+tiene con quién compartir el contexto, de modo que entrenarlo por la vía
+tradicional es exactamente lo que corresponde, y es lo que hace acá la ejecución
+secuencial. El sistema se descompone en tres componentes: el
 \emph{Model Unifier}, que construye el modelo híbrido concatenando los
 grafos de cómputo de los $K$ sub-modelos (cada uno con su propio
-optimizador y criterion); el \emph{Trainer}, que aplica el \emph{scheduler} de
+optimizador y \emph{criterion}); el \emph{Trainer}, que aplica el \emph{scheduler} de
 épocas seleccionado; y el \emph{Model Separator}, que al terminar un
 sub-modelo transfiere el modelo híbrido completo a CPU y extrae los pesos
 del sub-modelo finalizado, devolviendo el resultado al usuario mientras el
@@ -637,13 +646,13 @@ Proposición~\ref{prop:apx:idx}.
   % separador
   \draw[dashed, gray!60, line width=0.8pt] (10.0, 1.8) -- (10.0, -1.5);
 
-  % ---- Panel derecho: Esta impl. (1 dispatch, vmap) ----
+  % ---- Panel derecho: Esta impl. (1 \emph{dispatch}, vmap) ----
   % inp centrados en x=12.0 (width 3.2cm → east 13.6)  [texto más largo]
   % vmap centrado en x=17.5 (width 2.4cm, height 2.0cm → west 16.3)  gap=2.7cm ✓
   % out centrado en x=22.0 (width 3.2cm → west 20.4)   gap=3.1cm ✓  [texto largo]
 
   \node[paneltitle, align=center] at (17.5, 1.6)
-    {Esta impl.: 1 llamada vectorizada\\(1 dispatch por operación)};
+    {Esta impl.: 1 llamada vectorizada\\(1 \emph{dispatch} por operación)};
 
   \node[inp, minimum width=3.2cm] (P) at (12.0,  0.7)
     {$P\!\in\!\mathbb{R}^{K\times|\theta|}$};
@@ -1049,13 +1058,13 @@ Escenario objetivo
 \addlinespace
 Función de pérdida
   & $K$ llamadas de pérdida independientes
-  & \emph{Kernel} fusionado con máscara de época $m_i$: 1 dispatch,
+  & \emph{Kernel} fusionado con máscara de época $m_i$: 1 \emph{dispatch},
     forma de tensor estática a lo largo de todo el entrenamiento \\
 \addlinespace
 Concurrencia en el dispositivo
   & \emph{Kernels} serializados en el default \emph{stream}
   & Rama \emph{streams}: ambient \emph{stream} por \emph{bucket} (solapamiento \emph{inter-bucket}).
-    Rama \emph{compile}: CUDA~Graph por \emph{bucket} (graph replay). Mutuamente
+    Rama \emph{compile}: CUDA~Graph por \emph{bucket} (\emph{graph replay}). Mutuamente
     excluyentes \\
 \addlinespace
 Opciones de \emph{scheduler} $(\star)$

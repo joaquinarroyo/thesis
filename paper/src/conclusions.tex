@@ -47,7 +47,16 @@ transferible del trabajo. La primera es que el \emph{ranking} por velocidad y el
 \emph{ranking} por energía no coinciden: la ejecución secuencial es la de mayor
 consumo en 26 de las 30 combinaciones de experimento y compilación, de modo que reducir la
 concurrencia no ahorra energía ---el consumo es potencia por tiempo, y el
-\emph{baseline} paga en tiempo lo que ahorra en potencia---. La segunda es que la
+\emph{baseline} paga en tiempo lo que ahorra en potencia---. El mismo
+razonamiento se aplica hacia adentro de las tres concurrentes, y ahí el reparto
+entre los dos factores cambia: MPS y Ray suben la potencia media porque
+mantienen varios procesos empujando trabajo a la vez, de modo que su ahorro de
+energía depende de que el tiempo baje más de lo que la potencia sube ---y en las
+cargas de modelos pequeños, donde la coordinación domina, deja de hacerlo---,
+mientras que el Modelo Unificado despacha el mismo trabajo en menos
+lanzamientos y baja las dos cosas a la vez. Leer una estrategia por su potencia
+media sin mirar su duración, o al revés, lleva a la conclusión opuesta en
+cualquiera de los tres casos. La segunda es que la
 utilización de GPU que reportan las herramientas habituales no sirve para
 ordenar estrategias: en la carga más pesada del banco, la que más ocupa el
 dispositivo es la más lenta. Y la tercera es que la compilación no es una mejora
