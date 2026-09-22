@@ -5,7 +5,7 @@ unificación dentro del \emph{framework} y, aparte, la medición de energía.
 
 En la capa más cercana al hardware, la GPU se reparte entre procesos por turnos,
 y NVIDIA ofrece dos mecanismos que reemplazan ese turnado por compartición
-efectiva. \emph{Multi-Process Service} (MPS)~\cite{nvidia_mps} deja que varios
+efectiva. Multi-Process Service (MPS)~\cite{nvidia_mps} deja que varios
 procesos ejecuten trabajo sobre el mismo dispositivo al mismo tiempo, sin tocar
 el código de usuario y evitando el costo de alternar entre ellos ---que la
 caracterización de Gilman y Walls~\cite{gilman2021concurrency} describe como lo
