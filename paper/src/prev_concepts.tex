@@ -1,3 +1,13 @@
+Este capítulo reúne los conceptos que el resto del trabajo da por conocidos. Se
+ordena en tres bloques: primero la máquina y lo que cuesta un entrenamiento
+sobre ella ---el modelo de ejecución de una GPU, la memoria que ocupa entrenar y
+lo que PyTorch agrega encima---; después las cargas de trabajo que esta tesina
+compara y los planificadores que gobiernan una de ellas; y por último los dos
+mecanismos de compartición sobre los que se construyen las estrategias, uno por
+nivel de la pila de software (\S\ref{sec:related}): el \emph{driver} y la
+planificación de recursos, más la fusión dentro del \emph{framework}. Cierra la
+medición de energía, que atraviesa a las tres.
+
 % -----------------------------------------------------------------------
 \section{GPU y modelo de ejecución CUDA}
 \label{sec:prev:gpu}
@@ -6,7 +16,7 @@
 Una GPU organiza miles de núcleos de cómputo en \emph{Streaming
 Multiprocessors} (SMs), cada uno de los cuales ejecuta en paralelo grupos de
 hilos (\emph{warps}) que corren la misma instrucción sobre datos distintos. De
-ahí su capacidad masivamente paralela, adecuada para el álgebra lineal densa
+ahí su capacidad masivamente paralela, ideal para el álgebra lineal densa
 ---el producto matricial es el caso típico--- que domina el entrenamiento de
 redes neuronales. Los datos sobre los que operan esos núcleos son
 \emph{tensores}: arreglos multidimensionales de números, de los que una matriz
@@ -22,75 +32,112 @@ los lotes de datos que lo atraviesan.
   \centering
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
-    sm/.style={draw, fill=blue!20, minimum width=1.5cm, minimum height=1.9cm},
-    blk/.style={draw, fill=green!22, minimum width=0.72cm, minimum height=0.62cm,
-                inner sep=0pt, font=\small},
-    warp/.style={draw, fill=white, minimum width=1.15cm, minimum height=0.2cm,
-                 inner sep=0pt},
-    frame/.style={draw, rounded corners=2pt, gray!60},
-    ttl/.style={font=\bfseries\normalsize},
-    lbl/.style={font=\small}
+    % las cuatro cajas miden lo mismo y llevan 0,32 de margen por los cuatro lados
+    caja/.style={draw, rounded corners=2pt, minimum width=4.92cm,
+                 minimum height=3.80cm},
+    item/.style={draw, rounded corners=2pt, minimum width=2.00cm,
+                 minimum height=1.15cm},
+    lbl/.style={font=\small},
+    chico/.style={font=\footnotesize},
+    % punta de base plana: la de Stealth es cóncava y se enreda con la onda
+    ond/.style={-{Triangle[length=2.0mm, width=1.7mm]}, line width=0.8pt,
+                decorate, decoration={snake, amplitude=0.5mm,
+                                      segment length=1.6mm, post length=2.4mm}},
+    baja/.style={->, line width=0.9pt}
   ]
 
-  % ===== (a) El trabajo que se lanza =====
-  % Los rótulos de los dos marcos van FUERA, encima del borde: adentro pisaban
-  % el primer bloque y la primera columna de warps.
-  \node[ttl] at (2.6, 4.5) {(a)~El trabajo que se lanza};
+  % ===================== planos =====================
+  \draw[gray!55, line width=0.6pt] (6.20, 1.30) -- (6.20, 10.62);
+  \node[lbl, anchor=south, font=\small\bfseries] at (2.86, 10.74) {Software};
+  \node[lbl, anchor=south, font=\small\bfseries] at (9.54, 10.74) {Hardware};
 
-  % La flecha del kernel baja por el centro y el rótulo de la grilla va al
-  % extremo derecho del marco: puestos los dos a la izquierda se tocaban.
-  \node[lbl, anchor=south] at (2.6, 3.35) {un \emph{kernel}\ldots};
-  \draw[->, gray!70] (2.6, 3.25) -- (2.6, 2.72);
+  % ===================== software · el kernel entra a la grilla =====================
+  \node[lbl, anchor=south] at (2.86, 10.18) {\emph{kernel}};
+  \draw[baja] (2.86, 10.14) -- (2.86, 9.56);
 
-  \node[lbl, anchor=south east, text=black!65] at (4.95, 2.5) {grilla};
-  \draw[frame] (0.3, 1.2) rectangle (4.95, 2.45);
-  \foreach \i in {0,...,4}{
-    \node[blk] at (0.95 + \i*0.88, 1.83) {};
-  }
-  \node[lbl, anchor=north] at (2.6, 1.12) {bloques de hilos};
+  % ===================== software · Grid =====================
+  \node[caja, fill=green!22] at (2.86, 7.60) {};
+  \node[lbl, anchor=north west] at (0.72, 9.18) {Grid};
 
-  % ===== flecha entre paneles =====
-  % Rótulo corto: el hueco entre los dos marcos es de 2.35 unidades y cualquier
-  % frase más larga monta sobre uno de los dos. El resto lo dice el epígrafe.
-  \draw[->, line width=1pt, gray!75] (5.3, 1.83) -- (6.9, 1.83);
-  \node[lbl, anchor=south, text=black!70] at (6.1, 1.95) {entero};
-
-  % ===== (b) El dispositivo =====
-  \node[ttl] at (10.85, 4.5) {(b)~El dispositivo};
-
-  \node[lbl, anchor=south west, text=black!65] at (7.3, 3.6) {GPU};
-  \draw[frame] (7.3, 1.2) rectangle (14.4, 3.55);
-
-  \foreach \i/\n in {0/0, 1/1, 2/2}{
-    \node[sm] (sm\i) at (8.85 + \i*2.25, 2.1) {};
-    \node[lbl, anchor=north] at (8.85 + \i*2.25, 3.05) {SM$_\n$};
-    \foreach \j in {0,1,2}{
-      \node[warp] at (8.85 + \i*2.25, 2.0 - \j*0.34) {};
+  \foreach \c/\x in {0/1.72, 1/4.00}{
+    \foreach \r/\y in {0/8.00, 1/6.60}{
+      \node[item, fill=orange!25] at (\x, \y) {};
+      \node[chico, anchor=north] at (\x, \y+0.50) {Block (\c,\,\r)};
+      % tantas flechas como hilos tiene el bloque ampliado: cuatro
+      \foreach \k in {-0.66, -0.22, 0.22, 0.66}{
+        \draw[ond] (\x+\k, \y+0.00) -- (\x+\k, \y-0.52);
+      }
     }
   }
-  % La nota de los warps va debajo del marco, sin flecha: cualquier leader que
-  % entre al marco cruza una caja de SM.
-  \node[lbl, anchor=north, text=black!70] at (10.85, 1.12)
-       {cada SM aloja varios \emph{warps} residentes};
+
+  \draw[baja] (4.00, 6.02) -- (4.00, 4.56);
+
+  % ===================== software · Block (1,1) =====================
+  \node[caja, fill=orange!12] at (2.86, 3.20) {};
+  \node[lbl, anchor=north west] at (0.72, 4.78) {Block (1,\,1)};
+
+  \foreach \c/\x in {0/1.72, 1/4.00}{
+    \foreach \r/\y in {0/3.60, 1/2.20}{
+      \node[item, fill=blue!20] at (\x, \y) {};
+      \node[chico, anchor=north] at (\x, \y+0.50) {Thread (\c,\,\r)};
+      \draw[ond] (\x, \y+0.00) -- (\x, \y-0.52);
+    }
+  }
+
+  % ===================== físico · GPU =====================
+  \node[caja, fill=gray!12] at (9.54, 7.60) {};
+  \node[lbl, anchor=north west] at (7.40, 9.18) {GPU};
+
+  \foreach \i/\x in {0/8.02, 1/9.54, 2/11.06}{
+    \node[draw, rounded corners=2pt, fill=blue!20,
+          minimum width=1.24cm, minimum height=2.55cm] at (\x, 7.30) {};
+    \node[chico, anchor=center] at (\x, 7.30) {SM$_\i$};
+  }
+
+  \draw[baja] (8.02, 6.02) -- (8.02, 4.56);
+
+  % ===================== físico · SM 0 =====================
+  \node[caja, fill=blue!12] at (9.54, 3.20) {};
+  \node[lbl, anchor=north west] at (7.40, 4.78) {SM$_0$};
+
+  % una fila de warp, con la flecha del mismo largo que las demás (0,52);
+  % «...» a la derecha son los 32 hilos, y el vdots abajo, los demás warps residentes
+  \foreach \k in {0,...,5}{
+    \draw[ond] (8.02+0.52*\k, 3.83) -- (8.02+0.52*\k, 3.31);
+  }
+  \node[lbl, anchor=center] at (11.07, 3.57) {\ldots};
+
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, black!55]
+    (7.88, 3.19) -- (11.20, 3.19);
+  \node[lbl, anchor=north] at (9.54, 3.03) {\emph{warp} --- 32 threads};
+
+  \node[lbl, anchor=north] at (9.54, 2.55) {$\vdots$};
 
   \end{tikzpicture}
-  \caption{Modelo de ejecución CUDA. Un \emph{kernel} se lanza sobre una
-  \emph{grilla} de bloques de hilos~(a); cada bloque se asigna entero a un
-  \emph{Streaming Multiprocessor}~(b), que ejecuta sus hilos en grupos de
-  ancho fijo ---los \emph{warps}--- que corren la misma instrucción sobre
-  datos distintos. Un bloque no se reparte entre SMs, y un SM puede alojar
-  varios bloques a la vez: cuántos, es lo que mide la \emph{ocupación}.}
+  \caption{Los dos planos del modelo de ejecución CUDA. A la izquierda, lo que define el
+  programa: un \emph{kernel} se lanza sobre una \emph{grilla} de bloques, y cada
+  bloque agrupa hilos, todos direccionables por índice. A la derecha, lo que lo
+  ejecuta: una GPU con varios \emph{Streaming Multiprocessors}, cada uno con
+  varios \emph{warps} residentes de 32 hilos. Lo que une los dos planos es que
+  cada bloque se asigna entero a un SM, y sus hilos se reparten allí en
+  \emph{warps}.}
   \label{fig:prev:cuda}
 \end{figure}
 
-El modelo de programación CUDA~\cite{cuda_programming_guide} estructura el
-trabajo en \emph{kernels}: funciones que la GPU ejecuta sobre muchos hilos a la
-vez. Los hilos se agrupan en \emph{bloques} ---cada bloque se asigna entero a un
-mismo SM, y sus hilos pueden cooperar entre sí---, y el conjunto de bloques que
-lanza un \emph{kernel} forma su \emph{grilla}. El programa de CPU (\emph{host}) lanza \emph{kernels} en una
+Sobre esa máquina física, el modelo de programación
+CUDA~\cite{cuda_programming_guide} define las unidades de software: estructura
+el trabajo en \emph{kernels}, funciones que la GPU ejecuta sobre muchos hilos a
+la vez. Los hilos se agrupan en \emph{bloques} ---cada bloque se asigna entero a
+un mismo SM, y sus hilos pueden cooperar entre sí---, y el conjunto de bloques
+que lanza un \emph{kernel} forma su \emph{grilla}. Dentro del bloque, el SM
+ejecuta los hilos en \emph{warps}: ahí es donde el plano de software se apoya en
+el físico (Figura~\ref{fig:prev:cuda}). El tamaño del bloque lo fija el
+lanzamiento, no el \emph{kernel}, y no puede pasar de 1024 hilos; conviene que
+sea múltiplo de 32, porque si no el último \emph{warp} corre con carriles
+vacíos. El programa de CPU ---el \emph{host} o anfitrión--- lanza \emph{kernels} en un
 \emph{stream}, una cola de operaciones que la GPU ejecuta en orden. Múltiples
 \emph{streams} pueden ejecutarse de forma concurrente si los recursos del
-dispositivo lo permiten, y se ordenan entre sí por eventos, no por el orden en
+dispositivo lo permiten (Figura~\ref{fig:prev:streams}), y se ordenan entre sí por eventos, no por el orden en
 que el \emph{host} los emitió: un \emph{stream} espera a otro cuando registra un
 evento sobre él. El solapamiento tiene además un techo del lado del
 \emph{host}, porque el hilo que lanza es uno solo y los \emph{kernels} salen a
@@ -113,82 +160,61 @@ discute donde se la lee (\S\ref{sec:exp:setup}).
   \centering
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
-    host/.style={draw, fill=gray!15, minimum width=1.9cm, minimum height=2.4cm,
-                 align=center, font=\small},
-    ka/.style={draw, fill=blue!20,  minimum width=0.85cm, minimum height=0.46cm,
-               inner sep=0pt, anchor=west},
-    kb/.style={draw, fill=green!22, minimum width=0.85cm, minimum height=0.46cm,
-               inner sep=0pt, anchor=west},
-    kc/.style={draw, fill=orange!25, minimum width=0.85cm, minimum height=0.46cm,
-               inner sep=0pt, anchor=west},
-    frame/.style={draw, rounded corners=2pt, gray!60},
+    k/.style={draw, rounded corners=2pt, minimum height=0.62cm, inner sep=0pt,
+              anchor=west},
     lbl/.style={font=\small},
-    ttl/.style={font=\bfseries\normalsize}
+    carril/.style={gray!55, line width=0.5pt}
   ]
 
-  % Los nombres de los carriles van ADENTRO del marco: anclados por fuera
-  % cruzaban su borde izquierdo y se montaban sobre la caja del host.
-  % ===== host =====
-  \node[host] (h) at (1.05, 2.05) {\emph{host}\\(un hilo)};
-  \node[lbl, anchor=north, text=black!70, align=center] at (1.05, 0.72)
-       {lanza de a uno:\\es el techo};
-
-  % ===== las tres colas =====
-  \node[lbl, anchor=south west, text=black!65] at (3.1, 3.45) {\emph{streams}};
-  \draw[frame] (3.1, 0.95) rectangle (9.4, 3.4);
-
-  \foreach \y/\nm in {2.85/{ambient}, 2.05/{\emph{s}$_1$}, 1.25/{\emph{s}$_2$}}{
-    \node[lbl, anchor=west] at (3.25, \y) {\nm};
-    \draw[gray!45] (5.05, \y) -- (9.2, \y);
+  % ===================== carriles =====================
+  \foreach \y/\nm in {4.20/{ambient}, 3.00/{\emph{s}$_1$}, 1.80/{\emph{s}$_2$}}{
+    \node[lbl, anchor=east] at (1.45, \y) {\nm};
+    \draw[carril] (1.65, \y) -- (13.40, \y);
   }
-  \node[ka] at (5.15, 2.85) {}; \node[ka] at (6.1, 2.85) {}; \node[ka] at (7.05, 2.85) {};
-  \node[kb] at (5.15, 2.05) {}; \node[kb] at (6.1, 2.05) {};
-  \node[kc] at (5.15, 1.25) {}; \node[kc] at (6.1, 1.25) {}; \node[kc] at (7.05, 1.25) {};
 
-  \node[lbl, anchor=north, text=black!70] at (6.25, 0.85)
-       {cada cola, en orden; entre colas, no};
+  % ===================== kernels, uno detrás de otro dentro de cada carril,
+  %                       solapados entre carriles =====================
+  \node[k, fill=gray!25,   minimum width=2.20cm] at (2.00, 4.20) {};
+  \node[k, fill=gray!25,   minimum width=1.60cm] at (4.40, 4.20) {};
+  \node[k, fill=gray!25,   minimum width=2.80cm] at (6.20, 4.20) {};
 
-  \draw[->, gray!75, line width=1pt] (2.05, 2.05) -- (3.0, 2.05);
+  \node[k, fill=blue!20,   minimum width=2.80cm] at (2.60, 3.00) {};
+  \node[k, fill=blue!20,   minimum width=2.60cm] at (5.60, 3.00) {};
+  \node[k, fill=blue!20,   minimum width=1.80cm] at (8.40, 3.00) {};
 
-  % ===== dispositivo =====
-  % El hueco entre los dos marcos es de 1.95 unidades: el rótulo va corto y
-  % centrado, y el matiz lo da el epígrafe.
-  \draw[->, line width=1pt, gray!75] (9.6, 2.05) -- (11.15, 2.05);
-  \node[lbl, anchor=south, text=black!70] at (10.38, 2.15) {si entra};
+  \node[k, fill=green!22,  minimum width=3.20cm] at (3.40, 1.80) {};
+  \node[k, fill=green!22,  minimum width=1.80cm] at (6.80, 1.80) {};
+  \node[k, fill=green!22,  minimum width=2.60cm] at (8.80, 1.80) {};
 
-  \node[lbl, anchor=south west, text=black!65] at (11.35, 3.45) {GPU};
-  \draw[frame] (11.35, 0.95) rectangle (14.4, 3.4);
-  \node[ka, minimum width=2.45cm] at (11.65, 2.75) {};
-  \node[kb, minimum width=2.45cm] at (11.65, 2.15) {};
-  \node[kc, minimum width=2.45cm] at (11.65, 1.55) {};
-  \node[lbl, anchor=north, text=black!70] at (12.88, 1.35) {a la vez};
+  % ===================== eje de tiempo =====================
+  \draw[->, line width=0.9pt] (1.65, 1.05) -- (13.40, 1.05);
+  \node[lbl, anchor=north east, text=black!70] at (13.40, 0.92) {tiempo};
 
   \end{tikzpicture}
-  \caption{\emph{Streams} y ambient \emph{stream}. Una \emph{stream} es una cola
-  de operaciones que la GPU consume en orden; dos \emph{streams} distintas no
-  se ordenan entre sí salvo que se registre un evento, de modo que sus
-  \emph{kernels} pueden solaparse si el dispositivo tiene recursos libres.
-  PyTorch emite a la \emph{ambient stream} del contexto toda operación que no
-  indique otra. El solapamiento tiene un techo del lado del \emph{host}: el
-  hilo que lanza es uno solo y los \emph{kernels} salen a las colas de a uno.}
+  \caption{\emph{Streams} y \emph{ambient stream}. Cada carril es una \emph{stream}: dentro
+  de uno, las operaciones se ejecutan en orden; entre carriles no hay orden, de
+  modo que sus \emph{kernels} pueden solaparse si el dispositivo tiene recursos
+  libres. PyTorch emite a la \emph{ambient stream} del contexto toda operación
+  que no indique otra. Los anchos son ilustrativos.}
   \label{fig:prev:streams}
 \end{figure}
 
 \textbf{Ambient \emph{stream}.} PyTorch emite al \emph{ambient stream} del
-contexto actual toda operación tensorial que no especifique uno, y un gestor de
-contexto permite sustituirlo dentro de un bloque. El Modelo Unificado
+contexto actual toda operación tensorial que no especifique uno ---el carril
+superior de la Figura~\ref{fig:prev:streams}---, y un gestor de contexto
+permite sustituirlo dentro de un bloque. El Modelo Unificado
 (\S\ref{sec:method:unified}) lo aprovecha para asignar un \emph{stream} por
 \emph{bucket} de sub-modelos.
 
-El solapamiento que habilitan los \emph{streams}, sin embargo, ocurre únicamente
-\emph{dentro} de un mismo contexto CUDA. Bajo el esquema por defecto, cada
-proceso tiene su propio \emph{contexto} en la GPU ---un espacio aislado de
-memoria y estado del dispositivo--- y, cuando múltiples procesos compiten por
-el acelerador, el planificador del \emph{driver} alterna entre sus contextos de forma
-temporal, de modo que en cualquier instante solo uno de ellos lo ocupa. Esta
-\emph{multiplexación temporal} garantiza aislamiento, pero impide que los
-\emph{kernels} de distintos procesos se ejecuten de forma verdaderamente concurrente
-y puede dejar recursos de cómputo ociosos cuando un \emph{job} no satura los SMs.
+Cada proceso que usa la GPU crea su propio \emph{contexto CUDA}: un espacio
+aislado con su memoria, sus módulos compilados y su estado de dispositivo. El
+solapamiento que habilitan los \emph{streams} ocurre únicamente dentro de uno de
+esos contextos. Cuando varios procesos compiten por el acelerador, el
+planificador del \emph{driver} alterna entre sus contextos de forma temporal
+---la \emph{multiplexación temporal}---, de modo que en cualquier instante sólo
+uno lo ocupa. Eso garantiza aislamiento, pero impide que los \emph{kernels} de
+distintos procesos se ejecuten a la vez y puede dejar recursos de cómputo
+ociosos cuando un \emph{job} no satura los SMs.
 
 Los tres mecanismos que usan las estrategias evaluadas atacan esa limitación en
 niveles distintos de la pila: el \emph{driver}, unificando los contextos de los
@@ -198,7 +224,7 @@ entrenamientos en un único proceso y un único contexto (la fusión de modelos,
 la multiplexación subyacente (Ray, \S\ref{sec:prev:ray}).
 
 % -----------------------------------------------------------------------
-\section{Huella de memoria del entrenamiento}
+\section{Huella de memoria del entrenamiento de modelos neuronales}
 \label{sec:prev:training}
 % -----------------------------------------------------------------------
 
@@ -211,9 +237,9 @@ propaga el error capa por capa para obtener los gradientes--- necesita retener,
 que dependen del tamaño del \emph{minibatch} ---el subconjunto de datos que el
 modelo procesa de una vez, antes de actualizar sus pesos--- y de la resolución
 de la entrada.
-En las mediciones de esta tesina un ResNet-50 sobre CIFAR a $32\times32$ ocupa
-unos 445~MB por \emph{job} y un MLP de $10^5$ parámetros apenas supera los
-50~MB: es esa dependencia, y no el tamaño del modelo, la que decide cuántos
+En las mediciones de esta tesina el pico de un ResNet-50 sobre CIFAR a
+$32\times32$ ronda los 445~MB por \emph{job} y el de un MLP de $10^4$ parámetros
+apenas supera los 50~MB: es esa dependencia, y no el tamaño del modelo, la que decide cuántos
 \emph{jobs} caben a la vez.
 
 \textbf{Precisión mixta.} Buena parte de las operaciones de un entrenamiento
@@ -226,14 +252,14 @@ mitad.
 
 La carga de datos se vuelve un cuello de botella si la GPU consume
 \emph{minibatches} más rápido de lo que la CPU los prepara; el
-\texttt{DataLoader} de PyTorch lo mitiga con varios procesos trabajadores
-(\emph{workers}). Cada uno es un proceso aparte, con su propia copia de las
-transformaciones y de los \emph{buffers} de lote, de modo que suma a la huella
+\texttt{DataLoader} de PyTorch lo mitiga con varios \emph{workers}. Cada uno es un proceso aparte, con su propia copia de las
+transformaciones y de los lotes que va preparando, de modo que suma a la huella
 de RAM del anfitrión lo que descarga de la GPU. En ejecución concurrente los
 \emph{workers} de los \emph{jobs} activos compiten además por los mismos
-núcleos, y las dos cosas son restricciones que resuelve el \textbf{estimador de
+núcleos de CPU, y las dos cosas son restricciones que resuelve el \textbf{estimador de
 concurrencia} ---el componente que decide cuántos \emph{jobs} admite el
-dispositivo sin quedarse sin VRAM ni sin núcleos---
+dispositivo sin quedarse sin memoria, ni de la GPU ni del anfitrión, y sin
+sobrecargar los núcleos---
 (\S\ref{sec:method:estimator}).
 
 % -----------------------------------------------------------------------
@@ -242,9 +268,13 @@ dispositivo sin quedarse sin VRAM ni sin núcleos---
 % -----------------------------------------------------------------------
 
 PyTorch, el \emph{framework} usado en esta tesina, opera por defecto en modo
-\emph{eager}: cada operación se ejecuta apenas el programa la invoca, lo que
-facilita el desarrollo pero deja fuera las optimizaciones que exigen ver el
-grafo entero.
+\emph{eager}: cada operación se ejecuta apenas el programa la invoca. Eso
+facilita el desarrollo ---el programa es Python corriente y se puede
+inspeccionar paso a paso--- pero deja fuera las optimizaciones que exigen
+conocer por adelantado el \emph{grafo de cómputo}: la secuencia completa de
+operaciones que el modelo aplica, con sus dependencias. En modo \emph{eager}
+ese grafo se descubre sobre la marcha, una operación por vez, de modo que nadie
+puede fusionar dos que todavía no ocurrieron. El modo alternativo es compilar.
 
 \textbf{\texttt{torch.compile}.} Desde PyTorch~2.0~\cite{ansel2024pytorch2},
 \texttt{torch.compile()} extrae ese grafo del \emph{bytecode} de la función y
@@ -258,32 +288,33 @@ las entradas: una forma que cambia durante el entrenamiento se paga en
 recompilaciones y no una sola vez.
 
 \textbf{Modos de compilación.} \texttt{torch.compile} admite varios modos que
-deciden hasta dónde llega la optimización. El modo por defecto genera los
+deciden hasta dónde llega la optimización; esta tesina usa dos. El modo por defecto genera los
 \emph{kernels} y los sigue despachando uno por uno desde la CPU. El modo
 \texttt{reduce-overhead} agrega la captura en un CUDA Graph, de modo que el
 paso entero se reproduce con una sola llamada. En los dos casos la compilación
 es en tiempo de ejecución y las guardas siguen vigentes: lo que el modo cambia
 es qué se hace con el grafo una vez trazado, no cuándo se traza.
 
-\textbf{CUDA Graphs.} Lo que el modo \texttt{reduce-overhead} agrega son los
-\emph{CUDA Graphs}~\cite{cuda_graphs}. En modo \emph{eager} cada operación
+\textbf{CUDA Graphs.} Un CUDA Graph~\cite{cuda_graphs} registra una secuencia de
+lanzamientos de \emph{kernels} para reproducirla después con una sola llamada.
+No es el mismo grafo de antes: el de cómputo describe qué operaciones aplica el
+modelo; éste, qué lanzamientos resultan de compilarlas. En modo \emph{eager} cada operación
 lanzada desde la CPU cuesta una llamada al \emph{driver}, del orden de unos
 pocos microsegundos por \emph{kernel}; CUDA Graphs capturan la secuencia
 completa durante una ejecución de calentamiento y la reproducen después con una
 única llamada, cualquiera sea el número de \emph{kernels}. Eso exige un grafo
 estático ---mismas formas, misma secuencia--- a lo largo de los
-\emph{minibatches}, y la captura no ocurre por el solo hecho de compilar: hay
-que pedirla, y sólo se sostiene si el paso cumple esa condición. Descartar el
-último \emph{minibatch} incompleto de cada época es lo que la garantiza, y es la
-razón por la que la rama compilada del Modelo Unificado lo hace
-(\S\ref{sec:method:unified}); lo que ese descarte cambia en las muestras que un
-sub-modelo ve está acotado en la Proposición~\ref{prop:apx:drop}.
+\emph{minibatches}, y por eso está disponible en \texttt{reduce-overhead} y no en
+la compilación normal: la captura no ocurre por el solo hecho de compilar, hay
+que pedirla, y sólo se sostiene si el paso cumple esa condición.
 
 \textbf{Transformaciones funcionales: vmap y functional\_call.}
 \texttt{torch.func.vmap}~\cite{pytorch_vmap} vectoriza una función sobre un
 \emph{batch} de entradas, y \texttt{torch.func.\allowbreak functional\_call}
 convierte un \texttt{nn.Module} con estado en una función pura que recibe sus
-parámetros como argumento. Combinados, permiten apilar los parámetros de $K$
+parámetros como argumento. Un módulo guarda dos clases de estado: los
+\emph{parámetros}, que el optimizador actualiza, y los \emph{buffers}, que no
+---los estadísticos de normalización son el caso típico---. Combinados, permiten apilar los parámetros de $K$
 sub-modelos y despachar un \emph{kernel} por operador sobre los $K$ a la vez en
 lugar de $K$ forwards independientes. La transformación no colapsa la red en un
 \emph{kernel}: reemplaza cada operación por su versión en lote cuando existe
@@ -321,22 +352,28 @@ datos}; el promedio de sus salidas es más robusto y mejor calibrado que
 cualquier miembro. Que compartan partición es lo que más adelante habilita un
 único DataLoader para los $K$.
 
-\textbf{Validación cruzada} de $K$ particiones: la misma arquitectura entrenada
+\textbf{Validación cruzada}: la misma arquitectura entrenada
 $K$ veces, cada una sobre \textbf{una partición distinta}, para estimar la
 generalización con más robustez que con un único corte. Los trabajos siguen
-siendo independientes, pero ya no comparten datos.
+siendo independientes, pero ya no comparten datos, de modo que cada uno
+necesita su propio DataLoader.
 
-\textbf{Optimización de hiperparámetros (HPO)}: $K$ \emph{trials} con
-configuraciones distintas ---tasa de aprendizaje, tamaño de
-\emph{minibatch}, decaimiento de pesos--- evaluadas sobre un conjunto de
-validación. Acá el espacio de búsqueda deja fija la arquitectura, que es lo que
-mantiene homogénea a la carga; una búsqueda que la varíe cae del lado
-heterogéneo.
+\textbf{Optimización de hiperparámetros (HPO)}: se fija un \emph{espacio de
+búsqueda} ---qué valores probar para cada hiperparámetro: tasa de aprendizaje,
+tamaño de \emph{minibatch}, decaimiento de pesos, etc.--- y se entrena una
+configuración por cada combinación. Cada una es un \emph{trial}, de modo que $K$
+es el tamaño de esa grilla. Los \emph{trials} se comparan por su desempeño sobre
+un conjunto de validación, que es dato que ninguno vio al entrenar: medirlos
+sobre los datos de entrenamiento elegiría la configuración que más se
+sobreajusta. Mientras la arquitectura no sea uno de los hiperparámetros
+barridos, los $K$ \emph{trials} la comparten y la carga es homogénea; una
+búsqueda que sí la varíe ---el número de capas o su ancho, por ejemplo--- cae
+del lado heterogéneo.
 Los planificadores modernos introducen dependencias entre \emph{trials} al
 eliminar temprano los menos prometedores (\S\ref{sec:prev:hpo}).
 
 \textbf{Entrenamiento multi-modelo.} Arquitecturas distintas en un
-mismo grupo, posiblemente con duraciones dispares. E16 y E17, los dos
+mismo grupo, posiblemente con duraciones dispares. Los dos
 experimentos que sostienen el estudio de ablación
 (\S\ref{sec:method:unified}), llevan además \emph{datasets} diferentes ---el
 escenario que considera UnifiedNN~\cite{unifiednn}---, pero la heterogeneidad no
@@ -347,13 +384,15 @@ lo exige.
 \label{sec:prev:hpo}
 % -----------------------------------------------------------------------
 
-La optimización de hiperparámetros (\emph{HPO}) requiere evaluar muchas
+La optimización de hiperparámetros (HPO) requiere evaluar muchas
 configuraciones candidatas con recursos limitados. El esquema más simple es
 secuencial ---entrenar cada configuración hasta el final y quedarse con la
 mejor---, pero es lento en proporción al tamaño del espacio de búsqueda, y gasta
 el grueso del presupuesto en configuraciones que ya se sabían malas a mitad de
 camino. De ahí surgieron los planificadores \emph{adaptativos}, cuyo objetivo es
-concentrar el cómputo en las candidatas que van mostrando mejor desempeño.
+concentrar el cómputo en las configuraciones candidatas que van mostrando mejor
+desempeño. La Figura~\ref{fig:prev:sched} contrasta los cuatro que esta tesina
+compara.
 Formalizan el problema como una asignación de un
 \emph{presupuesto} (e.g., épocas de entrenamiento) entre configuraciones
 candidatas, deteniendo de forma anticipada aquellas que muestran bajo
@@ -368,67 +407,76 @@ rendimiento y concentrando los recursos en las prometedoras.
     >=Stealth, font=\normalsize,
     viva/.style={draw, fill=green!22, minimum height=0.34cm, inner sep=0pt,
                  anchor=west},
-    podada/.style={draw, fill=gray!18, minimum height=0.34cm, inner sep=0pt,
+    podada/.style={draw, fill=gray!25, minimum height=0.34cm, inner sep=0pt,
                    anchor=west},
-    ocio/.style={fill=gray!12, draw=gray!35, thin},
+    ocio/.style={fill=gray!12, draw=gray!55, thin},
     corte/.style={dashed, red!55, line width=0.9pt},
     ttl/.style={font=\bfseries\small},
     nota/.style={font=\small, text=black!70},
-    eje/.style={->, gray!70}
+    eje/.style={->, line width=0.9pt}
   ]
 
   % ================= (a) FIFO =================
-  \node[ttl] at (2.1, 3.15) {(a)~FIFO};
-  \foreach \i in {0,...,3}{ \node[viva, minimum width=3.0cm] at (0.6, 2.55-\i*0.5) {}; }
-  \draw[eje] (0.6, 0.6) -- (3.9, 0.6);
-  \node[nota, anchor=north] at (2.1, 0.5) {presupuesto};
-  \node[nota, anchor=north, align=center] at (2.1, 0.0) {nadie se poda:\\todos llegan al final};
+  \node[ttl] at (1.85, 3.15) {(a)~FIFO};
+  \foreach \i in {0,...,3}{ \node[viva, minimum width=2.8cm] at (0.30, 2.55-\i*0.5) {}; }
+  \draw[eje] (0.30, 0.62) -- (3.40, 0.62);
+  \node[nota, anchor=north] at (1.85, 0.52) {presupuesto};
 
   % ================= (b) HyperBand =================
-  \node[ttl] at (7.0, 3.15) {(b)~HyperBand};
-  % nivel 1: los cuatro corren; se corta en el mismo punto para todos
-  \node[viva,   minimum width=1.3cm] at (5.2, 2.55) {};
-  \node[viva,   minimum width=1.3cm] at (5.2, 2.05) {};
-  \node[podada, minimum width=1.3cm] at (5.2, 1.55) {};
-  \node[podada, minimum width=1.3cm] at (5.2, 1.05) {};
-  % la espera: las dos que siguen no arrancan hasta que todas completan el nivel
-  \fill[ocio] (6.5, 2.38) rectangle (7.0, 2.72);
-  \fill[ocio] (6.5, 1.88) rectangle (7.0, 2.22);
-  \node[viva, minimum width=1.5cm] at (7.0, 2.55) {};
-  \node[viva, minimum width=1.5cm] at (7.0, 2.05) {};
-  % Sin rótulo: a esta altura pisaba el título del panel, y la línea punteada
-  % se explica una sola vez en el epígrafe.
-  \draw[corte] (6.5, 0.85) -- (6.5, 2.82);
-  \draw[eje] (5.2, 0.6) -- (8.7, 0.6);
-  \node[nota, anchor=north] at (6.9, 0.5) {presupuesto};
-  \node[nota, anchor=north, align=center] at (6.9, 0.0) {sincrónico: la promoción\\espera a toda la tanda};
+  \node[ttl] at (5.35, 3.15) {(b)~HyperBand};
+  \node[viva,   minimum width=1.2cm] at (3.80, 2.55) {};
+  \node[viva,   minimum width=1.2cm] at (3.80, 2.05) {};
+  \node[podada, minimum width=1.2cm] at (3.80, 1.55) {};
+  \node[podada, minimum width=1.2cm] at (3.80, 1.05) {};
+  % los dos que siguen esperan a que toda la tanda complete el nivel
+  \fill[ocio] (5.00, 2.38) rectangle (5.30, 2.72);
+  \fill[ocio] (5.00, 1.88) rectangle (5.30, 2.22);
+  \node[viva, minimum width=1.3cm] at (5.30, 2.55) {};
+  \node[viva, minimum width=1.3cm] at (5.30, 2.05) {};
+  \draw[corte] (5.00, 0.86) -- (5.00, 2.82);
+  \draw[eje] (3.80, 0.62) -- (6.90, 0.62);
+  \node[nota, anchor=north] at (5.35, 0.52) {presupuesto};
 
   % ================= (c) ASHA =================
-  \node[ttl] at (11.9, 3.15) {(c)~ASHA};
-  \node[viva,   minimum width=2.8cm] at (10.1, 2.55) {};
-  \node[viva,   minimum width=2.6cm] at (10.1, 2.05) {};
-  \node[podada, minimum width=1.1cm] at (10.1, 1.55) {};
-  \node[podada, minimum width=1.4cm] at (10.1, 1.05) {};
-  \draw[corte] (11.4, 0.85) -- (11.4, 2.82);
-  \draw[eje] (10.1, 0.6) -- (13.6, 0.6);
-  \node[nota, anchor=north] at (11.8, 0.5) {presupuesto};
-  \node[nota, anchor=north, align=center] at (11.8, 0.0) {asincrónico: promueve\\sin esperar al resto};
+  \node[ttl] at (8.85, 3.15) {(c)~ASHA};
+  \node[viva,   minimum width=2.8cm] at (7.30, 2.55) {};
+  \node[viva,   minimum width=2.5cm] at (7.30, 2.05) {};
+  \node[podada, minimum width=1.1cm] at (7.30, 1.55) {};
+  \node[podada, minimum width=1.4cm] at (7.30, 1.05) {};
+  \draw[corte] (8.50, 0.86) -- (8.50, 2.82);
+  \draw[eje] (7.30, 0.62) -- (10.40, 0.62);
+  \node[nota, anchor=north] at (8.85, 0.52) {presupuesto};
+
+  % ================= (d) Median Stopping =================
+  % sin línea de corte: cada trial se compara contra la mediana al llegar a su
+  % propio paso, de modo que los cortes no se alinean
+  \node[ttl] at (12.35, 3.15) {(d)~\emph{Median Stopping}};
+  \node[viva,   minimum width=2.8cm] at (10.80, 2.55) {};
+  \node[podada, minimum width=2.1cm] at (10.80, 2.05) {};
+  \node[viva,   minimum width=2.8cm] at (10.80, 1.55) {};
+  \node[podada, minimum width=1.6cm] at (10.80, 1.05) {};
+  \draw[eje] (10.80, 0.62) -- (13.90, 0.62);
+  \node[nota, anchor=north] at (12.35, 0.52) {presupuesto};
 
   \end{tikzpicture}
-  \caption{Los tres regímenes de planificación que se comparan. La línea
-  punteada marca el nivel de recurso en el que se decide a quién promover. Con FIFO~(a)
-  todos los \emph{trials} agotan su presupuesto. HyperBand~(b) elimina por
-  niveles de recurso, pero de forma sincrónica: ningún \emph{trial} se promueve
-  hasta que toda la tanda completa el nivel, y los que terminan antes esperan
-  ---el hueco gris es ese tiempo ocioso---. ASHA~(c) aplica el mismo criterio
-  de forma asincrónica, promoviendo en cuanto hay evidencia y sin barrera. En
-  gris, los \emph{trials} podados. Los anchos son ilustrativos.}
+  \caption{Los cuatro planificadores que se comparan. La línea punteada marca el nivel de
+  recurso en el que se decide a quién promover. Con FIFO~(a) todos los
+  \emph{trials} agotan su presupuesto. HyperBand~(b) elimina por niveles, pero de
+  forma sincrónica: ningún \emph{trial} se promueve hasta que toda la tanda
+  completa el nivel, y los que terminan antes esperan ---el hueco gris es ese
+  tiempo ocioso---. ASHA~(c) aplica el mismo criterio de forma asincrónica,
+  promoviendo en cuanto hay evidencia y sin barrera. \emph{Median stopping}~(d)
+  no tiene nivel común: compara cada \emph{trial} contra la mediana al llegar a
+  su propio paso, de modo que las podas no se alinean. En gris, los
+  \emph{trials} podados. Los anchos son ilustrativos.}
   \label{fig:prev:sched}
 \end{figure}
 
-\textbf{HyperBand~\cite{hyperband}.} Reparte un presupuesto de iteraciones
-entre configuraciones y elimina por niveles de recurso a las de peor
-rendimiento, de forma \emph{sincrónica}: todos los \emph{trials} de una tanda
+\textbf{HyperBand~\cite{hyperband}.} Parte de una idea simple: entrenar muchas
+configuraciones con un presupuesto chico, quedarse con la fracción que mejor va,
+multiplicar su presupuesto y repetir. Cada repetición es un \emph{nivel de
+recurso}, y en cada uno sobreviven menos configuraciones con más presupuesto
+cada una. El descarte es \emph{sincrónico}: todos los \emph{trials} de una tanda
 deben completar un nivel antes de que alguno sea promovido, lo que deja tiempo
 ocioso cuando sus duraciones son heterogéneas (\emph{straggler problem}).
 
@@ -460,73 +508,6 @@ la serie de esta tesina las fija de antemano ---una grilla--- para que lo
 % -----------------------------------------------------------------------
 \section{CUDA Multi-Process Service (MPS)}
 \label{sec:prev:mps}
-% -----------------------------------------------------------------------
-
-% Va antes del párrafo que la discute. Dos paneles al costado, no apilados: el
-% eje es el tiempo en los dos, y leerlos a la misma altura es el punto.
-\begin{figure}[!htbp]
-  \centering
-  \begin{tikzpicture}[
-    >=Stealth, font=\normalsize,
-    ka/.style={draw, fill=blue!20,  minimum height=0.5cm, inner sep=3pt,
-               anchor=west, font=\small},
-    kb/.style={draw, fill=green!22, minimum height=0.5cm, inner sep=3pt,
-               anchor=west, font=\small},
-    kc/.style={draw, fill=orange!25, minimum height=0.5cm, inner sep=3pt,
-               anchor=west, font=\small},
-    lbl/.style={font=\small, anchor=east},
-    ttl/.style={font=\bfseries\normalsize},
-    ax/.style={->, gray!70}
-  ]
-
-  % ===== (a) Multiplexación temporal por defecto =====
-  \node[ttl] at (3.0, 3.5) {(a)~Sin MPS: turnos};
-
-  \node[lbl] at (1.05, 2.6) {proc.~A};
-  \node[lbl] at (1.05, 2.0) {proc.~B};
-  \node[lbl] at (1.05, 1.4) {proc.~C};
-
-  \node[ka, minimum width=1.0cm] at (1.2, 2.6) {};
-  \node[kb, minimum width=1.0cm] at (2.3, 2.0) {};
-  \node[kc, minimum width=1.0cm] at (3.4, 1.4) {};
-  \node[ka, minimum width=1.0cm] at (4.5, 2.6) {};
-
-  \draw[ax] (1.2, 0.95) -- (6.0, 0.95);
-  \node[font=\small, anchor=north] at (3.6, 0.85) {tiempo};
-
-  % Un solo contexto activo por vez: las cajas no se pisan en vertical.
-  % anchor=north explícito: sin él el nodo queda centrado en su y y su primera
-  % línea sube hasta el rótulo del eje.
-  \node[font=\small, align=center, text=black!70, anchor=north] at (3.2, 0.45)
-       {un contexto por vez\\en el dispositivo};
-
-  % ===== (b) MPS =====
-  \node[ttl] at (11.0, 3.5) {(b)~Con MPS: a la vez};
-
-  \node[lbl] at (9.05, 2.6) {cliente~A};
-  \node[lbl] at (9.05, 2.0) {cliente~B};
-  \node[lbl] at (9.05, 1.4) {cliente~C};
-
-  \node[ka, minimum width=2.6cm] at (9.2, 2.6) {};
-  \node[kb, minimum width=2.2cm] at (9.2, 2.0) {};
-  \node[kc, minimum width=2.9cm] at (9.2, 1.4) {};
-
-  \draw[ax] (9.2, 0.95) -- (14.0, 0.95);
-  \node[font=\small, anchor=north] at (11.6, 0.85) {tiempo};
-
-  \node[font=\small, align=center, text=black!70, anchor=north] at (11.6, 0.45)
-       {un contexto compartido:\\los \emph{kernels} coexisten};
-
-  \end{tikzpicture}
-  \caption{Cómo se reparte la GPU entre procesos. Sin MPS, el planificador del
-  \emph{driver} alterna entre los contextos y en cada instante sólo uno ocupa
-  el dispositivo~(a): los \emph{kernels} de procesos distintos nunca corren a
-  la vez, aunque ninguno llene los SMs. Con MPS, el servidor crea un único
-  contexto compartido y los clientes le reenvían sus llamadas, de modo que sus
-  \emph{kernels} coexisten en el planificador de SMs~(b). El ancho de las
-  cajas es ilustrativo y no una medición.}
-  \label{fig:prev:mps}
-\end{figure}
 
 \emph{Multi-Process Service} (MPS)~\cite{nvidia_mps} es un componente del
 \emph{driver} CUDA de NVIDIA que modifica el esquema de multiplexación descrito
@@ -535,20 +516,107 @@ acceso a la GPU en nombre de múltiples procesos cliente, permitiendo que los
 \emph{kernels} de distintos procesos se ejecuten de forma concurrente en los SMs
 del dispositivo en lugar de alternarse temporalmente.
 
+% -----------------------------------------------------------------------
+
+% Va antes del párrafo que la discute. Dos paneles al costado, no apilados: el
+% eje es el tiempo en los dos, y leerlos a la misma altura es el punto.
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+    >=Stealth, font=\normalsize,
+    ka/.style={draw, rounded corners=2pt, fill=blue!20,   minimum height=0.46cm,
+               inner sep=0pt, anchor=west},
+    kb/.style={draw, rounded corners=2pt, fill=green!22,  minimum height=0.46cm,
+               inner sep=0pt, anchor=west},
+    kc/.style={draw, rounded corners=2pt, fill=orange!25, minimum height=0.46cm,
+               inner sep=0pt, anchor=west},
+    ctx/.style={draw, rounded corners=2pt, fill=gray!25,  minimum height=0.46cm,
+                inner sep=0pt, anchor=west, font=\footnotesize},
+    lbl/.style={font=\small, anchor=east},
+    ttl/.style={font=\bfseries\small},
+    nota/.style={font=\small, text=black!70},
+    sep/.style={gray!55, line width=0.5pt},
+    ax/.style={->, line width=0.9pt}
+  ]
+
+  % ================= (a) sin MPS: un contexto por vez =================
+  \node[ttl] at (3.35, 3.60) {(a)~Sin MPS};
+  \node[lbl] at (1.05, 3.00) {proc.~A};
+  \node[lbl] at (1.05, 2.45) {proc.~B};
+  \node[lbl] at (1.05, 1.90) {proc.~C};
+  \node[lbl] at (1.05, 1.15) {contexto};
+
+  \node[ka, minimum width=1.0cm] at (1.20, 3.00) {};
+  \node[kb, minimum width=1.0cm] at (2.30, 2.45) {};
+  \node[kc, minimum width=1.0cm] at (3.40, 1.90) {};
+  \node[ka, minimum width=1.0cm] at (4.50, 3.00) {};
+
+  \draw[sep] (1.20, 1.55) -- (5.60, 1.55);
+
+  % el dispositivo aloja un contexto por vez: la fila queda troceada
+  \node[ka, minimum width=1.0cm] at (1.20, 1.15) {};
+  \node[kb, minimum width=1.0cm] at (2.30, 1.15) {};
+  \node[kc, minimum width=1.0cm] at (3.40, 1.15) {};
+  \node[ka, minimum width=1.0cm] at (4.50, 1.15) {};
+
+  \draw[ax] (1.20, 0.72) -- (5.90, 0.72);
+  \node[nota, anchor=north] at (3.55, 0.62) {tiempo};
+
+  % ================= (b) con MPS: un contexto compartido =================
+  \node[ttl] at (10.05, 3.60) {(b)~Con MPS};
+  \node[lbl] at (7.75, 3.00) {cliente~A};
+  \node[lbl] at (7.75, 2.45) {cliente~B};
+  \node[lbl] at (7.75, 1.90) {cliente~C};
+  \node[lbl] at (7.75, 1.15) {contexto};
+
+  \node[ka, minimum width=2.6cm] at (7.90, 3.00) {};
+  \node[kb, minimum width=2.2cm] at (7.90, 2.45) {};
+  \node[kc, minimum width=2.9cm] at (7.90, 1.90) {};
+
+  \draw[sep] (7.90, 1.55) -- (12.40, 1.55);
+
+  % uno solo, del servidor, durante toda la corrida
+  \node[ctx, minimum width=4.4cm, align=center] at (7.90, 1.15) {del servidor};
+
+  \draw[ax] (7.90, 0.72) -- (12.70, 0.72);
+  \node[nota, anchor=north] at (10.30, 0.62) {tiempo};
+
+  \end{tikzpicture}
+  \caption{Cómo se reparte la GPU entre procesos, y qué contexto la ocupa en cada
+  instante. Sin MPS~(a) cada proceso trae el suyo y el planificador del
+  \emph{driver} los alterna: la fila inferior queda troceada, y los
+  \emph{kernels} de procesos distintos nunca corren a la vez, aunque ninguno
+  llene los SMs. Eso no impide el paralelismo \emph{dentro} de cada proceso, que
+  usa todos los SMs mientras es su turno; lo que impide es el solapamiento
+  \emph{entre} procesos. Con MPS~(b) los clientes no crean contexto propio en el
+  dispositivo: reenvían sus llamadas al del servidor, único y activo toda la
+  corrida, y recién entonces sus \emph{kernels} pueden coexistir en el
+  planificador de SMs. La compartición pasa así de temporal a espacial. El ancho
+  de las cajas es ilustrativo y no una medición.}
+  \label{fig:prev:mps}
+\end{figure}
+
 \textbf{Arquitectura.} Un proceso servidor es el propietario exclusivo del
 contexto CUDA de la GPU y recibe las llamadas a la API de todos sus clientes,
-más un daemon que gestiona su ciclo de vida~\cite{nvidia_mps}.
+más un \emph{daemon} de control que gestiona su ciclo de vida~\cite{nvidia_mps}.
+Un cliente no se conecta al servidor directamente: se conecta al \emph{daemon},
+que levanta un servidor si no hay ninguno activo ---con el mismo usuario que el
+cliente--- o lo deja pasar al que ya corre si el usuario coincide. El servidor
+abre entonces un hilo de trabajo por cliente para atender sus comandos, y lo
+destruye cuando el cliente termina.
 
 \textbf{Contexto compartido y multiplexado espacial.} Sin MPS, cada proceso
 CUDA crea su propio contexto ---espacio de direcciones, módulos compilados y
 descriptores de cola de trabajo--- y alternar entre procesos obliga a salvar y
 restaurar estado del dispositivo, con un costo que el \emph{driver} prefiere
-evitar manteniendo residente buena parte de ese estado entre rebanadas de
-tiempo~\cite{gilman2021concurrency}. Con MPS el servidor crea un único contexto
+evitar manteniendo residente buena parte de ese estado entre los turnos de la
+multiplexación temporal (\S\ref{sec:prev:gpu})~\cite{gilman2021concurrency}. Con MPS el servidor crea un único contexto
 compartido y los clientes mantienen sólo un contexto proxy que le reenvía
 llamadas, de modo que sus \emph{kernels} coexisten en el planificador de SMs sin
-multiplexación temporal (\emph{Hyper-Q})~\cite{cuda_programming_guide}. El resultado es
-multiplexado espacial: si el cliente~A ocupa el 40\,\% de los SMs y el
+multiplexación temporal. Esa capacidad del hardware ---mantener varias colas de
+trabajo activas a la vez, en lugar de una sola--- se llama
+\emph{Hyper-Q}~\cite{cuda_programming_guide}. El resultado es
+multiplexado espacial (Figura~\ref{fig:prev:mps}): si el cliente~A ocupa el 40\,\% de los SMs y el
 cliente~B otro 40\,\%, ambos ejecutan al mismo tiempo y entre los dos llegan al
 80\,\% de los SMs. Es ocupación, no la utilización temporal que reporta NVML
 (\S\ref{sec:prev:gpu}): esa última ya estaba en el 100\,\% con un solo cliente
@@ -562,55 +630,55 @@ que mantuviera algún \emph{kernel} en vuelo.
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
     hito/.style={circle, draw, fill=gray!25, inner sep=1.6pt},
-    usada/.style={draw, fill=blue!20, rounded corners=2pt, inner sep=3pt,
-                  font=\small},
+    usada/.style={draw, fill=blue!20, rounded corners=2pt, inner sep=3pt, font=\small},
     lbl/.style={font=\small},
     nota/.style={font=\small, text=black!70},
-    barra/.style={line width=3pt, rounded corners=1pt}
+    barra/.style={draw, rounded corners=2pt, minimum height=0.28cm,
+                  inner sep=0pt, anchor=west}
   ]
 
-  % eje
-  \draw[->, gray!70, line width=0.9pt] (0.4, 2.15) -- (14.2, 2.15);
-  \foreach \x/\arq/\anio in {1.5/Kepler/2012, 4.3/Volta/2017, 6.6/Turing/2018,
-                             9.4/Ampere/2020, 12.2/{Ada Lovelace}/2022}{
-    \node[hito] at (\x, 2.15) {};
-    \node[lbl, anchor=south] at (\x, 2.33) {\arq};
-    \node[nota, anchor=north] at (\x, 2.0) {\anio};
+  % ===================== las dos GPU del banco =====================
+  \node[usada] at (6.60,  4.28) {T4};
+  \node[usada] at (12.20, 4.28) {L4};
+
+  % ===================== línea de arquitecturas =====================
+  \draw[->, line width=0.9pt] (0.40, 3.20) -- (14.20, 3.20);
+
+  \foreach \x/\arq/\anio in {1.50/Kepler/2012, 4.30/Volta/2017, 6.60/Turing/2018,
+                             9.40/Ampere/2020, 12.20/{Ada Lovelace}/2022}{
+    \node[hito] at (\x, 3.20) {};
+    \node[lbl, anchor=base] at (\x, 3.44) {\arq};
+    \node[nota, anchor=north] at (\x, 3.05) {\anio};
   }
 
-  % las dos GPU del banco
-  \node[usada] at (6.6, 3.15) {T4};
-  \draw[gray!60] (6.6, 2.93) -- (6.6, 2.62);
-  \node[usada] at (12.2, 3.15) {L4};
-  \draw[gray!60] (12.2, 2.93) -- (12.2, 2.62);
-  \node[nota, anchor=west] at (0.4, 3.15) {GPU de esta tesina:};
+  % ===================== disponibilidad, con el rótulo bajo cada barra ========
+  \node[barra, fill=green!22,  minimum width=12.5cm] at (1.50, 2.30) {};
+  \node[nota, anchor=north west] at (1.50, 2.08) {MPS};
 
-  % barras de disponibilidad
-  \draw[barra, green!45] (1.5, 1.25) -- (14.0, 1.25);
-  \node[nota, anchor=west] at (1.5, 0.95) {MPS};
+  \node[barra, fill=blue!20,   minimum width=9.7cm]  at (4.30, 1.35) {};
+  \node[nota, anchor=north west] at (4.30, 1.13) {Aislamiento de memoria por cliente};
 
-  \draw[barra, blue!40] (4.3, 0.45) -- (14.0, 0.45);
-  \node[nota, anchor=west] at (4.3, 0.15) {aislamiento de memoria por cliente};
-
-  \draw[barra, orange!45] (9.4, -0.35) -- (14.0, -0.35);
-  \node[nota, anchor=west] at (9.4, -0.65) {MIG (no disponible en la T4 ni en la L4)};
+  \node[barra, fill=orange!25, minimum width=4.6cm]  at (9.40, 0.40) {};
+  \node[nota, anchor=north west] at (9.40, 0.18) {MIG};
 
   \end{tikzpicture}
-  \caption{Arquitecturas de GPU de NVIDIA y desde cuál está disponible cada
-  mecanismo de compartición. MPS existe desde Kepler, pero el aislamiento del
-  espacio de direcciones entre clientes llega con Volta. MIG aparece con
-  Ampere y ninguna de las dos GPU de esta tesina lo implementa: la T4 es
-  anterior, y la L4, aun siendo posterior, no lo incluye. Por eso MPS es acá
-  la única compartición a nivel de \emph{driver} disponible.}
+  \caption{Arquitecturas de GPU de NVIDIA y desde cuál está disponible cada mecanismo de
+  compartición. MPS existe desde Kepler, pero el aislamiento del espacio de
+  direcciones entre clientes llega con Volta. MIG aparece con Ampere, y
+  \textbf{ninguna de las dos GPU de esta tesina lo implementa}: la T4 es
+  anterior, y la L4, aun siendo posterior, no lo incluye. El orden de las
+  arquitecturas es el real, pero las distancias no son proporcionales al
+  tiempo.}
   \label{fig:prev:arqs}
 \end{figure}
 
 En arquitecturas Volta y posteriores (incluida la T4~Turing utilizada en
 esta tesina), cada cliente mantiene su propio espacio de direcciones virtual
 en la GPU, lo que proporciona aislamiento de memoria entre procesos a nivel
-de hardware. MPS admite además fijarle a cada cliente un tope de \emph{slots}
-de SM, con \emph{enforcement} en el descriptor de cola de trabajo; qué valor
-recibe ese tope en esta serie, y por qué, se trata en
+de hardware. MPS admite además limitar cuántos SMs puede usar cada
+cliente; el límite lo aplica el propio \emph{driver} al encolar el trabajo, de
+modo que no depende de la cooperación del programa. Qué valor recibe ese tope
+en esta serie, y por qué, se trata en
 \S\ref{sec:method:mps}.
 
 La concurrencia real de \emph{kernels} eleva la utilización del acelerador
@@ -618,9 +686,11 @@ cuando cada \emph{job} individual no satura los recursos: varios modelos
 pequeños ocupan juntos los SMs que uno solo dejaría ociosos. A cambio, MPS no
 aísla fallos entre clientes ---comparten contexto, de modo que un error
 irrecuperable en uno los termina a todos---. Y es un mecanismo por software,
-sin hardware específico, a diferencia de MIG
-(\S\ref{sec:related}), que ninguna de las dos GPU de esta tesina tiene:
-MPS es la única compartición a nivel de \emph{driver} disponible acá.
+sin hardware específico, a diferencia de MIG ---la Figura~\ref{fig:prev:arqs}
+sitúa a cada uno en la línea de arquitecturas---
+(\S\ref{sec:related}), que ninguna de las dos GPU de esta tesina tiene: acá MPS
+es el único mecanismo que reparte los SMs entre procesos, frente a la
+multiplexación temporal que el \emph{driver} aplica por defecto.
 
 % -----------------------------------------------------------------------
 \section{Arquitectura de Ray}
@@ -633,26 +703,26 @@ trabajo entre procesos según los recursos que cada una declara; arriba, las
 bibliotecas que se construyen sobre él, de las que acá interesa Ray Tune. Esta
 sección describe primero las primitivas del motor y después esa capa.
 
-El motor expone dos primitivas de cómputo. Una \emph{task} es una función que
-se envía a ejecutar sin estado asociado: recibe sus argumentos, devuelve un
-resultado y no sobrevive a la llamada, de modo que dos invocaciones no
-comparten nada. Un \emph{actor}, en cambio, es un objeto con estado
-persistente, que conserva entre llamadas lo que haya cargado. Su motor de
-ejecución mantiene un grafo de dependencias que reasigna recursos en tiempo de
-ejecución sin requerir una planificación estática.
+El motor expone dos primitivas de cómputo, y mantiene un grafo de dependencias
+entre ellas que reasigna recursos en tiempo de ejecución, sin requerir una
+planificación estática.
+
+\textbf{Tareas.} Una \emph{task} es una función que se envía a ejecutar sin
+estado asociado: recibe sus argumentos, devuelve un resultado y no sobrevive a
+la llamada, de modo que dos invocaciones no comparten nada.
 
 \textbf{Actores.} Un \emph{actor} es una clase Python decorada con
 \texttt{@ray.remote}: instanciarla lanza un proceso del sistema operativo
-aislado, con su propio intérprete y su propio contexto CUDA. Los métodos se
-encolan y se ejecutan en serie sobre ese proceso, de modo que puede mantener
-estado entre llamadas; actores distintos corren de forma concurrente.
+aislado, con su propio intérprete y su propio contexto CUDA. Conserva entre
+llamadas lo que haya cargado; los métodos se encolan y se ejecutan en serie
+sobre ese proceso, y actores distintos corren de forma concurrente.
 
 \textbf{Asignación fraccional de GPU.} Ray gestiona la GPU como un recurso
 declarativo: un actor puede indicar que requiere una fracción del dispositivo
 mediante \texttt{num\_gpus=0.5} en \texttt{@ray.remote}, lo que permite al
 planificador colocar simultáneamente dos actores en la misma GPU. Esta
 asignación es \emph{lógica}, no física: Ray no impone cuotas de SM ni de VRAM
-a nivel de \emph{driver}. La fracción declarada determina cuántos actors puede
+a nivel de \emph{driver}. La fracción declarada determina cuántos actores puede
 colocar el planificador en una GPU, pero no restringe el acceso de cada
 proceso a la memoria del dispositivo. Esto distingue a Ray de MIG, que sí
 realiza partición del hardware real con aislamiento garantizado de VRAM y SM;
@@ -660,8 +730,10 @@ acotar el consumo agregado queda del lado del estimador
 (\S\ref{sec:method:estimator}).
 
 \textbf{Ray Tune.} Sobre esas primitivas Ray construye Ray
-Tune~\cite{raytune}, la biblioteca de experimentación que es la que esta tesina
-usa: recibe un espacio de configuraciones, lanza cada una como un \emph{trial}
+Tune~\cite{raytune}, la biblioteca de experimentación que esta tesina usa
+\emph{para la carga de HPO} ---el resto de las cargas se lanzan sobre las
+primitivas de Ray, con un \emph{pool} de actores
+(\S\ref{sec:method:ray})---: recibe un espacio de configuraciones, lanza cada una como un \emph{trial}
 sobre un actor y le pide al planificador de HPO (\S\ref{sec:prev:hpo}) una
 decisión al final de cada época ---continuar, detener, o pausar guardando un
 \emph{checkpoint}---. Esa granularidad de época es la unidad de expropiación de
@@ -704,72 +776,64 @@ tres mecanismos complementarios.
   \centering
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
-    mod/.style={draw, fill=green!22, minimum width=0.85cm, minimum height=0.52cm,
-                inner sep=0pt, font=\small},
-    modg/.style={draw, fill=orange!25, inner sep=0pt, font=\small},
-    op/.style={draw, fill=blue!20, minimum width=1.5cm, minimum height=1.55cm,
-               align=center, font=\small},
-    frame/.style={draw, rounded corners=2pt, gray!60},
+    capa/.style={draw, fill=green!22, minimum width=1.35cm, minimum height=0.58cm,
+                 inner sep=0pt, font=\small},
+    lote/.style={draw, fill=blue!20, minimum height=0.58cm, inner sep=0pt,
+                 font=\small},
+    ttl/.style={font=\bfseries\small},
     lbl/.style={font=\small},
-    nota/.style={font=\small, text=black!70},
-    ttl/.style={font=\bfseries\normalsize}
+    pts/.style={font=\small, text=black!70, inner sep=0pt, anchor=center}
   ]
 
-  % Una sola nota por panel y sobre la misma línea de base: la versión anterior
-  % tenía tres por panel a alturas distintas y se pisaban entre sí. Lo que cada
-  % caja es, lo dice el epígrafe.
+  % ===================== (a) sin fusionar: C_{capa,modelo} =====================
+  \node[ttl] at (3.72, 5.15) {(a)~Sin fusionar};
 
-  % ================= (a) misma forma =================
-  \node[ttl] at (3.3, 3.5) {(a)~Misma forma: un operador en lote};
-
-  \foreach \i in {0,1,2}{ \node[mod] at (0.95, 2.55 - \i*0.65) {}; }
-
-  % La caja crece más allá de su minimum width por el texto que lleva adentro,
-  % así que el rótulo de la flecha va con holgura y no pegado al borde nominal.
-  \draw[->, gray!75, line width=1pt] (1.55, 1.9) -- (2.85, 1.9);
-  \node[nota, anchor=south] at (2.2, 1.98) {\texttt{vmap}};
-
-  \node[op, minimum width=2.2cm] at (4.35, 1.9) {un \emph{kernel}\\vectorizado};
-
-  \node[nota, anchor=north, align=center] at (3.3, 0.95)
-       {$K$ modelos de la misma arquitectura};
-
-  % ================= (b) formas distintas =================
-  \node[ttl] at (11.0, 3.5) {(b)~Formas distintas: un \emph{stream} por \emph{bucket}};
-
-  \node[modg, minimum width=0.85cm, minimum height=0.5cm]  at (8.5, 2.55) {};
-  \node[modg, minimum width=0.85cm, minimum height=0.32cm] at (8.5, 1.9) {};
-  \node[modg, minimum width=0.85cm, minimum height=0.66cm] at (8.5, 1.25) {};
-
-  \draw[->, gray!75, line width=1pt] (9.1, 1.9) -- (10.2, 1.9);
-  \node[nota, anchor=south] at (9.65, 1.98) {\emph{buckets}};
-
-  \foreach \y in {2.55, 1.9, 1.25}{
-    \draw[gray!45] (10.5, \y) -- (13.5, \y);
+  \foreach \k/\x in {1/1.60, 2/3.40, K/5.85}{
+    \node[lbl, anchor=base] at (\x, 4.36) {Modelo~$\k$};
   }
-  \node[draw, fill=orange!25, minimum width=1.5cm, minimum height=0.38cm,
-        inner sep=0pt, anchor=west] at (10.6, 2.55) {};
-  \node[draw, fill=orange!25, minimum width=2.1cm, minimum height=0.38cm,
-        inner sep=0pt, anchor=west] at (10.6, 1.9) {};
-  \node[draw, fill=orange!25, minimum width=1.2cm, minimum height=0.38cm,
-        inner sep=0pt, anchor=west] at (10.6, 1.25) {};
+  \node[lbl] at (4.625, 4.42) {$\cdots$};
 
-  \node[nota, anchor=north, align=center] at (11.0, 0.95)
-       {$K$ modelos de arquitecturas distintas};
+  \foreach \r/\y in {1/3.80, {\ell}/2.32, L/0.84}{
+    \foreach \k/\x in {1/1.60, 2/3.40, K/5.85}{
+      \node[capa] at (\x, \y) {$C_{\r\k}$};
+    }
+    \node[lbl] at (4.625, \y) {$\cdots$};
+  }
+
+  \foreach \x in {1.60, 3.40, 5.85}{
+    \node[pts] at (\x, 3.166) {$\vdots$};
+    \node[pts] at (\x, 1.686) {$\vdots$};
+  }
+
+  \node[lbl, anchor=north, text=black!70] at (3.72, 0.36)
+    {$K$ lanzamientos por capa};
+
+  % ===================== (b) fusionado =====================
+  \node[ttl] at (9.95, 5.15) {(b)~Fusionado};
+  \node[lbl, anchor=base] at (9.95, 4.36) {Modelo$^{*}$};
+
+  \foreach \r/\y in {1/3.80, {\ell}/2.32, L/0.84}{
+    \node[lote, minimum width=4.60cm] at (9.95, \y) {$C^{*}_{\r}$};
+  }
+
+  \node[pts] at (9.95, 3.166) {$\vdots$};
+  \node[pts] at (9.95, 1.686) {$\vdots$};
+
+  \node[lbl, anchor=north, text=black!70] at (9.95, 0.36)
+    {un lanzamiento por capa};
 
   \end{tikzpicture}
-  \caption{Los dos caminos de la fusión. Si los $K$ modelos comparten
-  arquitectura sus parámetros tienen la misma forma, se apilan en un tensor y
-  el paso hacia adelante se reemplaza por una única invocación vectorizada
-  sobre todos~(a). Si no la comparten no existe operador en lote posible: se
-  los agrupa en \emph{buckets} por arquitectura y cada \emph{bucket} se emite a
-  su propia \emph{stream}, que sólo solapan si el dispositivo tiene recursos
-  libres~(b). En el primer caso se ahorra trabajo; en el segundo, sólo
-  espera.}
+  \caption{Fusión horizontal, capa por capa. Sin fusionar~(a), cada uno de los $K$ modelos
+  despacha su propia capa $C_{\ell k}$ y hacen falta $K$ lanzamientos por capa.
+  Fusionado~(b), los $K$ juegos de parámetros de esa capa se apilan y un solo
+  lanzamiento los cubre: $C^{*}_{\ell}$ es la capa unificada a partir de
+  $C_{\ell 1} \ldots C_{\ell K}$, y de ahí que el modelo resultante se anote
+  \texttt{Modelo*}. Que en~(b) sigan habiendo $L$ filas es el punto: lo que
+  colapsa es la dimensión de los modelos, no la de las capas.}
   \label{fig:prev:fusion}
 \end{figure}
 
-\textbf{Fusión horizontal.} Cuando los $K$ modelos comparten arquitectura y
+\textbf{Fusión horizontal} (Figura~\ref{fig:prev:fusion})\textbf{.} Cuando los $K$ modelos comparten arquitectura y
 forma de tensores, las $K$ invocaciones de un mismo operador pueden
 reemplazarse por una única invocación sobre un tensor con una dimensión
 adicional ---la ``dimensión de modelo''---, equivalente a las $K$ operaciones
@@ -793,22 +857,74 @@ mismo tensor, y con ellas se puede calcular una \emph{pérdida fusionada}: en
 lugar de $K$ invocaciones a la función de pérdida y $K$ retropropagaciones, una
 sola invocación sobre la dimensión de modelo cuyo escalar es la suma de las $K$
 pérdidas individuales (\S\ref{sec:method:unified}); lo que se ahorra son $K-1$
-recorridos del grafo.
+recorridos del grafo (Figura~\ref{fig:prev:loss}). Que el escalar sea la suma y
+no el promedio no es una convención: es la condición que preserva la
+equivalencia con los $K$ entrenamientos por separado
+(Proposición~\ref{prop:apx:sumavg}).
 
-\textbf{\emph{Streams} para cargas heterogéneas.} Cuando los modelos no comparten
-forma, no existe operador en lote posible. En ese caso se los agrupa en
-\emph{buckets} por arquitectura y cada \emph{bucket} se emite a un \emph{stream} CUDA
-distinto (\S\ref{sec:prev:gpu}), de modo que sus \emph{kernels} puedan solaparse en
-los SMs. El solapamiento no requiere MPS: todos los \emph{streams}
-pertenecen al mismo contexto, por lo que no hay multiplexación temporal entre
-contextos que evitar.
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+    >=Stealth, font=\normalsize,
+    ent/.style={draw, fill=green!22, minimum width=1.55cm, minimum height=0.56cm,
+                inner sep=0pt, font=\small},
+    per/.style={draw, fill=orange!25, minimum width=1.35cm, minimum height=0.56cm,
+                inner sep=0pt, font=\small},
+    sal/.style={draw, fill=blue!20, minimum height=0.56cm, inner sep=3pt, font=\small},
+    ttl/.style={font=\bfseries\small},
+    pts/.style={font=\small, text=black!70, inner sep=0pt, anchor=center},
+    fl/.style={->, line width=0.9pt}
+  ]
 
-A cambio, la fusión exige integrarse en el código del modelo en lugar de operar
-por fuera del \emph{stack}, pierde el aislamiento de fallos ---un error en un
-sub-modelo aborta el proceso y con él todos los entrenamientos en curso--- y
-vuelve la memoria un recurso común, sin margen de sobreasignación entre
-procesos. El Modelo Unificado de esta tesina
-(\S\ref{sec:method:unified}) combina los tres mecanismos.
+  % ===================== (a) sin fusionar =====================
+  \node[ttl] at (3.20, 4.30) {(a)~Sin fusionar};
+
+  \foreach \k/\y in {1/3.30, 2/2.55, K/1.30}{
+    \node[ent] at (1.15, \y) {$\hat y_\k,\, y_\k$};
+    \draw[fl] (1.95, \y) -- (2.45, \y);
+    \node[per] at (3.20, \y) {pérdida};
+    \draw[fl] (3.90, \y) -- (4.40, \y);
+    \node[sal, minimum width=1.05cm] at (4.95, \y) {$\mathcal{L}_\k$};
+  }
+  % los puntos van sólo entre el modelo 2 y el K; entre el 1 y el 2 no falta nada.
+  % El +0,106 corrige que \vdots se apoya en el eje matemático y queda bajo.
+  \foreach \x in {1.15, 3.20, 4.95}{ \node[pts] at (\x, 2.031) {$\vdots$}; }
+
+  \node[ttl, font=\small, text=black!70, anchor=north] at (3.20, 0.80)
+    {$K$ invocaciones};
+
+  % ===================== (b) fusionada =====================
+  \node[ttl] at (10.15, 4.30) {(b)~Fusionada};
+
+  \node[ent, minimum width=2.15cm] at (8.05, 2.28) {$\hat Y,\, y$};
+  \draw[fl] (9.15, 2.28) -- (9.65, 2.28);
+  \node[per] at (10.40, 2.28) {pérdida};
+  \draw[fl] (11.10, 2.28) -- (11.60, 2.28);
+  \node[sal, minimum width=1.95cm] at (12.60, 2.28)
+    {$\mathcal{L}=\sum_i \mathcal{L}_i$};
+
+  \node[ttl, font=\small, text=black!70, anchor=north] at (10.15, 0.80)
+    {una sola};
+
+  \end{tikzpicture}
+  \caption{Pérdida fusionada. Sin fusionar~(a), cada sub-modelo invoca la función
+  de pérdida por separado y hacen falta $K$ invocaciones. Fusionada~(b), una sola
+  recorre la dimensión de modelo del tensor apilado y devuelve el escalar
+  $\mathcal{L}=\sum_i \mathcal{L}_i$. Qué le agrega la implementación de esta
+  tesina ---la máscara de época y la forma estática--- se ve en la
+  Figura~\ref{fig:diag-loss}.}
+  \label{fig:prev:loss}
+\end{figure}
+
+
+\textbf{Cuando no hay arquitectura compartida.} Si los modelos no comparten
+forma no existe operador en lote posible, y cada uno se ejecuta como lo haría
+solo, capa por capa. La fusión, además, exige integrarse en el código del modelo
+en lugar de operar por fuera del \emph{stack}, pierde el aislamiento de fallos
+---un error en un sub-modelo aborta el proceso y con él todos los entrenamientos
+en curso--- y vuelve la memoria un recurso común, sin margen de sobreasignación
+entre procesos. Cómo aprovecha esta tesina ese caso se describe en
+\S\ref{sec:method:unified}.
 
 % -----------------------------------------------------------------------
 \section{Medición de energía}

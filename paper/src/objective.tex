@@ -8,15 +8,17 @@ Para alcanzarlo, se plantean los siguientes objetivos específicos:
 
 \begin{itemize}
     \item Construir un \emph{benchmark} extensible que desacople las
-    \emph{cargas de trabajo} ---ensamble, validación cruzada y optimización de
-    hiperparámetros--- de las \emph{estrategias de ejecución}, incluyendo un
+    \emph{cargas de trabajo} ---ensamble, validación cruzada, optimización de
+    hiperparámetros y entrenamiento multi-modelo heterogéneo--- de las
+    \emph{estrategias de ejecución}, incluyendo un
     estimador de concurrencia que determine cuántos trabajos y cuántos procesos
     de carga de datos ejecutar en simultáneo, a partir de los recursos
     disponibles y del perfilado de memoria de cada par (modelo, conjunto de
     datos).
 
-    \item Proponer un conjunto de configuraciones que sirvan como
-    \emph{baseline} para las comparaciones.
+    \item Definir un banco de experimentos y un esquema de métricas común que
+    permita comparar las estrategias en igualdad de condiciones, con la ejecución
+    secuencial como \emph{baseline}.
 
     \item Implementar el Modelo Unificado a partir del enfoque descrito por
     UnifiedNN~\cite{unifiednn}, reimplementando su mecanismo y las cargas
@@ -27,7 +29,5 @@ Para alcanzarlo, se plantean los siguientes objetivos específicos:
     caracterizar los escenarios más adecuados para cada estrategia.
 \end{itemize}
 
-Una de esas estrategias, el \emph{Modelo Unificado}, no está disponible como
-implementación pública y debe además desarrollarse: su construcción, su
-evaluación frente al resto y el análisis de sus componentes forman parte del
-trabajo en igual medida que la comparación.
+El tercero de esos objetivos no es instrumental: construir el Modelo Unificado y
+analizar sus componentes pesa en este trabajo tanto como compararlo con el resto.

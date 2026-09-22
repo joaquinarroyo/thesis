@@ -1,8 +1,3 @@
-% -----------------------------------------------------------------------
-\section{Organización del \texorpdfstring{\emph{framework}}{\emph{framework}}}
-\label{sec:method:arch}
-% -----------------------------------------------------------------------
-
 Este capítulo describe el \emph{framework} de \emph{benchmarking} construido para
 esta tesina. Las cuatro estrategias de ejecución son su pieza central y ocupan el
 grueso de las páginas que siguen, pero no son lo único: el capítulo cierra con
@@ -10,6 +5,11 @@ los dos componentes transversales que todas comparten ---el estimador que decide
 cuántos trabajos caben a la vez (\S\ref{sec:method:estimator}) y el esquema de
 métricas con el que se las compara (\S\ref{sec:method:metrics})---, porque
 pertenecen al \emph{framework} y no a ninguna estrategia en particular.
+
+% -----------------------------------------------------------------------
+\section{Organización del \texorpdfstring{\emph{framework}}{\emph{framework}}}
+\label{sec:method:arch}
+% -----------------------------------------------------------------------
 
 El \emph{framework} desacopla dos dimensiones de variabilidad: el \emph{tipo de carga
 de trabajo} y la \emph{estrategia de ejecución}. El tipo de carga determina cómo
@@ -116,8 +116,10 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   % en su cuerpo real.
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
-    jb/.style={draw, fill=blue!20,  minimum height=0.65cm, inner sep=5pt, anchor=west},
-    jg/.style={draw, fill=green!22, minimum height=0.65cm, inner sep=5pt, anchor=west},
+    jb/.style={draw, rounded corners=2pt, fill=blue!20,  minimum height=0.65cm,
+               inner sep=5pt, anchor=west},
+    jg/.style={draw, rounded corners=2pt, fill=green!22, minimum height=0.65cm,
+               inner sep=5pt, anchor=west},
     lbl/.style={font=\normalsize, anchor=east},
     ttl/.style={font=\bfseries\normalsize, anchor=west}
   ]
@@ -138,14 +140,14 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
 
   % Zonas ociosas (solo relleno gris, sin texto)
   \fill[gray!25] (2.4, 4.875) rectangle (3.2, 5.525);
-  \draw[gray!50, thin] (2.4, 4.875) rectangle (3.2, 5.525);
+  \draw[gray!55, thin] (2.4, 4.875) rectangle (3.2, 5.525);
 
   \fill[gray!25] (2.0, 2.875) rectangle (3.2, 3.525);
-  \draw[gray!50, thin] (2.0, 2.875) rectangle (3.2, 3.525);
+  \draw[gray!55, thin] (2.0, 2.875) rectangle (3.2, 3.525);
 
   % Barrera: línea + etiqueta por encima de la línea, fuera de las cajas
-  \draw[dashed, red!55, line width=1.2pt] (3.2, 2.85) -- (3.2, 5.65);
-  \node[above, font=\small, red!65] at (3.2, 5.62) {barrera};
+  \draw[dashed, line width=1.2pt] (3.2, 2.85) -- (3.2, 5.65);
+  \node[above, font=\small] at (3.2, 5.62) {barrera};
 
   % Segunda tanda
   \node[jb, minimum width=2.0cm] at (3.2, 5.2) {Job 4};
@@ -156,8 +158,8 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   \draw[->] (0.7, 2.75) -- (5.5, 2.75) node[right] {tiempo};
 
   % Bracket T_lote DEBAJO del eje, espejando el de (b)
-  \draw[<->, blue!55, line width=1pt] (0.8, 2.30) -- (5.2, 2.30);
-  \node[font=\normalsize, blue!65, below] at (3.0, 2.30) {$T_{\text{lote}}$};
+  \draw[<->, line width=0.9pt] (0.8, 2.30) -- (5.2, 2.30);
+  \node[font=\normalsize, below] at (3.0, 2.30) {$T_{\text{lote}}$};
 
   % ===== (b) Ventana deslizante =====
   % Al costado de (a) y sobre sus mismas filas: los dos ejes de tiempo quedan a
@@ -184,8 +186,8 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   \draw[->] (8.2, 2.75) -- (13.0, 2.75) node[right] {tiempo};
 
   % Bracket T_ventana, a la altura del de (a)
-  \draw[<->, green!50!black, line width=1pt] (8.3, 2.30) -- (12.3, 2.30);
-  \node[font=\normalsize, green!50!black, below] at (10.3, 2.30)
+  \draw[<->, line width=0.9pt] (8.3, 2.30) -- (12.3, 2.30);
+  \node[font=\normalsize, below] at (10.3, 2.30)
     {$T_{\text{ventana}} < T_{\text{lote}}$};
 
   \end{tikzpicture}
@@ -256,8 +258,8 @@ ellos atraviesa la fase de compilación.
 % -----------------------------------------------------------------------
 
 La estrategia basada en Ray delega la gestión de la concurrencia en el
-\emph{framework}, y usa Ray Tune~\cite{raytune} como capa de experimentación
-(\S\ref{sec:prev:ray}). A diferencia de la
+\emph{framework}, y usa Ray Tune~\cite{raytune} como capa de experimentación en la
+carga de HPO (\S\ref{sec:prev:ray}). A diferencia de la
 estrategia MPS, donde la concurrencia se controla explícitamente mediante el
 \emph{pool} de \emph{slots}, Ray gestiona de forma autónoma cuántos \emph{jobs} se ejecutan de forma
 concurrente en función de los recursos declarados por \emph{job}.
@@ -267,65 +269,67 @@ el tipo de carga, por razones que responden a la naturaleza de cada \emph{worklo
 (Figura~\ref{fig:ray-modes}):
 \begin{figure}[!htbp]
   \centering
-  \resizebox{\linewidth}{!}{%
+  % Los dos modos van uno sobre otro y no lado a lado: en fila el dibujo mide
+  % 30 unidades y encogerlo a la caja de 16 cm deja la letra en 6 pt.
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
-    job/.style={draw, rounded corners=3pt, minimum width=2.6cm,
-                minimum height=0.9cm, align=center, fill=blue!10},
-    proc/.style={draw, rounded corners=3pt, minimum width=3.2cm,
-                 minimum height=0.9cm, align=center, fill=orange!15},
-    res/.style={draw, rounded corners=3pt, minimum width=2.8cm,
-                minimum height=0.9cm, align=center, fill=green!15},
-    arr/.style={->, >=Stealth, line width=0.9pt}
+    job/.style={draw, rounded corners=2pt, minimum width=2.6cm,
+                minimum height=0.75cm, align=center, fill=blue!20},
+    proc/.style={draw, rounded corners=2pt, minimum width=3.2cm,
+                 minimum height=0.75cm, align=center, fill=orange!25},
+    res/.style={draw, rounded corners=2pt, minimum width=2.8cm,
+                minimum height=0.75cm, align=center, fill=green!22},
+    arr/.style={->, >=Stealth, line width=0.9pt},
+    ttl/.style={font=\bfseries\normalsize},
+    % el \vdots se apoya en el eje matemático y queda por debajo del centro
+    % del nodo: 0.106 lo devuelve al medio del hueco
+    pts/.style={font=\normalsize, inner sep=0pt, anchor=center}
   ]
-  % Nodos job/trial con separación 1.5cm entre centros, alto 0.9cm → gap=0.6cm
-  % job: x=0 (width 2.6cm → east 1.3)
-  % pool: x=6.0 (width 3.2cm → west 4.4)  gap job.east→pool.west = 3.1cm ✓
-  % result: x=11.0 (width 2.8cm → west 9.6) gap pool.east→res.west = 2.2cm ✓
+  % job  x=0.0 (ancho 2.6 → este 1.3)
+  % proc x=4.3 (ancho 3.2 → oeste 2.7)  hueco = 1.4
+  % res  x=8.7 (ancho 2.8 → oeste 7.3)  hueco = 1.4
+  % filas cada 1.15 con cajas de 0.75 → 0.40 de aire
 
-  % ---- (a) Ensamble / CV ----
-  \node[font=\bfseries\normalsize] at (5.5, 5.0) {(a)~Ensamble / Validación cruzada};
+  % ---- (a) Ensamble / validación cruzada ----
+  \node[ttl] at (4.4, 7.95) {(a)~Ensamble / Validación cruzada};
 
-  \node[job] (j1) at (0, 4.0) {Job 1};
-  \node[job] (j2) at (0, 2.5) {Job 2};
-  \node[font=\normalsize] at (0, 1.75) {$\vdots$};
-  \node[job] (jk) at (0, 1.0) {Job $K$};
+  \node[job] (j1) at (0, 7.15) {Job 1};
+  \node[job] (j2) at (0, 6.00) {Job 2};
+  \node[pts]      at (0, 5.39) {$\vdots$};
+  \node[job] (jk) at (0, 4.60) {Job $K$};
 
-  \node[proc] (pool) at (6.0, 2.5) {Actor\\Pool};
-  \node[res]  (r1)  at (11.0, 2.5) {métricas\\completas};
+  \node[proc] (pool) at (4.3, 6.00) {Actor\\Pool};
+  \node[res]  (r1)   at (8.7, 6.00) {métricas\\completas};
 
-  \draw[arr] (j1.east) to[out=0, in=180] (pool.west);
+  \draw[arr] (j1.east) to[out=0, in=180] ([yshift=2.2mm]pool.west);
   \draw[arr] (j2.east) -- (pool.west);
-  \draw[arr] (jk.east) to[out=0, in=180] (pool.west);
+  \draw[arr] (jk.east) to[out=0, in=180] ([yshift=-2.2mm]pool.west);
   \draw[arr] (pool.east) -- (r1.west);
 
-  % divider
-  \draw[dashed, gray!60, line width=0.8pt] (13.5, 5.2) -- (13.5, 0.0);
+  % separador entre los dos modos
+  \draw[dashed, gray!55, line width=0.8pt] (-1.3, 3.90) -- (10.1, 3.90);
 
   % ---- (b) HPO ----
-  % trial: x=15.5 (east 16.8)
-  % tune:  x=21.5 (west 19.9)  gap = 3.1cm ✓
-  % result: x=26.5 (west 25.1) gap = 2.2cm ✓
-  \node[font=\bfseries\normalsize] at (21.0, 5.0) {(b)~HPO};
+  \node[ttl] at (4.4, 3.40) {(b)~HPO};
 
-  \node[job] (t1) at (15.5, 4.0) {Trial 1};
-  \node[job] (t2) at (15.5, 2.5) {Trial 2};
-  \node[font=\normalsize] at (15.5, 1.75) {$\vdots$};
-  \node[job] (tk) at (15.5, 1.0) {Trial $K$};
+  \node[job] (t1) at (0, 2.80) {Trial 1};
+  \node[job] (t2) at (0, 1.65) {Trial 2};
+  \node[pts]      at (0, 1.04) {$\vdots$};
+  \node[job] (tk) at (0, 0.25) {Trial $K$};
 
-  \node[proc] (tune) at (21.5, 2.5) {Ray Tune\\+ scheduler};
-  \node[res]  (r2)  at (26.5, 2.5) {mejor\\config};
+  \node[proc] (tune) at (4.3, 1.65) {Ray Tune\\+ scheduler};
+  \node[res]  (r2)   at (8.7, 1.65) {mejor\\config};
 
-  \draw[arr] (t1.east) to[out=0, in=180] (tune.west);
+  \draw[arr] (t1.east) to[out=0, in=180] ([yshift=2.2mm]tune.west);
   \draw[arr] (t2.east) -- (tune.west);
-  \draw[arr] (tk.east) to[out=0, in=180] (tune.west);
+  \draw[arr] (tk.east) to[out=0, in=180] ([yshift=-2.2mm]tune.west);
   \draw[arr] (tune.east) -- (r2.west);
 
-  % Poda: flecha hacia abajo, bien separada del resto
-  \draw[arr, red!55, dashed] (tune.south) -- ++(0,-1.4)
-    node[below, font=\normalsize, red!65, align=center] {poda\\temprana};
+  % Poda: lo único que distingue a (b) de (a), y por eso sale del planificador
+  \draw[arr, dashed] (tune.south) -- ++(0,-1.05)
+    node[below, font=\normalsize, align=center] {poda\\temprana};
 
-  \end{tikzpicture}}
+  \end{tikzpicture}
   \caption{Dos modos de operación de la estrategia Ray. En (a), todos los
     \emph{jobs} se completan íntegramente a través de un \emph{pool} de actores (sin poda).
     En (b), Ray Tune activa el planificador configurado (ASHA, HyperBand,
@@ -486,9 +490,14 @@ tres carencias.
   tienen la misma forma de tensores de entrada y salida. Un \emph{bucket} puede
   contener \emph{jobs} con distintos hiperparámetros (tasa de aprendizaje, semilla)
   siempre que la forma de los tensores no varíe. En cargas homogéneas
-  (ensambles, CV, HPO con misma arquitectura), todos los \emph{jobs} forman un único
-  \emph{bucket}; en cargas heterogéneas (E16, E17), cada par modelo-dataset forma su
-  propio \emph{bucket} (Figura~\ref{fig:diag-buckets}).
+  ---ensambles, validación cruzada, y búsquedas que no barran el tamaño de
+  \emph{minibatch}--- todos los \emph{jobs} forman un único \emph{bucket}. Barrer el
+  \emph{batch size} los parte en un \emph{bucket} por valor aunque la arquitectura sea
+  la misma, porque cambia la forma de los tensores de entrada. En cargas
+  heterogéneas (E16, E17), cada par modelo-\emph{dataset} forma su propio
+  \emph{bucket} (Figura~\ref{fig:diag-buckets}). Que la clave compare identidades
+  y no formas deja fuera casos que la vectorización sí admitiría: relajarla es la
+  línea~\ref{fut:clave} del Capítulo~\ref{sec:conclusions}.
 
   \item \emph{Máscara de época.} Dos de las extensiones dependen de un mecanismo que
   no es una extensión en sí: no puede activarse ni desactivarse, es parte del
@@ -522,33 +531,82 @@ tres carencias.
   CUDA~Graph. El costo es proporcional a la dispersión de los tiempos de
   convergencia dentro del \emph{bucket}, y nulo cuando todos sus sub-modelos comparten
   presupuesto de épocas.
+
+  \item \emph{DataLoader compartido.} Dentro de un \emph{bucket}, todos los \emph{jobs}
+  comparten el mismo objeto DataLoader cuando sus configuraciones de partición
+  coinciden. Esto elimina la duplicación de procesos de carga de datos: en lugar
+  de $K$ DataLoaders corriendo en paralelo ---cada uno con sus propios
+  \emph{workers} de prefetch---, un único DataLoader alimenta a todos los
+  sub-modelos del \emph{bucket}. La reducción en el uso de CPU y RAM del sistema es
+  proporcional a $K$, aliviando una de las principales fuentes de presión de
+  recursos en cargas con muchos \emph{jobs} pequeños.
+
+  La condición no se cumple en todas las cargas: en ensambles y en
+  HPO los $K$ sub-modelos ven la misma partición y el \emph{loader} se comparte,
+  pero en validación cruzada cada uno entrena sobre un \emph{fold} distinto y por lo
+  tanto mantiene el suyo. Ese es el motivo por el que el ahorro de carga aparece
+  en unas cargas y no en otras. Extenderlo en sus dos direcciones ---compartirlo
+  entre \emph{folds}, y no compartirlo cuando el aumento debe diferir--- es la línea
+  \ref{fut:loader} del Capítulo~\ref{sec:conclusions}.
+
+  \item \emph{Scheduler round-robin a nivel de época.} El \emph{scheduler} reproduce la
+  política \emph{round-robin} del \emph{paper} original: los \emph{buckets} rotan en turnos, y cada \emph{bucket}
+  procesa todas sus iteraciones de una época antes de ceder el turno al
+  siguiente. Este esquema es \emph{non-preemptive}: una vez que un \emph{bucket}
+  comienza una época, la completa íntegramente. Cuando los sub-modelos de un
+  \emph{bucket} tienen distinta duración de entrenamiento, los que terminan antes
+  dejan de contribuir a la pérdida mediante la máscara $m_i = 0$, pero el
+  \emph{bucket} sigue avanzando hasta que todos sus sub-modelos completan sus épocas.
+  A diferencia del \emph{paper} original, que ofrece cuatro políticas de planificación
+  (FCFS, Prioridad, Shortest \emph{Job} First y Round Robin), esta implementación solo
+  contempla \emph{round-robin} ---completar las cuatro y coordinarlas con la
+  memoria es la línea \ref{fut:planif} del Capítulo~\ref{sec:conclusions}---.
+  El propio \emph{paper} reconoce que este esquema perjudica a
+  los sub-modelos pequeños cuando existe una gran disparidad en la duración de
+  época entre sub-modelos~\cite{unifiednn}. Dentro de un \emph{bucket} eso no
+  puede ocurrir: la clave de agrupamiento incluye la arquitectura y el tamaño de
+  \emph{minibatch} (Figura~\ref{fig:diag-buckets}), de modo que todos sus
+  sub-modelos tardan lo mismo por época; lo que sí varía es el presupuesto de
+  épocas, que queda fuera de la clave y resuelve la máscara. La limitación reaparece entre \emph{buckets}, y por lo
+  tanto en escenarios heterogéneos, donde cada par modelo-\emph{dataset} forma el
+  suyo y los turnos se reparten entre duraciones dispares.
+
+  \item \emph{Gestión de optimizadores.} Cada sub-modelo conserva su tasa de
+  aprendizaje y su configuración; en el diseño base eso es un optimizador por
+  sub-modelo, y al terminar el \emph{backward} se llama al paso de cada uno de los
+  activos.
 \end{itemize}
 
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[
     >=Stealth,
-    font=\scriptsize,
-    job/.style={draw, rounded corners=2pt, minimum width=3.1cm, minimum height=0.5cm, fill=blue!10},
-    keynode/.style={draw, dashed, rounded corners=2pt, minimum width=5.6cm, minimum height=0.5cm, fill=gray!12, font=\scriptsize\ttfamily},
-    bucketnode/.style={draw, semithick, rounded corners=4pt, minimum width=2.6cm, minimum height=1.0cm, fill=green!12, align=center},
-    coltitle/.style={font=\bfseries\footnotesize},
-    arrfig/.style={->, >=Stealth, gray!70, line width=0.8pt}
+    % \small en todo salvo la clave, que es una tupla literal y en cuerpo
+    % mayor no entraría en la caja de 16 cm
+    font=\small,
+    job/.style={draw, rounded corners=2pt, minimum width=3.5cm, minimum height=0.55cm,
+                fill=blue!20},
+    keynode/.style={draw, dashed, rounded corners=2pt, minimum width=5.6cm,
+                    minimum height=0.55cm, fill=gray!25, font=\scriptsize\ttfamily},
+    bucketnode/.style={draw, semithick, rounded corners=2pt, minimum width=2.6cm,
+                       minimum height=1.05cm, fill=green!22, align=center},
+    coltitle/.style={font=\bfseries\small},
+    arrfig/.style={->, >=Stealth, line width=0.8pt}
   ]
-    \node[coltitle] at (0,    1.6) {Jobs};
-    \node[coltitle] at (5.6,  1.6) {Clave de homogeneidad};
-    \node[coltitle] at (11.0, 1.6) {Buckets};
+    \node[coltitle] at (0,    1.55) {Jobs};
+    \node[coltitle] at (5.6,  1.55) {Clave de homogeneidad};
+    \node[coltitle] at (11.4, 1.55) {Buckets};
 
-    \node[job] (j1) at (0,  0.6) {Job 1: lr=$10^{-4}$, $B$=64};
-    \node[job] (j2) at (0,  0.0) {Job 2: lr=$10^{-3}$, $B$=64};
-    \node[job] (j3) at (0, -1.0) {Job 3: lr=$10^{-4}$, $B$=128};
-    \node[job] (j4) at (0, -1.6) {Job 4: lr=$10^{-3}$, $B$=128};
+    \node[job] (j1) at (0,  0.70) {Job 1: lr=$10^{-4}$, $B$=64};
+    \node[job] (j2) at (0,  0.00) {Job 2: lr=$10^{-3}$, $B$=64};
+    \node[job] (j3) at (0, -1.10) {Job 3: lr=$10^{-4}$, $B$=128};
+    \node[job] (j4) at (0, -1.80) {Job 4: lr=$10^{-3}$, $B$=128};
 
-    \node[keynode] (k1) at (5.6,  0.3) {(CIFAR-10, RN18, $B$=64, cls, amp, SGD)};
-    \node[keynode] (k2) at (5.6, -1.3) {(CIFAR-10, RN18, $B$=128, cls, amp, SGD)};
+    \node[keynode] (k1) at (5.6,  0.35) {(CIFAR-10, RN18, $B$=64, cls, amp, SGD)};
+    \node[keynode] (k2) at (5.6, -1.45) {(CIFAR-10, RN18, $B$=128, cls, amp, SGD)};
 
-    \node[bucketnode] (b1) at (11.0,  0.3) {\textbf{Bucket 0}\\($K{=}2$)};
-    \node[bucketnode] (b2) at (11.0, -1.3) {\textbf{Bucket 1}\\($K{=}2$)};
+    \node[bucketnode] (b1) at (11.4,  0.35) {\textbf{Bucket 0}\\($K{=}2$)};
+    \node[bucketnode] (b2) at (11.4, -1.45) {\textbf{Bucket 1}\\($K{=}2$)};
 
     \draw[arrfig] (j1.east) to[out=0, in=180] (k1.west);
     \draw[arrfig] (j2.east) to[out=0, in=180] (k1.west);
@@ -596,7 +654,7 @@ varía es su \emph{tamaño}: en cargas heterogéneas cada arquitectura forma su
 propio \emph{bucket} y $K{=}1$, y no hay nada que vectorizar. La ganancia de
 vmap depende, entonces, de cuántos sub-modelos comparten arquitectura dentro de
 un \emph{bucket}, y no de si la carga es homogénea en abstracto.
-La ventaja de vmap es proporcional al \emph{overhead} de dispatching Python
+La ventaja de vmap es proporcional al \emph{overhead} de \emph{dispatching} Python
 relativo al tiempo de cómputo del \emph{kernel}: modelos pequeños (MLP, SimpleCNN)
 con pasos cortos se benefician más que modelos grandes (ResNet-50) cuyos
 \emph{kernels} dominan el tiempo. Que cada fila del tensor apilado siga
@@ -605,79 +663,83 @@ Proposición~\ref{prop:apx:idx}.
 
 \begin{figure}[!htbp]
   \centering
-  \resizebox{\linewidth}{!}{%
+  % Los dos casos van uno sobre otro y no lado a lado: puestos en fila el
+  % dibujo mide 24 unidades y hay que encogerlo a la caja de 16 cm, con lo que
+  % la letra baja a 7 pt. Apilados, cada panel entra sin escalar y el cuerpo
+  % es el real.
   \begin{tikzpicture}[
     >=Stealth,
     font=\normalsize,
     inp/.style={draw, rounded corners=2pt, minimum width=1.6cm, minimum height=0.6cm,
-                fill=blue!10, align=center},
-    op/.style={draw, rounded corners=3pt, minimum width=2.8cm, minimum height=0.65cm,
-               fill=orange!18, align=center},
+                fill=blue!20, align=center},
+    op/.style={draw, rounded corners=2pt, minimum width=2.8cm, minimum height=0.65cm,
+               fill=orange!25, align=center},
     outn/.style={draw, rounded corners=2pt, minimum width=1.6cm, minimum height=0.6cm,
-                 fill=green!15, align=center},
-    vmapn/.style={draw, rounded corners=3pt, minimum width=2.4cm,
-                  fill=orange!18, align=center},
-    paneltitle/.style={font=\bfseries\normalsize}
+                 fill=green!22, align=center},
+    vmapn/.style={draw, rounded corners=2pt, minimum width=2.4cm,
+                  fill=orange!25, align=center},
+    paneltitle/.style={font=\bfseries\normalsize, align=center}
   ]
-  % ---- Panel izquierdo: Paper (K dispatches) ----
-  % inp centrados en x=0 (width 1.6cm → east 0.8)
-  % op  centrados en x=4.0 (width 2.8cm → west 2.6)  gap=1.8cm ✓
-  % out centrados en x=8.0 (width 1.6cm → west 7.2)  gap=1.6cm ✓
+  % ---- (a) Paper: K dispatches ----
+  % inp  x=0.6 (ancho 1.6 → este 1.4)
+  % op   x=4.6 (ancho 2.8 → oeste 3.2)   hueco = 1.8
+  % outn x=8.6 (ancho 1.6 → oeste 7.8)   hueco = 1.8
+  % filas cada 0.85 con cajas de 0.65 → 0.20 de aire entre una y otra
 
-  \node[paneltitle, align=center] at (4.0, 1.6)
-    {Paper: $K$ llamadas separadas\\($K$ dispatches CUDA)};
+  \node[paneltitle, anchor=south] at (4.6, 6.25)
+    {Paper: $K$ llamadas separadas\\($K$ \emph{dispatches} CUDA)};
 
-  \node[inp] (x1) at (0,  0.7) {$x_1$};
-  \node[inp] (x2) at (0,  0.0) {$x_2$};
-  \node[inp] (x3) at (0, -0.7) {$x_3$};
+  \node[inp] (x1) at (0.6, 5.75) {$x_1$};
+  \node[inp] (x2) at (0.6, 4.90) {$x_2$};
+  \node[inp] (x3) at (0.6, 4.05) {$x_3$};
 
-  \node[op] (f1) at (4.0,  0.7) {$f(\theta_1,\, x_1)$};
-  \node[op] (f2) at (4.0,  0.0) {$f(\theta_2,\, x_2)$};
-  \node[op] (f3) at (4.0, -0.7) {$f(\theta_3,\, x_3)$};
+  \node[op] (f1) at (4.6, 5.75) {$f(\theta_1,\, x_1)$};
+  \node[op] (f2) at (4.6, 4.90) {$f(\theta_2,\, x_2)$};
+  \node[op] (f3) at (4.6, 4.05) {$f(\theta_3,\, x_3)$};
 
-  \node[outn] (y1) at (8.0,  0.7) {$\hat{y}_1$};
-  \node[outn] (y2) at (8.0,  0.0) {$\hat{y}_2$};
-  \node[outn] (y3) at (8.0, -0.7) {$\hat{y}_3$};
+  \node[outn] (y1) at (8.6, 5.75) {$\hat{y}_1$};
+  \node[outn] (y2) at (8.6, 4.90) {$\hat{y}_2$};
+  \node[outn] (y3) at (8.6, 4.05) {$\hat{y}_3$};
 
   \draw[->] (x1)--(f1);  \draw[->] (f1)--(y1);
   \draw[->] (x2)--(f2);  \draw[->] (f2)--(y2);
   \draw[->] (x3)--(f3);  \draw[->] (f3)--(y3);
 
-  % separador
-  \draw[dashed, gray!60, line width=0.8pt] (10.0, 1.8) -- (10.0, -1.5);
+  % separador entre los dos casos, del ancho del panel más ancho
+  \draw[dashed, gray!55, line width=0.8pt] (-1.6, 3.40) -- (10.8, 3.40);
 
-  % ---- Panel derecho: Esta impl. (1 \emph{dispatch}, vmap) ----
-  % inp centrados en x=12.0 (width 3.2cm → east 13.6)  [texto más largo]
-  % vmap centrado en x=17.5 (width 2.4cm, height 2.0cm → west 16.3)  gap=2.7cm ✓
-  % out centrado en x=22.0 (width 3.2cm → west 20.4)   gap=3.1cm ✓  [texto largo]
+  % ---- (b) Esta impl.: un dispatch por operación ----
+  % inp   x=0.0 (ancho 3.2 → este 1.6)
+  % vmapn x=4.6 (ancho 2.4 → oeste 3.4)  hueco = 1.8
+  % outn  x=9.2 (ancho 3.2 → oeste 7.6)  hueco = 1.8
+  % el bloque de vmap mide 2.3, justo lo que abarcan las tres entradas
 
-  \node[paneltitle, align=center] at (17.5, 1.6)
+  \node[paneltitle, anchor=north] at (4.6, 3.05)
     {Esta impl.: 1 llamada vectorizada\\(1 \emph{dispatch} por operación)};
 
-  \node[inp, minimum width=3.2cm] (P) at (12.0,  0.7)
+  \node[inp, minimum width=3.2cm] (P) at (0.0,  1.45)
     {$P\!\in\!\mathbb{R}^{K\times|\theta|}$};
-  \node[inp, minimum width=3.2cm] (B) at (12.0,  0.0) {$\Phi$};
-  \node[inp, minimum width=3.2cm] (X) at (12.0, -0.7)
+  \node[inp, minimum width=3.2cm] (B) at (0.0,  0.60) {$\Phi$};
+  \node[inp, minimum width=3.2cm] (X) at (0.0, -0.25)
     {$X\!\in\!\mathbb{R}^{K\times B\times\cdots}$};
 
-  \node[vmapn, minimum height=2.0cm] (vmap) at (17.5, 0.0) {vmap($f$)};
+  \node[vmapn, minimum height=2.3cm] (vmap) at (4.6, 0.60) {vmap($f$)};
 
-  \node[outn, minimum width=3.2cm] (Y) at (22.0, 0.0)
+  \node[outn, minimum width=3.2cm] (Y) at (9.2, 0.60)
     {$\hat{Y}\!\in\!\mathbb{R}^{K\times B\times\cdots}$};
 
   % Cada entrada entra derecho a la altura a la que está, en vez de curvarse
-  % hacia el centro del lado west: las tres convergían al mismo punto y se
-  % encimaban. El bloque mide 2.0 cm y las entradas están en y = 0,7, 0 y -0,7,
-  % así que las tres aterrizan dentro del borde oeste sin tocarse.
+  % hacia el centro del lado oeste: las tres convergían al mismo punto y se
+  % encimaban.
   \draw[->] (P.east) -- (P.east -| vmap.west);
   \draw[->] (B.east) -- (B.east -| vmap.west);
   \draw[->] (X.east) -- (X.east -| vmap.west);
   \draw[->] (vmap.east) -- (Y.west);
 
-  \end{tikzpicture}}
+  \end{tikzpicture}
   \caption{\emph{Forward} vectorizado \emph{intra-bucket}: el \emph{paper} original realiza $K$
-    dispatches independientes por operación; esta implementación despacha uno
-    solo, sobre los $K$ a la vez, mediante \texttt{vmap}.}
+    \emph{dispatches} independientes por operación (a); esta implementación despacha uno
+    solo, sobre los $K$ a la vez, mediante \texttt{vmap} (b).}
   \label{fig:diag-vmap}
 \end{figure}
 
@@ -769,6 +831,33 @@ siguen de que los $K$ sub-modelos pasen a compartir un mismo despacho.
   línea de trabajo futuro (Capítulo~\ref{sec:conclusions}).
 \end{itemize}
 
+
+La primitiva no es original de este trabajo: la documentación de PyTorch
+recomienda las mismas para evaluar un ensamble~\cite{pytorch_ensembling}. Lo que
+ese tutorial no cubre es el paso completo ---se detiene en las predicciones---, y
+las condiciones que faltan se establecen en el Apéndice~\ref{sec:apx:algebra}.
+
+\textbf{El optimizador bajo la ruta vectorizada.} En la ruta vectorizada hay un único optimizador sobre el tensor apilado, con un grupo
+de parámetros por configuración distinta ---uno solo cuando los hiperparámetros
+coinciden---, y lo que garantiza que cada fila avance como avanzaría aislada no
+es la existencia de $K$ optimizadores sino que la regla de actualización sea
+puntual en cada coordenada, condición que cumplen SGD, Adam y AdamW y que
+rompen las de normalización por capa como LARS o LAMB. La
+demostración está en el Apéndice~\ref{sec:apx:algebra}
+(Lema~\ref{lem:apx:pointwise}), junto con las reglas que no la cumplen y que
+por lo tanto exigirían volver a la primera ruta.
+
+Vueltos a las extensiones: según la configuración de compilación, la estrategia
+activa automáticamente la rama correspondiente, evaluada siempre en su configuración \emph{terminal}
+---con todas las extensiones aplicables activas---: sin \texttt{torch.compile},
+la rama \emph{streams} (\texttt{vmap\,+\,streams\,+\,fl}); con él, la rama \emph{compile}
+(\texttt{vmap\,+\,compile\,+\,fl}). Estas dos configuraciones son las que la
+comparación de estrategias (\S\ref{sec:exp:results}) rotula como el Modelo
+Unificado sin y con compilación; el estudio de ablación
+(\S\ref{sec:exp:ablation}) descompone el aporte de cada extensión por separado.
+En cargas heterogéneas la ganancia proviene exclusivamente de
+los \emph{streams}.
+
 \subsection*{Extensión 2 --- \emph{Streams} (\emph{inter-bucket}, rama \emph{streams})}
 
 Como el trabajo original no
@@ -791,9 +880,12 @@ la cantidad de lanzamientos que cada \emph{stream} debe encolar.
   \begin{tikzpicture}[
     >=Stealth,
     font=\scriptsize,
-    kf/.style={draw, fill=blue!22,   minimum height=0.55cm, inner sep=2pt, anchor=west},
-    kb/.style={draw, fill=orange!28, minimum height=0.55cm, inner sep=2pt, anchor=west},
-    ko/.style={draw, fill=green!25,  minimum height=0.55cm, inner sep=2pt, anchor=west},
+    kf/.style={draw, rounded corners=2pt, fill=blue!20,   minimum height=0.55cm,
+               inner sep=2pt, anchor=west},
+    kb/.style={draw, rounded corners=2pt, fill=orange!25, minimum height=0.55cm,
+               inner sep=2pt, anchor=west},
+    ko/.style={draw, rounded corners=2pt, fill=green!22,  minimum height=0.55cm,
+               inner sep=2pt, anchor=west},
     rowlbl/.style={font=\scriptsize, anchor=east},
     sectitle/.style={font=\bfseries\footnotesize, anchor=west}
   ]
@@ -897,7 +989,7 @@ optimización. Al comparar configuraciones compiladas se contrastan entonces
 despliegues completos, y no un mismo tratamiento aplicado a cuatro
 estrategias.
 
-\subsection*{Extensión 4 --- Fused \emph{loss} (\emph{intra-bucket}, ambas ramas)}
+\subsection*{Extensión 4 --- Pérdida fusionada (\emph{intra-bucket}, ambas ramas)}
 
 Sin esta
 extensión, la pérdida enmascarada del \emph{bucket} se obtiene con $K$ llamadas
@@ -915,26 +1007,31 @@ despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$
   \centering
   \begin{tikzpicture}[
     >=Stealth,
-    font=\scriptsize,
-    inp/.style={draw, rounded corners=2pt, minimum width=2.4cm, minimum height=0.52cm, fill=blue!10},
-    op/.style={draw, rounded corners=3pt, minimum width=1.4cm, minimum height=1.8cm,
-               fill=orange!18, font=\scriptsize\ttfamily, align=center},
-    outn/.style={draw, rounded corners=2pt, minimum width=2.6cm, minimum height=0.52cm, fill=green!15},
+    font=\small,
+    inp/.style={draw, rounded corners=2pt, minimum width=3.0cm, minimum height=0.60cm,
+                fill=blue!20},
+    op/.style={draw, rounded corners=2pt, minimum width=1.8cm, minimum height=2.20cm,
+               fill=orange!25, font=\small\ttfamily, align=center},
+    outn/.style={draw, rounded corners=2pt, minimum width=3.2cm, minimum height=0.60cm,
+                 fill=green!22},
   ]
-    \node[inp] (yhall) at (0,  0.8) {$\hat Y \in \mathbb{R}^{K\times B \times C}$};
-    \node[inp] (yall)  at (0,  0.1) {$y \in \mathbb{R}^{K\times B}$};
-    \node[inp] (mall)  at (0, -0.6) {$m \in \{0,1\}^K$};
+    % inp  x=0.0 (ancho 3.0 → este 1.5)
+    % op   x=4.2 (ancho 1.8 → oeste 3.3)  hueco = 1.8
+    % outn x=8.4 (ancho 3.2 → oeste 6.8)  hueco = 1.7
+    \node[inp] (yhall) at (0,  0.85) {$\hat Y \in \mathbb{R}^{K\times B \times C}$};
+    \node[inp] (yall)  at (0,  0.05) {$y \in \mathbb{R}^{K\times B}$};
+    \node[inp] (mall)  at (0, -0.75) {$m \in \{0,1\}^K$};
 
-    \node[op] (lk) at (3.2, 0.1) {fused\\loss};
+    \node[op] (lk) at (4.2, 0.05) {fused\\loss};
 
-    \node[outn] (Lours) at (6.0, 0.1) {$\mathcal{L} = \sum_i m_i \mathcal{L}_i$};
+    \node[outn] (Lours) at (8.4, 0.05) {$\mathcal{L} = \sum_i m_i \mathcal{L}_i$};
 
     \draw[->] (yhall.east) -- (lk.west |- yhall.east);
     \draw[->] (yall.east)  -- (lk.west |- yall.east);
     \draw[->] (mall.east)  -- (lk.west |- mall.east);
     \draw[->] (lk.east) -- (Lours.west);
 
-    \node[font=\scriptsize\itshape] at (3.2, -1.4)
+    \node[font=\small\itshape] at (4.2, -1.65)
       {forma estática $K{\times}B$ aunque $m_i{=}0$ — compatible con CUDA~Graphs};
   \end{tikzpicture}
   \caption{Pérdida fusionada: las $K$ pérdidas se calculan en un único \emph{kernel}.
@@ -966,73 +1063,6 @@ más parecida al escenario para el que UnifiedNN fue diseñado
 modo que habría rendido donde el entrenamiento fuera lo bastante largo,
 \emph{buckets} unitarios incluidos ---extrapolando esa ley, que no se midió
 sobre su carga---.
-
-Las tres piezas que siguen no son extensiones y no entran en la ablación: son
-componentes activos en todas las configuraciones, que se describen acá porque
-condicionan lo que se mide.
-
-\begin{itemize}
-  \item \emph{DataLoader compartido.} Dentro de un \emph{bucket}, todos los \emph{jobs}
-  comparten el mismo objeto DataLoader cuando sus configuraciones de partición
-  coinciden. Esto elimina la duplicación de procesos de carga de datos: en lugar
-  de $K$ DataLoaders corriendo en paralelo ---cada uno con sus propios
-  \emph{workers} de prefetch---, un único DataLoader alimenta a todos los
-  sub-modelos del \emph{bucket}. La reducción en el uso de CPU y RAM del sistema es
-  proporcional a $K$, aliviando una de las principales fuentes de presión de
-  recursos en cargas con muchos \emph{jobs} pequeños.
-
-  La condición no se cumple en todas las cargas: en ensambles y en
-  HPO los $K$ sub-modelos ven la misma partición y el \emph{loader} se comparte,
-  pero en validación cruzada cada uno entrena sobre un \emph{fold} distinto y por lo
-  tanto mantiene el suyo. Ese es el motivo por el que el ahorro de carga aparece
-  en unas cargas y no en otras. Extenderlo en sus dos direcciones ---compartirlo
-  entre \emph{folds}, y no compartirlo cuando el aumento debe diferir--- es la línea
-  \ref{fut:loader} del Capítulo~\ref{sec:conclusions}.
-
-  \item \emph{Scheduler round-robin a nivel de época.} El \emph{scheduler} reproduce la
-  política \emph{round-robin} del \emph{paper} original: los \emph{buckets} rotan en turnos, y cada \emph{bucket}
-  procesa todas sus iteraciones de una época antes de ceder el turno al
-  siguiente. Este esquema es \emph{non-preemptive}: una vez que un \emph{bucket}
-  comienza una época, la completa íntegramente. Cuando los sub-modelos de un
-  \emph{bucket} tienen distinta duración de entrenamiento, los que terminan antes
-  dejan de contribuir a la pérdida mediante la máscara $m_i = 0$, pero el
-  \emph{bucket} sigue avanzando hasta que todos sus sub-modelos completan sus épocas.
-  A diferencia del \emph{paper} original, que ofrece cuatro políticas de planificación
-  (FCFS, Prioridad, Shortest \emph{Job} First y Round Robin), esta implementación solo
-  contempla \emph{round-robin} ---completar las cuatro y coordinarlas con la
-  memoria es la línea \ref{fut:planif} del Capítulo~\ref{sec:conclusions}---.
-  El propio \emph{paper} reconoce que este esquema perjudica a
-  los sub-modelos pequeños cuando existe una gran disparidad en la duración de
-  época entre sub-modelos~\cite{unifiednn}; en las cargas homogéneas que abarca
-  esta tesina la diferencia es menor, pero queda como limitación en escenarios
-  heterogéneos con tiempos de época muy dispares.
-
-  \item \emph{Gestión de optimizadores.} Cada sub-modelo conserva su tasa de
-  aprendizaje y su configuración, pero el mecanismo depende de la ruta. En la
-  ruta no vectorizada hay literalmente un optimizador por sub-modelo, y al
-  terminar el \emph{backward} se llama al paso de cada uno de los activos. En la
-  ruta vectorizada hay un único optimizador sobre el tensor apilado, con un grupo
-  de parámetros por configuración distinta ---uno solo cuando los hiperparámetros
-  coinciden---, y lo que garantiza que cada fila avance como avanzaría aislada no
-  es la existencia de $K$ optimizadores sino que la regla de actualización sea
-  puntual en cada coordenada, condición que cumplen SGD, Adam y AdamW y que
-  rompen las de normalización por capa como LARS o LAMB. La
-  demostración está en el Apéndice~\ref{sec:apx:algebra}
-  (Lema~\ref{lem:apx:pointwise}), junto con las reglas que no la cumplen y que
-  por lo tanto exigirían volver a la primera ruta.
-
-  Vueltos a las extensiones: según la configuración de compilación, la estrategia
-  activa automáticamente la rama correspondiente, evaluada siempre en su configuración \emph{terminal}
-  ---con todas las extensiones aplicables activas---: sin \texttt{torch.compile},
-  la rama \emph{streams} (\texttt{vmap\,+\,streams\,+\,fl}); con él, la rama \emph{compile}
-  (\texttt{vmap\,+\,compile\,+\,fl}). Estas dos configuraciones son las que la
-  comparación de estrategias (\S\ref{sec:exp:results}) rotula como el Modelo
-  Unificado sin y con compilación; el estudio de ablación
-  (\S\ref{sec:exp:ablation}) descompone el aporte de cada extensión por separado.
-  En cargas heterogéneas la ganancia proviene exclusivamente de
-  los \emph{streams}.
-
-\end{itemize}
 
 \begin{table}[!htbp]
 \centering
@@ -1097,9 +1127,15 @@ casi a la vez. Lo que eso sesga, y en qué dirección, se discute en
 
 
 % -----------------------------------------------------------------------
-\section{Estimación de la concurrencia admisible}
-\label{sec:method:estimator}
+\section{Componentes transversales}
+\label{sec:method:transversal}
 % -----------------------------------------------------------------------
+
+Las dos piezas que siguen no pertenecen a ninguna estrategia en particular: son
+del \emph{framework}, y todas las estrategias pasan por ellas.
+
+\subsection{Estimación de la concurrencia admisible}
+\label{sec:method:estimator}
 
 Un componente transversal al \emph{framework} es el estimador de concurrencia, que
 determina cuántos \emph{jobs} pueden ejecutarse simultáneamente sin que el sistema
@@ -1176,10 +1212,8 @@ porque los comparte--- pero el ocho no salió del cálculo. Afecta a 162 de las
 al leer su margen sobre las otras dos en los experimentos donde la brecha es
 mayor, E06 y E15.
 
-% -----------------------------------------------------------------------
-\section{Métricas de evaluación}
+\subsection{Métricas de evaluación}
 \label{sec:method:metrics}
-% -----------------------------------------------------------------------
 
 El \emph{framework} registra métricas en dos granularidades:
 
@@ -1237,21 +1271,9 @@ dispositivo: el \emph{accuracy} sobre el conjunto de validación y el valor de l
 función de pérdida, ambos al cierre del presupuesto de épocas de cada trabajo.
 No miden rendimiento sino que actúan como control: si una estrategia concurrente
 alterara lo que el modelo aprende, sus números de tiempo y energía no estarían
-midiendo una aceleración sino un atajo. Todas las cargas de este banco son de
-clasificación, de modo que el \emph{accuracy} es comparable entre estrategias
-dentro de un mismo experimento; lo que no es comparable entre experimentos es su
-valor absoluto, por tratarse de tareas distintas (\S\ref{sec:exp:quality}).
-
-
-% -----------------------------------------------------------------------
-\section{Asistencia de herramientas de IA}
-\label{sec:method:ia}
-% -----------------------------------------------------------------------
-
-\emph{[Pendiente de redacción: qué herramientas de IA se usaron, para qué y
-cómo, durante el desarrollo de este trabajo. Alcanza a dos registros distintos
----el código del banco de experimentos, que produce las cifras que este
-documento reporta, y la redacción y revisión del documento en sí--- y conviene
-declararlos por separado. Se incluye por el mismo criterio con el que se
-declaran el hardware y el software empleados (\S\ref{sec:exp:setup}): son parte
-de cómo se llevó adelante el proyecto.]}
+midiendo una aceleración sino un atajo. Quince de los diecisiete experimentos son de
+clasificación y usan el \emph{accuracy}; E05 y E06 son de regresión y usan el
+$R^2$ (\S\ref{sec:exp:design}). En ambos casos la comparación es entre
+estrategias dentro de un mismo experimento: lo que no es comparable entre
+experimentos es el valor absoluto, por tratarse de tareas distintas
+(\S\ref{sec:exp:quality}).

@@ -3,14 +3,14 @@
 % -----------------------------------------------------------------------
 % Apertura: cierre del arco narrativo
 % -----------------------------------------------------------------------
-Esta tesina abordó el problema de maximizar el aprovechamiento de una única GPU de gama media ---de centro de datos o de escritorio---
+Esta tesina abordó el problema de maximizar el aprovechamiento de una única GPU
 en escenarios donde la carga de trabajo está compuesta por múltiples entrenamientos
 independientes: ensambles, validación cruzada y optimización de hiperparámetros.
 El enfoque adoptado fue diseñar, implementar y comparar tres estrategias de ejecución
 concurrente ---la multiplexación mediante CUDA MPS, la asignación fraccional con Ray y el
 Modelo Unificado--- contra un \emph{baseline} de ejecución secuencial,
-sobre un banco de quince experimentos comparativos con y sin compilación
-(\texttt{torch.compile}) en una T4, más dos cargas heterogéneas de
+sobre un banco de quince experimentos tipo que cubren modelos de distintos
+tamaños en una T4, más dos cargas heterogéneas de
 referencia en una L4 que sostienen el estudio de ablación
 (\S\ref{sec:exp:design}).
 Los resultados demuestran que la concurrencia en GPU es viable y beneficiosa en la mayoría
@@ -66,9 +66,9 @@ demás--- y lo abarata en la que compila un único grafo para todo el grupo. El 
 amortiza dependa de la estrategia; lo que sí separa es cuánto hay que
 amortizar, y por lo tanto a partir de qué duración conviene.
 
-\textbf{Dónde queda el Modelo Unificado.} Leídas por columnas y no por filas,
-las mediciones de este banco muestran que la fusión no compite en el mismo eje que las
-demás. Sin compilar es la única estrategia que no multiplica la huella de
+\textbf{Dónde queda el Modelo Unificado.} Leída por columnas y no por filas, la síntesis del
+Capítulo~\ref{sec:experiments} (Tabla~\ref{tab:integral}) muestra que la fusión no
+compite en el mismo eje que las demás. Sin compilar es la única estrategia que no multiplica la huella de
 memoria ---compilando la multiplica por 1,5, que sigue siendo la mitad de lo que
 cuestan las otras dos--- y la única que acorta el tiempo ocupando el
 acelerador algo más de la mitad del intervalo, que
@@ -97,7 +97,8 @@ ese análisis y nada lo advertiría (\S\ref{sec:method:unified}).
 \textbf{Contribuciones alcanzadas.} Las tres contribuciones enunciadas en el
 Capítulo~\ref{sec:introduction} fueron concretadas: el \emph{benchmark}
 con su estimador de concurrencia, sobre el que corrieron los diecisiete
-experimentos; la comparación directa de las cuatro estrategias de concurrencia
+experimentos; la comparación directa de las tres estrategias de concurrencia contra el
+\emph{baseline} secuencial
 en cinco dimensiones y en las dos configuraciones de compilación, sobre los
 quince experimentos que tienen \emph{baseline} comparable, de la que se
 desprende la guía de selección por régimen; y la implementación independiente del Modelo
@@ -109,7 +110,8 @@ Unificado, con su ablación y con la mejora que de ella se desprende, los
 % -----------------------------------------------------------------------
 \textbf{Limitaciones de los experimentos.}
 Los resultados de esta tesina deben interpretarse en su contexto experimental.
-Tres repeticiones por celda y dos en la ablación acotan la resolución del banco:
+Tres repeticiones por celda (\S\ref{sec:exp:design}) y dos en la ablación acotan
+la resolución del banco:
 con un coeficiente de variación de alrededor del 1,5\,\% entre repeticiones
 (\S\ref{sec:exp:setup}), las diferencias por debajo de unos dos o tres puntos
 porcentuales no se separan del ruido.

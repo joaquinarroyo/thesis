@@ -36,7 +36,8 @@
 % amssymb omitted: newtxmath already provides all amssymb symbols
 \usepackage{longtable}
 \usepackage{tikz}
-\usetikzlibrary{positioning, arrows.meta, calc, fit, patterns, shapes.geometric}
+\usetikzlibrary{positioning, arrows.meta, calc, fit, patterns, shapes.geometric,
+                decorations.pathmorphing, decorations.pathreplacing}
 %\usepackage{algorithm}
 
 \usepackage{float}
@@ -127,11 +128,11 @@
 % quedan además lejos de la paleta saturada de ejecutores, que es lo que hacía
 % que el verde dijera "MPS" y el naranja "Modelo Unificado".
 %
-% El relleno es el de los nodos; el trazo, el que la 4.1 usa para sus flechas y
-% rótulos, porque un lavado que funciona como relleno desaparece como línea.
-% Los mismos valores están en fugue, `figs/studies/ablation.py`, para que la
-% Figura 5.23 (este árbol) y la 5.24 (el gráfico) pinten la misma rama del
-% mismo color. El terminal es el tono oscuro de su propia rama, en las dos.
+% El relleno es el de los nodos; el trazo, el de los rótulos de rama, porque un
+% lavado que funciona como relleno desaparece como línea. Los mismos valores
+% están en fugue, `figs/studies/ablation.py`, para que `fig:ablation-tree` (el
+% árbol) y `fig:ablation` (el gráfico) pinten la misma rama del mismo color. El
+% terminal es el tono oscuro de su propia rama, en las dos.
 \colorlet{branchstreams}{blue!55}
 \colorlet{branchstreamsfill}{blue!20}
 \colorlet{branchstreamsdark}{blue!75!black}

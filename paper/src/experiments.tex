@@ -1,3 +1,11 @@
+Este capítulo presenta la evaluación experimental. Las dos primeras secciones
+fijan las condiciones: el hardware y el software sobre los que corrió la campaña
+(\S\ref{sec:exp:setup}) y el diseño del banco ---qué experimentos, con qué
+estrategias y en qué configuraciones de compilación (\S\ref{sec:exp:design})---.
+La tercera reporta los resultados, una subsección por dimensión de comparación, y
+cierra con una síntesis que las cruza. La última no mide nada nuevo: cruza lo que
+cada dimensión ya reportó y lo traduce en una recomendación por régimen.
+
 % -----------------------------------------------------------------------
 \section{Configuración experimental}
 \label{sec:exp:setup}
@@ -56,15 +64,13 @@ comparación. La vara contra la que leer las diferencias que las tablas citen: s
 celdas de la serie principal, el coeficiente de variación entre las tres
 repeticiones tiene una mediana del 1.5\,\% en tiempo, del 1.6\,\% en energía y
 del 0.9\,\% en utilización. El pico de VRAM es la excepción, con un 6.2\,\%,
-porque no mide la huella de un modelo sino la marca de agua del asignador de
-PyTorch (\S\ref{sec:exp:vram}). El estudio de ablación
+porque no mide la huella de un modelo sino el máximo que el asignador de
+PyTorch llegó a reservar (\S\ref{sec:exp:vram}). El estudio de ablación
 (\S\ref{sec:exp:ablation}) se ejecutó con dos corridas por configuración, por
 su costo ---la barrida completa supera las trece horas de GPU por pasada---.
 
-\textbf{Qué mide la utilización.} La que reporta NVML es \emph{temporal}: la
-fracción del intervalo de muestreo en que hubo al menos un \emph{kernel}
-activo, y no cuántos multiprocesadores trabajaron ni a qué fracción de su
-capacidad. Medir la ocupación espacial exigiría contadores de nivel
+\textbf{Qué mide la utilización.} La utilización que reporta NVML es temporal y
+no espacial (\S\ref{sec:prev:gpu}). Medir la ocupación espacial exigiría contadores de nivel
 \emph{profiler} (\texttt{ncu}~\cite{nsight_compute}, CUPTI), que serializan los
 lanzamientos y con ellos el tiempo \emph{wall-clock}, que es el eje de este
 trabajo. La cifra sirve entonces para diagnosticar ociosidad, no para ordenar
@@ -224,8 +230,7 @@ transferencia, que el diseño original incurre una vez por cada sub-modelo que
 finaliza. En contra, la memoria de los sub-modelos terminados se retiene hasta
 el final del grupo, de modo que el consumo \emph{sostenido} sobre el tramo
 final es mayor que el que tendría el sistema original.
-
-La omisión no afecta, sin embargo, a lo que este banco mide. El pico de VRAM se
+Dicha omisión, sin embargo, no afecta a lo que este banco mide. El pico de VRAM se
 alcanza con todos los sub-modelos residentes, es decir antes de que termine el
 primero y antes de que el separador pueda liberar nada; la reducción de
 memoria que reporta el trabajo original proviene del contexto CUDA único, no
@@ -264,7 +269,16 @@ Las figuras lo hacen partiéndose en una por tipo y las tablas en bloques de
 filas.
 
 % -----------------------------------------------------------------------
-\section{Tiempo de ejecución}
+\section{Resultados}
+\label{sec:exp:resultados}
+% -----------------------------------------------------------------------
+
+Las subsecciones que siguen reportan una dimensión de comparación cada una, en
+el orden en que \S\ref{sec:method:metrics} las define, y cierran con una
+síntesis que las cruza.
+
+% -----------------------------------------------------------------------
+\subsection{Tiempo de ejecución}
 \label{sec:exp:results}
 % -----------------------------------------------------------------------
 
@@ -360,7 +374,7 @@ contraejemplos--- en lugar de recorrer los quince; el detalle completo está en
 las tablas.
 
 % -----------------------------------------------------------------------
-\subsection{Ensamble y validación cruzada}
+\subsubsection{Ensamble y validación cruzada}
 
 Las dos cargas reparten el mismo trabajo entre los $K$ \emph{jobs} de un grupo
 y se diferencian en una sola cosa: en un ensamble todos entrenan sobre la misma
@@ -370,10 +384,11 @@ de cada estrategia, así que conviene leerlas por separado.
 
 \FloatBarrier
 
-\subsection*{Ensamble}
+\subsubsection*{Ensamble}
 
-Es donde el Modelo Unificado rinde mejor, y donde el banco
-permite ver por qué.
+Es donde el Modelo Unificado rinde mejor, y donde el banco permite ver por qué:
+la Figura~\ref{fig:speedup_ensemble} da el \emph{speedup} de los seis
+experimentos y la Tabla~\ref{tab:base_ensemble} los números que hay detrás.
 
 \begin{figure}[!htbp]
     \centering
@@ -430,7 +445,7 @@ E04--- la estrategia más efectiva sin compilar es MPS ($1.43$--$1.68\times$),
 con Ray algo por detrás en los cuatro.
 \FloatBarrier
 
-\subsection*{Validación cruzada}
+\subsubsection*{Validación cruzada}
 
 Acá el ahorro del \emph{loader} no está
 disponible, porque cada \emph{fold} entrena sobre su propia partición, y con él se
@@ -478,7 +493,7 @@ largas como para recuperar el \emph{warm-up} que queda
 (Figuras~\ref{fig:speedup_ensemble} y~\ref{fig:speedup_cv}).
 % -----------------------------------------------------------------------
 
-\subsection{Búsqueda de hiperparámetros}
+\subsubsection{Búsqueda de hiperparámetros}
 \label{sec:exp:hpo}
 % -----------------------------------------------------------------------
 
@@ -518,7 +533,8 @@ peor desempeño parcial, cada uno con su criterio
 \end{figure}
 
 \textbf{Ray gana los cuatro experimentos sin compilación} ---de $1.51\times$ en
-E14 a $2.83\times$ en E15--- y tres de los cuatro con ella. Es el único
+E14 a $2.83\times$ en E15, como muestra la Figura~\ref{fig:speedup_hpo}--- y
+tres de los cuatro con ella. Es el único
 régimen donde una estrategia domina de forma consistente, y el motivo no es
 que ejecute más rápido sino que \emph{ejecuta menos}: sus planificadores
 descartan tempranamente las configuraciones cuyo desempeño parcial queda por
@@ -558,7 +574,8 @@ herramientas tal como se usan--- pero exige separar dos preguntas. Cuál
 conviene para resolver una búsqueda se responde con la comparación completa, y
 ahí Ray gana. Si la concurrencia degrada el entrenamiento se responde con todas
 las estrategias haciendo el mismo trabajo, y por eso el análisis de calidad de
-\S\ref{sec:exp:quality} restringe Ray a FIFO. Nada ata la poda a Ray: el Modelo
+\S\ref{sec:exp:quality} restringe Ray a FIFO. Lo que la poda cuesta en calidad
+se mide ahí mismo, comparando los planificadores de Ray entre sí. Nada ata la poda a Ray: el Modelo
 Unificado ya tiene el mecanismo en su máscara de época, y el
 Capítulo~\ref{sec:conclusions} lo plantea como la extensión de mayor retorno
 esperable; en MPS exigiría un plano de control que expropie procesos, que es
@@ -567,12 +584,12 @@ justamente lo que Ray aporta.
 
 
 % -----------------------------------------------------------------------
-\section{Eficiencia energética}
+\subsection{Eficiencia energética}
 \label{sec:exp:energy}
 % -----------------------------------------------------------------------
 
 La energía es potencia por tiempo, y los dos factores no tienen por qué
-moverse juntos: concurrir puede acortar la corrida sin que la placa consuma
+moverse juntos: la concurrencia puede acortar la corrida sin que la placa consuma
 más por segundo, o puede subir la potencia y devolver en consumo lo que ahorró
 en reloj. El peso de esta dimensión depende del contexto: en una máquina de
 escritorio la energía rara vez decide nada, mientras que en infraestructura
@@ -755,7 +772,7 @@ lanzamientos--- pero no está dicho en las figuras de eficiencia, que al
 normalizar por muestra confunden ambos efectos.
 
 % -----------------------------------------------------------------------
-\section{VRAM}
+\subsection{VRAM}
 \label{sec:exp:vram}
 % -----------------------------------------------------------------------
 
@@ -906,13 +923,17 @@ $2^{0.19} = 1.14$ bajo el Modelo Unificado: un 62\,\% más contra un 14\,\%.
 
 
 % -----------------------------------------------------------------------
-\section{Utilización de GPU}
+\subsection{Utilización de GPU}
 \label{sec:exp:util}
 % -----------------------------------------------------------------------
 
-La utilización temporal que reporta NVML~\cite{nvml_util} confirma la premisa
-de esta tesina y al mismo tiempo advierte contra usarla como métrica de
-rendimiento.
+Esta sección mide cuánto del intervalo de una corrida la GPU tuvo trabajo, y
+responde dos cosas a la vez. La utilización temporal que reporta
+NVML~\cite{nvml_util} confirma la premisa de la que parte este trabajo ---que un
+entrenamiento individual rara vez satura el acelerador
+(\S\ref{sec:introduction})--- y al mismo tiempo advierte contra usarla como
+métrica de rendimiento: es un diagnóstico de ociosidad, no un orden de mérito
+entre estrategias (\S\ref{sec:exp:setup}).
 
 La Tabla~\ref{tab:summary_util} da el agregado por estrategia, y las
 Figuras~\ref{fig:gpu_util_ensemble} a~\ref{fig:gpu_util_hpo} lo abren por
@@ -1048,7 +1069,7 @@ ocioso, en vez de mantenerlo ocupado más tiempo. La
 que determinan cuánto trabajo adicional admite el mismo acelerador.
 
 % -----------------------------------------------------------------------
-\section{Invariancia de la calidad del entrenamiento}
+\subsection{Invariancia de la calidad del entrenamiento}
 \label{sec:exp:quality}
 % -----------------------------------------------------------------------
 
@@ -1219,7 +1240,7 @@ la propia ejecución secuencial se reproduce a sí misma en esos experimentos
 el par de regresión funciona como el control más limpio del conjunto: es el
 único donde cualquier diferencia es atribuible a la estrategia y a nada más.
 
-\subsection*{El costo de podar}
+\subsubsection*{El costo de podar}
 
 Queda por saldar la salvedad anunciada en \S\ref{sec:exp:hpo}. El costo de
 podar se mide acá, dentro de Ray, donde todo lo demás queda fijo y la
@@ -1266,7 +1287,7 @@ espacio de búsqueda es chico. Estos cuatro experimentos acotan el umbral de $K$
 gratuita, pero no lo determinan.
 
 % -----------------------------------------------------------------------
-\section{Impacto de \texttt{torch.compile}}
+\subsection{Impacto de \texttt{torch.compile}}
 \label{sec:exp:compile}
 % -----------------------------------------------------------------------
 
@@ -1377,11 +1398,11 @@ por proceso, y capturar el paso en un grafo, que es lo único que su rama
 compilada hace y las otras no--- y el banco no los separa.
 
 % -----------------------------------------------------------------------
-\section{Ablación del Modelo Unificado}
+\subsection{Ablación del Modelo Unificado}
 \label{sec:exp:ablation}
 % -----------------------------------------------------------------------
 
-\textbf{Qué experimentos entran y por qué.} La ablación mide cuánto aporta cada
+La ablación mide cuánto aporta cada
 extensión del Modelo Unificado por separado, y para eso necesita experimentos
 que las pongan a prueba en condiciones opuestas. Los seis elegidos cubren los
 dos regímenes que el resto del capítulo separa ---no los quince, porque cada
@@ -1414,14 +1435,14 @@ corresponde al Modelo Unificado base sin ninguna optimización adicional
 \centering
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
-  trunk/.style={rectangle, draw=gray!70, fill=gray!12, rounded corners=5pt,
+  trunk/.style={rectangle, draw, fill=gray!12, rounded corners=2pt,
                 minimum width=3.0cm, minimum height=1.8cm, align=center},
-  snode/.style={rectangle, draw=branchstreams, fill=branchstreamsfill, rounded corners=5pt,
+  snode/.style={rectangle, draw, fill=branchstreamsfill, rounded corners=2pt,
                 minimum width=3.4cm, minimum height=1.8cm, align=center},
-  cnode/.style={rectangle, draw=branchcompile, fill=branchcompilefill, rounded corners=5pt,
+  cnode/.style={rectangle, draw, fill=branchcompilefill, rounded corners=2pt,
                 minimum width=3.4cm, minimum height=1.8cm, align=center},
-  term/.style={line width=2.2pt},
-  arr/.style={->, >=latex, line width=1.4pt},
+  term/.style={line width=1.6pt},
+  arr/.style={->, >=Stealth, line width=1.4pt},
   elabel/.style={font=\small\ttfamily, fill=white, inner sep=2.5pt}
 ]
 
@@ -1434,28 +1455,28 @@ corresponde al Modelo Unificado base sin ninguna optimización adicional
 \node[snode] (streams) at (10, 3.2)
   {\textbf{Streams}\\[4pt]\scriptsize vmap$\,\cdot\,$streams};
 
-\node[snode, term, draw=branchstreamsdark, fill=branchstreamsfilldark] (sfl) at (17, 3.2)
+\node[snode, term, fill=branchstreamsfilldark] (sfl) at (17, 3.2)
   {\textbf{Fused loss}\\[4pt]%
    \scriptsize vmap$\,\cdot\,$streams$\,\cdot\,$fl};
 
 \node[cnode] (compile) at (10,-3.2)
   {\textbf{Compile}\\[4pt]\scriptsize vmap$\,\cdot\,$compile};
 
-\node[cnode, term, draw=branchcompiledark, fill=branchcompilefilldark] (dfl) at (17,-3.2)
+\node[cnode, term, fill=branchcompilefilldark] (dfl) at (17,-3.2)
   {\textbf{Fused loss}\\[4pt]%
    \scriptsize vmap$\,\cdot\,$compile$\,\cdot\,$fl};
 
-\draw[arr, branchtrunk] (base) -- (vmap)
+\draw[arr] (base) -- (vmap)
   node[elabel, above, midway] {+vmap};
 
-\draw[arr, branchstreams] (vmap.north east) -- (streams.west)
+\draw[arr] (vmap.north east) -- (streams.west)
   node[elabel, above, sloped, midway] {+streams};
-\draw[arr, branchstreamsdark] (streams) -- (sfl)
+\draw[arr] (streams) -- (sfl)
   node[elabel, above, midway] {+fl};
 
-\draw[arr, branchcompile] (vmap.south east) -- (compile.west)
+\draw[arr] (vmap.south east) -- (compile.west)
   node[elabel, below, sloped, midway] {+compile};
-\draw[arr, branchcompiledark] (compile) -- (dfl)
+\draw[arr] (compile) -- (dfl)
   node[elabel, below, midway] {+fl};
 
 \node[branchstreams, font=\normalsize\bfseries\itshape] at (13.5, 4.6)
@@ -1480,7 +1501,7 @@ cada fila lleva activado todo lo de sus ancestros, de modo que el aporte propio
 de una extensión es el cociente contra la fila de la que cuelga.
 \emph{Vmap}: vectorización por lote; \emph{Streams}: \emph{streams} CUDA
 independientes por modelo; \emph{fl}: pérdida fusionada; \emph{Compile}:
-\texttt{torch.compile}.}
+\texttt{torch.compile} activado.}
 \label{tab:ablation}
 \input{src/table_ablation.tex}
 \end{table}
@@ -1495,36 +1516,11 @@ independientes por modelo; \emph{fl}: pérdida fusionada; \emph{Compile}:
     \label{fig:ablation}
 \end{figure}
 
-\textbf{Pérdida fusionada.} No se detecta ningún aporte atribuible a esta
-extensión, como resume la Figura~\ref{fig:ablation}. En cinco de los seis experimentos su efecto sobre el tiempo queda
-entre $-1.3$ y $+2.6$\,\%, con signos que alternan sin patrón: en E06 mejora
-un 1.8\,\% en la rama de compilación y empeora un 1.1\,\% en la de \emph{streams}.
-La única desviación mayor es E12, y se contradice a sí misma: en la rama de
-\emph{streams} la pérdida fusionada cuesta un 7.8\,\%, mientras que en la de
-compilación es indistinguible ($+0.2$\,\%). Con dos corridas por
-configuración, esas magnitudes no se separan de la variabilidad entre
-repeticiones y no admiten interpretación.
+Las cuatro extensiones se leen de a una contra la fila de la que cuelgan en el
+árbol, que es donde queda aislado su aporte propio, y van en el mismo orden en
+que las presenta \S\ref{sec:method:unified}.
 
-El resultado contradice la expectativa de diseño ---sustituir $K$ llamadas a
-\texttt{backward()} por una sola sobre la pérdida acumulada debería
-ahorrar tiempo--- y admite una explicación. La ganancia esperada es de
-\emph{dispatch}: menos invocaciones desde Python al motor de autograd. Ese
-costo es fijo por llamada y del orden de decenas de microsegundos, de modo que
-se vuelve despreciable frente a pasos de entrenamiento que duran milisegundos.
-La conclusión que se sostiene es que la pérdida fusionada no perjudica y
-simplifica el paso de la pérdida, pero no es una optimización de rendimiento.
-
-No hay que confundirla con la \textbf{máscara de época}
-(\S\ref{sec:method:unified}), que no es una extensión sino parte del diseño
-base y es lo que sostiene la condición de la que depende compilar: la forma de
-los tensores no cambia en ninguna iteración. En E01--E17 esa condición se
-cumpliría igual sin la máscara, porque los sub-modelos de un \emph{bucket}
-comparten presupuesto de épocas y terminan a la vez; lo que la máscara aporta
-es garantizarla por construcción. La ablación es consistente con esa lectura:
-con la pérdida fusionada desactivada, la compilación sigue rindiendo
-$2.25\times$ en E15.
-
-\textbf{Vectorización con \texttt{vmap}.} Su aporte depende del tamaño del grupo, y el contraste entre
+\textbf{Extensión 1 --- Vectorización con \texttt{vmap}.} Su aporte depende del tamaño del grupo, y el contraste entre
 E06 y E01 lo aísla con nitidez porque ambos son homogéneos y solo difieren en
 $K$. En E06 ($K=15$) la vectorización rinde $1.58\times$ sobre el \emph{Baseline};
 en E01 ($K=3$) \emph{cuesta} un 10\,\% ($0.90\times$). El mecanismo es el
@@ -1536,7 +1532,7 @@ grupos de tres) el aporte es intermedio, $1.08\times$. En E16 y E17
 \texttt{vmap} no cambia nada, como corresponde: sus grupos son unitarios y no
 hay nada que vectorizar.
 
-\textbf{\emph{Streams} por \emph{bucket}.} Rinden en un único experimento, E17, y allí de forma
+\textbf{Extensión 2 --- \emph{Streams} por \emph{bucket}.} Rinden en un único experimento, E17, y allí de forma
 contundente: $1.47\times$ sobre el \emph{Baseline}, con las dos corridas coincidiendo
 dentro de medio punto porcentual. La mejora no se limita al tiempo: sobre la
 misma carga, los \emph{streams} reducen la energía del grupo de
@@ -1578,7 +1574,7 @@ sostiene es la de la Figura~\ref{fig:diag-streams} leída como esquema ---qué
 habilita asignar un \emph{stream} por \emph{bucket}--- y no una medición
 directa de concurrencia en el dispositivo.
 
-\textbf{Compilación con \texttt{torch.compile}.} Es la extensión más rentable de las cuatro y
+\textbf{Extensión 3 --- Compilación con \texttt{torch.compile}.} Es la extensión más rentable de las cuatro y
 también la más desigual. En E15 alcanza $2.25\times$ sobre el \emph{Baseline},
 contra el $1.08\times$ de la rama de \emph{streams}, y sobre la vectorización
 aporta un $2{,}08\times$ ahí y un 16\,\% en E12; en E01 no aporta nada y en E06
@@ -1588,7 +1584,36 @@ corrida es larga. En E16 y E17 no aporta nada sobre la vectorización, y el
 criterio no lo explica: son las dos corridas más largas de la ablación.
 
 
-\section{Síntesis de resultados}
+\textbf{Extensión 4 --- Pérdida fusionada.} No se detecta ningún aporte atribuible a esta
+extensión, como resume la Figura~\ref{fig:ablation}. En cinco de los seis experimentos su efecto sobre el tiempo queda
+entre $-1.3$ y $+2.6$\,\%, con signos que alternan sin patrón: en E06 mejora
+un 1.8\,\% en la rama de compilación y empeora un 1.1\,\% en la de \emph{streams}.
+La única desviación mayor es E12, y se contradice a sí misma: en la rama de
+\emph{streams} la pérdida fusionada cuesta un 7.8\,\%, mientras que en la de
+compilación es indistinguible ($+0.2$\,\%). Con dos corridas por
+configuración, esas magnitudes no se separan de la variabilidad entre
+repeticiones y no admiten interpretación.
+
+El resultado contradice la expectativa de diseño ---sustituir $K$ llamadas a
+\texttt{backward()} por una sola sobre la pérdida acumulada debería
+ahorrar tiempo--- y admite una explicación. La ganancia esperada es de
+\emph{dispatch}: menos invocaciones desde Python al motor de autograd. Ese
+costo es fijo por llamada y del orden de decenas de microsegundos, de modo que
+se vuelve despreciable frente a pasos de entrenamiento que duran milisegundos.
+La conclusión que se sostiene es que la pérdida fusionada no perjudica y
+simplifica el paso de la pérdida, pero no es una optimización de rendimiento.
+
+No hay que confundirla con la \textbf{máscara de época}
+(\S\ref{sec:method:unified}), que no es una extensión sino parte del diseño
+base y es lo que sostiene la condición de la que depende compilar: la forma de
+los tensores no cambia en ninguna iteración. En E01--E17 esa condición se
+cumpliría igual sin la máscara, porque los sub-modelos de un \emph{bucket}
+comparten presupuesto de épocas y terminan a la vez; lo que la máscara aporta
+es garantizarla por construcción. La ablación es consistente con esa lectura:
+con la pérdida fusionada desactivada, la compilación sigue rindiendo
+$2.25\times$ en E15.
+
+\subsection{Síntesis}
 \label{sec:exp:discussion}
 % -----------------------------------------------------------------------
 
@@ -1666,7 +1691,7 @@ Compilar da vuelta la tabla. En el bloque de abajo el Modelo Unificado gana las
 tres columnas y lo hace además con la utilización más baja. El vuelco viene de
 las dos puntas a la vez: su mediana de tiempo sube de $1.23$ a $1.44\times$
 mientras la de MPS retrocede de $1.56$ a $1.24$, y lo mismo en energía. El
-mecanismo es el de \S\ref{sec:exp:compile}. En memoria compilar encarece a las
+mecanismo es el de \S\ref{sec:exp:compile}. En memoria compilar aumenta el pico de las
 tres y no mueve el orden entre ellas.
 
 La consecuencia práctica no es que haya dos recomendaciones según se compile,
