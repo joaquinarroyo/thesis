@@ -88,24 +88,46 @@ Todas las cargas del banco son de \textbf{clasificación supervisada}, con una
 excepción que se señala más abajo, y se arman combinando cinco arquitecturas con
 cinco conjuntos de datos.
 
-Las arquitecturas cubren tres órdenes de tamaño. En el extremo chico están un
-\textbf{perceptrón multicapa} (MLP) de unos $10^5$ parámetros y
-\textbf{SimpleCNN}, una red convolucional de pocas capas; en el medio,
-\textbf{MobileNetV3-Small}~\cite{mobilenetv3}, diseñada para dispositivos con
-recursos limitados, y \textbf{ResNet-18}~\cite{resnet}; y en el extremo grande
-\textbf{ResNet-50}, la variante profunda de la misma familia residual. Las dos
-cargas heterogéneas agregan modelos de otras familias ---\textbf{LeNet}~\cite{lenet},
-\textbf{VGG16}~\cite{vgg} con atención convolucional (CBAM)~\cite{cbam}, un
-\textbf{Transformer}~\cite{transformer} y \textbf{XLM-RoBERTa}~\cite{xlmroberta}--- porque su propósito es justamente que
-las arquitecturas no coincidan.
+Las arquitecturas cubren tres órdenes de tamaño, y los conjuntos de datos, dos
+tipos de tarea. Las dos cargas heterogéneas agregan además modelos de otras
+familias ---\textbf{LeNet}~\cite{lenet}, \textbf{VGG16}~\cite{vgg} con atención
+convolucional (CBAM)~\cite{cbam}, un \textbf{Transformer}~\cite{transformer} y
+\textbf{XLM-RoBERTa}~\cite{xlmroberta}---, porque su propósito es justamente que
+las arquitecturas no coincidan. Y la excepción anunciada arriba es
+\textbf{California Housing}, que acompaña al MLP en E05 y E06: son los dos
+únicos experimentos de regresión del banco.
 
-Los conjuntos de datos son \textbf{CIFAR-10} y \textbf{CIFAR-100}~\cite{cifar}
----60\,000 imágenes de $32\times32$ en 10 y 100 clases respectivamente---,
-\textbf{MNIST}~\cite{mnist} e \textbf{Imagenette} para las cargas heterogéneas de
-visión, y \textbf{SST-2}~\cite{sst2} y \textbf{WikiText}~\cite{wikitext} para las
-de texto. La excepción a la
-clasificación es \textbf{California Housing}, un problema de regresión tabular
-que acompaña al MLP en E05 y E06.
+El detalle va en dos tablas de referencia, sin flotar y sin número, como la del
+equipo de §\ref{sec:exp:setup}: el capítulo ya está cargado de flotantes y éstas
+no son un resultado.
+
+\begin{center}\small
+\begin{tabular}{@{} l l l @{}}
+\toprule
+\textbf{Modelo} & \textbf{Qué es} & \textbf{Clase} \\
+\midrule
+MLP                                   & perceptrón multicapa, unos $10^4$ parámetros & Pequeño \\
+SimpleCNN                             & convolucional de pocas capas                 & Pequeño \\
+MobileNetV3-Small~\cite{mobilenetv3}   & convolucional para dispositivos con recursos limitados & Pequeño \\
+ResNet-18~\cite{resnet}                & residual                                     & Mediano \\
+ResNet-50                             & residual profunda, la misma familia          & Grande  \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}\small
+\begin{tabular}{@{} l l l l @{}}
+\toprule
+\textbf{Conjunto} & \textbf{Tarea} & \textbf{Detalle} & \textbf{Dónde} \\
+\midrule
+CIFAR-10~\cite{cifar}    & clasificación de imágenes & 60\,000 de $32\times32$, 10 clases  & homogéneas \\
+CIFAR-100~\cite{cifar}   & clasificación de imágenes & 60\,000 de $32\times32$, 100 clases & homogéneas \\
+California Housing       & \textbf{regresión tabular} & ---                                 & E05--E06 \\
+MNIST~\cite{mnist}, Imagenette & clasificación de imágenes & ---                            & heterogéneas \\
+SST-2~\cite{sst2}, WikiText~\cite{wikitext} & texto     & ---                               & heterogéneas \\
+\bottomrule
+\end{tabular}
+\end{center}
 
 La métrica de calidad es el \emph{accuracy} sobre el conjunto de validación, y
 la pérdida correspondiente a cada tarea; las métricas de ejecución ---tiempo,
@@ -154,13 +176,19 @@ E15 & MobileNetV3-S    & CIFAR-100     & HPO      &  9 & 10 & Pequeño \\
     & VGG16+CBAM         & Imagenette & &   &  10 & \\
 \hline
 \end{tabular}
-\caption{Experimentos E01--E17. $K$: tamaño del comité, número de \emph{folds} o
-número de \emph{trials} HPO; en E16--E17, número de modelos del grupo, cada uno
-con su propio presupuesto de épocas. La clase de tamaño
-se define por cantidad de parámetros ---pequeño por debajo de un millón, grande
-por encima de diez, mediano entre los dos---, y las tres quedan separadas
-también por el pico de VRAM medido de un trabajo aislado: 20--97\,MB, 229\,MB y
-443--446\,MB respectivamente.}
+\caption{Experimentos E01--E17, columna por columna.
+\textbf{Exp.}: identificador; E01--E15 corren en la T4 con una fila cada uno,
+E16--E17 en la L4 con una fila por sub-modelo.
+\textbf{Modelo}/\textbf{\emph{Dataset}}: el par que entrena cada trabajo.
+\textbf{Tipo}: ensamble, validación cruzada, búsqueda de hiperparámetros o
+multi-modelo.
+\textbf{$K$}: tamaño del comité, número de \emph{folds} o de \emph{trials}; en
+E16--E17, cuántos modelos tiene el grupo.
+\textbf{Épocas}: el presupuesto de cada trabajo, de 5 a 20 en E01--E15 y uno por
+sub-modelo en E16--E17, de 5 a 120.
+\textbf{Tamaño}: clase por cantidad de parámetros ---pequeño por debajo de dos
+millones, grande por encima de veinte, mediano entre los dos---; «Heterog.»
+marca a los grupos que mezclan clases.}
 \label{tab:experiments}
 \end{table}
 
@@ -452,7 +480,8 @@ disponible, porque cada \emph{fold} entrena sobre su propia partición, y con é
 va la ventaja del Modelo Unificado: sin compilar, MPS lidera los cinco
 experimentos ---entre $1.31\times$ en E08 y $2.48\times$ en E09---, con Ray a
 distancia indistinguible de la variabilidad entre corridas en E07 y E09 y algo
-por detrás en los otros tres, y el Modelo Unificado entre $1.04$ y $1.67\times$.
+por detrás en los otros tres, y el Modelo Unificado entre $1.04$ y
+$1.67\times$ (Figura~\ref{fig:speedup_cv}).
 
 \begin{figure}[!htbp]
     \centering
@@ -797,8 +826,8 @@ en E03 con compilación--- son un artefacto del asignador de memoria. La
 ejecución secuencial recorre los $K$ \emph{jobs}
 dentro de un mismo proceso, de modo que la reserva del \emph{caching
 allocator} de PyTorch se arrastra de un \emph{job} al siguiente: lo que se mide
-como pico del \emph{baseline} no es la huella de un modelo aislado sino la marca de
-agua del proceso completo. Es una cota conservadora, no un error, pero explica
+como pico del \emph{baseline} no es la huella de un modelo aislado sino el
+máximo que el proceso completo llegó a reservar. Es una cota conservadora, no un error, pero explica
 que una estrategia concurrente pueda quedar marginalmente por debajo.
 
 La medición es muestreada y del dispositivo entero
@@ -1898,7 +1927,7 @@ sub-modelos de un grupo y cuánto de ese trabajo puede compartirse ---el context
 grafo compilado---. Donde se comparte mucho gana el Modelo Unificado; donde no
 se comparte nada, el mecanismo que menos coordina, que es MPS; y HPO se sale
 del eje porque allí la palanca no es cómo se ejecuta el trabajo sino cuánto
-trabajo se ejecuta. Cuánto aporta cada una de esas tres formas de compartir por
+trabajo se ejecuta. Cuánto aporta cada una de esas tres formas por
 separado es algo que este trabajo no separa: la ablación mide las extensiones
-sobre el contexto unificado, no el contexto unificado mismo, que está presente
-en todas sus configuraciones.
+sobre el contexto unificado, no el contexto mismo, presente en todas sus
+configuraciones.

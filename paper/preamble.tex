@@ -79,7 +79,10 @@
 % partición cubren los nombres; el \emergencystretch le da a TeX una pasada más
 % con las palabras algo más separadas, que es lo que resuelve los desbordes de
 % pocos puntos sin que se note.
-\hyphenation{Uni-fied-NN Multi-Pro-cess func-tion-al Py-Torch}
+% «Figu-\nra 4.2» parte el rótulo de una referencia cruzada y se lee pésimo;
+% Figura, Tabla y Sección entran acá sin guiones para que no se corten.
+\hyphenation{Uni-fied-NN Multi-Pro-cess func-tion-al Py-Torch
+             Figura Figuras Tabla Tablas Seccion Secciones}
 \emergencystretch=3em
 
 \usepackage{fancyhdr}
@@ -95,6 +98,12 @@
 
 % M: Tabla en vez de Cuadro
 \usepackage[spanish,es-noshorthands,es-tabla]{babel}
+
+% Las mismas excepciones de partición, pero registradas contra los patrones del
+% español: un \hyphenation antes de babel queda en el idioma anterior y no las
+% aplica al cuerpo del documento, que es español.
+\babelhyphenation[spanish]{Uni-fied-NN Multi-Pro-cess func-tion-al Py-Torch
+                            Figura Figuras Tabla Tablas}
 
 \usepackage{xargs} % Use more than one optional parameter in a new commands
 
