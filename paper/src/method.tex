@@ -145,9 +145,11 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   \fill[gray!25] (2.0, 2.875) rectangle (3.2, 3.525);
   \draw[gray!55, thin] (2.0, 2.875) rectangle (3.2, 3.525);
 
-  % Barrera: línea + etiqueta por encima de la línea, fuera de las cajas
-  \draw[dashed, line width=1.2pt] (3.2, 2.85) -- (3.2, 5.65);
-  \node[above, font=\small] at (3.2, 5.62) {barrera};
+  % Barrera: línea + etiqueta por encima de la línea, fuera de las cajas.
+  % El rojo es el acento de «acá se corta trabajo», y lo comparte con la poda
+  % de la Figura~\ref{fig:ray-modes}: son los dos únicos usos del color.
+  \draw[dashed, red!55, line width=1.2pt] (3.2, 2.85) -- (3.2, 5.65);
+  \node[above, font=\small, red!65] at (3.2, 5.62) {barrera};
 
   % Segunda tanda
   \node[jb, minimum width=2.0cm] at (3.2, 5.2) {Job 4};
@@ -325,9 +327,11 @@ el tipo de carga, por razones que responden a la naturaleza de cada \emph{worklo
   \draw[arr] (tk.east) to[out=0, in=180] ([yshift=-2.2mm]tune.west);
   \draw[arr] (tune.east) -- (r2.west);
 
-  % Poda: lo único que distingue a (b) de (a), y por eso sale del planificador
-  \draw[arr, dashed] (tune.south) -- ++(0,-1.05)
-    node[below, font=\normalsize, align=center] {poda\\temprana};
+  % Poda: lo único que distingue a (b) de (a), y por eso sale del planificador.
+  % Rojo, como la barrera de la Figura~\ref{fig:mps-pool}: las dos marcan
+  % trabajo que se descarta.
+  \draw[arr, red!55, dashed] (tune.south) -- ++(0,-1.05)
+    node[below, font=\normalsize, red!65, align=center] {poda\\temprana};
 
   \end{tikzpicture}
   \caption{Dos modos de operación de la estrategia Ray. En (a), todos los
