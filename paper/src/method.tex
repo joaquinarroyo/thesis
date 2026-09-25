@@ -585,39 +585,49 @@ tres carencias.
   \centering
   \begin{tikzpicture}[
     >=Stealth,
-    % \small en todo salvo la clave, que es una tupla literal y en cuerpo
-    % mayor no entraría en la caja de 16 cm
-    font=\small,
-    job/.style={draw, rounded corners=2pt, minimum width=3.5cm, minimum height=0.55cm,
-                fill=blue!20},
-    keynode/.style={draw, dashed, rounded corners=2pt, minimum width=5.6cm,
-                    minimum height=0.55cm, fill=gray!25, font=\scriptsize\ttfamily},
-    bucketnode/.style={draw, semithick, rounded corners=2pt, minimum width=2.6cm,
-                       minimum height=1.05cm, fill=green!22, align=center},
-    coltitle/.style={font=\bfseries\small},
-    arrfig/.style={->, >=Stealth, line width=0.8pt}
+    % Cuerpo real en todo, incluida la clave: partida en dos renglones entra
+    % en la caja de 16 cm, y de corrido no.
+    font=\normalsize,
+    job/.style={draw, rounded corners=2pt, fill=blue!20,
+                minimum width=4.4cm, minimum height=0.80cm},
+    keynode/.style={draw, dashed, rounded corners=2pt, fill=gray!25,
+                    minimum width=5.4cm, minimum height=1.30cm,
+                    font=\normalsize\ttfamily, align=center},
+    bucketnode/.style={draw, rounded corners=2pt, fill=green!22,
+                       minimum width=2.9cm, minimum height=1.30cm, align=center},
+    coltitle/.style={font=\bfseries\normalsize},
+    % el mismo trazo, la misma punta y la misma curva que la
+    % Figura~\ref{fig:ray-modes}
+    arr/.style={->, >=Stealth, line width=0.9pt}
   ]
-    \node[coltitle] at (0,    1.55) {Jobs};
-    \node[coltitle] at (5.6,  1.55) {Clave de homogeneidad};
-    \node[coltitle] at (11.4, 1.55) {Buckets};
+    % job  x=0.00  (ancho 4.4 → este  2.20)
+    % key  x=6.30  (ancho 5.4 → oeste 3.60)   hueco = 1.40
+    % buck x=11.85 (ancho 2.9 → oeste 10.40)  hueco = 1.40
+    \node[coltitle] at (0,     2.20) {Jobs};
+    \node[coltitle] at (6.30,  2.20) {Clave de homogeneidad};
+    \node[coltitle] at (11.85, 2.20) {Buckets};
 
-    \node[job] (j1) at (0,  0.70) {Job 1: lr=$10^{-4}$, $B$=64};
-    \node[job] (j2) at (0,  0.00) {Job 2: lr=$10^{-3}$, $B$=64};
-    \node[job] (j3) at (0, -1.10) {Job 3: lr=$10^{-4}$, $B$=128};
-    \node[job] (j4) at (0, -1.80) {Job 4: lr=$10^{-3}$, $B$=128};
+    \node[job] (j1) at (0,  1.20) {Job 1: lr=$10^{-4}$, $B$=64};
+    \node[job] (j2) at (0,  0.20) {Job 2: lr=$10^{-3}$, $B$=64};
+    \node[job] (j3) at (0, -1.30) {Job 3: lr=$10^{-4}$, $B$=128};
+    \node[job] (j4) at (0, -2.30) {Job 4: lr=$10^{-3}$, $B$=128};
 
-    \node[keynode] (k1) at (5.6,  0.35) {(CIFAR-10, RN18, $B$=64, cls, amp, SGD)};
-    \node[keynode] (k2) at (5.6, -1.45) {(CIFAR-10, RN18, $B$=128, cls, amp, SGD)};
+    % el corte cae después del $B$, que es el campo que separa a los dos
+    % buckets: queda alineado entre las dos cajas
+    \node[keynode] (k1) at (6.30,  0.70) {(CIFAR-10, RN18, $B$=64,\\cls, amp, SGD)};
+    \node[keynode] (k2) at (6.30, -1.80) {(CIFAR-10, RN18, $B$=128,\\cls, amp, SGD)};
 
-    \node[bucketnode] (b1) at (11.4,  0.35) {\textbf{Bucket 0}\\($K{=}2$)};
-    \node[bucketnode] (b2) at (11.4, -1.45) {\textbf{Bucket 1}\\($K{=}2$)};
+    \node[bucketnode] (b1) at (11.85,  0.70) {\textbf{Bucket 0}\\($K{=}2$)};
+    \node[bucketnode] (b2) at (11.85, -1.80) {\textbf{Bucket 1}\\($K{=}2$)};
 
-    \draw[arrfig] (j1.east) to[out=0, in=180] (k1.west);
-    \draw[arrfig] (j2.east) to[out=0, in=180] (k1.west);
-    \draw[arrfig] (j3.east) to[out=0, in=180] (k2.west);
-    \draw[arrfig] (j4.east) to[out=0, in=180] (k2.west);
-    \draw[arrfig] (k1.east) to[out=0, in=180] (b1.west);
-    \draw[arrfig] (k2.east) to[out=0, in=180] (b2.west);
+    % convergen sobre el eje central de la clave; a mayor separación las dos
+    % puntas se leen como destinos distintos y son el mismo
+    \draw[arr] (j1.east) to[out=0, in=180] ([yshift= 1.2mm]k1.west);
+    \draw[arr] (j2.east) to[out=0, in=180] ([yshift=-1.2mm]k1.west);
+    \draw[arr] (j3.east) to[out=0, in=180] ([yshift= 1.2mm]k2.west);
+    \draw[arr] (j4.east) to[out=0, in=180] ([yshift=-1.2mm]k2.west);
+    \draw[arr] (k1.east) -- (b1.west);
+    \draw[arr] (k2.east) -- (b2.west);
   \end{tikzpicture}
   \caption{Formación de \emph{buckets}: los \emph{jobs} se agrupan por clave de
     homogeneidad, y la figura muestra los dos casos. Los que difieren solo en
