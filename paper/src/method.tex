@@ -890,23 +890,25 @@ la cantidad de lanzamientos que cada \emph{stream} debe encolar.
 
 \begin{figure}[!htbp]
   \centering
-  \resizebox{\linewidth}{!}{%
+  % Cuerpo real, como el resto de los esquemas: la leyenda baja al pie en lugar
+  % de ir a la derecha, que es lo que liberaba el ancho que pedía el escalado.
   \begin{tikzpicture}[
     >=Stealth,
-    font=\scriptsize,
-    kf/.style={draw, rounded corners=2pt, fill=blue!20,   minimum height=0.55cm,
+    font=\normalsize,
+    kf/.style={draw, rounded corners=2pt, fill=blue!20,   minimum height=0.62cm,
                inner sep=2pt, anchor=west},
-    kb/.style={draw, rounded corners=2pt, fill=orange!25, minimum height=0.55cm,
+    kb/.style={draw, rounded corners=2pt, fill=orange!25, minimum height=0.62cm,
                inner sep=2pt, anchor=west},
-    ko/.style={draw, rounded corners=2pt, fill=green!22,  minimum height=0.55cm,
+    ko/.style={draw, rounded corners=2pt, fill=green!22,  minimum height=0.62cm,
                inner sep=2pt, anchor=west},
-    rowlbl/.style={font=\scriptsize, anchor=east},
-    sectitle/.style={font=\bfseries\footnotesize, anchor=west}
+    rowlbl/.style={font=\small, anchor=east},
+    sectitle/.style={font=\bfseries\small, anchor=west}
   ]
-    \node[sectitle] at (-2.8, 2.8) {Paper: \emph{default stream} (kernels serializados)};
-    \node[rowlbl]   at (0,    1.2) {stream:};
+    % ===================== (a) el paper: todo en la default stream ============
+    \node[sectitle] at (-2.30, 3.30) {Paper: \emph{default stream} (\emph{kernels} serializados)};
+    \node[rowlbl]   at (-0.10, 1.70) {stream:};
 
-    \node[kf, minimum width=0.8cm] (s1a) at (0.1, 1.2) {$F_A$};
+    \node[kf, minimum width=0.8cm] (s1a) at (0.1, 1.70) {$F_A$};
     \node[kb, minimum width=1.0cm] (s1b) at ($(s1a.east)$) {$B_A$};
     \node[ko, minimum width=0.5cm] (s1c) at ($(s1b.east)$) {$O_A$};
     \node[kf, minimum width=1.1cm] (s1d) at ($(s1c.east)$) {$F_B$};
@@ -916,40 +918,43 @@ la cantidad de lanzamientos que cada \emph{stream} debe encolar.
     \node[kb, minimum width=1.2cm] (s1h) at ($(s1g.east)$) {$B_C$};
     \node[ko, minimum width=0.5cm] (s1i) at ($(s1h.east)$) {$O_C$};
 
-    \draw[->] (0, 0.65) -- (10.3, 0.65) node[right]{tiempo};
+    \draw[thick, |-|] (0.1, 2.45) -- (s1i.east |- 0,2.45);
+    \node[font=\small, above] at ($(0.1, 2.45)!0.5!(s1i.east |- 0,2.45)$) {$T_{\text{seq}}$};
 
-    \node[sectitle] at (-2.8, 0.0) {Esta impl.: un \emph{ambient stream} por bucket (kernels solapados)};
-    \node[rowlbl]   at (0, -0.8) {stream $A$:};
-    \node[rowlbl]   at (0, -1.4) {stream $B$:};
-    \node[rowlbl]   at (0, -2.0) {stream $C$:};
+    \draw[->] (0, 1.10) -- (10.3, 1.10) node[right, font=\small]{tiempo};
 
-    \node[kf, minimum width=0.8cm] (a1) at (0.1, -0.8) {$F_A$};
+    % ===================== (b) esta impl.: un stream por bucket ===============
+    \node[sectitle] at (-2.30, 0.35) {Esta impl.: un \emph{ambient stream} por \emph{bucket} (solapados)};
+    \node[rowlbl]   at (-0.10, -0.55) {stream $A$:};
+    \node[rowlbl]   at (-0.10, -1.25) {stream $B$:};
+    \node[rowlbl]   at (-0.10, -1.95) {stream $C$:};
+
+    \node[kf, minimum width=0.8cm] (a1) at (0.1, -0.55) {$F_A$};
     \node[kb, minimum width=1.0cm] (a2) at ($(a1.east)$) {$B_A$};
     \node[ko, minimum width=0.5cm] (a3) at ($(a2.east)$) {$O_A$};
 
-    \node[kf, minimum width=1.1cm] (b1) at (0.3, -1.4) {$F_B$};
+    \node[kf, minimum width=1.1cm] (b1) at (0.3, -1.25) {$F_B$};
     \node[kb, minimum width=1.4cm] (b2) at ($(b1.east)$) {$B_B$};
     \node[ko, minimum width=0.5cm] (b3) at ($(b2.east)$) {$O_B$};
 
-    \node[kf, minimum width=1.0cm] (c1) at (0.6, -2.0) {$F_C$};
+    \node[kf, minimum width=1.0cm] (c1) at (0.6, -1.95) {$F_C$};
     \node[kb, minimum width=1.2cm] (c2) at ($(c1.east)$) {$B_C$};
     \node[ko, minimum width=0.5cm] (c3) at ($(c2.east)$) {$O_C$};
 
-    \draw[->] (0, -2.55) -- (10.3, -2.55) node[right]{tiempo};
+    \draw[->] (0, -2.55) -- (10.3, -2.55) node[right, font=\small]{tiempo};
 
-    \draw[thick, |-|] (0.1, 1.85)  -- (s1i.east |- 0,1.85);
-    \node[font=\scriptsize, above] at ($(0.1, 1.85)!0.5!(s1i.east |- 0,1.85)$) {$T_{\text{seq}}$};
+    \draw[thick, |-|] (0.1, -3.05) -- (c3.east |- 0,-3.05);
+    \node[font=\small, below] at ($(0.1, -3.05)!0.5!(c3.east |- 0,-3.05)$)
+      {$T_{\text{ovlp}} < T_{\text{seq}}$};
 
-    \draw[thick, |-|] (0.1, -2.95) -- (c3.east |- 0,-2.95);
-    \node[font=\scriptsize, below] at ($(0.1, -2.95)!0.5!(c3.east |- 0,-2.95)$) {$T_{\text{ovlp}} < T_{\text{seq}}$};
-
-    \node[kf, minimum width=0.4cm] at (11.5,  1.0) {};
-    \node[font=\scriptsize, anchor=west] at (12.0,  1.0) {Forward};
-    \node[kb, minimum width=0.4cm] at (11.5,  0.4) {};
-    \node[font=\scriptsize, anchor=west] at (12.0,  0.4) {Backward};
-    \node[ko, minimum width=0.4cm] at (11.5, -0.2) {};
-    \node[font=\scriptsize, anchor=west] at (12.0, -0.2) {Optim};
-  \end{tikzpicture}}
+    % ===================== leyenda, al pie y en una fila =====================
+    \node[kf, minimum width=0.45cm] at (0.10, -4.20) {};
+    \node[font=\small, anchor=west] at (0.70, -4.20) {\emph{Forward}};
+    \node[kb, minimum width=0.45cm] at (3.10, -4.20) {};
+    \node[font=\small, anchor=west] at (3.70, -4.20) {\emph{Backward}};
+    \node[ko, minimum width=0.45cm] at (6.50, -4.20) {};
+    \node[font=\small, anchor=west] at (7.10, -4.20) {\emph{Optim}};
+  \end{tikzpicture}
   \caption{Solapamiento \emph{inter-bucket} mediante \emph{ambient streams}, esquemático: el
     \emph{paper} serializa todos los \emph{kernels} en el default \emph{stream}; esta
     implementación asigna un \emph{stream} propio a cada \emph{bucket}, que el planificador
@@ -1021,12 +1026,12 @@ despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$
   \centering
   \begin{tikzpicture}[
     >=Stealth,
-    font=\small,
-    inp/.style={draw, rounded corners=2pt, minimum width=3.0cm, minimum height=0.60cm,
+    font=\normalsize,
+    inp/.style={draw, rounded corners=2pt, minimum width=3.4cm, minimum height=0.60cm,
                 fill=blue!20},
     op/.style={draw, rounded corners=2pt, minimum width=1.8cm, minimum height=2.20cm,
-               fill=orange!25, font=\small\ttfamily, align=center},
-    outn/.style={draw, rounded corners=2pt, minimum width=3.2cm, minimum height=0.60cm,
+               fill=orange!25, font=\normalsize\ttfamily, align=center},
+    outn/.style={draw, rounded corners=2pt, minimum width=3.6cm, minimum height=0.60cm,
                  fill=green!22},
   ]
     % inp  x=0.0 (ancho 3.0 → este 1.5)
@@ -1036,16 +1041,16 @@ despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$
     \node[inp] (yall)  at (0,  0.05) {$y \in \mathbb{R}^{K\times B}$};
     \node[inp] (mall)  at (0, -0.75) {$m \in \{0,1\}^K$};
 
-    \node[op] (lk) at (4.2, 0.05) {fused\\loss};
+    \node[op] (lk) at (4.8, 0.05) {fused\\loss};
 
-    \node[outn] (Lours) at (8.4, 0.05) {$\mathcal{L} = \sum_i m_i \mathcal{L}_i$};
+    \node[outn] (Lours) at (9.6, 0.05) {$\mathcal{L} = \sum_i m_i \mathcal{L}_i$};
 
     \draw[->] (yhall.east) -- (lk.west |- yhall.east);
     \draw[->] (yall.east)  -- (lk.west |- yall.east);
     \draw[->] (mall.east)  -- (lk.west |- mall.east);
     \draw[->] (lk.east) -- (Lours.west);
 
-    \node[font=\small\itshape] at (4.2, -1.65)
+    \node[font=\normalsize\itshape] at (4.8, -1.90)
       {forma estática $K{\times}B$ aunque $m_i{=}0$ — compatible con CUDA~Graphs};
   \end{tikzpicture}
   \caption{Pérdida fusionada: las $K$ pérdidas se calculan en un único \emph{kernel}.

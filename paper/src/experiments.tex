@@ -150,41 +150,41 @@ dos últimos reproducen las cargas heterogéneas del trabajo de referencia.
 \begin{table}[!htbp]
 \centering
 \small
-\begin{tabular}{llllrrl}
-\hline
+\begin{tabular}{@{} l l l l r r l @{}}
+\toprule
 \textbf{Exp.} & \textbf{Modelo} & \textbf{\emph{Dataset}} & \textbf{Tipo} &
 \textbf{$K$} & \textbf{Épocas} & \textbf{Tamaño} \\
-\hline
+\midrule
 E01 & ResNet-18        & CIFAR-10      & Ensamble &  3 & 10 & Mediano \\
 E02 & ResNet-18        & CIFAR-10      & Ensamble &  7 & 10 & Mediano \\
 E03 & ResNet-50        & CIFAR-100     & Ensamble &  2 & 15 & Grande  \\
 E04 & ResNet-50        & CIFAR-100     & Ensamble &  5 & 15 & Grande  \\
 E05 & MLP              & Cal.~Housing  & Ensamble &  5 & 20 & Pequeño \\
 E06 & MLP              & Cal.~Housing  & Ensamble & 15 & 20 & Pequeño \\
-\hline
+\midrule
 E07 & MobileNetV3-S    & CIFAR-10      & CV       &  3 &  5 & Pequeño \\
 E08 & ResNet-18        & CIFAR-100     & CV       &  3 &  5 & Mediano \\
 E09 & MobileNetV3-S    & CIFAR-100     & CV       &  5 &  8 & Pequeño \\
 E10 & ResNet-18        & CIFAR-10      & CV       &  5 &  8 & Mediano \\
 E11 & ResNet-50        & CIFAR-100     & CV       &  5 &  5 & Grande  \\
-\hline
+\midrule
 E12 & ResNet-18        & CIFAR-10      & HPO      &  6 &  5 & Mediano \\
 E13 & ResNet-50        & CIFAR-10      & HPO      &  6 &  5 & Grande  \\
 E14 & SimpleCNN        & CIFAR-10      & HPO      &  8 & 10 & Pequeño \\
 E15 & MobileNetV3-S    & CIFAR-100     & HPO      &  9 & 10 & Pequeño \\
-\hline
+\midrule
 \multirow{3}{*}{E16}
     & LeNet              & MNIST      & \multirow{3}{*}{Multi-modelo}
     & \multirow{3}{*}{3} &  20 & \multirow{3}{*}{Heterog.} \\
     & ResNet-18          & CIFAR-10   & &   & 100 & \\
     & ResNet-50          & CIFAR-100  & &   & 120 & \\
-\hline
+\midrule
 \multirow{3}{*}{E17}
     & Transformer        & WikiText   & \multirow{3}{*}{Multi-modelo}
     & \multirow{3}{*}{3} &  10 & \multirow{3}{*}{Heterog.} \\
     & XLM-RoBERTa        & SST-2      & &   &   5 & \\
     & VGG16+CBAM         & Imagenette & &   &  10 & \\
-\hline
+\bottomrule
 \end{tabular}
 \caption{Experimentos E01--E17, columna por columna.
 \textbf{Exp.}: identificador; E01--E15 corren en la T4 con una fila cada uno,
@@ -912,7 +912,7 @@ es el costo fijo de la vectorización repartido entre solo dos sub-modelos.
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.82\textwidth]{tradeoff_profile_vram.png}
+    \includegraphics[width=0.92\textwidth]{tradeoff_profile_vram.png}
     \caption{Perfil acumulado de la memoria: para cada factor del eje
     horizontal, la fracción de las treinta corridas en las que la estrategia se
     mantiene por debajo de él respecto del \emph{baseline} secuencial de su
@@ -1474,58 +1474,50 @@ corresponde al Modelo Unificado base sin ninguna optimización adicional
 
 \begin{figure}[!htbp]
 \centering
-\resizebox{\linewidth}{!}{%
+% Coordenadas apretadas para que entre en la caja de 16 cm sin escalar: con
+% \resizebox la letra bajaba a 8 pt y era la única figura del capítulo fuera
+% del cuerpo real.
 \begin{tikzpicture}[
+  >=Stealth, font=\normalsize,
   trunk/.style={rectangle, draw, fill=gray!12, rounded corners=2pt,
-                minimum width=3.0cm, minimum height=1.8cm, align=center},
+                minimum width=2.8cm, minimum height=1.5cm, align=center},
   snode/.style={rectangle, draw, fill=branchstreamsfill, rounded corners=2pt,
-                minimum width=3.4cm, minimum height=1.8cm, align=center},
+                minimum width=3.0cm, minimum height=1.5cm, align=center},
   cnode/.style={rectangle, draw, fill=branchcompilefill, rounded corners=2pt,
-                minimum width=3.4cm, minimum height=1.8cm, align=center},
-  arr/.style={->, >=Stealth, line width=1.4pt},
-  elabel/.style={font=\small\ttfamily, fill=white, inner sep=2.5pt}
+                minimum width=3.0cm, minimum height=1.5cm, align=center},
+  arr/.style={->, >=Stealth, line width=0.9pt},
+  elabel/.style={font=\small\ttfamily, fill=white, inner sep=2pt}
 ]
 
 \node[trunk] (base) at (0,0)
-  {\textbf{Baseline}\\[4pt]\scriptsize\textit{sin extensiones}};
+  {\textbf{Baseline}\\[2pt]\scriptsize\textit{sin extensiones}};
+\node[trunk, minimum width=2.4cm] (vmap) at (3.9,0)
+  {\textbf{Vmap}\\[2pt]\scriptsize vmap};
 
-\node[trunk] (vmap) at (4.5,0)
-  {\textbf{Vmap}\\[4pt]\scriptsize vmap};
+\node[snode] (streams) at (8.0, 2.40)
+  {\textbf{Streams}\\[2pt]\scriptsize vmap$\,\cdot\,$streams};
+\node[snode, fill=branchstreamsfilldark, minimum width=3.2cm] (sfl) at (12.4, 2.40)
+  {\textbf{Fused loss}\\[2pt]\scriptsize vmap$\,\cdot\,$streams$\,\cdot\,$fl};
 
-\node[snode] (streams) at (10, 3.2)
-  {\textbf{Streams}\\[4pt]\scriptsize vmap$\,\cdot\,$streams};
+\node[cnode] (compile) at (8.0,-2.40)
+  {\textbf{Compile}\\[2pt]\scriptsize vmap$\,\cdot\,$compile};
+\node[cnode, fill=branchcompilefilldark, minimum width=3.2cm] (dfl) at (12.4,-2.40)
+  {\textbf{Fused loss}\\[2pt]\scriptsize vmap$\,\cdot\,$compile$\,\cdot\,$fl};
 
-\node[snode, fill=branchstreamsfilldark] (sfl) at (17, 3.2)
-  {\textbf{Fused loss}\\[4pt]%
-   \scriptsize vmap$\,\cdot\,$streams$\,\cdot\,$fl};
-
-\node[cnode] (compile) at (10,-3.2)
-  {\textbf{Compile}\\[4pt]\scriptsize vmap$\,\cdot\,$compile};
-
-\node[cnode, fill=branchcompilefilldark] (dfl) at (17,-3.2)
-  {\textbf{Fused loss}\\[4pt]%
-   \scriptsize vmap$\,\cdot\,$compile$\,\cdot\,$fl};
-
-\draw[arr] (base) -- (vmap)
-  node[elabel, above, midway] {+vmap};
+\draw[arr] (base) -- (vmap) node[elabel, above, midway] {+vmap};
 
 \draw[arr] (vmap.north east) -- (streams.west)
   node[elabel, above, sloped, midway] {+streams};
-\draw[arr] (streams) -- (sfl)
-  node[elabel, above, midway] {+fl};
+\draw[arr] (streams) -- (sfl) node[elabel, above, midway] {+fl};
 
 \draw[arr] (vmap.south east) -- (compile.west)
   node[elabel, below, sloped, midway] {+compile};
-\draw[arr] (compile) -- (dfl)
-  node[elabel, below, midway] {+fl};
+\draw[arr] (compile) -- (dfl) node[elabel, below, midway] {+fl};
 
-\node[branchstreams, font=\normalsize\bfseries\itshape] at (13.5, 4.6)
-  {Rama streams};
-\node[branchcompile, font=\normalsize\bfseries\itshape] at (13.5,-4.6)
-  {Rama compile};
+\node[branchstreams, font=\small\bfseries\itshape] at (10.2, 3.75) {Rama streams};
+\node[branchcompile, font=\small\bfseries\itshape] at (10.2,-3.75) {Rama compile};
 
-\end{tikzpicture}%
-}
+\end{tikzpicture}
 \caption{Configuraciones del estudio de ablación del Modelo Unificado. Las
   dos ramas son mutuamente excluyentes; \emph{fl} (\emph{fused loss}) cierra ambas.
   La configuración terminal de cada rama va en el tono oscuro de su propia rama,
@@ -1540,7 +1532,8 @@ cada fila lleva activado todo lo de sus ancestros, de modo que el aporte propio
 de una extensión es el cociente contra la fila de la que cuelga.
 \emph{Vmap}: vectorización por lote; \emph{Streams}: \emph{streams} CUDA
 independientes por modelo; \emph{fl}: pérdida fusionada; \emph{Compile}:
-\texttt{torch.compile} activado.}
+\texttt{torch.compile} activado. Las configuraciones son las de la
+Figura~\ref{fig:ablation-tree}, y la sangría reproduce sus dos ramas.}
 \label{tab:ablation}
 \input{src/table_ablation.tex}
 \end{table}
