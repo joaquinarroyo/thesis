@@ -516,8 +516,9 @@ compilar un único grafo que cubre los $K$ sub-modelos amortiza el
 la vez y compilan en paralelo, de modo que ninguno alcanza a aprovechar lo que
 compilaron los demás.
 El caso más nítido es E09, donde MPS y Ray bajan de $2.48$ y $2.46$ a $1.88$ y
-$1.84\times$ mientras el Modelo Unificado sube de $1.67$ a $2.99\times$: el
-compilador aprovecha que los cinco \emph{folds} repiten el mismo grafo.
+$1.84\times$ mientras el Modelo Unificado sube de $1.67$ a $2.99\times$
+(Tabla~\ref{tab:base_cv}): el compilador aprovecha que los cinco \emph{folds}
+repiten el mismo grafo.
 El rango de esos cinco cruza el $1\times$:
 liderar entre las configuraciones compiladas no es ganarle al secuencial que
 no compila. En E10 y E11 compilar mejora el tiempo absoluto de \emph{las
@@ -527,7 +528,8 @@ tres por debajo del secuencial sin compilar, y el $0.81\times$ y el
 $0.94\times$ del Modelo Unificado son el mejor de cuatro resultados malos. Lo
 que decide de qué lado cae cada experimento es si las épocas son lo bastante
 largas como para recuperar el \emph{warm-up} que queda
-(Figuras~\ref{fig:speedup_ensemble} y~\ref{fig:speedup_cv}).
+(Figuras~\ref{fig:speedup_ensemble} y~\ref{fig:speedup_cv}, con los números
+detrás en la Tabla~\ref{tab:base_cv}).
 % -----------------------------------------------------------------------
 
 \subsubsection{Búsqueda de hiperparámetros}
@@ -585,13 +587,14 @@ MPS queda segundo con $1.41$--$2.44\times$ sin compilación, por delante del
 Modelo Unificado en los cuatro experimentos.
 
 El \emph{speedup} favorece a Ray por hacer menos trabajo, y la columna
-\textbf{Thr.} lo corrige. Sin compilar, MPS procesa más muestras por segundo
+\textbf{Thr.} de la Tabla~\ref{tab:hpo} lo corrige. Sin compilar, MPS procesa más muestras por segundo
 que Ray con su mejor planificador en los cuatro experimentos ---7.3k contra
 6.0k en E12--- pese a terminar después. Dentro del propio Ray el
 \emph{throughput} casi no se mueve entre FIFO y ASHA (10.0k contra 9.7k en E14)
 mientras el tiempo cae entre un 18 y un 30\,\%: el planificador cambia cuánto trabajo se
 ejecuta, no a qué ritmo. Bajo estos despliegues Ray termina después que MPS a
-igualdad de trabajo; lo que lo pone primero es la poda.
+igualdad de trabajo; lo que lo pone primero es la poda, y es la distancia que
+separa las dos mitades de la Figura~\ref{fig:speedup_hpo}.
 
 \textbf{El Modelo Unificado obtiene sus peores resultados aquí}
 ($1.06$--$1.23\times$ sin compilación). La causa es estructural y no
@@ -1462,7 +1465,8 @@ se descarta trabajo, y explica que sus cifras no coincidan con las de
 \S\ref{sec:exp:hpo}, donde Ray aparece con su planificador más rápido.
 
 La Tabla~\ref{tab:ablation} detalla el aporte de cada componente del Modelo
-Unificado mediante una ablación incremental. La configuración \emph{Baseline}
+Unificado mediante una ablación incremental, y sus filas son las ramas de la
+Figura~\ref{fig:ablation-tree}. La configuración \emph{Baseline}
 corresponde al Modelo Unificado base sin ninguna optimización adicional
 (Figura~\ref{fig:ablation-tree}).
 
