@@ -866,11 +866,14 @@ equivalencia con los $K$ entrenamientos por separado
   \centering
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
-    ent/.style={draw, fill=green!22, minimum width=1.55cm, minimum height=0.56cm,
-                inner sep=0pt, font=\small},
-    per/.style={draw, fill=orange!25, minimum width=1.35cm, minimum height=0.56cm,
-                inner sep=0pt, font=\small},
-    sal/.style={draw, fill=blue!20, minimum height=0.56cm, inner sep=3pt, font=\small},
+    % misma gramática que el resto: esquinas de 2 pt, entrada azul, operador
+    % naranja y salida verde, como en la Figura~\ref{fig:diag-loss}, que es su par
+    ent/.style={draw, rounded corners=2pt, fill=blue!20, minimum width=1.55cm,
+                minimum height=0.56cm, inner sep=0pt, font=\small},
+    per/.style={draw, rounded corners=2pt, fill=orange!25, minimum width=1.55cm,
+                minimum height=0.56cm, inner sep=0pt, font=\small},
+    sal/.style={draw, rounded corners=2pt, fill=green!22, minimum height=0.56cm,
+                inner sep=3pt, font=\small},
     ttl/.style={font=\bfseries\small},
     pts/.style={font=\small, text=black!70, inner sep=0pt, anchor=center},
     fl/.style={->, line width=0.9pt}
@@ -882,7 +885,7 @@ equivalencia con los $K$ entrenamientos por separado
   \foreach \k/\y in {1/3.30, 2/2.55, K/1.30}{
     \node[ent] at (1.15, \y) {$\hat y_\k,\, y_\k$};
     \draw[fl] (1.95, \y) -- (2.45, \y);
-    \node[per] at (3.20, \y) {pérdida};
+    \node[per] at (3.20, \y) {\emph{loss}};
     \draw[fl] (3.90, \y) -- (4.40, \y);
     \node[sal, minimum width=1.05cm] at (4.95, \y) {$\mathcal{L}_\k$};
   }
@@ -898,7 +901,7 @@ equivalencia con los $K$ entrenamientos por separado
 
   \node[ent, minimum width=2.15cm] at (8.05, 2.28) {$\hat Y,\, y$};
   \draw[fl] (9.15, 2.28) -- (9.65, 2.28);
-  \node[per] at (10.40, 2.28) {pérdida};
+  \node[per] at (10.40, 2.28) {\emph{loss}};
   \draw[fl] (11.10, 2.28) -- (11.60, 2.28);
   \node[sal, minimum width=1.95cm] at (12.60, 2.28)
     {$\mathcal{L}=\sum_i \mathcal{L}_i$};

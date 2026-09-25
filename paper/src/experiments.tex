@@ -1496,12 +1496,12 @@ corresponde al Modelo Unificado base sin ninguna optimización adicional
 
 \node[snode] (streams) at (8.0, 2.40)
   {\textbf{Streams}\\[2pt]\scriptsize vmap$\,\cdot\,$streams};
-\node[snode, fill=branchstreamsfilldark, minimum width=3.2cm] (sfl) at (12.4, 2.40)
+\node[snode, minimum width=3.2cm] (sfl) at (12.4, 2.40)
   {\textbf{Fused loss}\\[2pt]\scriptsize vmap$\,\cdot\,$streams$\,\cdot\,$fl};
 
 \node[cnode] (compile) at (8.0,-2.40)
   {\textbf{Compile}\\[2pt]\scriptsize vmap$\,\cdot\,$compile};
-\node[cnode, fill=branchcompilefilldark, minimum width=3.2cm] (dfl) at (12.4,-2.40)
+\node[cnode, minimum width=3.2cm] (dfl) at (12.4,-2.40)
   {\textbf{Fused loss}\\[2pt]\scriptsize vmap$\,\cdot\,$compile$\,\cdot\,$fl};
 
 \draw[arr] (base) -- (vmap) node[elabel, above, midway] {+vmap};
@@ -1519,9 +1519,9 @@ corresponde al Modelo Unificado base sin ninguna optimización adicional
 
 \end{tikzpicture}
 \caption{Configuraciones del estudio de ablación del Modelo Unificado. Las
-  dos ramas son mutuamente excluyentes; \emph{fl} (\emph{fused loss}) cierra ambas.
-  La configuración terminal de cada rama va en el tono oscuro de su propia rama,
-  y en ese tono la marca también la Figura~\ref{fig:ablation}.}
+  dos ramas son mutuamente excluyentes; \emph{fl} (\emph{fused loss}) cierra ambas
+  y va en el color de su rama, el mismo con que las separa la
+  Figura~\ref{fig:ablation}.}
 \label{fig:ablation-tree}
 \end{figure}
 
