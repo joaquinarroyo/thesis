@@ -544,27 +544,37 @@ del dispositivo en lugar de alternarse temporalmente.
   % ---troceada contra entera--- dependía de que el lector las superpusiera.
 
   % ================= (a) sin MPS: un contexto por vez =================
+  % Los cuatro turnos son contiguos y sin huecos: cada bloque de proceso cubre
+  % exactamente el tramo que su contexto ocupa abajo, que es lo que la figura
+  % compara. Los cortes van en 2.6, 5.2 y 7.8.
   \node[ttl] at (-2.35, 5.05) {(a)~Sin MPS: un contexto por vez};
   \node[lbl] at (-0.15, 4.30) {proc.~A};
   \node[lbl] at (-0.15, 3.65) {proc.~B};
   \node[lbl] at (-0.15, 3.00) {proc.~C};
   \node[lbl] at (-0.15, 2.20) {contexto};
 
-  \node[ka, minimum width=2.4cm] at (0,   4.30) {};
-  \node[kb, minimum width=2.4cm] at (2.7, 3.65) {};
-  \node[kc, minimum width=2.4cm] at (5.4, 3.00) {};
-  \node[ka, minimum width=2.4cm] at (8.1, 4.30) {};
+  \node[ka, minimum width=2.6cm] at (0,   4.30) {};
+  \node[kb, minimum width=2.6cm] at (2.6, 3.65) {};
+  \node[kc, minimum width=2.6cm] at (5.2, 3.00) {};
+  \node[ka, minimum width=2.6cm] at (7.8, 4.30) {};
 
-  \draw[sep] (0, 2.62) -- (11.2, 2.62);
+  \draw[sep] (0, 2.62) -- (10.4, 2.62);
 
-  % el dispositivo aloja un contexto por vez: la fila queda troceada
-  \node[ka, minimum width=2.7cm] at (0,   2.20) {};
-  \node[kb, minimum width=2.7cm] at (2.7, 2.20) {};
-  \node[kc, minimum width=2.7cm] at (5.4, 2.20) {};
-  \node[ka, minimum width=2.4cm] at (8.1, 2.20) {};
+  % El dispositivo aloja un contexto por vez. Va como una sola barra ---igual
+  % que la del servidor en (b)--- y lo que la trocea son los colores y las
+  % divisiones, no cuatro cajas sueltas.
+  \begin{scope}
+    \clip[rounded corners=2pt] (0, 1.90) rectangle (10.4, 2.50);
+    \fill[blue!20]   (0,   1.90) rectangle (2.6,  2.50);
+    \fill[green!22]  (2.6, 1.90) rectangle (5.2,  2.50);
+    \fill[orange!25] (5.2, 1.90) rectangle (7.8,  2.50);
+    \fill[blue!20]   (7.8, 1.90) rectangle (10.4, 2.50);
+  \end{scope}
+  \foreach \x in {2.6, 5.2, 7.8}{ \draw (\x, 1.90) -- (\x, 2.50); }
+  \draw[rounded corners=2pt] (0, 1.90) rectangle (10.4, 2.50);
 
-  \draw[ax] (0, 1.70) -- (11.4, 1.70);
-  \node[nota, anchor=west] at (11.5, 1.70) {tiempo};
+  \draw[ax] (0, 1.45) -- (10.6, 1.45);
+  \node[nota, anchor=west] at (10.7, 1.45) {tiempo};
 
   % ================= (b) con MPS: un contexto compartido =================
   \node[ttl] at (-2.35, 0.95) {(b)~Con MPS: un contexto, el del servidor};
@@ -577,13 +587,13 @@ del dispositivo en lugar de alternarse temporalmente.
   \node[kb, minimum width=5.4cm] at (0, -0.45) {};
   \node[kc, minimum width=7.1cm] at (0, -1.10) {};
 
-  \draw[sep] (0, -1.48) -- (11.2, -1.48);
+  \draw[sep] (0, -1.48) -- (10.4, -1.48);
 
   % uno solo, del servidor, durante toda la corrida
-  \node[ctx, minimum width=10.5cm, align=center] at (0, -1.90) {del servidor};
+  \node[ctx, minimum width=10.4cm, align=center] at (0, -1.90) {del servidor};
 
-  \draw[ax] (0, -2.40) -- (11.4, -2.40);
-  \node[nota, anchor=west] at (11.5, -2.40) {tiempo};
+  \draw[ax] (0, -2.40) -- (10.6, -2.40);
+  \node[nota, anchor=west] at (10.7, -2.40) {tiempo};
 
   \end{tikzpicture}
   \caption{Cómo se reparte la GPU entre procesos, y qué contexto la ocupa en cada
