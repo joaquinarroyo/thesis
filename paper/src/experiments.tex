@@ -84,19 +84,19 @@ tres estrategias concurrentes y no se descompone por trabajo.
 \label{sec:exp:design}
 % -----------------------------------------------------------------------
 
-El banco se arma combinando cinco arquitecturas con cinco conjuntos de datos, y
-la mayoría de sus cargas son de \textbf{clasificación supervisada}. La excepción
+El banco combina cinco arquitecturas con cinco conjuntos de datos, que las dos
+tablas siguientes detallan. La mayoría de sus cargas son de
+\textbf{clasificación supervisada}; la excepción
 es \textbf{California Housing}, un problema de \emph{regresión tabular} que
 acompaña al MLP en E05 y E06 ---los dos únicos experimentos de regresión del
-banco, con su detalle en la Tabla~\ref{tab:experiments}---, y que es el motivo
-por el que esos dos se reportan con $R^2$ y no con \emph{accuracy}.
+banco, con su detalle en la Tabla~\ref{tab:experiments}---.
 
 Las arquitecturas cubren tres órdenes de tamaño, y los conjuntos de datos, dos
 tipos de tarea. Las dos cargas heterogéneas agregan además modelos de otras
 familias ---\textbf{LeNet}~\cite{lenet}, \textbf{VGG16}~\cite{vgg} con atención
 convolucional (CBAM)~\cite{cbam}, un \textbf{Transformer}~\cite{transformer} y
 \textbf{XLM-RoBERTa}~\cite{xlmroberta}---, porque su propósito es justamente que
-las arquitecturas no coincidan. Unas y otros van en las dos tablas que siguen.
+las arquitecturas no coincidan.
 
 \begin{center}\small
 % el rótulo y su tabla no se separan: sueltos, el encabezado se queda
@@ -138,9 +138,10 @@ WikiText~\cite{wikitext} & texto                      &                         
 \end{minipage}
 \end{center}
 
-La métrica de calidad es el \emph{accuracy} sobre el conjunto de validación, y
-la pérdida correspondiente a cada tarea; las métricas de ejecución ---tiempo,
-energía, memoria y utilización--- son las que define \S\ref{sec:method:metrics}.
+La métrica de calidad es el \emph{accuracy} sobre el conjunto de validación
+---el $R^2$ en los dos experimentos de regresión--- y la pérdida correspondiente
+a cada tarea; las métricas de ejecución ---tiempo, energía, memoria y
+utilización--- son las que define \S\ref{sec:method:metrics}.
 
 La Tabla~\ref{tab:experiments} describe el banco completo. Los quince primeros
 cubren los tres tipos de carga de trabajo sobre tres categorías de tamaño; los
