@@ -73,6 +73,16 @@
 \setlength{\@fptop}{0pt}
 \setlength{\@fpsep}{12pt plus 1fil}
 \makeatother
+
+% Aire entre flotantes apilados. Por omisión quedan a 12 pt: el pie de la
+% primera y el dibujo de la segunda casi se tocan, y con las figuras apareadas
+% del capítulo 4 ---que van de a dos por página--- las dos se leen como una
+% sola. 20 pt es lo máximo que las separa sin que el documento crezca: por
+% encima, \textfloatsep y \intextsep empujan dos páginas más y tres figuras
+% se van de la página de su mención. Esos dos quedan en su valor de origen.
+\setlength{\floatsep}{20pt plus 4pt minus 4pt}
+\setlength{\textfloatsep}{20pt plus 4pt minus 4pt}
+\setlength{\intextsep}{12pt plus 4pt minus 4pt}
 % Desbordes de margen. Los nombres propios compuestos y los identificadores en
 % \texttt{} no tienen guiones donde partirse, de modo que una línea que empieza
 % tarde se pasa del margen y TeX no puede hacer nada. Las excepciones de
