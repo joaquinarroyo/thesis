@@ -1445,15 +1445,17 @@ La ablación mide cuánto aporta cada
 extensión del Modelo Unificado por separado, y para eso necesita experimentos
 que las pongan a prueba en condiciones opuestas. Los seis elegidos cubren los
 dos regímenes que el resto del capítulo separa ---no los quince, porque cada
-configuración multiplica una barrida que ya supera las trece horas de GPU---. E16 y E17 son las cargas de referencia del propio
+configuración multiplica una barrida que ya supera las trece horas de GPU---, y
+van en el orden en que los lista la Tabla~\ref{tab:ablation}. E01 y E06 son
+ensambles en los dos extremos del tamaño de grupo ---$K{=}3$ sobre un modelo
+mediano y $K{=}15$ sobre uno pequeño---, que es la variable de la que depende si
+\texttt{vmap} tiene entre cuántos amortizar su costo fijo. E12 y E15 agregan
+búsqueda de hiperparámetros, el tipo de carga donde el Modelo Unificado queda
+peor en la comparación de estrategias, para que la ablación no se lea solo sobre
+sus casos favorables. E16 y E17 son las cargas de referencia del propio
 \emph{paper}, heterogéneas y multi-modelo, donde cada \emph{bucket} es unitario
 y por lo tanto no hay nada que vectorizar: son las que aíslan el aporte de los
-\emph{streams}. E01 y E06 son ensambles en los dos extremos del tamaño de grupo
----$K{=}3$ sobre un modelo mediano y $K{=}15$ sobre uno pequeño---, que es la
-variable de la que depende si \texttt{vmap} tiene entre cuántos amortizar su
-costo fijo. E12 y E15 agregan búsqueda de hiperparámetros, el tipo de carga
-donde el Modelo Unificado queda peor en la comparación de estrategias, para
-que la ablación no se lea solo sobre sus casos favorables. Queda fuera la
+\emph{streams}. Queda fuera la
 validación cruzada y quedan fuera los modelos grandes, de modo que lo que
 sigue acota el aporte de cada componente sobre estos seis y no sobre el banco
 entero.
