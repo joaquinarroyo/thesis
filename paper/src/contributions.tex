@@ -1,10 +1,10 @@
-Para alcanzar esos objetivos se diseñó un banco de quince experimentos comparables que cubre los
-tres tipos de carga más comunes ---ensambles, validación cruzada y HPO--- con
-modelos de tres rangos de tamaño, más dos cargas multi-modelo heterogéneas
-tomadas del trabajo de referencia que sirven a la ablación
-(\S\ref{sec:exp:setup}).
+Para alcanzar esos objetivos se diseñó un banco de quince experimentos
+comparables que cubre los tres tipos de carga más comunes ---ensambles,
+validación cruzada y optimización de hiperparámetros--- con modelos de tres
+rangos de tamaño, más dos cargas multi-modelo tomadas del trabajo de referencia
+que sirven a la ablación (\S\ref{sec:exp:setup}).
 Cuatro estrategias se comparan bajo condiciones controladas:
-la ejecución \emph{secuencial} como \emph{baseline}, el servicio
+la ejecución secuencial como \emph{baseline}, el servicio
 Multi-Process Service (MPS) de NVIDIA, la orquestación de procesos
 concurrentes con Ray, y una implementación propia del enfoque de
 UnifiedNN~\cite{unifiednn} ---a la que llamamos \emph{Modelo Unificado}---,
@@ -32,17 +32,13 @@ Las contribuciones principales de esta tesina son:
     para cada experimento se compara el \emph{accuracy} y la pérdida de la
     corrida concurrente contra los de la secuencial, y se declara detectable
     sólo la diferencia que supere el ruido propio del \emph{baseline} entre
-    repeticiones de la misma configuración. Se evalúa cada estrategia con y sin compilación, un cruce que
-    ningún trabajo previo estudia y que revela que compilar no es una mejora
-    uniforme sino un costo fijo cuya conveniencia depende de cuánto dure el
-    entrenamiento.
+    repeticiones de la misma configuración. El cruce con la compilación no lo
+    estudia ningún trabajo previo.
 
     \item \textbf{Una implementación propia del Modelo Unificado}
     propuesto por UnifiedNN~\cite{unifiednn}, medida sobre sus dos cargas de
     referencia ---sin pretender reproducir sus cifras, obtenidas sobre otro
     acelerador---, extendida a las cargas homogéneas que el trabajo original no
     contempla; también se acompaña de una ablación que cuantifica el aporte de
-    cada uno de sus componentes. Esa ablación identifica además una
-    mejora aplicable al diseño original: la asignación de un \emph{stream} CUDA por
-    \emph{bucket}, que el artículo no contempla.
+    cada uno de sus componentes.
 \end{enumerate}
