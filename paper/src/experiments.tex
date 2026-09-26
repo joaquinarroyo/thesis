@@ -1520,7 +1520,8 @@ corresponde al Modelo Unificado base sin ninguna optimización adicional
 \caption{Configuraciones del estudio de ablación del Modelo Unificado. Las
   dos ramas son mutuamente excluyentes; \emph{fl} (\emph{fused loss}) cierra ambas
   y va en el color de su rama, el mismo con que las separa la
-  Figura~\ref{fig:ablation}.}
+  Figura~\ref{fig:ablation}. La Tabla~\ref{tab:ablation} mide cada una de estas
+  seis configuraciones sobre los seis experimentos.}
 \label{fig:ablation-tree}
 \end{figure}
 
@@ -1552,9 +1553,9 @@ Las cuatro extensiones se leen de a una contra la fila de la que cuelgan en el
 propio, y van en el mismo orden en que las presenta
 \S\ref{sec:method:unified}.
 
-\textbf{Extensión 1 --- Vectorización con \texttt{vmap}.} Su aporte depende del tamaño del grupo, y el contraste entre
-E06 y E01 lo aísla con nitidez porque ambos son homogéneos y solo difieren en
-$K$. En E06 ($K=15$) la vectorización rinde $1.58\times$ sobre el \emph{Baseline};
+\textbf{Extensión 1 --- Vectorización con \texttt{vmap}.} Su aporte depende del
+tamaño del grupo, y el contraste entre E06 y E01 lo aísla con nitidez en la
+Tabla~\ref{tab:ablation} porque ambos son homogéneos y solo difieren en $K$. En E06 ($K=15$) la vectorización rinde $1.58\times$ sobre el \emph{Baseline};
 en E01 ($K=3$) \emph{cuesta} un 10\,\% ($0.90\times$). El mecanismo es el
 mismo que gobierna la comparación de estrategias: agrupar sub-modelos añade un
 costo fijo por paso ---apilar parámetros, enmascarar, deshacer el
