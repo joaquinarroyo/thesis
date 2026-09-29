@@ -18,7 +18,7 @@ partición MIG más conveniente, y MIGER~\cite{miger} los integra en dos niveles
 ---MIG para aislar usuarios distintos, MPS para compartir dentro de cada
 instancia--- de modo que las cargas sensibles a latencia convivan con las de
 entrenamiento. Ambos exigen Ampere o posterior, así que sus cifras no son
-comparables con las de acá; lo que aportan es un respaldo indirecto de la
+comparables con las de este trabajo; lo que aportan es un respaldo indirecto de la
 premisa que se evalúa, porque aun con particionamiento por hardware MIGER
 recurre a MPS para compartir \emph{dentro} de la instancia, que es exactamente
 el escenario de una GPU única repartida entre varios entrenamientos. El estudio
@@ -26,10 +26,11 @@ más cercano al propuesto en esta tesina es el de Robroek
 \emph{et al.}~\cite{robroek2024collocation}, que compara sobre una A100 las tres
 formas de colocación disponibles a nivel de dispositivo y concluye que, para un
 único usuario que envía trabajos de entrenamiento, MPS es la más flexible y la
-de mejor rendimiento. Esa conclusión fija el punto de partida de esta tesina y a
-la vez delimita lo que queda fuera de ese trabajo: la comparación se agota en
-los mecanismos del dispositivo, sin considerar orquestadores de nivel de
-aplicación ni la fusión de los entrenamientos en un único proceso.
+de mejor rendimiento. De esa conclusión parte esta tesina, y el
+límite de aquel trabajo marca por dónde sigue: su comparación se limita a los
+mecanismos del dispositivo y no incluye ni la orquestación de procesos desde la
+aplicación ni la fusión de los entrenamientos en un único proceso, que son las
+otras dos estrategias que esta tesina evalúa.
 
 Un nivel más arriba, otra familia de sistemas decide \emph{cuándo} y \emph{con
 cuánta memoria} corre cada entrenamiento. Ray~\cite{ray, raytune} pertenece a
@@ -47,7 +48,7 @@ inferencia y entrenamiento solapando la transferencia de parámetros con el
 cómputo, y baja el costo de reemplazar un modelo por otro a unos 3\,ms frente a
 los varios segundos del \emph{baseline}; su escenario no es el de acá, pero
 ilustra que alternar trabajos sobre una misma GPU cuesta lo bastante como para
-justificar mecanismos dedicados a evitarlo. Los tres operan \emph{desde adentro}
+justificar mecanismos dedicados a evitarlo. Salus, Zico y PipeSwitch operan \emph{desde adentro}
 de la pila: asumen ellos mismos la gestión de la memoria y el despacho del
 cómputo, lo que les permite interrumpir un entrenamiento en el límite de una
 iteración, reasignar memoria entre trabajos según su fase y solapar
@@ -76,8 +77,8 @@ modelos deben coincidir en tipo y dimensiones. UnifiedNN~\cite{unifiednn} aborda
 el mismo problema desde otra arquitectura: Taki \emph{et al.}\ proponen
 encapsular $K$ modelos de arquitecturas distintas en un contenedor compartido,
 donde cada uno conserva su optimizador y su función de pérdida pero comparte un
-único contexto y un mismo asignador de memoria. El trabajo reporta frente a PyTorch hasta un
-81\,\% de reducción de tiempo y un 53\,\% de memoria. Esa propuesta presenta
+único contexto y un mismo asignador de memoria. El trabajo reporta frente a PyTorch reducciones de
+hasta el 81\,\% en tiempo de entrenamiento y del 53\,\% en memoria. Esa propuesta presenta
 varias limitaciones que motivan la evaluación independiente de esta tesina.
 Primero, sus puntos de comparación no son mecanismos de compartición de GPU:
 PipeDream~\cite{pipedream} distribuye un modelo entre varios dispositivos y
@@ -91,9 +92,9 @@ comparten arquitectura. Tercero, su planificador no admite interrupciones.
 Adicionalmente, una limitación de este enfoque es que no se cuenta con el
 código original de la implementación de los autores, de modo que el enfoque no
 puede verificarse ni reutilizarse sin reconstruirlo. Esta tesina lo reconstruye
-a partir de la descripción del artículo ---el Modelo Unificado---, lo compara
-contra MPS y Ray sobre las cargas homogéneas y usa en la ablación las dos
-configuraciones heterogéneas descritas por sus autores.
+a partir de la descripción del artículo y lo compara contra MPS y Ray sobre las
+cargas homogéneas, y usa en la ablación las dos configuraciones heterogéneas
+descritas por sus autores.
 
 Hay además un aspecto que ninguno de estos trabajos aborda: la
 interacción entre la concurrencia y la compilación de modelos. Tanto HFTA como

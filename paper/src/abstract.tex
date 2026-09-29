@@ -8,8 +8,8 @@ ejecución concurrente sobre una única GPU, todas evaluadas contra un
 detrás de otro. Dos son herramientas existentes: CUDA MPS, un componente del
 \emph{driver} de NVIDIA que deja a varios procesos ejecutar \emph{kernels} a la
 vez, y Ray, que orquesta esos procesos desde una capa de planificación de
-recursos. La tercera, el Modelo Unificado, no está disponible como
-implementación pública y se desarrolló como parte de este trabajo: fusiona los
+recursos. La tercera, el Modelo Unificado, es una implementación propia del
+enfoque de UnifiedNN ---sus autores no publicaron el código---: fusiona los
 modelos del grupo en un único contexto CUDA, compartiendo memoria intermedia y
 operaciones de cómputo entre los entrenamientos.
 
@@ -20,7 +20,7 @@ hiperparámetros--- en una GPU NVIDIA T4, más dos cargas heterogéneas de
 referencia en una L4. Las métricas relevadas son: tiempo total de ejecución,
 \emph{throughput} agregado, energía consumida, memoria pico en VRAM,
 utilización de GPU y, para verificar que la concurrencia no degrada de forma
-medible lo que el modelo aprende, el \emph{accuracy} y la pérdida de cada
+medible lo que el modelo aprende, la métrica de calidad y la pérdida de cada
 entrenamiento.
 
 Los resultados muestran que ninguna estrategia domina, y el resultado central
@@ -34,7 +34,8 @@ la vez. En tiempo, MPS es la más robusta ---sin compilar, una media geométrica
 de $1.56\times$ sobre los quince experimentos, con un máximo de
 $2.5\times$---, Ray gana los cuatro experimentos de optimización de
 hiperparámetros sin compilación gracias a la poda de \emph{trials} de sus
-planificadores ---ejecuta menos trabajo, no lo ejecuta más rápido--- y el
+planificadores ---termina antes porque ejecuta menos trabajo, no porque lo
+ejecute a mayor ritmo--- y el
 Modelo Unificado es netamente superior donde la carga agrupa muchos
 sub-modelos pequeños de la misma arquitectura, con un máximo de $5.8\times$,
 aunque con pocos sub-modelos o modelos grandes su ventaja desaparece. En
@@ -54,7 +55,9 @@ llega a consumir una sexta parte que la ejecución secuencial. Compilar es un
 factor cruzado del diseño y no una variante del protocolo: cambia el orden de
 las estrategias y sólo conviene por encima de un umbral de duración que depende
 de cuál se use. Por último, una ablación de los componentes del Modelo
-Unificado muestra que la vectorización con \texttt{vmap} rinde sólo con
+Unificado muestra que la compilación es la extensión más rentable y la más
+desigual ---$2.25\times$ donde la corrida es larga, un 11\,\% de costo donde es
+corta---, que la vectorización con \texttt{vmap} rinde sólo con
 suficientes sub-modelos, que los \emph{streams} CUDA aportan $1.47\times$ y un
 33\,\% menos de energía en una de las dos cargas heterogéneas, y que la pérdida
 fusionada no tiene efecto medible.

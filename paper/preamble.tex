@@ -41,6 +41,11 @@
 %\usepackage{algorithm}
 
 \usepackage{float}
+% \captionof para las tablas que no flotan: numerarlas sin volverlas flotantes,
+% que es lo que las mantiene donde el texto las necesita.
+\usepackage{capt-of}
+% caja para medir el ancho de una tabla y alinear su nota al pie
+\newsavebox{\tablabox}
 % Colocación de flotantes, en un solo lugar. Los valores por omisión reservan
 % tanta página para texto que una tabla de media carilla se difiere, y con las
 % figuras apareadas la cola llegó a empujar dos tablas veinte páginas más allá
@@ -104,6 +109,9 @@
 \usepackage{multirow}
 % For \includegraphics with valign
 \usepackage[export]{adjustbox}
+% tabularx: la holgura para llegar a la medida se va a una columna de texto
+% y no al relleno elástico, que no lleva color y cortaba los resaltados.
+\usepackage{tabularx}
 
 \usepackage{tablefootnote}
 

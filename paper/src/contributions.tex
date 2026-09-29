@@ -9,7 +9,7 @@ Multi-Process Service (MPS) de NVIDIA, la orquestación de procesos
 concurrentes con Ray, y una implementación propia del enfoque de
 UnifiedNN~\cite{unifiednn} ---a la que llamamos \emph{Modelo Unificado}---,
 dado que sus autores no publicaron el código original. Cada estrategia se
-evalúa con y sin compilación (\texttt{torch.compile}) y los resultados se
+evalúa con y sin compilación y los resultados se
 analizan en cinco dimensiones: tiempo de ejecución, eficiencia energética,
 memoria en VRAM, utilización de GPU y la invariancia de la calidad del
 entrenamiento.
@@ -26,11 +26,10 @@ Las contribuciones principales de esta tesina son:
     multiprocesamiento con MPS, orquestación de procesos con Ray y fusión de
     modelos en un único contexto CUDA, evaluada contra un \emph{baseline} secuencial
     sobre las mismas cargas, el mismo hardware y el mismo esquema de métricas.
-    La comparación cubre tiempo, energía, memoria y utilización
-    ---dimensiones cuyos rankings no coinciden entre sí--- y verifica además
-    que ninguna estrategia degrade de forma medible lo que el modelo aprende:
-    para cada experimento se compara el \emph{accuracy} y la pérdida de la
-    corrida concurrente contra los de la secuencial, y se declara detectable
+    La comparación cubre tiempo, energía, memoria y utilización, y verifica
+    además que ninguna estrategia degrade de forma medible lo que el modelo
+    aprende: para cada experimento se compara la métrica de calidad y la pérdida
+    de la corrida concurrente contra las de la secuencial, y se declara detectable
     sólo la diferencia que supere el ruido propio del \emph{baseline} entre
     repeticiones de la misma configuración. El cruce con la compilación no lo
     estudia ningún trabajo previo.
@@ -40,5 +39,5 @@ Las contribuciones principales de esta tesina son:
     referencia ---sin pretender reproducir sus cifras, obtenidas sobre otro
     acelerador---, extendida a las cargas homogéneas que el trabajo original no
     contempla; también se acompaña de una ablación que cuantifica el aporte de
-    cada uno de sus componentes.
+    cada extensión sobre el diseño original.
 \end{enumerate}

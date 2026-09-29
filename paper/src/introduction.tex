@@ -1,5 +1,5 @@
-Las unidades de procesamiento gráfico (GPU) se han consolidado como el sustrato
-de cómputo dominante para el entrenamiento de redes neuronales. Su arquitectura
+Las unidades de procesamiento gráfico (GPU) se han consolidado como la
+plataforma de cómputo dominante para el entrenamiento de redes neuronales. Su arquitectura
 masivamente paralela permite ejecutar de forma eficiente las operaciones de
 álgebra lineal densa que caracterizan al aprendizaje profundo, lo que las
 convierte en un recurso tan valioso como costoso, ya sea por su precio de
@@ -22,11 +22,10 @@ supuesto de esta motivación, no un dato del relevamiento. Los \emph{ensambles}
 combinan varias redes ---entrenadas sobre los mismos datos pero con distinta
 inicialización aleatoria, que es la variante que se evalúa aquí--- para
 mejorar la robustez de las predicciones~\cite{deepensembles}; la
-validación cruzada (\emph{cross-validation}) reentrena el mismo modelo sobre
+validación cruzada reentrena el mismo modelo sobre
 distintas particiones de los datos para estimar su capacidad de
-generalización; y la optimización de hiperparámetros (\emph{hyperparameter
-optimization}, HPO) explora un espacio de configuraciones lanzando decenas o
-cientos de entrenamientos~\cite{asha}. En todos estos casos, cada trabajo
+generalización; y la optimización de hiperparámetros explora un espacio de
+configuraciones lanzando decenas o cientos de entrenamientos~\cite{asha}. En todos estos casos, cada trabajo
 individual rara vez es lo suficientemente grande como para saturar por sí solo
 el acelerador que lo ejecuta. Ésa es la premisa de la que parte este trabajo.
 
@@ -45,28 +44,30 @@ más donde el hardware escasea. Buena parte del cómputo disponible en entornos 
 docencia e investigación son aceleradores de generaciones anteriores, donde el
 particionamiento por hardware no existe y la capacidad remanente sólo se puede
 recuperar repartiendo la GPU entre varios entrenamientos. El objetivo, entonces,
-es completar más trabajo por hora de acelerador ---alquilada o propia---. No es
-lo mismo que elevar el porcentaje de tiempo en que la GPU figura como activa, y
-la evaluación muestra que ambas cosas pueden moverse en direcciones opuestas
-(\S\ref{sec:exp:util}).
+es completar más trabajo por hora de acelerador, que no es lo mismo que elevar
+el porcentaje de tiempo en que la GPU figura como activa: la evaluación muestra
+que ambas cosas pueden moverse en direcciones opuestas (\S\ref{sec:exp:util}).
 
 Existen diversos mecanismos para explotar esa capacidad remanente, que van desde
 la multiplexación temporal por defecto del planificador de la GPU, pasando por
 tecnologías como Multi-Process Service (MPS) de
 NVIDIA~\cite{nvidia_mps} o marcos de cómputo distribuido como Ray
 Tune~\cite{raytune}, hasta esquemas que fusionan varios modelos dentro
-de un mismo contexto de ejecución. Estos últimos se dividen en dos familias:
+de un mismo contexto de ejecución. Estos últimos se distinguen por qué fusionan:
 HFTA~\cite{hfta} fusiona los operadores de $K$ modelos idénticos en uno solo
-procesado en lote, mientras que UnifiedNN~\cite{unifiednn} comparte contexto y
-asignador de memoria entre modelos que no fusiona.\footnote{UnifiedNN es una
+procesado en lote, mientras que UnifiedNN~\cite{unifiednn} concatena los grafos
+de los $K$ modelos en uno solo donde cada sub-modelo conserva sus operadores, su
+optimizador y su pérdida, y comparte entre ellos el contexto CUDA y el asignador
+de memoria.\footnote{UnifiedNN es una
 propuesta reciente, publicada como \emph{preprint} sin revisión por pares y sin
 implementación disponible: sus autores no liberaron el código.} Elegir entre ellos no es
 trivial: cada uno introduce su propio \emph{overhead}
 (Capítulo~\ref{sec:prev_concepts}), y cuántos trabajos caben en simultáneo
 depende de recursos que hay que estimar (\S\ref{sec:method:estimator}).
 
-A esto se suma una dimensión frecuentemente ignorada en las comparaciones de
-rendimiento: el \emph{consumo energético}. Una estrategia que reduce el tiempo
+A esto se suma una dimensión que ninguno de los sistemas de compartición y
+planificación relevados en \S\ref{sec:related} reporta: el \emph{consumo
+energético}. Una estrategia que reduce el tiempo
 total de ejecución no necesariamente reduce la energía consumida, y viceversa.
 Dado que la energía es a la vez un costo operativo directo y un límite de
 diseño de la infraestructura ---y que ya existen metodologías estandarizadas

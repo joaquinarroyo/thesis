@@ -17,26 +17,39 @@ de \emph{Google Cloud Platform} equipada con una GPU NVIDIA T4 (arquitectura Tur
 E16--E17, que reproducen las cargas de trabajo del \emph{paper}
 UnifiedNN~\cite{unifiednn}, junto con el estudio de ablación ---que además de
 E16 y E17 repite sobre esa misma instancia los experimentos E01, E06, E12 y
-E15--- se ejecutaron en una instancia con GPU NVIDIA L4 (arquitectura Ada Lovelace, 24\,GB GDDR6),
-que comparte la misma familia arquitectural que la RTX 4090 utilizada en el
-trabajo original ---con cerca de un tercio de su cómputo y de su ancho de
-banda--- y es el hardware de nube más próximo disponible para su reproducción.
+E15--- se ejecutaron en otra instancia de la misma plataforma, con GPU NVIDIA L4
+(arquitectura Ada Lovelace, 24\,GB GDDR6), que comparte la familia arquitectural
+de la RTX 4090 utilizada en el trabajo original ---con cerca de un tercio de su
+cómputo y de su ancho de banda--- y es lo más próximo a ella que ofrece la
+plataforma. La Tabla~\ref{tab:hardware} resume las dos.
 
-\begin{center}\small
-\begin{tabular}{@{} l l r r r @{}}
+\begin{center}
+% el epígrafe y su tabla no se separan: sueltos, el rótulo se queda
+% al pie de la página anterior
+\begin{minipage}{\linewidth}\centering\small
+\renewcommand{\arraystretch}{1.2}
+\captionof{table}{Las dos instancias de \emph{Google Cloud Platform} sobre las
+  que corrió el banco. Los núcleos y la RAM son los del anfitrión.}
+\label{tab:hardware}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l l r r r @{}}
 \toprule
 \textbf{GPU} & \textbf{Anfitrión} & \textbf{Núcleos} & \textbf{RAM} & \textbf{VRAM} \\
 \midrule
 NVIDIA T4 & Xeon 2.00\,GHz & 8 & 30\,GB & 16\,GB \\
 NVIDIA L4 & Xeon 2.20\,GHz & 8 & 32\,GB & 24\,GB \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
+\end{minipage}
 \end{center}
 
 \textbf{Software.} El entorno es homogéneo entre las 504 corridas de ambas
 series: Python~3.13.15, PyTorch~2.11.0 (\emph{build} \texttt{cu130}),
 CUDA~13.0, \emph{driver} NVIDIA~610.57.04 y Ray~2.53.0. La energía se midió
-mediante NVML (\texttt{pynvml}, \S\ref{sec:prev:energy}).
+mediante NVML (\texttt{pynvml}, \S\ref{sec:prev:energy}). El entrenamiento corre
+en precisión mixta (\S\ref{sec:prev:training}) en todos los experimentos salvo
+E05 y E06, donde el MLP es demasiado chico para que el cambio rinda; es la
+configuración que PyTorch recomienda~\cite{pytorch_amp_blog} y no es una variable
+del diseño, de modo que no se mide su efecto.
 
 \textbf{Modo de cómputo del dispositivo.} Cada estrategia se ejecuta bajo la
 configuración de GPU que le corresponde: MPS con el daemon
@@ -45,14 +58,11 @@ process}; Ray y el Modelo Unificado en modo \emph{default} y sin MPS. Esto
 significa que la comparación entre MPS y Ray no aísla el efecto del
 orquestador, sino que contrasta dos formas completas de compartir el
 dispositivo ---solapamiento espacial de \emph{kernels} frente a multiplexación
-temporal de contextos---, tal como cada una se despliega en la práctica. La
-\S\ref{sec:method:ray} desarrolla la diferencia y sus consecuencias.
+temporal de contextos---, tal como cada una se despliega en la práctica.
 
-\textbf{Protocolo de medición.} Para cada combinación de experimento,
-estrategia y configuración de \texttt{torch.compile} se registran el tiempo de
-completitud del grupo ($T_{\text{group}}$), el \emph{throughput} agregado, la
-energía total consumida (J; véase \S\ref{sec:prev:energy}), la utilización de
-GPU y métricas individuales por \emph{job}. El \emph{speedup} se calcula como
+\textbf{Protocolo de medición.} Cada combinación de experimento, estrategia y
+configuración de \texttt{torch.compile} se instrumenta con las métricas que define
+\S\ref{sec:method:metrics}, y el \emph{speedup} se calcula como
 $T_{\text{seq}} / T_{\text{ejec}}$. Cada combinación se ejecutó de forma
 independiente tres veces y se reporta la media. Las tres estrategias
 concurrentes ejecutaron los $K$ trabajos en simultáneo en todos los
@@ -64,13 +74,15 @@ comparación. La vara contra la que leer las diferencias que las tablas citen: s
 celdas de la serie principal, el coeficiente de variación entre las tres
 repeticiones tiene una mediana del 1.5\,\% en tiempo, del 1.6\,\% en energía y
 del 0.9\,\% en utilización. El pico de VRAM es la excepción, con un 6.2\,\%,
-porque no mide la huella de un modelo sino el máximo que el asignador de
+porque no mide la huella de un modelo sino el máximo que el \emph{allocator} de
 PyTorch llegó a reservar (\S\ref{sec:exp:vram}). El estudio de ablación
-(\S\ref{sec:exp:ablation}) se ejecutó con dos corridas por configuración, por
-su costo ---la barrida completa supera las trece horas de GPU por pasada---.
+(\S\ref{sec:exp:ablation}) se ejecutó con dos corridas por configuración por su
+costo en tiempo y en dinero: cada pasada de la barrida completa supera las trece
+horas de GPU en una instancia que se paga por hora.
 
-\textbf{Qué mide la utilización.} La utilización que reporta NVML es temporal y
-no espacial (\S\ref{sec:prev:gpu}). Medir la ocupación espacial exigiría contadores de nivel
+\textbf{Qué mide la utilización.} La utilización que reporta NVML mide tiempo y no
+ocupación (\S\ref{sec:prev:gpu}), y esta serie no la complementa con otra medida:
+hacerlo exigiría contadores de nivel
 \emph{profiler} (\texttt{ncu}~\cite{nsight_compute}, CUPTI), que serializan los
 lanzamientos y con ellos el tiempo \emph{wall-clock}, que es el eje de este
 trabajo. La cifra sirve entonces para diagnosticar ociosidad, no para ordenar
@@ -84,8 +96,8 @@ tres estrategias concurrentes y no se descompone por trabajo.
 \label{sec:exp:design}
 % -----------------------------------------------------------------------
 
-El banco combina cinco arquitecturas con cinco conjuntos de datos, que las dos
-tablas siguientes detallan. La mayoría de sus cargas son de
+El banco combina cinco arquitecturas con cinco conjuntos de datos, que las
+Tablas~\ref{tab:modelos} y~\ref{tab:datasets} detallan. La mayoría de sus cargas son de
 \textbf{clasificación supervisada}; la excepción
 es \textbf{California Housing}, un problema de \emph{regresión tabular} que
 acompaña al MLP en E05 y E06 ---los dos únicos experimentos de regresión del
@@ -99,46 +111,53 @@ convolucional (CBAM)~\cite{cbam}, un \textbf{Transformer}~\cite{transformer} y
 las arquitecturas no coincidan.
 
 \begin{center}\small
+\renewcommand{\arraystretch}{1.2}
 % el rótulo y su tabla no se separan: sueltos, el encabezado se queda
 % al pie de la página anterior
 \begin{minipage}{\linewidth}\centering
-\textbf{Modelos}\\[3pt]
-\begin{tabular}{@{} l l l @{}}
+\captionof{table}{Las cinco arquitecturas del banco homogéneo, de tres órdenes
+  de tamaño.}
+\label{tab:modelos}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l l r @{}}
 \toprule
-\textbf{Modelo} & \textbf{Qué es} & \textbf{Clase} \\
+\textbf{Modelo} & \textbf{Qué es} & \textbf{Parámetros} \\
 \midrule
-MLP                             & perceptrón multicapa, unos $10^4$ parámetros & Pequeño \\
-SimpleCNN                       & convolucional de pocas capas                 & Pequeño \\
-MobileNetV3-S~\cite{mobilenetv3} & convolucional para dispositivos limitados   & Pequeño \\
-ResNet-18~\cite{resnet}          & residual                                    & Mediano \\
-ResNet-50                       & residual profunda, la misma familia          & Grande  \\
+MLP                             & perceptrón multicapa                        & $9{,}5$\,k \\
+SimpleCNN                       & convolucional de pocas capas                & $60$\,k \\
+MobileNetV3-S~\cite{mobilenetv3} & convolucional para dispositivos limitados   & $1{,}5$\,M \\
+ResNet-18~\cite{resnet}          & residual                                    & $11{,}2$\,M \\
+ResNet-50                       & residual profunda, la misma familia         & $23{,}7$\,M \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{minipage}
 \end{center}
 
 \begin{center}\small
+\renewcommand{\arraystretch}{1.2}
 % el rótulo y su tabla no se separan: sueltos, el encabezado se queda
 % al pie de la página anterior
 \begin{minipage}{\linewidth}\centering
-\textbf{Conjuntos de datos}\\[3pt]
-\begin{tabular}{@{} l l l l @{}}
+\captionof{table}{Los conjuntos de datos del banco, con la tarea que define a
+  cada uno.}
+\label{tab:datasets}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l l l @{}}
 \toprule
-\textbf{Conjunto} & \textbf{Tarea} & \textbf{Detalle} & \textbf{Dónde} \\
+\textbf{Conjunto} & \textbf{Tarea} & \textbf{Detalle} \\
 \midrule
-CIFAR-10~\cite{cifar}    & clasificación de imágenes  & 10 clases de $32\times32$  & homogéneas \\
-CIFAR-100~\cite{cifar}   & clasificación de imágenes  & 100 clases de $32\times32$ & homogéneas \\
-California Housing       & regresión tabular          &                            & E05--E06 \\
-MNIST~\cite{mnist}       & clasificación de imágenes  &                            & heterogéneas \\
-Imagenette               & clasificación de imágenes  &                            & heterogéneas \\
-SST-2~\cite{sst2}        & texto                      &                            & heterogéneas \\
-WikiText~\cite{wikitext} & texto                      &                            & heterogéneas \\
+CIFAR-10~\cite{cifar}    & clasificación de imágenes  & 10 clases de $32\times32$ en color \\
+CIFAR-100~\cite{cifar}   & clasificación de imágenes  & 100 clases de $32\times32$ en color \\
+California Housing       & regresión tabular          & 8 atributos numéricos, un valor a predecir \\
+MNIST~\cite{mnist}       & clasificación de imágenes  & 10 clases de $28\times28$ en escala de grises \\
+Imagenette               & clasificación de imágenes  & 10 clases de ImageNet, imágenes grandes \\
+SST-2~\cite{sst2}        & clasificación de texto      & sentimiento binario de oraciones \\
+WikiText~\cite{wikitext} & modelado de lenguaje       & texto continuo de artículos de Wikipedia \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{minipage}
 \end{center}
 
-La métrica de calidad es el \emph{accuracy} sobre el conjunto de validación
+La métrica de calidad es el \emph{accuracy} sobre el conjunto de validación de
+cada carga (\S\ref{sec:method:metrics})
 ---el $R^2$ en los dos experimentos de regresión--- y la pérdida correspondiente
 a cada tarea; las métricas de ejecución ---tiempo, energía, memoria y
 utilización--- son las que define \S\ref{sec:method:metrics}.
@@ -148,9 +167,13 @@ cubren los tres tipos de carga de trabajo sobre tres categorías de tamaño; los
 dos últimos reproducen las cargas heterogéneas del trabajo de referencia.
 
 \begin{table}[!htbp]
+\renewcommand{\arraystretch}{1.2}
 \centering
 \small
-\begin{tabular}{@{} l l l l r r l @{}}
+\caption{Experimentos E01--E17.}
+\label{tab:experiments}
+\sbox\tablabox{%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l l l l r r l @{}}
 \toprule
 \textbf{Exp.} & \textbf{Modelo} & \textbf{\emph{Dataset}} & \textbf{Tipo} &
 \textbf{$K$} & \textbf{Épocas} & \textbf{Tamaño} \\
@@ -161,32 +184,35 @@ E03 & ResNet-50        & CIFAR-100     & Ensamble &  2 & 15 & Grande  \\
 E04 & ResNet-50        & CIFAR-100     & Ensamble &  5 & 15 & Grande  \\
 E05 & MLP              & Cal.~Housing  & Ensamble &  5 & 20 & Pequeño \\
 E06 & MLP              & Cal.~Housing  & Ensamble & 15 & 20 & Pequeño \\
-\midrule
+\addlinespace[4pt]
 E07 & MobileNetV3-S    & CIFAR-10      & CV       &  3 &  5 & Pequeño \\
 E08 & ResNet-18        & CIFAR-100     & CV       &  3 &  5 & Mediano \\
 E09 & MobileNetV3-S    & CIFAR-100     & CV       &  5 &  8 & Pequeño \\
 E10 & ResNet-18        & CIFAR-10      & CV       &  5 &  8 & Mediano \\
 E11 & ResNet-50        & CIFAR-100     & CV       &  5 &  5 & Grande  \\
-\midrule
+\addlinespace[4pt]
 E12 & ResNet-18        & CIFAR-10      & HPO      &  6 &  5 & Mediano \\
 E13 & ResNet-50        & CIFAR-10      & HPO      &  6 &  5 & Grande  \\
 E14 & SimpleCNN        & CIFAR-10      & HPO      &  8 & 10 & Pequeño \\
 E15 & MobileNetV3-S    & CIFAR-100     & HPO      &  9 & 10 & Pequeño \\
-\midrule
+\addlinespace[4pt]
 \multirow{3}{*}{E16}
     & LeNet              & MNIST      & \multirow{3}{*}{Multi-modelo}
     & \multirow{3}{*}{3} &  20 & \multirow{3}{*}{Heterog.} \\
     & ResNet-18          & CIFAR-10   & &   & 100 & \\
     & ResNet-50          & CIFAR-100  & &   & 120 & \\
-\midrule
+\addlinespace[4pt]
 \multirow{3}{*}{E17}
     & Transformer        & WikiText   & \multirow{3}{*}{Multi-modelo}
     & \multirow{3}{*}{3} &  10 & \multirow{3}{*}{Heterog.} \\
     & XLM-RoBERTa        & SST-2      & &   &   5 & \\
     & VGG16+CBAM         & Imagenette & &   &  10 & \\
 \bottomrule
-\end{tabular}
-\caption{Experimentos E01--E17, columna por columna.
+\end{tabular*}}
+\usebox\tablabox
+
+\vspace{3pt}
+\begin{minipage}{\wd\tablabox}\footnotesize\raggedright
 \textbf{Exp.}: identificador; E01--E15 corren en la T4 con una fila cada uno,
 E16--E17 en la L4 con una fila por sub-modelo.
 \textbf{Modelo}/\textbf{\emph{Dataset}}: el par que entrena cada trabajo.
@@ -198,11 +224,13 @@ E16--E17, cuántos modelos tiene el grupo.
 sub-modelo en E16--E17, de 5 a 120.
 \textbf{Tamaño}: clase por cantidad de parámetros ---pequeño por debajo de dos
 millones, grande por encima de veinte, mediano entre los dos---; «Heterog.»
-marca a los grupos que mezclan clases.}
-\label{tab:experiments}
+marca a los grupos que mezclan clases.
+\end{minipage}
 \end{table}
 
-\textbf{Qué separa la grilla.} El tamaño del grupo ---la cantidad $K$ de
+\textbf{Qué separa la grilla.} Para que una diferencia entre experimentos se pueda
+atribuir a un factor y no a otro, la grilla los mueve de a uno. El tamaño del
+grupo ---la cantidad $K$ de
 \emph{jobs} que se lanzan juntos--- queda aislado por construcción: los seis
 ensambles forman tres pares que comparten modelo, \emph{dataset} y tipo de carga
 y difieren sólo en él ---E03/E04 con $K$ de 2 a 5, E01/E02 de 3 a 7 y E05/E06 de
@@ -227,8 +255,9 @@ protocolo decide qué se puede estimar: además de los dos efectos principales,
 la \emph{interacción} entre ellos, que es una de las contribuciones de esta
 tesina (\S\ref{sec:exp:compile}). Corriendo dos estudios separados no se
 obtiene, porque la diferencia entre dos resultados no se sigue de que uno sea
-significativo y el otro no ---un error que \cite{gelman2006difference} y
-\cite{nieuwenhuis2011erroneous} documentan como frecuente incluso en revistas
+significativo y el otro no ---un error que Gelman y
+Stern~\cite{gelman2006difference} y Nieuwenhuis \emph{et
+al.}~\cite{nieuwenhuis2011erroneous} documentan como frecuente incluso en revistas
 de primera línea---.
 
 \textbf{Los dos experimentos traídos del \emph{paper}.} E16 y E17 no siguen ese
@@ -327,11 +356,9 @@ ventaja de Ray puede venir de ejecutar menos y no de ejecutar mejor: por eso
 aparece en dos filas, una a igual trabajo y otra con sus planificadores
 (\S\ref{sec:exp:hpo}).
 
-
 El resultado se lee primero agregado. La Tabla~\ref{tab:summary_speedup} da la
 media geométrica del \emph{speedup} por estrategia sobre los quince
 experimentos, y la misma media abierta por tipo de carga.
-
 
 \begin{table}[!htbp]
 \caption{\emph{Speedup} agregado por estrategia, entero y por tipo de carga.}
@@ -339,10 +366,9 @@ experimentos, y la misma media abierta por tipo de carga.
 \input{src/table_summary_speedup.tex}
 \end{table}
 
-La columna de todos los experimentos describe una tendencia real: sin compilar
-lidera MPS, con Ray detrás y el Modelo Unificado tercero, y compilando se da
-vuelta. Lo que no hace es servir para elegir: el número más alto de esa columna
-es el $1.64\times$ de MPS, pero \textbf{ninguna estrategia gana los tres tipos
+Esa columna describe una tendencia real ---MPS al frente sin compilar, y el
+orden dado vuelta al compilar--- pero no sirve para elegir: el número más alto
+es el $1.64\times$ de MPS, y sin embargo \textbf{ninguna estrategia gana los tres tipos
 de carga}. Sin compilar el Modelo Unificado lidera los ensambles, MPS la
 validación cruzada y Ray la búsqueda de hiperparámetros; compilar mueve el
 reparto ---el Modelo Unificado pasa a liderar también la validación cruzada y
@@ -351,48 +377,90 @@ Ray retiene la búsqueda--- sin uniformizarlo.
 Una media, sin embargo, contesta mal una pregunta que el lector sí tiene: una
 media alta puede venir de ganar mucho en dos cargas o poco en todas, y son
 cosas distintas para quien elige una estrategia sin saber de antemano qué va a
-correr. Contadas por acumulación sobre las treinta corridas y sin promediarlas, la
-respuesta es otra:
+correr. Contadas por acumulación y sin promediarlas ---en cuántas de las treinta
+corridas de cada estrategia, quince experimentos en las dos configuraciones de
+compilación, el grupo terminó por debajo de una fracción dada del tiempo del
+\emph{baseline} secuencial sin compilar---, la respuesta es otra
+(Tabla~\ref{tab:umbrales}). Los tres cortes son arbitrarios y separan tres
+regímenes: que el grupo termine en el 90\,\% del tiempo del \emph{baseline} o
+menos ---una mejora perceptible---, en el 75\,\% ---una clara--- y en el
+50\,\% ---un factor de dos o más---.
 
-\begin{center}\small
-\begin{tabular}{@{} l rrr @{}}
+\begin{center}
+% el epígrafe y su tabla no se separan: sueltos, el rótulo se queda
+% al pie de la página anterior
+\begin{minipage}{\linewidth}\centering\small
+\renewcommand{\arraystretch}{1.2}
+\captionof{table}{En cuántas de las treinta corridas de cada estrategia
+  ---quince experimentos en las dos configuraciones de compilación--- el grupo
+  terminó por debajo de cada fracción del tiempo del \emph{baseline} secuencial
+  sin compilar.}
+\label{tab:umbrales}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l rrr @{}}
 \toprule
-\textbf{Umbral} & \textbf{MPS} & \textbf{Ray} & \textbf{Mod.\ Unif.} \\
+\textbf{Tiempo del grupo} & \textbf{MPS} & \textbf{Ray} & \textbf{Modelo Unificado} \\
 \midrule
-$0.90\times$ & 28 & 28 & 26 \\
-$0.75\times$ & 22 & 23 & 17 \\
-$0.50\times$ &  3 &  3 &  7 \\
+$\le 90$\,\% del \emph{baseline} & 28 & 28 & 26 \\
+$\le 75$\,\%                     & 22 & 23 & 17 \\
+$\le 50$\,\%                     &  3 &  3 &  7 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
+\end{minipage}
 \end{center}
 
-MPS y Ray bajan de los dos primeros umbrales más veces que el Modelo Unificado,
-y en el tercero el orden se invierte. MPS y Ray ganan más seguido y el Modelo
+MPS y Ray bajan del 90\,\% y del 75\,\% más veces que el Modelo Unificado, y
+en el 50\,\% el orden se invierte. MPS y Ray ganan más seguido y el Modelo
 Unificado gana más fuerte, y cuál de las dos cosas conviene depende de si lo que
 se busca es acortar una corrida concreta o acortar la cola de todas.
 
 Una última lectura agregada, y es la que más adelante sostiene la síntesis:
 qué le pasa al \emph{speedup} cuando crece el tamaño del grupo. La
-Figura~\ref{fig:time_law} lo ajusta sobre los quince experimentos y separa a
-las tres estrategias por su exponente: el Modelo Unificado escala como
-$K^{0.54}$ mientras MPS y Ray se quedan en $K^{0.12}$ y $K^{0.25}$, es decir
-casi indiferentes al tamaño del grupo. Los tres exponentes van con el intervalo
-de confianza al 95\,\% que da el ajuste, porque son treinta puntos y quince
-experimentos con modelos muy distintos: $[0{,}25;\ 0{,}82]$
-para el Modelo Unificado, $[0{,}10;\ 0{,}40]$ para Ray y
-$[-0{,}04;\ 0{,}28]$ para MPS. Lo que los intervalos sostienen es la
-separación entre el Modelo Unificado y MPS ---cuyo intervalo ni siquiera
-excluye el cero, es decir que es compatible con no escalar en absoluto--- y
-que ninguna de las tres alcanza el $K^{1}$ de la proporcionalidad. Lo que no
-sostienen es un orden fino entre el Modelo Unificado y Ray, cuyos intervalos se
-solapan. Estos ajustes explican poco ---el coeficiente de determinación es $0{,}35$ para
-el Modelo Unificado, $0{,}29$ para Ray y $0{,}08$ para MPS---, y el del Modelo
-Unificado depende además de E06: es el único experimento en el extremo alto del
-eje, y sin él el exponente cae a $0{,}22$ con un intervalo que incluye el cero.
-Lo que sostiene que el Modelo Unificado escala con $K$ no es entonces el
-exponente sino los tres pares que aíslan la variable por construcción
+Figura~\ref{fig:time_law} lo ajusta sobre los quince experimentos en las dos
+configuraciones de compilación ---treinta puntos por estrategia--- y la
+pendiente de cada recta es el exponente: el Modelo Unificado escala como
+$K^{0.54}$, que es multiplicar el \emph{speedup} por $1{,}45$ cada vez que se
+duplica el grupo, mientras MPS y Ray se quedan en $K^{0.12}$ y $K^{0.25}$.
+\textbf{Cada exponente dice si esa estrategia escala.} El intervalo de
+confianza\footnote{El intervalo de confianza de la pendiente son los valores
+compatibles con la dispersión observada alrededor de la recta: cuanto más
+dispersos los puntos, más ancho. Que incluya el cero significa que una recta
+horizontal también es compatible con esos datos.} al 95\,\% del Modelo
+Unificado es
+$[0{,}25;\ 0{,}82]$ y el de Ray $[0{,}10;\ 0{,}40]$, los dos por encima del
+cero; el de MPS, $[-0{,}04;\ 0{,}28]$, lo incluye, de modo que sus datos no se
+distinguen de no escalar en absoluto. Ninguno de los tres alcanza el $K^{1}$ de
+la proporcionalidad.
+
+\textbf{Ordenar una estrategia contra otra es otra pregunta, y pide otra
+prueba.} Comparar dos intervalos y ver si se solapan no la contesta ---es el
+error que documentan Gelman y Stern~\cite{gelman2006difference} y Nieuwenhuis
+\emph{et al.}~\cite{nieuwenhuis2011erroneous}---: lo que corresponde es medir la
+diferencia\footnote{Una diferencia por experimento,
+promediando sus dos configuraciones de compilación: quince puntos. Contarlas
+como treinta duplica cada experimento e infla la precisión.} entre las dos
+pendientes sobre los mismos experimentos, que además se aparean ---los quince
+corren con las tres estrategias, de modo que el modelo, el \emph{dataset} y la
+duración se cancelan---. Así medida, la
+única diferencia que el banco establece en tiempo es la de Ray sobre MPS,
+$+0{,}13$ $[+0{,}01;\ +0{,}25]$. La del Modelo Unificado sobre MPS queda en el
+borde, $+0{,}42$ $[-0{,}01;\ +0{,}85]$, y la que tendría sobre Ray no se
+establece, $+0{,}29$ $[-0{,}15;\ +0{,}73]$.
+
+\textbf{El exponente tampoco sirve para predecir un grupo concreto.} El ajuste
+explica poco ---el coeficiente de determinación\footnote{El coeficiente de
+determinación es la fracción de la dispersión de los puntos que la recta
+explica. Vale uno si los predice exactamente y cero si no predice mejor que el
+promedio de todos ellos.} es $0{,}35$ para el Modelo Unificado, $0{,}29$ para
+Ray y $0{,}08$ para MPS---: con $K=5$ el Modelo Unificado va de $1{,}22\times$
+en E04 a $3{,}22\times$ en E09 compilado, y lo que separa a esas dos corridas no
+es el tamaño del grupo sino el modelo, el \emph{dataset} y la compilación.
+
+El exponente del Modelo Unificado depende además de E06, el único experimento
+en el extremo alto del eje: sin él cae a $0{,}22$ con un intervalo que incluye
+el cero. Lo que sostiene que escala con $K$ no es entonces el ajuste sino los
+tres pares que aíslan la variable por construcción
 (\S\ref{sec:exp:design}): los tres se mueven en el mismo sentido, y esa
-comparación no depende de ningún ajuste.
+comparación no depende de ninguna recta.
 
 \begin{figure}[!htbp]
     \centering
@@ -402,8 +470,7 @@ comparación no depende de ningún ajuste.
     panel ---relleno lleno y línea sólida sin compilar, hueco y punteada
     compilando---. Las dos rectas grises son los extremos: $K^{1}$ es escalar
     de forma proporcional al tamaño del grupo y $K^{0}$ es ser indiferente a
-    él. Es la figura hermana del ajuste de memoria
-    (Figura~\ref{fig:vram_law}).}
+    él.}
     \label{fig:time_law}
 \end{figure}
 
@@ -424,18 +491,9 @@ de cada estrategia, así que conviene leerlas por separado.
 \subsubsection*{Ensamble}
 
 Es donde el Modelo Unificado rinde mejor, y donde el banco permite ver por qué:
-la Figura~\ref{fig:speedup_ensemble} da el \emph{speedup} de los seis
-experimentos y la Tabla~\ref{tab:base_ensemble} los números que hay detrás.
-
-\begin{figure}[!htbp]
-    \centering
-    \includegraphics[width=\textwidth]{workload/speedup_ensemble.png}
-    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
-    compilar, en los seis experimentos de ensamble. La referencia es la
-    misma para las ocho barras, de modo que la barra clara del \emph{baseline}
-    mide qué le hizo compilar al propio secuencial.}
-    \label{fig:speedup_ensemble}
-\end{figure}
+la Tabla~\ref{tab:base_ensemble} reúne los números de los seis
+experimentos y la Figura~\ref{fig:speedup_ensemble} los resume en el
+\emph{speedup}.
 
 \begin{table}[!htbp]
 \caption{Resultados de los seis experimentos de ensamble: tiempo de grupo,
@@ -445,8 +503,19 @@ compilar.}
 \input{src/table_base_ensemble.tex}
 \end{table}
 
-En los tres pares que aíslan $K$
-(\S\ref{sec:exp:design}) el Modelo Unificado mejora al crecer $K$ mientras MPS
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{workload/speedup_ensemble.png}
+    \caption{\emph{Speedup} en tiempo de completitud del grupo, respecto del
+    \emph{baseline} secuencial sin compilar, en los seis experimentos de
+    ensamble. La referencia es la
+    misma para las ocho barras, de modo que la barra clara del \emph{baseline}
+    mide qué le hizo compilar al propio secuencial.}
+    \label{fig:speedup_ensemble}
+\end{figure}
+
+En los tres pares que aíslan $K$ ---E03/E04, E01/E02 y E05/E06, uno por clase de
+tamaño (\S\ref{sec:exp:design})--- el Modelo Unificado mejora al crecer $K$ mientras MPS
 y Ray apenas se mueven (Tabla~\ref{tab:base_ensemble}), y el efecto es del
 mismo signo en las tres clases de tamaño.
 El extremo superior es E06 (MLP, $K=15$), donde alcanza $5.78\times$ sin
@@ -454,7 +523,7 @@ compilación y $3.69\times$ con ella, frente a $1.75\times$ de MPS y
 $1.81\times$ de Ray.
 La ventaja surge porque unificar 15 \emph{jobs} en un único contexto CUDA elimina el
 \emph{overhead} de \emph{scheduling} entre procesos y, en un ensamble, permite alimentar a
-los quince sub-modelos con un solo DataLoader: todos consumen exactamente la
+los quince sub-modelos con un solo \emph{DataLoader}: todos consumen exactamente la
 misma partición. Compartirlo entre \emph{jobs} \emph{simultáneos} no es una optimización que MPS
 o Ray hayan omitido, sino algo que su arquitectura impide: cada \emph{job} vive
 en un proceso distinto, con su propio espacio de direcciones, de modo que cada
@@ -495,8 +564,9 @@ $1.67\times$ (Figura~\ref{fig:speedup_cv}).
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/speedup_cv.png}
-    \caption{\emph{Speedup} respecto del \emph{baseline} secuencial sin
-    compilar, en los cinco experimentos de validación cruzada.}
+    \caption{\emph{Speedup} en tiempo de completitud del grupo, respecto del
+    \emph{baseline} secuencial sin compilar, en los cinco experimentos de
+    validación cruzada.}
     \label{fig:speedup_cv}
 \end{figure}
 
@@ -548,27 +618,29 @@ dos cosas: leer el \emph{throughput} además del tiempo, porque las estrategias
 no procesan las mismas muestras, y medir aparte lo que la poda cuesta en
 calidad.
 
-La Tabla~\ref{tab:hpo} reúne los resultados de E12--E15. Conviene tener presente
-que las clases mediana y grande aportan un experimento cada una ---E12 y E13---,
-de modo que lo que se lea ahí describe una configuración y no una tendencia
-sobre varias; el par de la clase pequeña, E14 y E15, es el único que permite
-contrastar dentro del mismo tamaño.
+La Tabla~\ref{tab:hpo} reúne los resultados de E12--E15.
 
 \begin{table}[p]
 \caption{Resultados E12--E15 (HPO): comparación de estrategias y
-planificadores de Ray Tune. FIFO ejecuta todos los \emph{trials} hasta el final
-sin podar; ASHA, HyperBand y \emph{Median Stopping} descartan temprano los de
-peor desempeño parcial, cada uno con su criterio
-(\S\ref{sec:prev:hpo}).}
+planificadores de Ray Tune.}
 \label{tab:hpo}
 \input{src/table_hpo.tex}
+
+\noindent{\scriptsize
+FIFO ejecuta todos los \emph{trials} hasta el final sin podar; ASHA, HyperBand y
+\emph{Median Stopping} descartan temprano los de peor desempeño parcial, cada
+uno con su criterio (\S\ref{sec:prev:hpo}).
+}
 \end{table}
 
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/speedup_hpo.png}
-    \caption{\emph{Speedup} en los experimentos de HPO, con la referencia en el
-    \emph{baseline} secuencial sin compilar.}
+    \caption{\emph{Speedup} en tiempo de completitud del grupo en los
+    experimentos de HPO, con la referencia en el
+    \emph{baseline} secuencial sin compilar. Ray aparece con el planificador que
+    mejor tiempo obtiene en cada experimento ---ASHA en E12, E14 y E15, HyperBand
+    en E13---; la Tabla~\ref{tab:hpo} los desglosa.}
     \label{fig:speedup_hpo}
 \end{figure}
 
@@ -622,8 +694,6 @@ Capítulo~\ref{sec:conclusions} lo plantea como la extensión de mayor retorno
 esperable; en MPS exigiría un plano de control que expropie procesos, que es
 justamente lo que Ray aporta.
 
-
-
 % -----------------------------------------------------------------------
 \subsection{Eficiencia energética}
 \label{sec:exp:energy}
@@ -671,9 +741,14 @@ argumento de esta sección. La Figura~\ref{fig:energy_law} la ajusta contra el t
 grupo: el Modelo Unificado convierte $K$ en eficiencia a $K^{0.52}$
 ---intervalo al 95\,\% $[0{,}25;\ 0{,}79]$---, dos centésimas del $K^{0.54}$
 con que lo convierte en tiempo (\S\ref{sec:exp:results}), mientras MPS y Ray
-se quedan en $K^{0.05}$ y $K^{0.08}$, con intervalos que contienen el cero: su
-eficiencia no mejora al crecer el grupo, porque no comparten nada que escale con
-$K$ ---cada trabajo conserva su proceso, su contexto y su \emph{loader}---. Que
+se quedan en $K^{0.05}$ y $K^{-0.03}$, con intervalos que contienen el cero: no
+se distinguen de no mejorar al crecer el grupo, que es lo esperable porque no
+comparten nada que escale con
+$K$ ---cada trabajo conserva su proceso, su contexto y su \emph{loader}---. Acá
+la diferencia pareada sí ordena a las tres: el Modelo Unificado escala mejor que
+Ray por $+0{,}56$ $[+0{,}19;\ +0{,}92]$ y que MPS por $+0{,}48$
+$[+0{,}04;\ +0{,}91]$, mientras que entre MPS y Ray no hay diferencia que el
+banco establezca. Que
 los dos exponentes del Modelo Unificado coincidan dice, para esa estrategia, que
 lo que ahorra en energía lo ahorra terminando antes y no consumiendo menos
 potencia. El detalle por experimento detrás de ese ajuste está en las
@@ -702,12 +777,13 @@ Figuras~\ref{fig:energy_eff_ensemble} y~\ref{fig:energy_eff_cv}.
     \label{fig:energy_eff_ensemble}
 \end{figure}
 
-
 Los dos extremos de la serie son del Modelo Unificado y están en las puntas
 de ese mismo eje. En E06 consume $\approx 403$\,J sin compilación frente a
 $\approx 1559$\,J de MPS y $\approx 1941$\,J de Ray, sobre un \emph{baseline}
 de $\approx 2463$\,J: \textbf{entrenar los quince MLP a la vez cuesta el
-16\,\% de lo que cuesta entrenarlos de a uno}. En E03, con solo dos ResNet-50, consume
+16\,\% de lo que cuesta entrenarlos de a uno}. El ahorro es de tiempo y no de
+potencia: a $5.78\times$ el grupo dura el 17\,\% de lo que dura en secuencial y
+consume el 16\,\%, de modo que la potencia media es prácticamente la misma. En E03, con solo dos ResNet-50, consume
 $\approx 63\,764$\,J contra $\approx 45\,369$\,J del \emph{baseline}, un
 40\,\% \emph{más}, coherente con ser también la única configuración más lenta
 que la ejecución secuencial. MPS no alcanza ninguno de los dos lados: sobre
@@ -746,9 +822,12 @@ realizarlo con menos energía.
 \end{figure}
 
 Normalizada por muestra, la Figura~\ref{fig:energy_eff_hpo} invierte el
-\emph{ranking}: MPS es el más eficiente en los cuatro experimentos ---115.2
-samples/J en E12 contra 96.7 de Ray con ASHA---, mientras que el último puesto
-se reparte entre Ray y el Modelo Unificado según el experimento. E14 lo muestra con claridad: con ASHA, Ray consume
+\emph{ranking}: sin compilar, MPS es el más eficiente en los cuatro experimentos
+---$1.47\times$ la eficiencia del \emph{baseline} en E12 contra $1.23\times$ de
+Ray, y en muestras por julio, 115 contra 96.7 (Tabla~\ref{tab:hpo})---, mientras
+que el último puesto se reparte entre Ray y el Modelo Unificado según el
+experimento. Compilando el orden no se sostiene: en E15 el Modelo Unificado pasa
+al frente, con $1.78\times$ contra $1.69\times$ de MPS. E14 lo muestra con claridad: con ASHA, Ray consume
 $\approx 13\,912$\,J contra los $\approx 14\,432$\,J del \emph{baseline}, un ahorro
 que se explica enteramente por procesar un 21\,\% menos de muestras; con FIFO,
 que entrena todas las configuraciones hasta el final, consume
@@ -761,15 +840,6 @@ absolutos, precisamente porque hace menos trabajo. Cuál de las dos importa
 depende de si se compara el costo de un mismo trabajo o el de llegar a un
 resultado, y esto último debe leerse junto a la calidad que cada política
 encuentra: las búsquedas no son equivalentes.
-
-La ejecución secuencial opera el acelerador en su punto de menor estrés
-térmico, pero al extenderse durante mucho más tiempo su energía total resulta
-la mayor en 26 de las 30 combinaciones de experimento y compilación. Las cuatro
-excepciones son informativas: el Modelo Unificado en E03 sin compilación, Ray
-en E14 con ambas configuraciones, y en E07 con compilación tanto Ray como
-MPS. En todas ellas
-la estrategia concurrente obtiene un \emph{speedup} escaso o nulo, de modo que
-sostiene mayor potencia sin acortar proporcionalmente el tiempo.
 
 \begin{figure}[!htbp]
     \centering
@@ -784,31 +854,24 @@ sostiene mayor potencia sin acortar proporcionalmente el tiempo.
     \label{fig:power_time}
 \end{figure}
 
-Los dos factores del producto no pesan igual. La
-Figura~\ref{fig:power_time} los separa: como la energía es el
-producto de los dos ejes, cada isocurva del fondo reúne a las configuraciones
-que gastan lo mismo por caminos distintos ---más potencia durante menos tiempo,
-o al revés---. El grueso de las corridas se apila sobre la horizontal de $1\times$, y en los
+\textbf{Concurrir no hace que la placa tire más.} La
+Figura~\ref{fig:power_time} separa los dos factores del producto ---potencia
+media y tiempo, los dos relativos al \emph{baseline} de cada experimento---: el
+grueso de las corridas se apila sobre la horizontal de $1\times$, y en los
 modelos grandes las cuatro estrategias convergen cerca del límite de potencia
 del dispositivo sin alcanzarlo, de modo que la convergencia no es un efecto de
-ese techo. Concurrir no hace que la placa tire más: el ahorro de energía es casi
-enteramente el de haber terminado antes.
+ese techo. El ahorro de energía es casi enteramente el de haber terminado antes.
 
-Las excepciones son pocas y de una sola clase. La potencia media relativa
----que no depende de cuánto trabajo se hizo sino de con qué intensidad se lo
-hizo, de modo que la búsqueda de hiperparámetros entra en el agregado igual que
-las otras dos cargas--- queda en $0.99$--$1.00\times$ en los modelos
-grandes y en $1.01$--$1.02\times$ en los medianos para las tres estrategias, y
-solo en los pequeños se separa: $1.46\times$ en Ray, $1.25\times$ en MPS y
-$1.05\times$ en el Modelo Unificado. En E09 Ray sostiene
-$1.68\times$ la potencia del \emph{baseline} y MPS $1.56\times$; en E15,
-$1.51\times$ y $1.47\times$. Son cargas de modelos pequeños donde la
-concurrencia satura el dispositivo con trabajo de coordinación: la placa tira
-más sin producir proporcionalmente más, de modo que la potencia extra anula el
-ahorro de tiempo. El Modelo Unificado no tiene ninguna combinación por encima de
-$1.25\times$, lo que era esperable ---despacha el mismo trabajo en menos
-lanzamientos--- pero no está dicho en las figuras de eficiencia, que al
-normalizar por muestra confunden ambos efectos.
+\textbf{La excepción son los modelos pequeños}, donde la concurrencia satura el
+dispositivo con trabajo de coordinación. La potencia media relativa queda en
+$0.99$--$1.02\times$ en los medianos y grandes para las tres estrategias, y sólo
+ahí se separa: $1.46\times$ en Ray, $1.25\times$ en MPS y $1.05\times$ en el
+Modelo Unificado. En E09 Ray sostiene $1.68\times$ la potencia del
+\emph{baseline} y MPS $1.56\times$; en E15, $1.51\times$ y $1.47\times$. Ahí la
+potencia extra anula el ahorro de tiempo, y es lo que explica las cuatro
+combinaciones de treinta en las que la ejecución secuencial no es la que más
+energía gasta. El Modelo Unificado no supera el $1.25\times$ en ninguna, lo que
+era esperable porque despacha el mismo trabajo en menos lanzamientos.
 
 % -----------------------------------------------------------------------
 \subsection{VRAM}
@@ -827,12 +890,11 @@ Tabla~\ref{tab:summary_vram} da el promedio de ese pico.
 \input{src/table_summary_vram.tex}
 \end{table}
 
-
 La ejecución secuencial marca el piso en 87 de las 90 combinaciones de
 experimento, estrategia y compilación,
 porque nunca hay más de un modelo residente.
 Las tres excepciones ---el Modelo Unificado en E03 con y sin compilación, y MPS
-en E03 con compilación--- son un artefacto del asignador de memoria. La
+en E03 con compilación--- son un artefacto del \emph{allocator}. La
 ejecución secuencial recorre los $K$ \emph{jobs}
 dentro de un mismo proceso, de modo que la reserva del \emph{caching
 allocator} de PyTorch se arrastra de un \emph{job} al siguiente: lo que se mide
@@ -858,7 +920,6 @@ el contexto; contrastar estas cifras contra el contador de reserva que el propio
     \label{fig:vram_peak_ensemble}
 \end{figure}
 
-
 Lo que las Figuras~\ref{fig:vram_peak_ensemble} a~\ref{fig:vram_peak_hpo}
 muestran es que el \emph{overhead} de memoria
 de la concurrencia depende de cómo se la implemente y, a diferencia del
@@ -870,15 +931,8 @@ adicional de sus actores. El Modelo Unificado se queda plano, entre $1.19$ y
 $1.24\times$, con picos entre
 el 22\,\% y el 81\,\% de los de MPS: al no replicar el contexto CUDA por
 proceso ---varios cientos de MB cada uno--- ni duplicar los búferes del
-DataLoader, su costo respecto del \emph{baseline} se mantiene entre $0.76\times$ y
+\emph{DataLoader}, su costo respecto del \emph{baseline} se mantiene entre $0.76\times$ y
 $1.83\times$ incluso con quince sub-modelos residentes.
-
-\begin{figure}[!htbp]
-    \centering
-    \includegraphics[width=\textwidth]{workload/vram_peak_hpo.png}
-    \caption{Pico de VRAM en los experimentos de HPO.}
-    \label{fig:vram_peak_hpo}
-\end{figure}
 
 El contraste más nítido es E06: MPS y Ray necesitan $\approx 2843$ y
 $\approx 2815$\,MB para los 15 MLP, mientras el Modelo Unificado usa
@@ -889,6 +943,15 @@ dimensión, y a diferencia de su ventaja en tiempo ---que se desvanece cuando
 $K$ es chico--- se sostiene sin compilación en los quince experimentos; con ella, en doce de
 los quince ---en E07, E08 y E10 MPS queda por debajo---. Qué habilita esa holgura se retoma en la
 síntesis de \S\ref{sec:exp:discussion}.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{workload/vram_peak_hpo.png}
+    \caption{Pico de VRAM en los experimentos de HPO. Ray aparece, como en las
+    demás figuras de esta carga, con el planificador que mejor tiempo obtiene en
+    cada experimento (Tabla~\ref{tab:hpo}).}
+    \label{fig:vram_peak_hpo}
+\end{figure}
 
 En HPO el patrón se repite con la misma jerarquía
 (Figura~\ref{fig:vram_peak_hpo}), y con una consecuencia operativa más
@@ -907,7 +970,6 @@ $\approx 1543$\,MB, \emph{por debajo} de los $\approx 2022$\,MB del \emph{baseli
 lejísimos de los 16\,GB del dispositivo: no hay presión de memoria ni
 \emph{spilling} que justifiquen el $0.70\times$, lo que confirma que la causa
 es el costo fijo de la vectorización repartido entre solo dos sub-modelos.
-
 
 \begin{figure}[!htbp]
     \centering
@@ -946,20 +1008,21 @@ entre los dos extremos que delimitan lo posible: pagar la memoria de cada
 cada columna, entre estrategias que corrieron la misma cantidad de
 \emph{jobs}. MPS crece como $K^{0.70}$ y Ray como
 $K^{0.57}$ ---intervalos al 95\,\% de $[0{,}58;\ 0{,}82]$ y
-$[0{,}44;\ 0{,}71]$---: comparten parte de la memoria ---el contexto CUDA en
+$[0{,}44;\ 0{,}71]$, y la diferencia pareada entre los dos, $+0{,}12$
+$[-0{,}01;\ +0{,}26]$, no alcanza para ordenarlos entre sí---:
+los dos comparten parte de la memoria ---el contexto CUDA en
 MPS, los pesos del \emph{dataset} en ambos--- pero el costo sigue creciendo
 con el tamaño del grupo. El Modelo Unificado crece como $K^{0.19}$, casi
 plano, con intervalo $[-0{,}05;\ 0{,}43]$ que contiene el cero. Es el ajuste mejor
 determinado del capítulo ---explica el 83 y el 74\,\% de la varianza en MPS y en
-Ray, contra menos de un 40\,\% en los de tiempo y energía--- y la única donde los intervalos separan al Modelo Unificado de las
-otras dos sin solaparse.
-
-
+Ray, contra menos de un 40\,\% en los de tiempo y energía--- y la dimensión donde
+las diferencias pareadas separan al Modelo Unificado de las otras dos con más
+holgura: $+0{,}51$ $[+0{,}21;\ +0{,}80]$ frente a MPS y $+0{,}38$
+$[+0{,}11;\ +0{,}66]$ frente a Ray.
 
 La distinción no es de grado sino de tipo, y decide qué escala. Duplicar el
 ancho del grupo multiplica la memoria por $2^{0.70} = 1.62$ bajo MPS y por
 $2^{0.19} = 1.14$ bajo el Modelo Unificado: un 62\,\% más contra un 14\,\%.
-
 
 % -----------------------------------------------------------------------
 \subsection{Utilización de GPU}
@@ -980,14 +1043,12 @@ experimento: cada barra es la utilización media del dispositivo durante la
 corrida del grupo, con el \emph{baseline} a la izquierda y las tres estrategias
 concurrentes a continuación, en sus dos configuraciones de compilación.
 
-
 \begin{table}[!htbp]
 \caption{Utilización de GPU agregada por estrategia, entera y por tipo de
 carga.}
 \label{tab:summary_util}
 \input{src/table_summary_util.tex}
 \end{table}
-
 
 La confirma en el \emph{baseline}: entrenando un modelo por vez, la GPU queda
 activa el 25\,\% del tiempo en la clase pequeña, el 55\,\% en la mediana y el
@@ -1004,7 +1065,6 @@ mayor cuanto más pequeño es el modelo.
     promedio de las lecturas por \emph{job}.}
     \label{fig:gpu_util_ensemble}
 \end{figure}
-
 
 La advertencia contra usarla como métrica de rendimiento es igual de clara, y
 aparece al ordenar las estrategias
@@ -1053,10 +1113,13 @@ no peor. Subirla solo tiene mérito cuando compra tiempo ---que es el caso del
 desperdicio que motiva toda esta tesina---. Cuando no lo compra, como en Ray
 sobre E06, la utilización alta no indica aprovechamiento sino \emph{overhead}: el
 dispositivo está ocupado coordinando procesos. La
-Figura~\ref{fig:scatter_util} lo muestra de forma directa: sobre los quince
-experimentos la ocupación y el tiempo relativo apenas se relacionan
-($R^2 = 0.01$ sobre los quince, $0.05$ sobre los once de ensamble y validación
-cruzada). Los paneles dicen dónde: en los modelos pequeños hay margen de sobra,
+Figura~\ref{fig:scatter_util} lo muestra como dispersión: a utilización parecida
+hay tiempos muy distintos, y al revés ---el Modelo Unificado termina E06 en
+$0.17\times$ el tiempo del \emph{baseline} ocupando el 10\,\% del dispositivo,
+mientras que hay configuraciones de Ray que lo ocupan por encima del 90\,\% para
+terminar en torno a $0.4\times$---. El ajuste entre las dos magnitudes, que la
+figura no dibuja, lo confirma: $R^2 = 0.01$ sobre los quince experimentos y
+$0.05$ sobre los once de ensamble y validación cruzada. Los paneles dicen dónde: en los modelos pequeños hay margen de sobra,
 y en los grandes MPS y Ray se apelmazan contra el 91--99\,\%. Es ahí donde
 la ocupación temporal deja de mostrar el margen restante: saturada, ya no
 distingue entre una estrategia que agotó el dispositivo y otra que no. El Modelo
@@ -1112,8 +1175,6 @@ que determinan cuánto trabajo adicional admite el mismo acelerador.
 \label{sec:exp:quality}
 % -----------------------------------------------------------------------
 
-
-
 Las cuatro secciones anteriores dan por sentado algo que todavía no se
 verificó: que los modelos entrenados de forma concurrente aprenden lo mismo. Si
 no se sostuviera, sus números no medirían una aceleración sino un atajo. Y la
@@ -1127,10 +1188,9 @@ $0{,}77$ en E06--- sino si la corrida concurrente llega al mismo número que la
 secuencial. Por eso la Figura~\ref{fig:quality_acc} grafica la diferencia contra
 el \emph{baseline} de cada experimento, en puntos porcentuales, sobre una banda
 que representa cuánto varía ese mismo \emph{baseline} entre repeticiones de la
-misma configuración. La banda es una referencia de magnitud para el lector; el
-criterio con que se marcan las barras es otro y más estricto, porque una
-diferencia de dos medias arrastra la dispersión de las dos: una barra se
-declara detectable sólo si supera dos veces el desvío combinado del
+misma configuración. La banda da la escala; el criterio para marcar una barra es
+más estricto, porque comparar dos medias arrastra la dispersión de las dos: se
+declara detectable sólo la barra que supera dos veces el desvío combinado del
 \emph{baseline} y de la estrategia. Donde el \emph{baseline} devuelve el mismo
 número en las tres corridas no hay dispersión que estimar, y esas celdas quedan
 sin marcar antes que marcarse ante cualquier diferencia.
@@ -1140,7 +1200,8 @@ sin marcar antes que marcarse ante cualquier diferencia.
     \includegraphics[width=\textwidth]{quality_accuracy.png}
     \caption{Diferencia de \emph{accuracy} contra la ejecución secuencial, en puntos
     porcentuales. La banda gris abarca $\pm 2$ desviaciones estándar del
-    \emph{baseline}; el asterisco marca las barras que la superan.}
+    \emph{baseline}; el asterisco marca las barras que la superan. E05 y E06 no
+    aparecen: su métrica es el $R^2$ y se tratan aparte, al cierre de la sección.}
     \label{fig:quality_acc}
 \end{figure}
 
@@ -1159,9 +1220,11 @@ Hay además una dimensión que estas figuras no cubren. En los ensambles, los
 $K$ miembros comparten el \emph{pipeline} de carga bajo el Modelo Unificado, de
 modo que ven los mismos lotes en el mismo orden y su diversidad queda librada a
 la inicialización. Lo que se mide acá es la calidad de cada miembro por
-separado, que es insensible a esa pérdida; el efecto sobre el comité agregado
----que a igualdad de calidad individual sólo puede ser adverso--- se discute en
-el Apéndice~\ref{sec:apx:algebra} y no se midió.
+separado, que es insensible a esa pérdida. El efecto sobre el comité agregado no
+se midió, y el Apéndice~\ref{sec:apx:algebra} argumenta su signo: como la ganancia
+de un comité viene de que sus miembros se equivoquen en muestras
+distintas~\cite{nnensembles}, menos diversidad a igualdad de calidad individual no
+puede mejorarlo.
 
 La cuarta decisión es la que acota el alcance de la conclusión. Las tres
 repeticiones corren con el mismo juego de semillas ---42, 43 y 44--- en las
@@ -1206,27 +1269,22 @@ $\approx 6{,}0$ en E11. La \emph{accuracy} es discreta: solo cambia
 cuando una predicción cruza el umbral de decisión, de modo que un corrimiento
 en las probabilidades puede dejarla intacta. La pérdida lo registra siempre.
 Si la concurrencia estuviera degradando el entrenamiento de un modo que la
-\emph{accuracy} no alcanza a ver, es en la pérdida donde debería aparecer.
-
-No aparece. La pérdida marca cinco celdas contra las tres de la
+\emph{accuracy} no alcanza a ver, es en la pérdida donde debería aparecer. Y no
+aparece: la pérdida marca cinco celdas contra las tres de la
 \emph{accuracy}, pero las dos que agrega están tan aisladas como las otras
 ---una en E03 y el Modelo Unificado en E07, sin que ninguna estrategia ni
 ninguna carga acumule más de una---. La métrica más sensible encuentra, en
 otras palabras, dos celdas más y ningún patrón que la \emph{accuracy}
 estuviera ocultando.
 
-\textbf{La rama compilada.} La conclusión no se traslada sola, porque la
-compilación cambia la numérica, así que el mismo criterio se aplica sobre el
-corte con \texttt{torch.compile} en las Figuras~\ref{fig:quality_acc_compile}
-y~\ref{fig:quality_loss_compile}. Las dos comparten escala con sus pares sin
-compilar, de modo que una barra más alta es una desviación más grande y no un
-eje distinto. Se sostiene, y con más holgura que sin compilar: 38 de 39 celdas
-indistinguibles del ruido en \emph{accuracy} y 37 de 39 en pérdida, contra 36 y
-34. No es que la compilación mejore la calidad, sino que dispersa más al propio
-\emph{baseline}, y con ello sube el umbral de detección: su mediana es de
-$3{,}3$ puntos, casi la misma. El apartamiento tampoco tiene signo ---hay
-celdas por encima y por debajo del \emph{baseline} en ambas métricas---, que es
-lo que distingue el ruido de una degradación.
+El mismo criterio sobre el corte con \texttt{torch.compile}
+---Figuras~\ref{fig:quality_acc_compile} y~\ref{fig:quality_loss_compile}, en la
+misma escala que sus pares sin compilar--- sostiene la conclusión con más
+holgura: 38 de 39 celdas indistinguibles del ruido en \emph{accuracy} y 37 de 39
+en pérdida, contra 36 y 34. No es que la compilación mejore la calidad, sino que
+dispersa más al propio \emph{baseline} y con ello sube el umbral de detección; el
+apartamiento tampoco tiene signo ---hay celdas por encima y por debajo en ambas
+métricas---, que es lo que distingue el ruido de una degradación.
 
 \begin{figure}[!htbp]
     \centering
@@ -1236,7 +1294,6 @@ lo que distingue el ruido de una degradación.
     Figura~\ref{fig:quality_acc}.}
     \label{fig:quality_acc_compile}
 \end{figure}
-
 
 Lo que sí cambia es dónde caen. Sin compilar las celdas detectables se reparten
 entre las tres estrategias; con compilación las tres que quedan son todas del
@@ -1295,11 +1352,11 @@ corridas.}
 \end{table}
 
 La Tabla~\ref{tab:pruning-cost} separa dos regímenes, con distinta fuerza de
-evidencia detrás de cada uno. La comparación que corresponde no es contra la
-dispersión de FIFO sino contra la de ambos brazos: la pregunta es si
-\emph{usar} un planificador que poda cuesta calidad, y la poda es ella misma
-estocástica, de modo que los planificadores que la aplican son entre tres y
-cinco veces más variables entre corridas que FIFO.
+evidencia detrás de cada uno. La pregunta es si \emph{usar} un planificador que
+poda cuesta calidad, y podar es en sí mismo un proceso estocástico: los
+planificadores que lo hacen varían entre corridas de tres a cinco veces más que
+FIFO. Por eso la vara no puede ser la dispersión de FIFO sola, sino la de los dos
+brazos juntos.
 
 En E14 y E15 la poda es gratuita: las diferencias contra FIFO no llegan a un
 séptimo de esa dispersión conjunta. En E13 cuesta $3{,}0$ puntos con ASHA y
@@ -1371,13 +1428,15 @@ su pendiente no mejora el ajuste de forma detectable ($p = 0{,}20$), de modo que
 el banco no muestra que la tasa de amortización dependa de la estrategia ---que
 no es lo mismo que mostrar que no depende---. Lo que sí se separa con holgura es
 el desplazamiento vertical de las rectas, que se lee como el punto de
-equilibrio: la duración a partir de la cual compilar deja de salir caro\footnote{El predictor no puede ser su propio denominador:
-regresar $\log(T_{\text{on}}/T_{\text{off}})$ contra $\log(T_{\text{off}})$
-pone la misma medición de los dos lados, y el ruido de $T_{\text{off}}$ alcanza
-para producir pendiente negativa sin que exista efecto alguno. Descartando las
-quince filas secuenciales ---las únicas que sí comparten ruido con el
-predictor--- el ajuste se mantiene en un $R^2$ del 43\,\% con $p < 0.0001$
-contra un nulo de permutación.}.
+equilibrio: la duración a partir de la cual compilar deja de salir
+caro\footnote{Un recaudo sobre este ajuste. La variable explicada es
+$T_{\text{on}}/T_{\text{off}}$ y la explicativa es $T_{\text{off}}$, que aparece
+en las dos: si las dos mediciones son la misma, su error también lo es, y eso
+solo alcanza para dibujar una pendiente negativa aunque no exista ningún efecto.
+El único caso donde esto pasa son las quince filas del \emph{baseline}
+secuencial, porque ahí el denominador es literalmente la corrida que se usa como
+predictor. Descartándolas, el ajuste se sostiene: explica el 43\,\% de la
+varianza, con $p < 0.0001$ contra un nulo construido por permutación.}.
 
 La pregunta natural es si el tamaño del grupo hace lo mismo que la duración, y
 la respuesta es que no. Ajustado contra $K$ el mismo cociente no explica nada
@@ -1392,7 +1451,15 @@ La explicación del costo fijo es estructural. El costo de \texttt{torch.compile
 MPS y Ray cada \emph{job} vive en su propio proceso y compila su propio modelo,
 de modo que ese costo se paga $K$ veces y se amortiza sobre $1/K$ del trabajo.
 En el Modelo Unificado, \texttt{vmap} fusiona los $K$ sub-modelos en un único
-grafo y la compilación ocurre \emph{una sola vez} para todos. La ventaja no
+grafo y la compilación ocurre \emph{una sola vez por \emph{bucket}} ---y en las
+cargas homogéneas de este banco el grupo entero es un solo \emph{bucket}
+(\S\ref{sec:method:unified})---. De ahí se sigue la condición completa para esa
+estrategia: compilar rinde cuando la corrida es lo bastante larga \emph{y} el
+\emph{bucket} agrupa varios sub-modelos, porque son las dos cosas que amortizan
+el \emph{warm-up}. El ajuste de esta sección mide la primera sobre los quince
+experimentos de la serie principal, todos homogéneos y de un solo \emph{bucket};
+la segunda sólo se ve donde el agrupamiento cambia, y es lo que aporta la
+ablación (\S\ref{sec:exp:ablation}). La ventaja no
 está en compilar mejor sino en compilar menos veces, y es exactamente la forma
 que toma en la figura: no una pendiente distinta, sino la misma recta corrida
 hacia abajo.
@@ -1445,8 +1512,8 @@ La ablación mide cuánto aporta cada
 extensión del Modelo Unificado por separado, y para eso necesita experimentos
 que las pongan a prueba en condiciones opuestas. Los seis elegidos cubren los
 dos regímenes que el resto del capítulo separa ---no los quince, porque cada
-configuración multiplica una barrida que ya supera las trece horas de GPU---, y
-van en el orden en que los lista la Tabla~\ref{tab:ablation}. E01 y E06 son
+configuración multiplica una barrida que ya supera las trece horas de GPU---.
+E01 y E06 son
 ensambles en los dos extremos del tamaño de grupo ---$K{=}3$ sobre un modelo
 mediano y $K{=}15$ sobre uno pequeño---, que es la variable de la que depende si
 \texttt{vmap} tiene entre cuántos amortizar su costo fijo. E12 y E15 agregan
@@ -1460,18 +1527,14 @@ validación cruzada y quedan fuera los modelos grandes, de modo que lo que
 sigue acota el aporte de cada componente sobre estos seis y no sobre el banco
 entero.
 
-En los dos experimentos de búsqueda de hiperparámetros que entran acá ---E12 y
-E15--- el Modelo Unificado entrena todas las configuraciones hasta el final,
-porque no planifica: es el equivalente a FIFO y no a los planificadores que
-podan. Eso los hace comparables contra el resto de la ablación, donde tampoco
-se descarta trabajo, y explica que sus cifras no coincidan con las de
+En E12 y E15 el Modelo Unificado entrena todas las configuraciones hasta el
+final, lo que explica que sus cifras no coincidan con las de
 \S\ref{sec:exp:hpo}, donde Ray aparece con su planificador más rápido.
 
 La Tabla~\ref{tab:ablation} detalla el aporte de cada componente del Modelo
 Unificado mediante una ablación incremental, y sus filas son las ramas de la
-Figura~\ref{fig:ablation-tree}. La configuración \emph{Baseline}
-corresponde al Modelo Unificado base sin ninguna optimización adicional
-(Figura~\ref{fig:ablation-tree}).
+Figura~\ref{fig:ablation-tree}; la configuración \emph{Baseline} corresponde al
+Modelo Unificado base, sin ninguna optimización adicional.
 
 \begin{figure}[!htbp]
 \centering
@@ -1529,31 +1592,24 @@ corresponde al Modelo Unificado base sin ninguna optimización adicional
 
 \begin{table}[!htbp]
 \caption{Ablación del Modelo Unificado: \emph{speedup} relativo a la
-configuración \emph{Baseline} de cada grupo. La sangría es un árbol acumulado:
-cada fila lleva activado todo lo de sus ancestros, de modo que el aporte propio
-de una extensión es el cociente contra la fila de la que cuelga.
-\emph{Vmap}: vectorización por lote; \emph{Streams}: \emph{streams} CUDA
-independientes por modelo; \emph{fl}: pérdida fusionada; \emph{Compile}:
-\texttt{torch.compile} activado. Las configuraciones son las de la
-Figura~\ref{fig:ablation-tree}, y la sangría reproduce sus dos ramas.}
+configuración \emph{Baseline} de cada grupo.}
 \label{tab:ablation}
 \input{src/table_ablation.tex}
+
+\noindent{\scriptsize
+La sangría es un árbol acumulado: cada fila lleva activado todo lo de sus
+ancestros, de modo que el aporte propio de una extensión es el cociente contra
+la fila de la que cuelga. \emph{Vmap}: vectorización por lote;
+\emph{Streams}: \emph{streams} CUDA independientes por modelo; \emph{fl}:
+pérdida fusionada; \emph{Compile}: \texttt{torch.compile} activado. Las
+configuraciones son las de la Figura~\ref{fig:ablation-tree}, y la sangría
+reproduce sus dos ramas.
+}
 \end{table}
 
-\begin{figure}[!htbp]
-    \centering
-    \includegraphics[width=\textwidth]{ablation/ablation_speedup.png}
-    \caption{\emph{Speedup} de cada configuración de ablación relativo al
-    \emph{Baseline} del Modelo Unificado, por experimento. \texttt{fl} abrevia
-    la pérdida fusionada; cada panel tiene su propia escala vertical, de modo
-    que las alturas se comparan dentro de un panel y no entre paneles.}
-    \label{fig:ablation}
-\end{figure}
-
 Las cuatro extensiones se leen de a una contra la fila de la que cuelgan en el
-árbol de la Figura~\ref{fig:ablation-tree}, que es donde queda aislado su aporte
-propio, y van en el mismo orden en que las presenta
-\S\ref{sec:method:unified}.
+árbol, que es donde queda aislado su aporte propio, y van en el mismo orden en
+que las presenta \S\ref{sec:method:unified}.
 
 \textbf{Extensión 1 --- Vectorización con \texttt{vmap}.} Su aporte depende del
 tamaño del grupo, y el contraste entre E06 y E01 lo aísla con nitidez en la
@@ -1568,8 +1624,7 @@ grupos de tres) el aporte es intermedio, $1.08\times$. En E16 y E17
 hay nada que vectorizar.
 
 \textbf{Extensión 2 --- \emph{Streams} por \emph{bucket}.} Rinden en un único experimento, E17, y allí de forma
-contundente: $1.47\times$ sobre el \emph{Baseline}, con las dos corridas coincidiendo
-dentro de medio punto porcentual. La mejora no se limita al tiempo: sobre la
+contundente: $1.47\times$ sobre el \emph{Baseline}. La mejora no se limita al tiempo: sobre la
 misma carga, los \emph{streams} reducen la energía del grupo de
 $2.16\times10^{5}$ a $1.45\times10^{5}$~J, un 33\,\% menos. En los demás
 experimentos su efecto es nulo o levemente negativo, incluido E16, que es
@@ -1602,12 +1657,13 @@ cada \emph{kernel} por separado no la llene.
 Lo medido acá es tiempo
 extremo a extremo, no ocupación simultánea de los SMs: no hay traza de
 \emph{kernels} que muestre dos \emph{buckets} ejecutándose a la vez. El
-$1{,}47\times$ de E17 es compatible con el solapamiento, y el mecanismo
-propuesto lo explica, pero también lo sería con una reducción de las burbujas
-entre lanzamientos sin superposición efectiva. La afirmación que la evidencia
-sostiene es la de la Figura~\ref{fig:diag-streams} leída como esquema ---qué
-habilita asignar un \emph{stream} por \emph{bucket}--- y no una medición
-directa de concurrencia en el dispositivo.
+$1{,}47\times$ de E17 es compatible con que los \emph{kernels} de \emph{buckets}
+distintos se solapen, que es lo que el mecanismo propone, pero también con que
+sólo se achiquen los huecos entre lanzamientos, sin solapamiento efectivo.
+Separar las dos cosas exigiría medir la concurrencia dentro del dispositivo, y
+esta serie no la mide (\S\ref{sec:exp:setup}). La Figura~\ref{fig:diag-streams}
+muestra entonces qué habilita asignar un \emph{stream} por \emph{bucket}, no que
+haya ocurrido.
 
 \textbf{Extensión 3 --- Compilación con \texttt{torch.compile}.} Es la extensión más rentable de las cuatro y
 también la más desigual. En E15 alcanza $2.25\times$ sobre el \emph{Baseline},
@@ -1615,9 +1671,33 @@ contra el $1.08\times$ de la rama de \emph{streams}, y sobre la vectorización
 aporta un $2{,}08\times$ ahí y un 16\,\% en E12; en E01 no aporta nada y en E06
 \emph{cuesta} un 11\,\%, por debajo de lo que la vectorización ya daba sola. El
 reparto sigue al punto de equilibrio de \S\ref{sec:exp:compile}: rinde donde la
-corrida es larga. En E16 y E17 no aporta nada sobre la vectorización, y el
-criterio no lo explica: son las dos corridas más largas de la ablación.
+corrida es larga.
 
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{ablation/ablation_speedup.png}
+    \caption{\emph{Speedup} de cada configuración de ablación relativo al
+    \emph{Baseline} del Modelo Unificado, por experimento. \texttt{fl} abrevia
+    la pérdida fusionada; cada panel tiene su propia escala vertical, de modo
+    que las alturas se comparan dentro de un panel y no entre paneles.}
+    \label{fig:ablation}
+\end{figure}
+
+Las dos cargas heterogéneas son la excepción a ese criterio, y muestran la
+segunda condición: compilar no aporta nada sobre la vectorización
+---$0{,}95\times$ en E16 y $1{,}00\times$ en E17--- pese a ser las corridas más
+largas de la ablación, cincuenta y cinco y cincuenta y un minutos contra los
+veintiocho de E15. Ahí los \emph{buckets} son unitarios, de modo que el grafo
+compilado cubre un sub-modelo en lugar de $K$ y el \emph{warm-up} amortiza sobre
+mucho menos trabajo. Dos explicaciones alternativas quedan descartadas: no es un
+problema de formas ---en heterogeneidad el \emph{loader} descarta el último lote
+incompleto, así que el grafo se captura una vez y no se reconstruye--- ni de los
+modelos, porque ResNet-50, uno de los tres de E16, es el que mejor responde a la
+compilación en la serie homogénea, con una media de $1{,}44\times$ sobre cuatro
+experimentos. Queda sin separar un segundo efecto estructural: el planificador
+rota por turnos entre tres grafos capturados, y distinguirlo de la amortización
+exigiría variar la cantidad de \emph{buckets} dejando fijos el modelo y la
+duración.
 
 \textbf{Extensión 4 --- Pérdida fusionada.} No se detecta ningún aporte atribuible a esta
 extensión, como resume la Figura~\ref{fig:ablation}. En cinco de los seis experimentos su efecto sobre el tiempo queda
@@ -1638,23 +1718,16 @@ se vuelve despreciable frente a pasos de entrenamiento que duran milisegundos.
 La conclusión que se sostiene es que la pérdida fusionada no perjudica y
 simplifica el paso de la pérdida, pero no es una optimización de rendimiento.
 
-No hay que confundirla con la \textbf{máscara de época}
-(\S\ref{sec:method:unified}), que no es una extensión sino parte del diseño
-base y es lo que sostiene la condición de la que depende compilar: la forma de
-los tensores no cambia en ninguna iteración. En E01--E17 esa condición se
-cumpliría igual sin la máscara, porque los sub-modelos de un \emph{bucket}
-comparten presupuesto de épocas y terminan a la vez; lo que la máscara aporta
-es garantizarla por construcción. La ablación es consistente con esa lectura:
-con la pérdida fusionada desactivada, la compilación sigue rindiendo
-$2.25\times$ en E15.
+La ablación es consistente con esa lectura: con la pérdida fusionada desactivada,
+la compilación sigue rindiendo $2.25\times$ en E15.
 
 \subsection{Síntesis}
 \label{sec:exp:discussion}
 % -----------------------------------------------------------------------
 
 El capítulo agrupó los resultados de tres maneras ---por tipo de carga en las
-figuras y en las tablas de resumen, por clase de tamaño en la lectura de cada
-dimensión de costo, y por $K$ en los ajustes de escala--- y las tres no están al
+figuras y en las tablas de resumen, por clase de tamaño donde la dimensión lo
+admite, y por $K$ en los ajustes de escala--- y las tres no están al
 mismo nivel de evidencia.
 
 La que el banco aísla es $K$: los tres pares de ensambles que lo aíslan por
@@ -1662,13 +1735,19 @@ construcción se mueven los tres en el mismo sentido, y los ajustes de
 \S\ref{sec:exp:results} y \S\ref{sec:exp:vram} lo cuantifican sobre los quince,
 con las precisiones que esas secciones declaran.
 
-
 Lo que los tres exponentes dejan ver juntos ---y es el resultado central de
-esta evaluación--- es un canje. Ordenados por estrategia, y ajustados sobre las
-dos configuraciones de compilación:
+esta evaluación--- es un canje, que la Tabla~\ref{tab:exponentes} ordena por
+estrategia sobre las dos configuraciones de compilación.
 
-\begin{center}\small
-\begin{tabular}{@{} l c c c @{}}
+\begin{center}
+% el epígrafe y su tabla no se separan: sueltos, el rótulo se queda
+% al pie de la página anterior
+\begin{minipage}{\linewidth}\centering\small
+\renewcommand{\arraystretch}{1.2}
+\captionof{table}{Exponente $b$ del ajuste $K^{b}$ en las tres dimensiones, por
+  estrategia: cuánto crece cada una con el tamaño del grupo.}
+\label{tab:exponentes}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c c c @{}}
 \toprule
 & \textbf{Tiempo} & \textbf{Energía} & \textbf{Memoria} \\
 \midrule
@@ -1676,7 +1755,8 @@ MPS & $K^{0.12}$ & $K^{0.05}$ & $K^{0.70}$ \\
 Ray & $K^{0.25}$ & $K^{0.08}$ & $K^{0.57}$ \\
 Modelo Unificado & $K^{0.54}$ & $K^{0.52}$ & $K^{0.19}$ \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
+\end{minipage}
 \end{center}
 
 Leídas por filas dicen dos estrategias y no tres. El Modelo Unificado convierte
@@ -1684,9 +1764,11 @@ el tamaño del grupo en tiempo y en energía casi al mismo ritmo, y paga por él
 un sexto de exponente en memoria. MPS y Ray son su espejo: pagan memoria a
 $K^{0.6}$ y no reciben a cambio ni tiempo ni energía. Ahí es donde el canje que los perfiles de
 \S\ref{sec:exp:results} y \S\ref{sec:exp:vram} muestran por separado queda
-dicho como una sola cosa: MPS y Ray compran tiempo con memoria, el Modelo
-Unificado compra memoria con tiempo, y cuál conviene depende de cuál de los dos
-recursos sea el que escasea.
+dicho como una sola cosa: MPS y Ray compran tiempo con memoria ---su pico crece
+como $K^{0.57}$ mientras su \emph{speedup} se queda en $K^{0.12}$ y
+$K^{0.25}$---, el Modelo Unificado compra memoria con tiempo ---pico plano y
+$K^{0.54}$---, y cuál conviene depende de cuál de los dos recursos sea el que
+escasea.
 
 \begin{table}[!htbp]
 \centering
@@ -1699,19 +1781,25 @@ de compilación.}
 Para resumir el impacto de cada estrategia sobre las cinco dimensiones, la
 Tabla~\ref{tab:integral} reúne los resultados anteriores en una sola vista: una
 fila por estrategia y configuración de compilación, y una columna por
-dimensión, con la mediana sobre los quince experimentos en cada celda. Admite
-dos lecturas, y dicen cosas distintas.
+dimensión, con la mediana sobre los quince experimentos en cada celda: la
+mediana y no la media geométrica de \S\ref{sec:exp:results}, porque allá se
+promedian cocientes de tiempo comparables y acá se busca el caso típico de cinco
+dimensiones con rangos muy asimétricos. Admite dos lecturas, y dicen cosas
+distintas.
 
 Leída fila por fila, la mitad sin compilación
 favorece a MPS: gana la mediana de tiempo y la de energía sin costo en
-calidad. Ray no lidera ninguna columna con ninguno de sus dos planificadores.
+calidad. En las otras dos columnas el orden se invierte: el Modelo Unificado es
+el único que mantiene el pico de VRAM en $1.06\times$ el del \emph{baseline}
+---MPS y Ray rondan el doble--- y el que deja más dispositivo libre, con una
+utilización media del 56,1\,\% contra el 74,8 de MPS y el 89,7 de Ray.
+Ray no lidera ninguna columna con ninguno de sus dos planificadores.
 Dejarlo podar ---la fila del más rápido de cada experimento--- le compra menos
 de lo que parece: de $1.42$ a $1.48$ en tiempo, seis centésimas, y de $0.76$ a
 $0.71$ en energía. Lo que sí hace es aparecer en la única columna donde alguna
-estrategia se sale del ruido: su \emph{accuracy} mediana cae de $0.0$ a $-0.9$
-puntos y llega a $-7.1$ en el peor caso, y el costo está concentrado donde el
-espacio de búsqueda es chico ---$6.9$ puntos en E13, donde la diferencia supera
-la dispersión conjunta, y $4.0$ en E12, donde la sugiere sin establecerla;
+estrategia se sale del ruido: su \emph{accuracy} mediana cae $0.9$ puntos, con un
+peor caso de $-7.1$, y el costo se concentra donde el espacio de búsqueda es
+chico ---$6.9$ puntos en E13 y $4.0$ en E12;
 nada en E14 y E15 (Tabla~\ref{tab:pruning-cost})---. El intercambio de esa fila es
 desparejo: paga calidad por una ganancia de tiempo que casi no existe, y la
 mitad de lo que gana lo gana en energía. Esa fila responde una pregunta distinta de
@@ -1795,46 +1883,40 @@ ellas lo haría el anfitrión, cuyos ocho núcleos y cuya RAM tendrían que
 alimentar veinticuatro \emph{pipelines} de carga; caracterizarlo es justamente
 la línea \ref{fut:poda} del Capítulo~\ref{sec:conclusions}---, pero la
 diferencia entre las estrategias no depende de esas correcciones, que las
-afectan a las tres. Dicho de otro modo: MPS y Ray usan mejor la GPU
-que tienen, y el Modelo Unificado deja lugar para una GPU más grande de la que
-necesita. En un escenario de un solo grupo por vez, que es el que mide esta
+afectan a las tres. Dicho de otro modo: MPS y Ray ocupan más del dispositivo que
+tienen, y el Modelo Unificado deja lugar en el que le tocó. En un escenario de un solo grupo por vez, que es el que mide esta
 tesina, esa holgura queda sin aprovechar; en uno donde llegan \emph{jobs} de forma
-continua, es la diferencia entre admitirlos y rechazarlos.
+continua, \textbf{es la diferencia entre admitirlos y rechazarlos}.
 
-\textbf{Cuánto acelerador consumió cada una.} Las dos observaciones anteriores
-admiten una lectura que las une, y es la que responde directamente la pregunta
-de admisión. Multiplicando la utilización media por la duración se obtienen los
-\emph{segundos de dispositivo ocupado} de una corrida, y dividiéndolos por los
-del \emph{baseline} del mismo experimento se obtiene cuánto acelerador consumió
-cada estrategia para hacer exactamente el mismo trabajo. Es el rincón inferior
-izquierdo de la Figura~\ref{fig:scatter_util} convertido en un número, con el
-$1\times$ como frontera: por debajo, la estrategia ocupa menos acelerador que
-la ejecución secuencial para el mismo trabajo; por encima, más.
+\textbf{Cuánto acelerador consumió cada una.} Ninguna de las cinco columnas dice
+cuánto acelerador gastó una corrida, que es lo que decide si entra otra. El
+cruce que lo da es utilización media por duración: los \emph{segundos de
+dispositivo ocupado}, relativos a los del \emph{baseline} del mismo experimento.
+Por debajo de $1\times$ la estrategia ocupa menos acelerador que la ejecución
+secuencial para el mismo trabajo; por encima, más.
 
 El Modelo Unificado queda en $0.89\times$ sin compilar y en $0.77$ compilando,
 MPS en $0.95$ y $0.91$, y Ray en $1.17$ y $1.16$. El orden acompaña al de
 memoria y no al de tiempo, que es lo esperable: son las dos dimensiones de
-admisión. Lo que no era esperable es el signo de Ray. Bajo su mejor
-planificador supera el $1\times$ en 11 de los 15 experimentos, y bajo FIFO
----a igual trabajo, sin poda--- lo supera en los quince, con mediana de
-$1.17$ y máximo de $3.14$. Ray termina antes que la ejecución secuencial y
-consume \emph{más} acelerador que ella: llena la línea de tiempo que ahorra. Es
-el costo de coordinación medido en la única unidad que decide si entra un
-segundo grupo, y explica por qué la utilización alta de Ray no se traduce en
-capacidad: lo que ocupa no es trabajo.
+admisión. Lo que no era esperable es el signo de Ray, que bajo FIFO ---a igual
+trabajo, sin poda--- supera el $1\times$ en los quince experimentos, con mediana
+de $1.17$ y máximo de $3.14$: termina antes que la ejecución secuencial y consume
+\emph{más} acelerador que ella. Es el costo de coordinación medido en la unidad
+que decide si entra un segundo grupo, y explica por qué su utilización alta no se
+traduce en capacidad: lo que ocupa no es trabajo.
 
-\textbf{Dimensiones que la tabla no captura.} Tres consideraciones prácticas
-no son cuantificables aquí pero pesan en la decisión de quien va a usar la
-herramienta.
+Hay tres consideraciones prácticas que la tabla no captura, no son cuantificables
+acá y pesan en la decisión de quien va a usar la herramienta:
 
-La primera es qué le exige cada estrategia al usuario. MPS requiere una GPU
+\begin{enumerate}
+  \item \textbf{Qué le exige cada estrategia al usuario.} MPS requiere una GPU
 NVIDIA de arquitectura Volta o posterior, levantar el \emph{daemon} del
 servidor y
 disponer de permisos para hacerlo, algo que en un clúster compartido no
 siempre está a mano. Ray requiere instalar el \emph{framework}, gestionar el ciclo
 de vida del clúster y reescribir el código de entrenamiento contra su API de
 actores. El Modelo Unificado, en cambio, no depende de ninguna
-infraestructura fuera de PyTorch: lo que el banco exige ---escribir el lazo de
+infraestructura fuera de PyTorch: lo que el banco exige ---escribir el bucle de
 entrenamiento contra él--- es una condición del instrumento con el que se la
 midió y no de la estrategia, que sobre código PyTorch corriente se reduce a
 declarar los modelos y dejar que se agrupen. Extraerla como biblioteca, para
@@ -1842,16 +1924,17 @@ que esa diferencia le llegue a quien la use, es una de las líneas que plantea
 el Capítulo~\ref{sec:conclusions}. El argumento de adopción es entonces el más
 fuerte de los tres, y es independiente de su rendimiento.
 
-La segunda es qué trae cada una sin costo de implementación. Ray incluye los
+  \item \textbf{Qué trae cada una sin costo de implementación.} Ray incluye los
 planificadores con poda, y esa es la razón por la que gana los cuatro
 experimentos de HPO sin compilación pese a no liderar ninguna columna de la
 Tabla~\ref{tab:integral}. MPS no exige tocar el código: quien ya lanza varios
 \emph{jobs} en simultáneo activa el servicio y sus procesos pasan a ser clientes
 sin cambiar una línea. El Modelo Unificado no aporta ninguna de las dos cosas, y
-es la contracara exacta de no pedir infraestructura: todo lo que ofrece hay que
-escribirlo contra él.
+es la contracara exacta de no pedir infraestructura: es una biblioteca y no un
+servicio, de modo que cualquier capacidad que se quiera ---planificación,
+reintentos, aislamiento--- hay que programarla sobre él.
 
-La tercera es el aislamiento ante fallos, donde el orden se invierte respecto
+  \item \textbf{El aislamiento ante fallos}, donde el orden se invierte respecto
 del resto de la sección. Ray es el único que aísla: cada \emph{trial} vive en su
 propio actor supervisado, de modo que un error irrecuperable en uno se reporta
 como \emph{trial} fallido y los demás continúan. Bajo MPS todos los clientes
@@ -1864,6 +1947,7 @@ sub-modelos en un único proceso, cualquier fallo fatal se lleva el grupo
 entero. Es una fragilidad tolerable en el escenario supervisado que mide esta
 tesina ---una corrida que aborta se relanza--- pero es un argumento de peso a
 favor de Ray en entornos desatendidos o de larga duración.
+\end{enumerate}
 
 % -----------------------------------------------------------------------
 \section{Guía de selección}
@@ -1876,12 +1960,13 @@ sostiene y el punto donde deja de valer. El eje no es el tamaño del modelo
 ---el capítulo mostró que por sí solo no ordena nada--- sino qué recurso se
 agota primero y cuántos \emph{jobs} hay que acomodar. Los cuatro regímenes no
 son una partición, así que se leen en el orden en que están escritos: el
-primero que aplique manda. $K$ se cuenta grande de ocho sub-modelos en
-adelante. Y las cuatro recomendaciones valen para una configuración de
+primero que aplique manda. Y las cuatro recomendaciones valen para una configuración de
 compilación dada, pero elegirla no es un paso previo e independiente: el umbral
 a partir del cual compilar conviene es el punto de equilibrio \emph{de cada
 estrategia} (\S\ref{sec:exp:compile}), de modo que la duración del
-entrenamiento decide junto con la estrategia y no antes que ella.
+entrenamiento decide junto con la estrategia y no antes que ella ---y en el
+Modelo Unificado decide junto con el agrupamiento: sin sub-modelos que compartan
+el grafo, una corrida larga no alcanza (\S\ref{sec:exp:ablation})---.
 
 \textbf{Cuando la memoria es el límite.} El Modelo Unificado, sin
 competencia. Su pico crece como $K^{0.19}$ mientras MPS y Ray crecen como
@@ -1894,13 +1979,14 @@ es que el grupo entre entero en el dispositivo en lugar de partirse en tandas,
 y ahí la comparación deja de ser entre tiempos y pasa a ser entre poder correrlo
 y no poder.
 
-\textbf{Con holgura de memoria y grupo numeroso ($K \geq 8$).} También el
+\textbf{Con holgura de memoria y grupo numeroso.} También el
 Modelo Unificado, y aquí sí por velocidad: es la única estrategia cuyo
 \emph{speedup} escala con el tamaño del grupo ---$K^{0.54}$ contra $K^{0.12}$ y
 $K^{0.25}$ (\S\ref{sec:exp:results})---, de modo que cuantos más sub-modelos
 haya, más lo aventaja. En ese régimen gana las cuatro dimensiones a la vez y
-además deja el dispositivo ocioso, que es la forma de ganar que deja lugar para
-un segundo grupo. La recomendación no tiene reservas mientras los sub-modelos
+además deja el dispositivo ocioso, que junto con su huella de memoria plana es lo
+que deja lugar para un segundo grupo sobre la misma GPU
+(\S\ref{sec:exp:discussion}). La recomendación no tiene reservas mientras los sub-modelos
 compartan arquitectura y datos, que es lo que un ensamble y una validación
 cruzada dan por construcción.
 
@@ -1923,8 +2009,8 @@ es chico la poda puede cobrarse en calidad (Tabla~\ref{tab:pruning-cost}), y
 quien no pueda arriesgarla queda con MPS, que además es el más eficiente en energía por
 muestra de los cuatro experimentos (\S\ref{sec:exp:energy}). Es también el
 único de los cuatro regímenes donde la ventaja del ganador es trasladable:
-incorporar la poda al Modelo Unificado ---donde el enmascarado por época ya
-provee el mecanismo--- es la línea \ref{fut:poda} del
+incorporar la poda al Modelo Unificado ---donde la máscara de época
+(\S\ref{sec:method:unified}) ya provee el mecanismo--- es la línea \ref{fut:poda} del
 Capítulo~\ref{sec:conclusions}.
 
 Lo que se traslada a cargas que esta evaluación no cubre es la forma común de
@@ -1933,7 +2019,4 @@ sub-modelos de un grupo y cuánto de ese trabajo puede compartirse ---el context
 grafo compilado---. Donde se comparte mucho gana el Modelo Unificado; donde no
 se comparte nada, el mecanismo que menos coordina, que es MPS; y HPO se sale
 del eje porque allí la palanca no es cómo se ejecuta el trabajo sino cuánto
-trabajo se ejecuta. Cuánto aporta cada una de esas tres formas por
-separado es algo que este trabajo no separa: la ablación mide las extensiones
-sobre el contexto unificado, no el contexto mismo, presente en todas sus
-configuraciones.
+trabajo se ejecuta.
