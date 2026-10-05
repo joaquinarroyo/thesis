@@ -9,9 +9,11 @@ from pathlib import Path
 from gen.artifacts import tables
 from gen.core.comparison import base_tables, hpo_table
 
-ARTIFACTS = tables("table_base_ensemble", "table_base_cv", "table_hpo")
+_UNSCHEDULED = ("ensemble", "cv")
+
+ARTIFACTS = tables(*(f"table_base_{w}" for w in _UNSCHEDULED), "table_hpo")
 
 
 def render(out_dir: Path) -> None:
-    base_tables(out_dir)
+    base_tables(out_dir, _UNSCHEDULED)
     hpo_table(out_dir)

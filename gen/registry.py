@@ -6,7 +6,7 @@ list is what ``gen check`` holds the document's references against.
 
 from __future__ import annotations
 
-from gen.artifacts import Artifact, Generator
+from gen.artifacts import Generator
 from gen.plots import (
     ablation as ablation_plot,
 )
@@ -58,8 +58,8 @@ GENERATORS: tuple[Generator, ...] = (
 )
 
 
-def artifacts() -> list[Artifact]:
-    return [artifact for gen in GENERATORS for artifact in gen.ARTIFACTS]
+#: What the document includes that nothing generates.
+HAND_MADE = frozenset({"logo-unr"})
 
 
 def short_name(gen: Generator) -> str:

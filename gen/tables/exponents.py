@@ -9,7 +9,7 @@ from pathlib import Path
 from gen.artifacts import tables
 from gen.campaign import parallel_slugs
 from gen.core.plotter import EXECUTOR_LABELS
-from gen.core.tables import _make_standalone, emit_table
+from gen.core.tables import Standalone, emit_table
 from gen.core.tradeoffs import exponents
 
 ARTIFACTS = tables("table_exponents")
@@ -39,8 +39,7 @@ def render(out_dir: Path) -> None:
         out_dir,
         "table_exponents",
         body,
-        _make_standalone(
-            body,
+        Standalone(
             "Exponente del ajuste por estrategia.",
             "tab:exponentes",
             "160mm",

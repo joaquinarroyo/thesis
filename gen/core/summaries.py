@@ -35,7 +35,7 @@ from gen.campaign import (
 from gen.core.strings import tt
 from gen.core.tables import (
     TYPE_NAMES,
-    _make_standalone,
+    Standalone,
     emit_table,
 )
 
@@ -208,8 +208,6 @@ def gen_summary_tex(
     groups: pd.DataFrame,
     individual: pd.DataFrame,
     metric: Metric,
-    *,
-    out_format: str = "tex",
 ) -> str:
     """One dimension aggregated: over everything, and by workload type.
 
@@ -309,16 +307,7 @@ def gen_summary_tex(
         + "\n}",
         r"\endgroup",
     ]
-    fragment = "\n".join(body)
-    if out_format == "tex":
-        return fragment
-    return _make_standalone(
-        fragment,
-        tt(f"caption_summary_{metric.slug}"),
-        f"tab:summary_{metric.slug}",
-        "220mm",
-        "90mm",
-    )
+    return "\n".join(body)
 
 
 #: Rows of the integral table, in reading order. Ray appears twice on purpose:
@@ -368,8 +357,6 @@ def _integral_series(per: pd.DataFrame, row: str) -> pd.DataFrame:
 def gen_integral_tex(
     groups: pd.DataFrame,
     individual: pd.DataFrame,
-    *,
-    out_format: str = "tex",
 ) -> str:
     """Every dimension at once, one row per strategy: median and range.
 
@@ -473,12 +460,7 @@ def gen_integral_tex(
         r"\noindent{\scriptsize" "\n" + tt("legend_integral") + "\n}",
         r"\endgroup",
     ]
-    fragment = "\n".join(body)
-    if out_format == "tex":
-        return fragment
-    return _make_standalone(
-        fragment, tt("caption_integral"), "tab:integral", "240mm", "120mm"
-    )
+    return "\n".join(body)
 
 
 def _runs() -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -500,7 +482,9 @@ def summary_table(out_dir: Path, slug: str) -> None:
         out_dir,
         f"table_summary_{slug}",
         gen_summary_tex(groups, individual, metric),
-        gen_summary_tex(groups, individual, metric, out_format="pdf"),
+        Standalone(
+            tt(f"caption_summary_{slug}"), f"tab:summary_{slug}", "220mm", "90mm"
+        ),
     )
 
 
@@ -510,7 +494,7 @@ def pruning_cost_table(out_dir: Path) -> None:
         out_dir,
         "table_pruning_cost",
         gen_pruning_cost_tex(groups, individual),
-        gen_pruning_cost_tex(groups, individual, out_format="pdf"),
+        Standalone(tt("caption_pruning"), "tab:pruning-cost", "200mm", "70mm"),
     )
 
 
@@ -520,7 +504,7 @@ def integral_table(out_dir: Path) -> None:
         out_dir,
         "table_integral",
         gen_integral_tex(groups, individual),
-        gen_integral_tex(groups, individual, out_format="pdf"),
+        Standalone(tt("caption_integral"), "tab:integral", "240mm", "120mm"),
     )
 
 
@@ -541,8 +525,6 @@ _SCHEDULER_HEADS = {
 def gen_pruning_cost_tex(
     groups: pd.DataFrame,
     individual: pd.DataFrame,
-    *,
-    out_format: str = "tex",
 ) -> str:
     """What pruning costs in quality, compared inside Ray.
 
@@ -627,9 +609,4 @@ def gen_pruning_cost_tex(
         r"\noindent{\scriptsize" "\n" + tt("legend_pruning") + "\n}",
         r"\endgroup",
     ]
-    fragment = "\n".join(body)
-    if out_format == "tex":
-        return fragment
-    return _make_standalone(
-        fragment, tt("caption_pruning"), "tab:pruning-cost", "200mm", "70mm"
-    )
+    return "\n".join(body)

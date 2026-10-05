@@ -16,7 +16,7 @@ from gen.artifacts import tables
 from gen.campaign import baseline_slug, parallel_slugs
 from gen.core.comparison import every_workload
 from gen.core.plotter import EXECUTOR_LABELS, _best_scheduler
-from gen.core.tables import _make_standalone, emit_table
+from gen.core.tables import Standalone, emit_table
 
 ARTIFACTS = tables("table_thresholds")
 
@@ -78,8 +78,7 @@ def render(out_dir: Path) -> None:
         out_dir,
         "table_thresholds",
         body,
-        _make_standalone(
-            body,
+        Standalone(
             "Corridas bajo cada fracción del baseline.",
             "tab:umbrales",
             "160mm",

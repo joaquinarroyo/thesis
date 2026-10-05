@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import math
 import re
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import pytest
 
 import gen.core.tables as gt
+from gen.artifacts import STANDALONE
 from gen.campaign import CATALOGUE, job_count
 
 # ── Formatters ───────────────────────────────────────────────────────────────
@@ -249,12 +251,14 @@ def test_base_table_is_a_tabular_fragment_by_default() -> None:
     assert r"\documentclass" not in tex  # fragment, for \input{}
 
 
-def test_base_table_pdf_variant_is_standalone() -> None:
-    tex = gt.gen_base_merged_tex(
-        _agg_for_table(), REG, parallel=[("mp", "MPS")], out_format="pdf"
-    )
-    assert r"\documentclass" in tex
-    assert r"\begin{document}" in tex
+def test_a_table_leaves_its_fragment_and_a_standalone_source(tmp_path: Path) -> None:
+    """The fragment is the artifact; the standalone wraps it for the preview PDF."""
+    fragment = gt.gen_base_merged_tex(_agg_for_table(), REG, parallel=[("mp", "MPS")])
+    gt.emit_table(tmp_path, "table_x", fragment, gt.base_standalone([("mp", "MPS")]))
+    assert (tmp_path / "table_x.tex").read_text(encoding="utf-8") == fragment
+    standalone = (tmp_path / f"table_x{STANDALONE}.tex").read_text(encoding="utf-8")
+    assert r"\documentclass" in standalone
+    assert fragment in standalone
 
 
 def test_base_table_reports_the_speedup_against_sequential() -> None:
@@ -325,7 +329,7 @@ def _hpo_agg() -> tuple[pd.DataFrame, dict[str, Any]]:
 
 def test_hpo_table_emits_a_tabular() -> None:
     agg, reg = _hpo_agg()
-    tex = gt.gen_hpo_merged_tex(agg, reg, hpo_series=[("mp", "MPS")], out_format="tex")
+    tex = gt.gen_hpo_merged_tex(agg, reg, hpo_series=[("mp", "MPS")])
     assert r"\begin{tabular}" in tex
     assert "E12" in tex
 

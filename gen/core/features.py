@@ -66,8 +66,8 @@ from gen.core.tables import (
     DATASET_NAMES,
     MODEL_NAMES,
     TYPE_NAMES,
+    Standalone,
     _exec_names_phrase,
-    _make_standalone,
     _tex,
     emit_table,
     exp_cells,
@@ -1167,8 +1167,7 @@ def table(out_dir: Path) -> None:
         out_dir,
         f"table_{decl.name}",
         fragment,
-        _make_standalone(
-            fragment,
+        Standalone(
             _caption(decl, groups),
             f"tab:{decl.name}",
             "250mm",

@@ -59,7 +59,6 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setitem(artifacts._OFFICIAL_DIR, "plot", tmp_path / "figs")
     monkeypatch.setitem(artifacts._OFFICIAL_DIR, "table", tmp_path / "paper" / "src")
     monkeypatch.setattr(cli, "GENERATORS", (SPEEDUP, HPO))
-    monkeypatch.setattr(cli, "artifacts", lambda: [*SPEEDUP.ARTIFACTS, *HPO.ARTIFACTS])
     monkeypatch.setattr(gen.core.results, "fingerprint", lambda: "data-1")
     for fake in (SPEEDUP, HPO):
         monkeypatch.setattr(fake, "payload", b"v1")
@@ -131,6 +130,35 @@ def test_a_generator_that_skips_an_artifact_fails_the_preview(
     monkeypatch.setattr(HPO, "render", writes_nothing)
     with pytest.raises(SystemExit, match="did not write table_hpo"):
         _run("preview", "tables")
+
+
+def test_a_generator_that_writes_more_than_it_declares_fails_the_preview(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An undeclared file would never be promoted nor checked."""
+    declared = HPO.render
+
+    def writes_one_more(out_dir: Path) -> None:
+        declared(out_dir)
+        (out_dir / "table_base_multi_model.tex").write_text("x", encoding="utf-8")
+
+    monkeypatch.setattr(HPO, "render", writes_one_more)
+    with pytest.raises(SystemExit, match="does not declare: table_base_multi_model"):
+        _run("preview", "tables")
+
+
+def test_a_table_preview_may_leave_its_standalone_and_pdf(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The preview PDF and its source are part of a table, not extra files."""
+    declared = HPO.render
+
+    def with_pdf(out_dir: Path) -> None:
+        declared(out_dir)
+        (out_dir / "table_hpo.pdf").write_bytes(b"%PDF")
+
+    monkeypatch.setattr(HPO, "render", with_pdf)
+    assert _run("preview", "tables") == 0
 
 
 def test_a_preview_from_other_results_is_not_promoted(

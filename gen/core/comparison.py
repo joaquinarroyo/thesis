@@ -48,9 +48,11 @@ from gen.core.results import main_runs, results
 from gen.core.tables import (
     BASE_PARALLEL,
     HPO_SERIES,
+    base_standalone,
     emit_table,
     gen_base_merged_tex,
     gen_hpo_merged_tex,
+    hpo_standalone,
     load_base,
     load_hpo,
 )
@@ -209,7 +211,7 @@ def workload_scatter(
     )
 
 
-def base_tables(out_dir: Path) -> None:
+def base_tables(out_dir: Path, workloads: Sequence[str]) -> None:
     """One merged table per unscheduled workload type, both configurations in it.
 
     Eleven experiments of eight rows each runs onto a second page and is
@@ -217,25 +219,12 @@ def base_tables(out_dir: Path) -> None:
     """
     data = main_runs()
     agg = load_base(data.groups, data.individual)
-    parallel = BASE_PARALLEL
-    reg = CATALOGUE
-    types = [
-        w
-        for w in workload_slugs()
-        if any(reg.get(e, {}).get("type") == w for e in agg["exp_id"].unique())
-    ]
-    for w in types:
+    for workload in workloads:
         emit_table(
             out_dir,
-            f"table_base_{w}",
-            gen_base_merged_tex(agg, reg, parallel=parallel, workload=w),
-            gen_base_merged_tex(
-                agg,
-                reg,
-                parallel=parallel,
-                out_format="pdf",
-                workload=w,
-            ),
+            f"table_base_{workload}",
+            gen_base_merged_tex(agg, CATALOGUE, BASE_PARALLEL, workload=workload),
+            base_standalone(BASE_PARALLEL),
         )
 
 
@@ -243,11 +232,9 @@ def hpo_table(out_dir: Path) -> None:
     """The sweeps, with every scheduler as its own row."""
     data = main_runs()
     agg = load_hpo(data.groups, data.individual)
-    series = HPO_SERIES
-    reg = CATALOGUE
     emit_table(
         out_dir,
         "table_hpo",
-        gen_hpo_merged_tex(agg, reg, hpo_series=series),
-        gen_hpo_merged_tex(agg, reg, hpo_series=series, out_format="pdf"),
+        gen_hpo_merged_tex(agg, CATALOGUE, HPO_SERIES),
+        hpo_standalone(HPO_SERIES),
     )

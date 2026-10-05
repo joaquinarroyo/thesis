@@ -22,6 +22,8 @@ import re
 import shutil
 import subprocess
 from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -29,6 +31,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from gen.artifacts import STANDALONE
 from gen.campaign import (
     CATALOGUE,
     baseline_slug,
@@ -664,7 +667,6 @@ def gen_base_merged_tex(
     agg: pd.DataFrame,
     reg: dict[str, Any],
     parallel: list[tuple[str, str]] | None = None,
-    out_format: str = "tex",
     workload: str | None = None,
 ) -> str:
     """Merged base table: two rows per executor, one per compile configuration.
@@ -675,10 +677,6 @@ def gen_base_merged_tex(
     fits where it is discussed.
 
     *parallel*: parallel executors to include below seq; defaults to ``BASE_PARALLEL``.
-    *out_format*: ``"tex"`` returns a tabular-only fragment for ``\\input{}``;
-    ``"pdf"`` wraps the fragment in a standalone preview document.
-    *gpu_name*: the device these runs came from, which is what says how much
-    VRAM a size class costs per job. Absent, the size headers carry no figure.
     """
     if parallel is None:
         parallel = BASE_PARALLEL
@@ -794,14 +792,13 @@ def gen_base_merged_tex(
         (r"\noindent{\scriptsize" "\n" + _legend_block() + "\n" r"}"),
         r"\endgroup",
     ]
-    fragment = "\n".join(body)
+    return "\n".join(body)
 
-    if out_format == "tex":
-        return fragment
 
+def base_standalone(parallel: list[tuple[str, str]]) -> Standalone:
     exec_names = _exec_names_phrase([name for _, name in parallel])
     caption = tt("caption_base_merged").format(exec_names=exec_names)
-    return _make_standalone(fragment, caption, "tab:base", "280mm", "180mm")
+    return Standalone(caption, "tab:base", "280mm", "180mm")
 
 
 # ── Merged HPO table ──────────────────────────────────────────────────────────
@@ -811,14 +808,9 @@ def gen_hpo_merged_tex(
     agg: pd.DataFrame,
     reg: dict[str, Any],
     hpo_series: list[tuple[str, str]] | None = None,
-    out_format: str = "tex",
     experiments: list[str] | None = None,
 ) -> str:
-    """Merged HPO table: one row per series, sin/con torch.compile blocks.
-
-    *gpu_name*: as in :func:`gen_base_merged_tex` — the device whose profiles
-    the size headers quote.
-    """
+    """Merged HPO table: one row per series, sin/con torch.compile blocks."""
     if hpo_series is None:
         hpo_series = HPO_SERIES
 
@@ -946,11 +938,10 @@ def gen_hpo_merged_tex(
         (r"\noindent{\scriptsize" "\n" + "\n".join(legend_lines) + "\n" r"}"),
         r"\endgroup",
     ]
-    fragment = "\n".join(body)
+    return "\n".join(body)
 
-    if out_format == "tex":
-        return fragment
 
+def hpo_standalone(hpo_series: list[tuple[str, str]]) -> Standalone:
     # Caption: exec_names is the union of executors backing the rows.
     top_groups: list[str] = []
     for key, _ in hpo_series:
@@ -962,7 +953,7 @@ def gen_hpo_merged_tex(
     has_ray = "Ray" in top_groups
     ray_note = tt("caption_ray_note") if has_ray else ""
     caption = tt("caption_hpo_merged").format(exec_names=exec_names, ray_note=ray_note)
-    return _make_standalone(fragment, caption, "tab:hpo", "280mm", "200mm")
+    return Standalone(caption, "tab:hpo", "280mm", "200mm")
 
 
 # ── LaTeX compilation ─────────────────────────────────────────────────────────
@@ -983,50 +974,70 @@ def _find_tectonic() -> str | None:
     return fallback if Path(fallback).exists() else None
 
 
-def compile_and_clean(tex_path: Path) -> None:
-    """Compile *tex_path* with tectonic; on success delete the .tex source."""
-    tectonic = _find_tectonic()
-    if tectonic is None:
-        print(
-            f"  [tables] tectonic not installed — {tex_path.name} written, "
-            f"no PDF rendered."
-        )
-        return
-    result = subprocess.run(
-        [tectonic, tex_path.name],
-        cwd=tex_path.parent,
+@dataclass(frozen=True)
+class Standalone:
+    """What the preview PDF wraps around a table's fragment."""
+
+    caption: str
+    label: str
+    width: str
+    height: str
+
+
+def emit_table(out_dir: Path, stem: str, fragment: str, standalone: Standalone) -> None:
+    """Write the ``\\input{}`` fragment, and the source of its preview PDF.
+
+    The PDF is compiled later, with every other table's, by
+    :func:`compile_previews`: the fragment is the artifact, the PDF only a way
+    to look at it.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"{stem}.tex").write_text(fragment, encoding="utf-8")
+    print(f"  Wrote → {stem}.tex")
+    source = _make_standalone(
+        fragment,
+        standalone.caption,
+        standalone.label,
+        standalone.width,
+        standalone.height,
+    )
+    (out_dir / f"{stem}{STANDALONE}.tex").write_text(source, encoding="utf-8")
+
+
+def _compile(source: Path, tectonic: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [tectonic, source.name],
+        cwd=source.parent,
         capture_output=True,
         text=True,
     )
-    for line in (result.stdout + result.stderr).splitlines():
-        if line.strip():
-            print(f"    {line}")
-    if result.returncode != 0:
-        print(f"  ERROR: tectonic failed for {tex_path.name} (rc={result.returncode})")
-    else:
-        print(f"  Compiled → {tex_path.with_suffix('.pdf').name}")
-        tex_path.unlink()
 
 
-def emit_table(
-    out_dir: Path,
-    stem: str,
-    fragment_tex: str,
-    standalone_tex: str,
-) -> None:
-    """Write the ``\\input{}`` fragment and compile a standalone preview PDF."""
-    out_dir.mkdir(parents=True, exist_ok=True)
+def compile_previews(out_dir: Path) -> None:
+    """Compile every standalone table left in *out_dir* into ``<stem>.pdf``.
 
-    fragment_path = out_dir / f"{stem}.tex"
-    fragment_path.write_text(fragment_tex, encoding="utf-8")
-    print(f"  Wrote → {fragment_path.name}")
-
-    standalone_path = out_dir / f"{stem}_standalone.tex"
-    standalone_path.write_text(standalone_tex, encoding="utf-8")
-    compile_and_clean(standalone_path)
-    final_pdf = out_dir / f"{stem}_standalone.pdf"
-    if final_pdf.exists():
-        final_pdf.rename(out_dir / f"{stem}.pdf")
-
-
-# ── Main ──────────────────────────────────────────────────────────────────────
+    In parallel: each compile runs in its own process and touches only its own
+    files, and twelve of them one after another were a third of a render.
+    """
+    sources = sorted(out_dir.glob(f"*{STANDALONE}.tex"))
+    if not sources:
+        return
+    tectonic = _find_tectonic()
+    if tectonic is None:
+        print("  [tables] tectonic not installed — no preview PDFs rendered.")
+        return
+    with ThreadPoolExecutor() as pool:
+        runs = list(pool.map(lambda source: _compile(source, tectonic), sources))
+    for source, result in zip(sources, runs):
+        stem = source.name.removesuffix(f"{STANDALONE}.tex")
+        if result.returncode != 0:
+            for line in (result.stdout + result.stderr).splitlines():
+                if line.strip():
+                    print(f"    {line}")
+            print(
+                f"  ERROR: tectonic failed for {source.name} (rc={result.returncode})"
+            )
+            continue
+        source.unlink()
+        source.with_suffix(".pdf").rename(out_dir / f"{stem}.pdf")
+        print(f"  Compiled → {stem}.pdf")

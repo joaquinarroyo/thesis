@@ -28,6 +28,10 @@ _OFFICIAL_DIR: dict[Kind, Path] = {
 }
 _SUFFIX: dict[Kind, str] = {"plot": ".png", "table": ".tex"}
 
+#: What a table's preview PDF is compiled from, before it takes the table's
+#: own stem: ``table_hpo_standalone.tex`` becomes ``table_hpo.pdf``.
+STANDALONE = "_standalone"
+
 
 @dataclass(frozen=True)
 class Artifact:
@@ -47,6 +51,19 @@ class Artifact:
     @property
     def official(self) -> Path:
         return _OFFICIAL_DIR[self.kind] / self.file
+
+    @property
+    def preview_files(self) -> tuple[Path, ...]:
+        """Every file a preview of this artifact may leave: itself, and for a
+        table the standalone source and the PDF compiled from it."""
+        if self.kind == "plot":
+            return (self.preview,)
+        stem = self.preview.with_suffix("")
+        return (
+            self.preview,
+            stem.with_suffix(".pdf"),
+            stem.with_name(stem.name + STANDALONE + ".tex"),
+        )
 
 
 def preview_dir(kind: Kind) -> Path:
