@@ -1,0 +1,252 @@
+"""``gen``: draw the document's figures and tables, look at them, promote them.
+
+    gen list                     every artifact and whether its official copy is current
+    gen preview [TARGET ...]     draw into preview/ (not versioned)
+    gen promote [TARGET ...]     copy previews to figs/ and paper/src/, and record them
+    gen check                    the official copies are what was promoted, from one render
+
+A TARGET is a generator (``plots.speedup``), an artifact (``workload/speedup_cv``),
+or a kind (``plots``, ``tables``). No target means every one.
+
+``promote`` records in ``gen/promoted.json`` the hash of each file and of the
+results it was drawn from. Official copies drawn from two different sets of
+results — figures from one campaign state, numbers in the text from another —
+are what this exists to stop, so ``check`` fails on them and ``promote``
+refuses to create them.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from gen.artifacts import PREVIEW_DIR, Artifact, Generator, preview_dir
+from gen.campaign import REPO_ROOT
+from gen.registry import GENERATORS, artifacts, short_name
+
+MANIFEST = REPO_ROOT / "gen" / "promoted.json"
+#: Which results each preview was drawn from, written by ``preview``.
+RENDERED = PREVIEW_DIR / "rendered.json"
+PAPER_DIR = REPO_ROOT / "paper"
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _read_json(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {}
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return data
+
+
+def _write_json(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(dict(sorted(data.items())), indent=2, ensure_ascii=False)
+    path.write_text(text + "\n", encoding="utf-8")
+
+
+def select(targets: Sequence[str]) -> list[Generator]:
+    """The generators *targets* name, in registry order."""
+    if not targets:
+        return list(GENERATORS)
+    chosen: list[Generator] = []
+    for target in targets:
+        kind = {"plots": "plot", "tables": "table"}.get(target)
+        hits = [
+            gen
+            for gen in GENERATORS
+            if short_name(gen) == target
+            or any(a.name == target for a in gen.ARTIFACTS)
+            or (kind is not None and gen.ARTIFACTS[0].kind == kind)
+        ]
+        if not hits:
+            raise SystemExit(f"gen: nothing is called {target!r} (see `gen list`)")
+        chosen += [gen for gen in hits if gen not in chosen]
+    return [gen for gen in GENERATORS if gen in chosen]
+
+
+def _status(artifact: Artifact) -> str:
+    if not artifact.preview.exists():
+        return "no preview"
+    if not artifact.official.exists():
+        return "new"
+    return "same" if _sha(artifact.preview) == _sha(artifact.official) else "changed"
+
+
+# ── Commands ─────────────────────────────────────────────────────────────────
+
+
+def cmd_list(_: argparse.Namespace) -> int:
+    manifest = _read_json(MANIFEST)
+    for gen in GENERATORS:
+        print(short_name(gen))
+        for artifact in gen.ARTIFACTS:
+            entry = manifest.get(artifact.name)
+            promoted = "promoted" if entry else "never promoted"
+            print(f"  {artifact.name:45s} {promoted:15s} preview: {_status(artifact)}")
+    return 0
+
+
+def cmd_preview(args: argparse.Namespace) -> int:
+    from gen.core.results import fingerprint
+
+    rendered = _read_json(RENDERED)
+    data = fingerprint()
+    for gen in select(args.targets):
+        # A preview left over from an earlier render must not pass for this
+        # one, so the generator's files go before it draws.
+        for artifact in gen.ARTIFACTS:
+            artifact.preview.unlink(missing_ok=True)
+        print(f"── {short_name(gen)}")
+        gen.render(preview_dir(gen.ARTIFACTS[0].kind))
+        for artifact in gen.ARTIFACTS:
+            if not artifact.preview.exists():
+                raise SystemExit(
+                    f"gen: {short_name(gen)} did not write {artifact.name}"
+                )
+            rendered[artifact.name] = data
+    _write_json(RENDERED, rendered)
+    print()
+    for gen in select(args.targets):
+        for artifact in gen.ARTIFACTS:
+            print(f"  {_status(artifact):8s} {artifact.preview.relative_to(REPO_ROOT)}")
+    return 0
+
+
+def cmd_promote(args: argparse.Namespace) -> int:
+    from gen.core.results import fingerprint
+
+    rendered = _read_json(RENDERED)
+    manifest = _read_json(MANIFEST)
+    current = fingerprint()
+    chosen = [a for gen in select(args.targets) for a in gen.ARTIFACTS]
+    if not args.targets:
+        chosen = [a for a in chosen if a.preview.exists()]
+    for artifact in chosen:
+        if rendered.get(artifact.name) != current:
+            raise SystemExit(
+                f"gen: the preview of {artifact.name} was not drawn from the "
+                f"current results. Run `gen preview` first."
+            )
+    after = dict(manifest)
+    for artifact in chosen:
+        after[artifact.name] = {"data": current}
+    mixed = {entry["data"] for entry in after.values()}
+    if len(mixed) > 1:
+        stale = sorted(n for n, e in after.items() if e["data"] != current)
+        raise SystemExit(
+            "gen: the results changed since the official copies were promoted, "
+            "and promoting only part of them would mix two renders. Preview and "
+            "promote every one of them together: `gen preview && gen promote`.\n"
+            f"  still from the old results: {', '.join(stale)}"
+        )
+    for artifact in chosen:
+        artifact.official.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(artifact.preview, artifact.official)
+        after[artifact.name] = {"data": current, "sha256": _sha(artifact.official)}
+        print(f"  promoted {artifact.official.relative_to(REPO_ROOT)}")
+    _write_json(MANIFEST, after)
+    return 0
+
+
+_REFERENCE = re.compile(r"\\(?:includegraphics(?:\[[^]]*\])?|input)\{(?P<path>[^}]+)\}")
+
+
+def references() -> set[str]:
+    """Every figure and generated table the document includes, as artifact names."""
+    found: set[str] = set()
+    for tex in PAPER_DIR.rglob("*.tex"):
+        for match in _REFERENCE.finditer(tex.read_text(encoding="utf-8")):
+            path = match["path"]
+            if path.endswith(".png"):
+                found.add(path.removesuffix(".png"))
+            elif Path(path).name.startswith("table_"):
+                found.add(Path(path).stem)
+    return found
+
+
+def problems() -> list[str]:
+    """What is wrong with the official copies, without reading the results."""
+    manifest = _read_json(MANIFEST)
+    registered = artifacts()
+    names = {a.name for a in registered}
+    out: list[str] = []
+    for artifact in registered:
+        entry = manifest.get(artifact.name)
+        if entry is None:
+            out.append(f"{artifact.name}: never promoted")
+        elif not artifact.official.exists():
+            out.append(f"{artifact.name}: promoted but {artifact.official} is missing")
+        elif _sha(artifact.official) != entry.get("sha256"):
+            out.append(
+                f"{artifact.name}: {artifact.official.relative_to(REPO_ROOT)} is not "
+                f"the file that was promoted (edited by hand?)"
+            )
+    out += [
+        f"{name}: in gen/promoted.json but no generator writes it"
+        for name in manifest
+        if name not in names
+    ]
+    renders = {entry.get("data") for entry in manifest.values()}
+    if len(renders) > 1:
+        out.append(f"the official copies come from {len(renders)} different results")
+    used = references()
+    out += [
+        f"{name}: generated but the document never includes it"
+        for name in sorted(names - used)
+    ]
+    out += [
+        f"{name}: the document includes it but no generator writes it"
+        for name in sorted(used - names)
+        if name.startswith("table_") or "/" in name or name.startswith("tradeoff")
+    ]
+    return out
+
+
+def cmd_check(_: argparse.Namespace) -> int:
+    found = problems()
+    for problem in found:
+        print(f"  {problem}")
+    if found:
+        print(f"gen check: {len(found)} problem(s)")
+        return 1
+    print(f"gen check: {len(artifacts())} artifacts, all promoted from one render")
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="gen",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("list", help="every artifact and its state").set_defaults(
+        run=cmd_list
+    )
+    for name, run, help_ in (
+        ("preview", cmd_preview, "draw into preview/"),
+        ("promote", cmd_promote, "copy previews to their official paths"),
+    ):
+        p = sub.add_parser(name, help=help_)
+        p.add_argument("targets", nargs="*", metavar="TARGET")
+        p.set_defaults(run=run)
+    sub.add_parser("check", help="verify the official copies").set_defaults(
+        run=cmd_check
+    )
+    args = parser.parse_args(argv)
+    code: int = args.run(args)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

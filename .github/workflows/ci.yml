@@ -1,0 +1,80 @@
+# The gates on the figure and table generators, on every push to main and every
+# pull request.
+#
+# None of them draws anything: the results live in the fugue repository, and
+# the official copies are drawn on the author's machine and promoted from
+# there. What CI can answer without the results is whether the code is sound
+# and whether the official copies are still what was promoted — `gen check`
+# fails on a figure edited by hand, on copies promoted from two different
+# renders, and on a generated artifact the document stopped including.
+#
+# Structurally a mirror of fugue's ci.yml, minus everything torch.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  lint:
+    name: ruff
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # The pin is read out of pyproject: a different ruff changes the verdict
+      # with no change in the code.
+      - run: pip install "$(grep -oE 'ruff==[0-9.]+' pyproject.toml)"
+      - run: ruff check .
+      - run: ruff format --check .
+
+  types:
+    name: mypy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e . --group dev
+      - run: mypy
+
+  tests:
+    name: pytest + gen check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e . --group dev
+      - run: pytest -q
+      - run: gen check

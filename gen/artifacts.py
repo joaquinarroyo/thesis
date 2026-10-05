@@ -1,0 +1,73 @@
+"""What the generators produce, and where each output lives.
+
+An artifact is one file the document includes: a figure under ``figs/`` or a
+table under ``paper/src/``. ``gen preview`` writes it under ``preview/``,
+which is not versioned; ``gen promote`` copies it to its official path, which
+is the one the ``.tex`` references.
+
+A generator is a module of :mod:`gen.plots` or :mod:`gen.tables` that names
+the artifacts it writes and draws them all in one call. Some figures are drawn
+in families — one per workload type, or a pair that shares a vertical range —
+and the family is one module.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal, Protocol
+
+from gen.campaign import REPO_ROOT
+
+Kind = Literal["plot", "table"]
+
+PREVIEW_DIR = REPO_ROOT / "preview"
+_OFFICIAL_DIR: dict[Kind, Path] = {
+    "plot": REPO_ROOT / "figs",
+    "table": REPO_ROOT / "paper" / "src",
+}
+_SUFFIX: dict[Kind, str] = {"plot": ".png", "table": ".tex"}
+
+
+@dataclass(frozen=True)
+class Artifact:
+    #: Path below the kind's directory, without extension:
+    #: ``workload/speedup_ensemble`` or ``table_hpo``.
+    name: str
+    kind: Kind
+
+    @property
+    def file(self) -> Path:
+        return Path(self.name + _SUFFIX[self.kind])
+
+    @property
+    def preview(self) -> Path:
+        return preview_dir(self.kind) / self.file
+
+    @property
+    def official(self) -> Path:
+        return _OFFICIAL_DIR[self.kind] / self.file
+
+
+def preview_dir(kind: Kind) -> Path:
+    """Where a generator of this kind writes: ``preview/plots`` or ``preview/tables``."""
+    return PREVIEW_DIR / f"{kind}s"
+
+
+def plots(*names: str) -> tuple[Artifact, ...]:
+    return tuple(Artifact(name, "plot") for name in names)
+
+
+def tables(*names: str) -> tuple[Artifact, ...]:
+    return tuple(Artifact(name, "table") for name in names)
+
+
+class Generator(Protocol):
+    """A module of :mod:`gen.plots` or :mod:`gen.tables`."""
+
+    __name__: str
+    ARTIFACTS: tuple[Artifact, ...]
+
+    def render(self, out_dir: Path) -> None:
+        """Write every artifact in ``ARTIFACTS`` below *out_dir*."""
+        ...
