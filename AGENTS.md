@@ -216,3 +216,4 @@ En `.claude/skills/`, porque codifican algo de *este* repo:
 | --- | --- |
 | `research` | Buscar papers, trabajo relacionado, estado del arte. Chequea `docs/papers/` primero. |
 | `pdf-annotations` | Leer anotaciones hechas sobre `paper/main.pdf` en Preview/Skim/PDF Expert y volcarlas a los `.tex`. |
+| `latex-tables` | Formato de tablas LaTeX (booktabs, estilo académico). Vino de fugue con los generadores. |

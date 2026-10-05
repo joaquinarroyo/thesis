@@ -1,27 +1,142 @@
-"""
-Comparison plots for benchmark results across executors.
+"""The drawing every figure shares: style, scales, bars, scatters and keys.
 
-Reads master_groups.csv and master_individual.csv and generates:
-  - Throughput (samples/s) per experiment group
-  - GPU utilization (%) per experiment group
-  - Energy consumption (J) per experiment group
-  - Speedup relative to seq baseline
-  - Energy efficiency (samples/J)
-  - Wall-clock time (s)
+The rules below were written while the figures lived in fugue, and they are
+why the code below looks the way it does.
 
-GPU util data sources (by design):
-  - seq  : individual CSV (each job is monitored; averaged across jobs per group)
-  - mp   : groups CSV (device-level monitor across all parallel processes)
-  - ray  : groups CSV (device-level monitor, same as mp)
-  - unified_model: groups CSV
+## Figure size
 
-Usage:
-    fugue plotter --executors seq mp --experiments E01 E02 E03
-    fugue plotter -e seq mp ray -x E01 E03 E05 E07
-    fugue plotter --group-by executor compile
-    fugue plotter -e ray --group-by executor scheduler
-    fugue plotter --filter compile=True
-    fugue plotter --filter scheduler=asha --group-by executor scheduler
+Every figure is drawn at `FIG_WIDTH_IN` (6.3 in), the text width of the
+document that embeds them, so LaTeX includes them at natural size and 8.5 pt
+in the figure is 8.5 pt on the page.
+
+Height is one number too — see *Figure height* below. It used to be a ceiling
+of **2.5 in** for anything the document stacks as a compile/no-compile pair,
+on the grounds that a taller pair cannot share a page with text. Measured on
+the compiled PDF, a pair at 3.3 in each does share one: the pair takes the top
+of the page and five or six lines of text follow it, which is what pages 63,
+68 and 69 look like today. What that ceiling was really protecting against is
+white space, and white space is measured on the PDF rather than predicted from
+the inches. The method — rasterise the PDF, measure the longest run of white
+rows — is written down in the thesis repo, under "Figuras en la página".
+
+## Bar grammar
+
+One rule, and no clause that starts with "unless":
+
+> Bars stand up, on one shared axis. The category goes on the horizontal axis,
+> the series in the key above, and the value is read off the vertical axis.
+
+Every metric is drawn that way — wall-clock, throughput, energy, efficiency,
+VRAM, speedup, utilisation, the quality deltas and the ablation ladder — by
+`_bar_plot` and its wrapper `_metric_figure`. Five of them used to be small
+multiples, a panel per experiment with an axis of its own, which is a second
+chart language for the same data; the ablation used to lie down, which was a
+third.
+
+Two things follow from the shared axis:
+
+- **The axis goes logarithmic when the campaign does not fit on a linear one**
+  (`LOG_SPREAD`, 20x between the largest and smallest bar). Throughput across
+  E01–E11 spans 866x: linear, nine of the eleven experiments are a hairline
+  under E05 and E06. The threshold is asked of the data, so the HPO figures —
+  which span under 15x — stay linear. What log costs is that a bar's *length*
+  stops being its value, since the frame has no zero; what it buys is that the
+  comparison the figure exists for, which strategy wins *this* workload, is
+  visible in every group.
+- **Every bar carries its own value**, abbreviated to three significant
+  figures — `1.67k`, `455k`, `1.2M`. How large it is set is measured, not
+  chosen: `fit_bar_labels` draws the numbers at 7 pt, asks the rendered boxes
+  whether any two overlap, and steps down to 5 pt while they do. Two labels
+  side by side at very different heights do not collide, which on a
+  logarithmic axis is most of them, so the question is the boxes and not the
+  bar pitch.
+- **The groups wrap when the numbers do not fit.** Eleven experiments by four
+  strategies is forty-four labels along 5.8 in, and at any readable size they
+  overlap; the figure is drawn again with the groups over two rows, and again
+  over three, until they fit. The rows share one axis — the scale is what
+  makes them comparable — and the figure is taller by 0.9 in per extra row.
+  That is why `speedup` is one row and `vram_peak` is two: `1.51` is narrower
+  than `3.87k`.
+The rule lives next to the drawing, below in this module.
+
+## Compilation is a factor, and it is drawn inside the panel
+
+The campaign is **4 executors × 2 compile configurations × 15 experiments**, one
+crossed design and not two studies. The bar figures draw it that way: eight
+series in one panel, each strategy in its colour twice — dark without
+compilation, pale with it (`shades_of`).
+
+They used to be drawn once per configuration into `<slug>_nocompile/` and
+`<slug>_compile/`, and the document stacked the two as (a) and (b). Two things
+were wrong with that. Each panel asked its own numbers for a scale, so the HPO
+speedup pair reached 3.58 in (a) and 2.93 in (b) and two bars of equal height
+were two different numbers — which Wilke, *Fundamentals of Data Visualization*,
+ch. 21, names outright. And even sized alike, the comparison the chapter is
+about happened between two panels. The closest related work does not do it that
+way: HFTA's Fig. 4 facets by workload × GPU and puts precision in the line
+style.
+
+Three things follow, and none of them is optional:
+
+- **The reference is the run that did not compile**, fixed for every ratio on
+  the figure (`MetricInput.reference`). Matched by configuration, both baseline
+  bars are 1 by construction and the factor is the one thing the reference
+  cannot show.
+- **An executor that schedules trials draws one series**, on the scheduler that
+  ran each experiment fastest *without* compilation, kept for both bars
+  (`_best_scheduler(chosen_from=…)`). Four schedulers by two configurations is
+  fourteen key entries; the merged table still reports every one.
+- **`base` is drawn per size class.** Eight bars a group over eleven
+  experiments leaves an eighth of an inch each, under what a value label needs.
+  Four experiments wrapped two to a row is what fits, and the size class is the
+  cut because it is the one the scatters facet by.
+
+The key names the two factors separately — four colours, two shades
+(`crossed_keys`) — because eight compound names take three lines above a 3.3 in
+figure.
+
+What stays a directory per configuration is the two **scatters**: both of their
+axes are already spent on metrics, so a third variable has nowhere to go but a
+second panel. `tradeoffs` is the same case and sizes its pair over both slices
+through `scale_df`.
+
+This is also why the metrics are a table (`METRICS`) of aggregation plus drawing
+options rather than seven functions that do both: the driver hands all of them
+one `MetricInput` instead of calling seven signatures twice each.
+
+## Figure height
+
+`FIG_HEIGHT_IN` (3.3 in) is to the vertical what `FIG_WIDTH_IN` is to the
+horizontal: one number for the whole package. Every figure is drawn at 6.3 x
+3.3 in, so two of them read side by side in the document are two readings of
+the same picture. The scatters were 2.45 and the trade-off panels 2.5 and 3.0,
+and those were the figures that read worst — a group of seven bars in 2.2 in is
+a comb.
+
+That holds for a chart that wraps its groups over two or three rows (see *Bar
+grammar*): it wraps to buy width for the numbers and pays for it in row height,
+not in inches. Growing instead was tried twice and the compiled document
+answered both times — at 4.2 in a compile/no-compile pair stops sharing a page
+with text, which cost two pages and three half-empty ones; at 3.5 in the
+speedup pair cost one more. At the house height nothing moves, because nothing
+is a different size than it was.
+
+The ablation grid is the exception in kind rather than in principle: it is a
+grid of six panels, each row drawn to the house height.
+
+## Key order
+
+Every key reads in the same order, whatever the figure iterated over to build
+it: the reference first, then the strategies in the order the executor
+registry declares them, then what is not a strategy — size classes, the
+reference laws, the isocurves — in the order the figure appended it.
+
+`keys_above()` sorts what it is handed rather than trusting the caller
+(`key_rank`), and the bar drawers order their series by the same rank, so the
+bars and the names of the bars cannot disagree. Before that, the scatters
+sorted their key alphabetically and the trade-offs followed the rows, which
+put *MPS, Ray, Baseline, Modelo Unificado* on one figure and another order on
+the one beside it.
 """
 
 from __future__ import annotations
