@@ -665,7 +665,6 @@ def gen_base_merged_tex(
     reg: dict[str, Any],
     parallel: list[tuple[str, str]] | None = None,
     out_format: str = "tex",
-    gpu_name: str | None = None,
     workload: str | None = None,
 ) -> str:
     """Merged base table: two rows per executor, one per compile configuration.
@@ -813,7 +812,6 @@ def gen_hpo_merged_tex(
     reg: dict[str, Any],
     hpo_series: list[tuple[str, str]] | None = None,
     out_format: str = "tex",
-    gpu_name: str | None = None,
     experiments: list[str] | None = None,
 ) -> str:
     """Merged HPO table: one row per series, sin/con torch.compile blocks.

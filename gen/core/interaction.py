@@ -66,7 +66,6 @@ from gen.core.plotter import (
     _save,
     _worth_naming,
     executor_label,
-    extract_gpu_name,
     fit_labels,
     keys_above,
     log_ratio_axis,
@@ -173,9 +172,7 @@ def _report(effect: pd.DataFrame, drawn: list[Fit], common: Fit) -> None:
         )
 
 
-def draw(
-    effect: pd.DataFrame, drawn: list[Fit], law: Fit, out_dir: Path, gpu_name: str
-) -> None:
+def draw(effect: pd.DataFrame, drawn: list[Fit], law: Fit, out_dir: Path) -> None:
     """Drawn the way the memory law is, which is the figure it is a sibling of.
 
     Same shape, same reading: a cloud of measurements, a fitted line per
@@ -315,7 +312,7 @@ def draw(
     ax.set_ylabel(pt("compile_effect_ylabel"), fontsize=8.5, labelpad=6)
     style_axes(ax)
     keys_above(ax, keys)
-    _save(fig, out_dir, FNAME, gpu_name=gpu_name)
+    _save(fig, out_dir, FNAME)
 
 
 def generate(out_dir: Path) -> None:
@@ -333,4 +330,4 @@ def generate(out_dir: Path) -> None:
     _report(effect, drawn, common)
     out = out_dir / "interaction"
     out.mkdir(parents=True, exist_ok=True)
-    draw(effect, drawn, common, out, extract_gpu_name(groups) or "")
+    draw(effect, drawn, common, out)

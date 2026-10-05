@@ -173,7 +173,6 @@ def workload_bars(out_dir: Path, metric: str, workloads: Sequence[str]) -> None:
             series_keys,
             series_colors,
             out,
-            gpu_name=extract_gpu_name(gdf),
             keys=_key(gdf, executors),
             suffix=f"_{mode}",
         )
@@ -220,7 +219,6 @@ def base_tables(out_dir: Path) -> None:
     agg = load_base(data.groups, data.individual)
     parallel = BASE_PARALLEL
     reg = CATALOGUE
-    gpu_name = extract_gpu_name(data.groups)
     types = [
         w
         for w in workload_slugs()
@@ -230,15 +228,12 @@ def base_tables(out_dir: Path) -> None:
         emit_table(
             out_dir,
             f"table_base_{w}",
-            gen_base_merged_tex(
-                agg, reg, parallel=parallel, gpu_name=gpu_name, workload=w
-            ),
+            gen_base_merged_tex(agg, reg, parallel=parallel, workload=w),
             gen_base_merged_tex(
                 agg,
                 reg,
                 parallel=parallel,
                 out_format="pdf",
-                gpu_name=gpu_name,
                 workload=w,
             ),
         )
@@ -250,12 +245,9 @@ def hpo_table(out_dir: Path) -> None:
     agg = load_hpo(data.groups, data.individual)
     series = HPO_SERIES
     reg = CATALOGUE
-    gpu_name = extract_gpu_name(data.groups)
     emit_table(
         out_dir,
         "table_hpo",
-        gen_hpo_merged_tex(agg, reg, hpo_series=series, gpu_name=gpu_name),
-        gen_hpo_merged_tex(
-            agg, reg, hpo_series=series, out_format="pdf", gpu_name=gpu_name
-        ),
+        gen_hpo_merged_tex(agg, reg, hpo_series=series),
+        gen_hpo_merged_tex(agg, reg, hpo_series=series, out_format="pdf"),
     )

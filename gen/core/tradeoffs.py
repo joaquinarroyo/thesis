@@ -285,7 +285,7 @@ def plot_power_time(
     if fig is None:
         print("  Skipping power plot: no size class to draw")
         return
-    _save(fig, out_dir, "tradeoff_power_time.png", gpu_name=gpu_name)
+    _save(fig, out_dir, "tradeoff_power_time.png")
 
     # The absolute figure the relative one cannot give. Printed rather than
     # drawn: it is four numbers per size class, and what the text needs from
@@ -358,7 +358,6 @@ def exponents() -> dict[str, dict[str, float]]:
 def plot_vram_law(
     df: pd.DataFrame,
     out_dir: Path,
-    gpu_name: str | None,
     *,
     scale_df: pd.DataFrame | None = None,
     col: str = "v_rel",
@@ -570,7 +569,7 @@ def plot_vram_law(
     ax.set_ylabel(pt(ylabel_key), fontsize=8.5, labelpad=6)
     style_axes(ax)
     keys_above(ax, keys)
-    _save(fig, out_dir, fname, gpu_name=gpu_name)
+    _save(fig, out_dir, fname)
 
 
 # ── 3. On how many workloads, not by how much on average ─────────────────────
@@ -579,7 +578,6 @@ def plot_vram_law(
 def _profile_figure(
     df: pd.DataFrame,
     out_dir: Path,
-    gpu_name: str | None,
     *,
     scale_df: pd.DataFrame | None = None,
     only: str | None = None,
@@ -650,7 +648,7 @@ def _profile_figure(
         style_axes(ax)
     axes[0].set_ylabel(pt("profile_ylabel"), fontsize=8.5, labelpad=6)
     keys_above(axes[0], _exec_keys(df))
-    _save(fig, out_dir, f"tradeoff_profile{suffix}.png", gpu_name=gpu_name)
+    _save(fig, out_dir, f"tradeoff_profile{suffix}.png")
 
 
 @cache
@@ -679,8 +677,8 @@ def vram_profile(out_dir: Path) -> None:
     The chapter takes one dimension per section, so the memory panel goes in
     the section about memory and does not drag the time panel with it.
     """
-    both, gpu_name = _both()
-    _profile_figure(both, out_dir, gpu_name, scale_df=both, only="v_rel")
+    both, _ = _both()
+    _profile_figure(both, out_dir, scale_df=both, only="v_rel")
 
 
 #: The law each dimension is fitted with: column, y label, file name, key.
@@ -693,12 +691,11 @@ _LAWS: dict[str, tuple[str, str, str, str]] = {
 
 def law(out_dir: Path, dimension: Literal["time", "energy", "vram"]) -> None:
     """How a dimension grows with the group size K, fitted as ``K^b``."""
-    both, gpu_name = _both()
+    both, _ = _both()
     col, ylabel_key, fname, law_key = _LAWS[dimension]
     plot_vram_law(
         both,
         out_dir,
-        gpu_name,
         scale_df=both,
         col=col,
         ylabel_key=ylabel_key,

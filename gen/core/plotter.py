@@ -1015,7 +1015,6 @@ def _save(
     fig: Figure,
     output_dir: Path,
     fname: str,
-    gpu_name: str | None = None,  # kept for call-site compat; unused
     tight_rect: tuple[float, float, float, float] | None = None,
     pad_inches: float = 0.02,
 ) -> None:
@@ -1288,7 +1287,6 @@ def _metric_figure(
     label: str,
     output_dir: Path,
     fname: str,
-    gpu_name: str | None = None,
     fmt: str = ".1f",
     reference: float | None = None,
     top: float | None = None,
@@ -1351,7 +1349,7 @@ def _metric_figure(
         # numbers rather than one that does not get drawn: the axis and the
         # tables carry the values either way.
         if fitted or rows == 3:
-            _save(fig, output_dir, fname, gpu_name=gpu_name)
+            _save(fig, output_dir, fname)
             return
         plt.close(fig)
 
@@ -1506,7 +1504,6 @@ def metric_plot(
     series_keys: list[str],
     series_colors: dict[str, str],
     out_dir: Path,
-    gpu_name: str | None = None,
     keys: list[Any] | None = None,
     suffix: str = "",
 ) -> None:
@@ -1533,7 +1530,6 @@ def metric_plot(
         pt(metric.label_key),
         out_dir,
         f"{stem}{suffix}{dot}{extension}",
-        gpu_name=gpu_name,
         reference=metric.reference,
         top=metric.top,
         keys=keys,
@@ -2293,14 +2289,14 @@ def plot_energy_vs_vram(
         # an axis where a strategy costs two, three or five times the
         # baseline's memory, reads as irregular rather than as fine-grained.
         x_ticks=tuple(range(1, int(np.ceil(df["x"].max())) + 1)),
-        gpu_name=gpu_name,
         baseline_star=True,
+        gpu_name=gpu_name,
         facet=facet,
     )
     if fig is None:
         print("  Skipping energy-vs-VRAM plot: no size class to draw")
         return
-    _save(fig, output_dir, "energy_vs_vram.png", gpu_name=gpu_name)
+    _save(fig, output_dir, "energy_vs_vram.png")
 
 
 def plot_scatter_util_vs_time(
@@ -2382,7 +2378,7 @@ def plot_scatter_util_vs_time(
     if fig is None:
         print("  Skipping scatter plot: no size class to draw")
         return
-    _save(fig, output_dir, "scatter_util_vs_time.png", gpu_name=gpu_name)
+    _save(fig, output_dir, "scatter_util_vs_time.png")
 
 
 # ── Summary table ────────────────────────────────────────────────────────────

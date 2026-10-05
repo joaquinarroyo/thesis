@@ -55,7 +55,6 @@ from gen.core.plotter import (
     FIG_WIDTH_IN,
     _save,
     executor_label,
-    extract_gpu_name,
     filter_by_gpu,
     fit_labels,
     has_feature_signature,
@@ -776,7 +775,6 @@ def _plot_speedup(
     agg: Cells,
     out_dir: Path,
     exps: list[str],
-    gpu_name: str | None = None,
 ) -> None:
     """One subplot per experiment showing the declared ladder as a tree.
 
@@ -901,7 +899,6 @@ def _plot_speedup(
         fig,
         out_dir,
         f"{decl.name}_speedup.png",
-        gpu_name=gpu_name,
         pad_inches=_OUTER_PAD_IN,
     )
 
@@ -1145,29 +1142,27 @@ def gen_sweep_table(
 # ── Public API ────────────────────────────────────────────────────────────────
 
 
-def _ablation() -> tuple[Declaration, Cells, list[str], dict[str, Any], str | None]:
+def _ablation() -> tuple[Declaration, Cells, list[str]]:
     """The ablation's rows on the card it ran on, aggregated per rung."""
     raw = results()
     decl = Declaration.of("ablation")
     df = load_sweep(decl, raw.groups, gpu_filter=SWEEP_GPU)
     if df.empty:
         raise ValueError(f"no ablation rows for {SWEEP_GPU}")
-    reg = CATALOGUE
-    exps = sweep_experiments(decl, df, reg)
-    return decl, _build_agg(df), exps, reg, extract_gpu_name(df)
+    return decl, _build_agg(df), sweep_experiments(decl, df, CATALOGUE)
 
 
 def speedup_figure(out_dir: Path) -> None:
     """What each rung of the ablation is worth over the one it extends."""
-    decl, agg, exps, _, gpu = _ablation()
+    decl, agg, exps = _ablation()
     out = out_dir / decl.name
     out.mkdir(parents=True, exist_ok=True)
-    _plot_speedup(decl, agg, out, exps, gpu_name=gpu)
+    _plot_speedup(decl, agg, out, exps)
 
 
 def table(out_dir: Path) -> None:
-    decl, agg, exps, reg, _ = _ablation()
-    fragment, groups = gen_sweep_table(decl, agg, exps, reg)
+    decl, agg, exps = _ablation()
+    fragment, groups = gen_sweep_table(decl, agg, exps, CATALOGUE)
     emit_table(
         out_dir,
         f"table_{decl.name}",
