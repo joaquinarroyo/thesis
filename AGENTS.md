@@ -13,7 +13,9 @@ FCEIA, UNR.
 Autor: Joaquín Arroyo · Director: Dr. Matías Gerard · Codirector: Dr. Leandro
 Vignolo.
 
-**Acá no hay código de la herramienta.** Esto es LaTeX, figuras y bibliografía.
+**Acá no hay código de la herramienta.** Esto es LaTeX, figuras, bibliografía y
+los generadores de las figuras y tablas del documento (`gen/`), que leen los
+resultados de fugue pero no importan fugue.
 La herramienta experimental es [fugue](https://github.com/joaquinarroyo/fugue) y
 la librería que salió de la tesina es
 [chorus](https://github.com/joaquinarroyo/chorus), cada una en su repo.
@@ -32,7 +34,11 @@ analizar resultados acumulados y escribir, no lanzar experimentos nuevos.
 | `paper/preamble.tex`, `math_preamble.tex`, `settings.tex` | Preámbulo y estilo. |
 | `paper/tesina.bib` | Bibliografía. |
 | `paper/main.pdf` | El compilado, al lado de sus fuentes. |
-| `figs/` | Figuras que compila el documento. |
+| `figs/` | Figuras que compila el documento. Oficiales: las escribe `gen promote`. |
+| `gen/` | Generadores. `plots/` y `tables/`, un módulo por figura o familia; `core/` es el dibujo y el cálculo; `campaign.py`, lo que la campaña fijó y los CSV no dicen. |
+| `gen/promoted.json` | Qué se promovió y de qué resultados. Lo escribe `promote`, lo lee `check`. |
+| `preview/` | Lo que dibuja `gen preview`. Gitignoreado. |
+| `tests/` | Tests de `gen/`, con datos sintéticos: no necesitan los CSV. |
 | `docs/papers/` | Bibliografía en PDF. |
 | `docs/examples/` | Tesinas de referencia, para formato y alcance. |
 | `presentation/` | Presentación de la defensa. Vacía por ahora. |
@@ -55,18 +61,55 @@ las figuras que decía mostrar.
 ruta dentro de esa carpeta: `\includegraphics{base_compile/speedup.png}`, sin
 prefijo.
 
-## Figuras y tablas: se copian a mano
+## Figuras y tablas: se generan acá
 
-Son derivadas. Las genera fugue (`fugue plots`) a partir de los CSV maestros de
-las corridas, en un render con timestamp. De ahí **se copian a mano**: imágenes
-a `figs/`, respetando los subdirectorios (`base_compile/`, `hpo_nocompile/`,
-`ablation/`), y las tablas generadas a `paper/src/table_*.tex`.
+Son derivadas de los resultados de fugue, y se generan en este repo con
+`gen/`. Lo que entra en ese paquete es exactamente lo que el documento incluye:
+no hay figuras de más, y `gen check` falla si una deja de citarse.
 
-No hay automatización, y es deliberado. Hubo un script y se eliminó: importaba
-`helpers.paths` de fugue por `sys.path`, atando este repo al otro. El riesgo
-real tampoco es la copia sino **mezclar renders**: figuras de una corrida con
-números citados de otra. Eso se evita copiando un render entero de una vez, que
-es una disciplina, no algo que un script imponga.
+```bash
+uv sync                          # el entorno de los generadores
+uv run gen list                  # cada artefacto y su estado
+uv run gen preview [TARGET ...]  # dibuja en preview/ (no versionado)
+uv run gen promote [TARGET ...]  # copia a figs/ y paper/src/, y lo registra
+uv run gen check                 # lo oficial es lo promovido, de un solo render
+
+# Las compuertas, igual que en CI:
+uv run ruff check . && uv run ruff format --check .
+uv run mypy                      # estricto, sobre gen/ y tests/
+uv run pytest
+```
+
+`TARGET` es un generador (`plots.speedup`), un artefacto
+(`workload/speedup_cv`) o un tipo (`plots`, `tables`).
+
+**De dónde leen.** De una copia de fugue: `runs/master_*.csv` y
+`registry/ram_profiles.json`. Por defecto la carpeta `fugue/` al lado de este
+repo o de cualquier directorio de arriba, lo que también la encuentra desde un
+worktree bajo `.claude/`; `FUGUE_DIR` la fija. No se importa fugue: lo que la
+campaña fijó y los CSV no registran ---qué estrategia es el baseline, qué
+planificadores podan, la escalera de la ablación, en qué GPU corrió cada
+estudio--- está escrito en `gen/campaign.py`. Hubo un script que importaba
+`helpers.paths` de fugue por `sys.path` y se eliminó por atar los dos repos;
+esto no repite eso.
+
+**Qué se genera y qué no.** Las figuras, y las tablas que requieren cálculo
+sobre los resultados. Las tablas informativas ---hardware, modelos, conjuntos de
+datos, la lista de experimentos, la comparación con el trabajo original--- se
+escriben a mano en el `.tex`.
+
+**Preview y promote.** `preview` escribe en `preview/plots/` y
+`preview/tables/` (las tablas, además, con un PDF suelto para mirarlas si hay
+tectonic), y dice qué cambió contra la copia oficial. `promote` copia a la ruta
+oficial ---la que referencia el `.tex`--- y anota en `gen/promoted.json` el hash
+del archivo y el de los resultados. El riesgo real es **mezclar renders**:
+figuras de una corrida con números citados de otra. Por eso `promote` se niega
+a dejar copias oficiales de dos estados distintos de los resultados, y `check`
+---que corre en CI sin los CSV--- falla si un archivo oficial no es el que se
+promovió (editado a mano) o si vienen de dos renders.
+
+**Las figuras se dibujan en macOS.** La fuente es Helvetica si está y DejaVu
+Sans si no, así que un render en Linux cambia la tipografía. CI no dibuja.
 
 ## Figuras en la página
 
@@ -140,10 +183,9 @@ Propias:
     no se debe separar del cuerpo--- se numeran igual con `\captionof{table}`
     dentro de un `minipage`, sin volverlas flotantes.
 
-Las diez tablas de `src/table_*.tex` las genera fugue y se copian a mano: los
-puntos 1--8 están aplicados también ahí, así que **una copia nueva desde un
-render los pisa** y hay que volver a aplicarlos ---o arreglarlo del lado de
-fugue, que es donde corresponde---.
+Las tablas de `src/table_*.tex` las genera `gen/tables/`, y los puntos 1--8
+están aplicados en el generador: un cambio de formato se hace ahí y se promueve,
+nunca a mano sobre el `.tex`, que `gen check` rechaza.
 
 ## Convenciones
 
