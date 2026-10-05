@@ -1,9 +1,13 @@
-Las unidades de procesamiento gráfico (GPU) se han consolidado como el sustrato
-de cómputo dominante para el entrenamiento de redes neuronales. Su arquitectura
+Las unidades de procesamiento gráfico (GPU) se han consolidado como la
+plataforma de cómputo dominante para el entrenamiento de redes neuronales. Su arquitectura
 masivamente paralela permite ejecutar de forma eficiente las operaciones de
 álgebra lineal densa que caracterizan al aprendizaje profundo, lo que las
 convierte en un recurso tan valioso como costoso, ya sea por su precio de
-adquisición o por el consumo energético asociado a su operación.
+adquisición o por el consumo energético asociado a su operación. En
+infraestructura de nube ---donde se ejecutaron los experimentos de esta
+tesina--- ese costo se vuelve aún más explícito: las GPU se alquilan por tiempo
+de uso, de modo que el tiempo en que el acelerador permanece ocioso se factura
+igual que el tiempo en que trabaja.
 
 Aun cuando la atención se concentra hoy en modelos de gran escala entrenados
 sobre clusters con cientos de aceleradores, buena parte del trabajo
@@ -18,89 +22,64 @@ supuesto de esta motivación, no un dato del relevamiento. Los \emph{ensambles}
 combinan varias redes ---entrenadas sobre los mismos datos pero con distinta
 inicialización aleatoria, que es la variante que se evalúa aquí--- para
 mejorar la robustez de las predicciones~\cite{deepensembles}; la
-validación cruzada (\emph{cross-validation}) reentrena el mismo modelo sobre
+validación cruzada reentrena el mismo modelo sobre
 distintas particiones de los datos para estimar su capacidad de
-generalización; y la optimización de hiperparámetros (\emph{hyperparameter
-optimization}, HPO) explora un espacio de configuraciones lanzando decenas o
-cientos de entrenamientos~\cite{asha}. En todos estos casos, cada trabajo individual rara
-vez es lo suficientemente grande como para saturar por sí solo una GPU moderna.
+generalización; y la optimización de hiperparámetros explora un espacio de
+configuraciones lanzando decenas o cientos de entrenamientos~\cite{asha}. En todos estos casos, cada trabajo
+individual rara vez es lo suficientemente grande como para saturar por sí solo
+el acelerador que lo ejecuta. Ésa es la premisa de la que parte este trabajo.
 
 La consecuencia es una \emph{subutilización} del acelerador, particularmente
 visible en la memoria: en el mismo relevamiento, la utilización media de VRAM es
 del 29\,\% y apenas el 16\,\% de los trabajos supera el 75\,\% de su
 capacidad~\cite{sencan2025gpuutil}. Ese margen se midió sobre aceleradores de
-mayor capacidad que la T4 de esta campaña, de modo que el margen absoluto acá es
+mayor capacidad que la T4 de esta serie, de modo que el margen absoluto acá es
 menor; lo que se traslada es que existe. Ese margen ---sumado a los períodos de
 inactividad que deja cada trabajo mientras espera datos o sincroniza--- queda
 desaprovechado cuando los entrenamientos se ejecutan uno tras otro de forma
-secuencial. Frente a esto,
-distintos mecanismos permiten \emph{compartir} una única GPU entre varios
-entrenamientos concurrentes, con el objetivo de aumentar el rendimiento
-agregado y amortizar mejor el costo del hardware. Estos mecanismos van desde la
-multiplexación temporal por defecto del planificador de la GPU, pasando por
-tecnologías como \emph{Multi-Process Service} (MPS) de
+secuencial.
+
+Ese desaprovechamiento no es exclusivo del hardware reciente, y de hecho pesa
+más donde el hardware escasea. Buena parte del cómputo disponible en entornos de
+docencia e investigación son aceleradores de generaciones anteriores, donde el
+particionamiento por hardware no existe y la capacidad remanente sólo se puede
+recuperar repartiendo la GPU entre varios entrenamientos. El objetivo, entonces,
+es completar más trabajo por hora de acelerador, que no es lo mismo que elevar
+el porcentaje de tiempo en que la GPU figura como activa: la evaluación muestra
+que ambas cosas pueden moverse en direcciones opuestas (\S\ref{sec:exp:util}).
+
+Existen diversos mecanismos para explotar esa capacidad remanente, que van desde
+la multiplexación temporal por defecto del planificador de la GPU, pasando por
+tecnologías como Multi-Process Service (MPS) de
 NVIDIA~\cite{nvidia_mps} o marcos de cómputo distribuido como Ray
 Tune~\cite{raytune}, hasta esquemas que fusionan varios modelos dentro
-de un mismo contexto de ejecución. Estos últimos se dividen en dos familias:
+de un mismo contexto de ejecución. Estos últimos se distinguen por qué fusionan:
 HFTA~\cite{hfta} fusiona los operadores de $K$ modelos idénticos en uno solo
-procesado en lote, mientras que UnifiedNN~\cite{unifiednn} comparte contexto y
-asignador de memoria entre modelos que no fusiona.
+procesado en lote, mientras que UnifiedNN~\cite{unifiednn} concatena los grafos
+de los $K$ modelos en uno solo donde cada sub-modelo conserva sus operadores, su
+optimizador y su pérdida, y comparte entre ellos el contexto CUDA y el asignador
+de memoria.\footnote{UnifiedNN es una
+propuesta reciente, publicada como \emph{preprint} sin revisión por pares y sin
+implementación disponible: sus autores no liberaron el código.} Elegir entre ellos no es
+trivial: cada uno introduce su propio \emph{overhead}
+(Capítulo~\ref{sec:prev_concepts}), y cuántos trabajos caben en simultáneo
+depende de recursos que hay que estimar (\S\ref{sec:method:estimator}).
 
-Cada una de estas estrategias plantea un compromiso distinto entre rendimiento,
-consumo de memoria, complejidad de implementación y consumo energético. No
-obstante, resulta difícil comparar sus ventajas de manera directa: los
-trabajos existentes evalúan técnicas individuales sobre configuraciones
-heterogéneas de hardware y cargas de trabajo, dificultando la comparación
-directa bajo condiciones controladas que permita discernir qué estrategia
-conviene en qué escenario. Esta tesina aborda esa carencia mediante un estudio
-sistemático y reproducible de estrategias de concurrencia para el entrenamiento
-de redes neuronales sobre una única GPU.
+A esto se suma una dimensión que ninguno de los sistemas de compartición y
+planificación relevados en \S\ref{sec:related} reporta: el \emph{consumo
+energético}. Una estrategia que reduce el tiempo
+total de ejecución no necesariamente reduce la energía consumida, y viceversa.
+Dado que la energía es a la vez un costo operativo directo y un límite de
+diseño de la infraestructura ---y que ya existen metodologías estandarizadas
+para medirla, como MLPerf Power~\cite{mlperfpower}---, caracterizar el
+compromiso entre tiempo, rendimiento y energía se vuelve tan relevante como el
+rendimiento en sí mismo.
 
-Para ello se diseñó un banco de quince experimentos comparables que cubre los
-tres tipos de carga más comunes ---ensambles, validación cruzada y HPO--- con
-modelos de tres rangos de tamaño, más dos cargas multi-modelo heterogéneas
-tomadas del trabajo de referencia que sirven a la ablación
-(\S\ref{sec:exp:setup}).
-Cuatro estrategias se comparan bajo condiciones controladas:
-la ejecución \emph{secuencial} como \emph{baseline}, el servicio
-\emph{Multi-Process Service} (MPS) de NVIDIA, la orquestación de procesos
-concurrentes con \emph{Ray}, y una implementación propia del enfoque de
-UnifiedNN~\cite{unifiednn} ---a la que llamamos \emph{Modelo Unificado}---,
-desarrollada desde cero dado que sus autores no publicaron el código
-original. Cada estrategia se evalúa con y sin compilación
-(\texttt{torch.compile}) y los resultados se analizan en cinco dimensiones:
-tiempo de ejecución, eficiencia energética, memoria en VRAM, utilización de
-GPU y la invariancia de la calidad del entrenamiento.
-
-Las contribuciones principales de esta tesina son:
-
-\begin{enumerate}
-    \item \textbf{Un marco de \emph{benchmarking} reutilizable} que desacopla
-    las cargas de trabajo de las estrategias de ejecución, de modo que
-    agregar una estrategia o una carga no requiere tocar el resto. Incluye un
-    estimador de concurrencia (\S\ref{sec:method:estimator}).
-
-    \item \textbf{La primera comparación directa}, hasta donde sabemos, entre
-    multiprocesamiento con MPS, orquestación de procesos con Ray y fusión de
-    modelos en un único contexto CUDA, evaluada contra un \emph{baseline} secuencial
-    sobre las mismas cargas, el mismo hardware y el mismo esquema de métricas.
-    La comparación cubre tiempo, energía, memoria y utilización
-    ---dimensiones cuyos rankings no coinciden entre sí--- y verifica además
-    que ninguna estrategia degrade de forma medible lo que el modelo aprende,
-    contrastando \emph{accuracy} y pérdida contra el ruido propio del
-    \emph{baseline} en las cargas que entrenan todas las configuraciones hasta
-    el final, algo que los trabajos previos rara vez reportan. Se evalúa cada
-    estrategia con y sin compilación, un cruce que ningún trabajo previo
-    estudia y que revela que compilar no es una mejora uniforme sino un costo
-    fijo cuya conveniencia depende de cuánto dure el entrenamiento.
-
-    \item \textbf{Una implementación independiente del Modelo Unificado}
-    propuesto por UnifiedNN \cite{unifiednn}, dado que sus autores no
-    publicaron el código, medida sobre sus dos cargas de referencia ---sin
-    pretender reproducir sus cifras, obtenidas sobre otro acelerador---,
-    extendida a las cargas homogéneas que no contempla y
-    acompañada de una ablación que cuantifica el aporte de cada uno de sus
-    componentes. Esa ablación identifica además una
-    mejora aplicable al diseño original: la asignación de un \emph{stream} CUDA por
-    \emph{bucket}, que el \emph{paper} no contempla en ningún momento.
-\end{enumerate}
+Cada una de estas estrategias plantea, entonces, un compromiso distinto entre
+rendimiento, consumo de memoria, complejidad de implementación y consumo
+energético. No obstante, resulta difícil comparar sus ventajas de manera
+directa: los trabajos existentes evalúan técnicas individuales sobre
+configuraciones heterogéneas de hardware y cargas de trabajo, lo que dificulta
+discernir qué estrategia conviene en qué escenario. Esta tesina aborda esa
+carencia mediante un estudio sistemático y reproducible de estrategias de
+concurrencia para el entrenamiento de redes neuronales sobre una única GPU.

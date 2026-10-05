@@ -3,14 +3,14 @@
 % -----------------------------------------------------------------------
 % Apertura: cierre del arco narrativo
 % -----------------------------------------------------------------------
-Esta tesina abordó el problema de maximizar el aprovechamiento de una única GPU de gama media de centro de datos
+Esta tesina abordó el problema de maximizar el aprovechamiento de una única GPU
 en escenarios donde la carga de trabajo está compuesta por múltiples entrenamientos
 independientes: ensambles, validación cruzada y optimización de hiperparámetros.
 El enfoque adoptado fue diseñar, implementar y comparar tres estrategias de ejecución
 concurrente ---la multiplexación mediante CUDA MPS, la asignación fraccional con Ray y el
 Modelo Unificado--- contra un \emph{baseline} de ejecución secuencial,
-sobre un banco de quince experimentos comparativos con y sin compilación
-(\texttt{torch.compile}) en una T4, más dos cargas heterogéneas de
+sobre un banco de quince experimentos tipo que cubren modelos de distintos
+tamaños en una T4, más dos cargas heterogéneas de
 referencia en una L4 que sostienen el estudio de ablación
 (\S\ref{sec:exp:design}).
 Los resultados demuestran que la concurrencia en GPU es viable y beneficiosa en la mayoría
@@ -28,10 +28,12 @@ entre los sub-modelos del grupo y de qué recurso se agota primero. MPS es la
 opción más robusta cuando el grupo es chico ---gana ahí la mediana de tiempo y
 la de energía, y es la que menos varía entre experimentos---, Ray gana los
 cuatro experimentos de búsqueda de hiperparámetros por una razón ajena a la
-concurrencia, que es podar configuraciones que no prometen ---con un costo en
+concurrencia, que es podar las configuraciones cuyo desempeño parcial queda
+por detrás del resto ---con un costo en
 calidad que \S\ref{sec:exp:quality} mide---, y el Modelo Unificado es el de
 mayor dispersión: pierde contra la ejecución secuencial cuando agrupa dos
-ResNet-50 y la supera por casi seis veces cuando agrupa quince MLP. Esa
+modelos ResNet-50 y la supera por casi seis veces cuando agrupa quince modelos
+MLP. Esa
 dispersión no es un defecto de la estrategia sino la expresión de su condición
 de uso: la fusión reparte un costo fijo por paso entre los sub-modelos del
 grupo, de modo que rinde en proporción a cuántos haya y a lo liviano que sea
@@ -43,31 +45,41 @@ $K^{0.57}$ (\S\ref{sec:exp:vram}).
 independientes apuntan en la misma dirección y son, quizá, el aporte más
 transferible del trabajo. La primera es que el \emph{ranking} por velocidad y el
 \emph{ranking} por energía no coinciden: la ejecución secuencial es la de mayor
-consumo en 26 de las 30 combinaciones medidas, de modo que reducir la
+consumo en 26 de las 30 combinaciones de experimento y compilación, de modo que reducir la
 concurrencia no ahorra energía ---el consumo es potencia por tiempo, y el
-\emph{baseline} paga en tiempo lo que ahorra en potencia---. La segunda es que la
+\emph{baseline} paga en tiempo lo que ahorra en potencia---. El mismo
+razonamiento se aplica hacia adentro de las tres concurrentes, y ahí el reparto
+entre los dos factores cambia: MPS y Ray suben la potencia media porque
+mantienen varios procesos empujando trabajo a la vez, de modo que su ahorro de
+energía depende de que el tiempo baje más de lo que la potencia sube ---y en las
+cargas de modelos pequeños, donde la coordinación domina, deja de hacerlo---,
+mientras que el Modelo Unificado despacha el mismo trabajo en menos
+lanzamientos y baja las dos cosas a la vez. Leer una estrategia por su potencia
+media sin mirar su duración, o al revés, lleva a la conclusión opuesta en
+cualquiera de los tres casos. La segunda es que la
 utilización de GPU que reportan las herramientas habituales no sirve para
 ordenar estrategias: en la carga más pesada del banco, la que más ocupa el
 dispositivo es la más lenta. Y la tercera es que la compilación no es una mejora
 uniforme: encarece el tiempo en las estrategias basadas en procesos ---que
 compilan todas a la vez, sin que ninguna aproveche lo que compilaron las
-demás--- y lo abarata en la que compila un único grafo para todo el grupo. El banco no detecta que la tasa a la que se
+demás--- y lo abarata en la que compila un único grafo para todo el grupo,
+mientras ese grafo cubra varios sub-modelos. El banco no detecta que la tasa a la que se
 amortiza dependa de la estrategia; lo que sí separa es cuánto hay que
 amortizar, y por lo tanto a partir de qué duración conviene.
 
-\textbf{Dónde queda el Modelo Unificado.} Leídas por columnas y no por filas,
-las mediciones muestran que la fusión no compite en el mismo eje que las
-demás. Sin compilar es la única estrategia que no multiplica la huella de
+Leída por columnas y no por filas, la síntesis del
+Capítulo~\ref{sec:experiments} (Tabla~\ref{tab:integral}) muestra que la fusión no
+compite en el mismo eje que las demás. Sin compilar es la única estrategia que no multiplica la huella de
 memoria ---compilando la multiplica por 1,5, que sigue siendo la mitad de lo que
 cuestan las otras dos--- y la única que acorta el tiempo ocupando el
 acelerador algo más de la mitad del intervalo, que
 son precisamente las dos dimensiones que determinan cuánto trabajo adicional
 admite el mismo dispositivo. En el escenario que mide esta tesina ---un grupo
-de trabajos por vez--- esa holgura no se cobra. En uno donde los trabajos
-llegan de forma continua, es \textbf{la diferencia entre admitirlos y
+de trabajos por vez--- esa holgura queda sin aprovechar. En uno donde los trabajos
+llegan de forma continua, \textbf{es la diferencia entre admitirlos y
 rechazarlos}.
 
-Cuánto de esa holgura se cobra en la práctica es una proyección sobre los picos
+Cuánto de esa holgura se aprovecha en la práctica es una proyección sobre los picos
 medidos y no una medición: no descuenta la contención de los recursos internos
 de la GPU ni el presupuesto de núcleos del anfitrión, y el estimador que decide
 cuántos trabajos entran tampoco los modela
@@ -84,9 +96,10 @@ modelos evaluados, de modo que incorporar uno con otras capas obliga a repetir
 ese análisis y nada lo advertiría (\S\ref{sec:method:unified}).
 
 \textbf{Contribuciones alcanzadas.} Las tres contribuciones enunciadas en el
-Capítulo~\ref{sec:introduction} fueron concretadas: el marco de \emph{benchmarking}
+Capítulo~\ref{sec:introduction} fueron concretadas: el \emph{benchmark}
 con su estimador de concurrencia, sobre el que corrieron los diecisiete
-experimentos; la comparación directa de las cuatro estrategias de concurrencia
+experimentos; la comparación directa de las tres estrategias de concurrencia contra el
+\emph{baseline} secuencial
 en cinco dimensiones y en las dos configuraciones de compilación, sobre los
 quince experimentos que tienen \emph{baseline} comparable, de la que se
 desprende la guía de selección por régimen; y la implementación independiente del Modelo
@@ -96,9 +109,10 @@ Unificado, con su ablación y con la mejora que de ella se desprende, los
 % -----------------------------------------------------------------------
 % Limitaciones
 % -----------------------------------------------------------------------
-\textbf{Limitaciones.}
+\textbf{Limitaciones de los experimentos.}
 Los resultados de esta tesina deben interpretarse en su contexto experimental.
-Tres repeticiones por celda y dos en la ablación acotan la resolución del banco:
+Tres repeticiones por celda (\S\ref{sec:exp:design}) y dos en la ablación acotan
+la resolución del banco:
 con un coeficiente de variación de alrededor del 1,5\,\% entre repeticiones
 (\S\ref{sec:exp:setup}), las diferencias por debajo de unos dos o tres puntos
 porcentuales no se separan del ruido.
@@ -106,7 +120,7 @@ Una segunda salvedad afecta específicamente a MPS: sus clientes corren con el
 tope de \emph{streaming multiprocessors} que describe \S\ref{sec:method:mps}, y
 no con la configuración por defecto, que no impone ninguno. El sondeo reportado
 ahí descarta un efecto grande pero no uno chico; medirlo entra en la
-caracterización del techo que plantea \S\ref{sec:conclusions:future}.
+línea~\ref{fut:techo} del trabajo futuro (\S\ref{sec:conclusions:future}).
 
 Los experimentos se realizaron además sobre una GPU sin carga externa, con un
 único usuario y un único dispositivo: es un escenario de laboratorio, y en
@@ -116,6 +130,19 @@ formas que este banco no captura. El banco cubre un rango amplio de cargas pero
 permanece en el dominio del entrenamiento supervisado estándar ---arquitecturas
 de visión clásicas y \emph{datasets} de mediana escala--- y los experimentos de
 HPO usan espacios de búsqueda acotados ($K \leq 9$ configuraciones).
+
+Una última salvedad afecta al alcance de la carga heterogénea. Las dos
+configuraciones que la representan ---E16 y E17--- difieren a la vez en
+arquitectura y en conjunto de datos, que es el caso extremo y el que toma el
+trabajo de referencia, pero no el único: entre la homogeneidad completa y ese
+extremo hay dos situaciones intermedias que este banco no mide ---varias
+arquitecturas sobre un mismo conjunto de datos, y una misma arquitectura sobre
+varios--- y en las que el orden entre estrategias podría ser otro. A la segunda
+la bloquea hoy la clave de agrupamiento y no el mecanismo, que la admitiría sin
+cambios ---la línea~\ref{fut:clave} del trabajo futuro---;
+medir las dos pide corridas que el banco no tiene ---la
+línea~\ref{fut:separar} de la misma sección---.
+
 Finalmente, las conclusiones son directamente aplicables a GPUs NVIDIA con soporte CUDA MPS
 (disponible desde la arquitectura Kepler, con aislamiento por cliente desde Volta); la transferibilidad a otras arquitecturas o a GPUs de otros
 fabricantes requiere validación adicional \cite{nvidia_mps}.
@@ -132,24 +159,24 @@ concurre; Ray concurre y no comparte, y paga la coordinación en memoria y en
 potencia; MPS comparte el contexto, que es lo que puede compartirse sin tocar el
 código; y el Modelo Unificado comparte además el \emph{pipeline} de datos y el
 grafo, cuando la carga se lo permite. De ahí que rinda en proporción a cuánto
-haya para repartir, y que pierda donde no hay con quién ---dos ResNet-50 son el
+haya para repartir, y que pierda donde no hay con quién ---dos modelos ResNet-50
+son el
 caso--- o donde la carga le niega lo que comparte: en validación cruzada cada
-pliegue lleva su propio \emph{pipeline}, y ahí su ventaja se achica ---los
-pliegues no comparten un lote común, de modo que compartir el \emph{loader}
-exigiría enmascarar por sub-modelo y aceptar tamaños de lote efectivos
-desiguales---.
+\emph{fold} lleva su propio \emph{pipeline}, y ahí su ventaja se achica
+---compartirlo entre \emph{folds} es la línea~\ref{fut:loader} del trabajo futuro---.
 
 Ese único criterio explica las tres observaciones cruzadas del comienzo del
 capítulo ---que el orden por energía no sea el del tiempo, que la utilización no
 ordene estrategias, y que compilar no rinda igual en todas---, que miradas de a
-una parecen anomalías: son el mismo mecanismo visto desde tres métricas.
+una parecen anomalías: son el mismo criterio ---cuánto trabajo puede
+compartirse--- visto desde tres métricas.
 
 Y tiene una consecuencia que excede al banco. Sobre una GPU de gama media, sin
 infraestructura adicional y sin tocar el \emph{stack} CUDA, un grupo de quince
 entrenamientos pequeños se completa en menos de una quinta parte del tiempo que
 cuesta ejecutarlos de a uno, con una sexta parte de la energía y ocupando la
-memoria de uno solo. Lo que hace falta para llegar ahí no es más hardware: es
-\textbf{reconocer, en la carga que se tiene, qué parte del trabajo es la misma
+memoria de uno solo. Lo que hace falta para llegar ahí no es más hardware:
+\textbf{es reconocer, en la carga que se tiene, qué parte del trabajo es la misma
 para todos}.
 
 
@@ -174,10 +201,11 @@ ninguno.
     Es la carencia que la evaluación deja más expuesta. Ray gana sin compilación los cuatro
     experimentos de HPO, y no por ejecutar más rápido sino por
     \emph{ejecutar menos}: sus planificadores descartan tempranamente las
-    configuraciones que no prometen. La comparación dentro del propio Ray lo
+    configuraciones cuyo desempeño parcial queda por detrás del resto. La
+    comparación dentro del propio Ray lo
     aísla (\S\ref{sec:exp:hpo}), de modo que la poda aporta más que toda la
     diferencia entre estrategias de concurrencia. Incorporarla al Modelo Unificado es
-    ortogonal a la fusión y ambas se componen: el enmascarado por época que
+    ortogonal a la fusión y ambas se componen: la máscara de época que
     ya congela sub-modelos terminados sirve, sin modificaciones, para dar de
     baja una configuración en el paso que decida el planificador, y el \emph{bucket}
     continúa vectorizado con las que siguen vivas. Ahí está el problema abierto:
@@ -201,7 +229,7 @@ ninguno.
     RAM---, que ignora la contención de los recursos internos de la GPU cuando
     varios trabajos co-residen en ella. Contrastar ese techo analítico con uno
     empírico, obtenido por un barrido que incremente el número de trabajos
-    concurrentes hasta localizar la rodilla de la curva de \emph{throughput} agregado,
+    concurrentes hasta localizar el codo de la curva de \emph{throughput} agregado,
     mediría cuánto del margen previsto se pierde por contención y permitiría
     descontarlo en vez de sobre-aprovisionar. El barrido requiere co-ejecución
     espacial real entre procesos, que se instrumenta con MPS. Y como los
@@ -217,7 +245,7 @@ ninguno.
 
     \item \textbf{El \emph{loader} compartido, en sus dos direcciones.}\label{fut:loader}
     Dentro de un \emph{bucket} cuyos trabajos comparten partición ---el caso de los
-    ensambles--- un único DataLoader alimenta a los $K$ sub-modelos, que es una
+    ensambles--- un único \emph{DataLoader} alimenta a los $K$ sub-modelos, que es una
     de las razones por las que el Modelo Unificado gana en las cargas limitadas
     por el \emph{pipeline} de datos. Tiene una contrapartida y una simetría, y ninguna
     de las dos está explorada.
@@ -233,18 +261,41 @@ ninguno.
     calcula.
 
     La simetría está en validación cruzada, donde las particiones difieren y por
-    eso se construyen $K$ \emph{loaders}. Con cinco pliegues cada muestra entrena
+    eso se construyen $K$ \emph{loaders}. Con cinco \emph{folds} cada muestra entrena
     en cuatro de los cinco, de manera que atraviesa el \emph{pipeline} de
-    transformación cuatro veces por época. Compartirlo entre pliegues y
+    transformación cuatro veces por época. Compartirlo entre \emph{folds} y
     seleccionar por sub-modelo evitaría ese trabajo redundante. La tensión a resolver es que la
     forma directa de hacerlo ---un \emph{batch} común del que cada miembro descarta las
-    muestras de su propio pliegue de validación--- vuelve estocástico el tamaño
+    muestras de su propio \emph{fold} de validación--- vuelve estocástico el tamaño
     de \emph{batch} efectivo, y con él la equivalencia con una validación cruzada
     ejecutada de forma independiente.
 
-    \item \textbf{Separar lo que esta evaluación no separa.}\label{fut:separar}
-    Tres afirmaciones del Capítulo~\ref{sec:experiments} están medidas pero no
-    atribuidas, y las tres piden un diseño que el banco todavía no tiene. La
+    \item \textbf{Una clave de agrupamiento por forma y no por identidad.}\label{fut:clave}
+    La clave de homogeneidad exige que dos trabajos coincidan en modelo, conjunto
+    de datos, tamaño de lote, tarea y configuración del optimizador. Para la
+    vectorización, sin embargo, lo único que hace falta es que los parámetros
+    compartan forma: una misma arquitectura entrenada sobre conjuntos de datos
+    distintos ---con igual número de clases de salida--- se vectoriza exactamente
+    como un ensamble, y hoy cae en \emph{buckets} unitarios sólo porque la clave
+    compara identidades en vez de formas. Del lado del modelo el margen es más
+    chico, pero la clave también compara de más: hoy mira la etiqueta con la
+    que el registro identifica a la arquitectura y no su estructura, de modo
+    que dos entradas que son el mismo modelo bajo otro nombre no se agrupan.
+    Ahí la relajación no puede quedarse en la forma de los parámetros, porque
+    \texttt{vmap} aplica una única función a todas las filas: haría falta
+    establecer que el \emph{forward} es el mismo y no sólo que las formas
+    coinciden, porque dos módulos con parámetros de igual forma pueden computar
+    funciones distintas ---basta una conexión residual de más--- y apilarlos
+    entrenaría a uno bajo el \emph{forward} del otro sin que nada falle. Relajarla en esa dirección abre el caso
+    intermedio que las limitaciones señalan, y su costo es acotado: exige derivar
+    la forma de los parámetros antes de agrupar y decidir qué hacer con el
+    \emph{pipeline} de datos, que ya no puede ser único. Medir cuánto se gana
+    requiere cargas que hoy el banco no tiene.
+
+    \item \textbf{Ampliar el banco con las corridas que éste no
+    tiene.}\label{fut:separar}
+    Cuatro preguntas del Capítulo~\ref{sec:experiments} piden un diseño distinto,
+    y ninguna pide más corridas de las que ya hay: pide otras. La
     primera es el efecto del tamaño del modelo: en tres de los cuatro
     contrastes que lo aíslan cambia también el \emph{dataset}, de modo que
     repetir la escalera de tamaños sobre uno solo es lo que separaría las dos
@@ -258,13 +309,26 @@ ninguno.
     unificado y no el contexto unificado mismo, así que el criterio con el que
     cierra este capítulo ---las cuatro estrategias se ordenan por cuánto de su
     trabajo pueden compartir--- descansa hoy en una comparación entre
-    estrategias y no en una descomposición. Ninguna de las tres exige más
-    corridas de las que ya hay: exige otras.
+    estrategias y no en una descomposición. La cuarta son los dos regímenes
+    intermedios de heterogeneidad: entre la homogeneidad completa y la del
+    trabajo de referencia están \textbf{varias arquitecturas sobre un mismo
+    conjunto de datos} ---donde el \emph{pipeline} de carga se puede compartir
+    aunque los modelos difieran--- y \textbf{una misma arquitectura sobre varios
+    conjuntos} ---donde la clave por identidad fragmenta \emph{buckets} que la
+    vectorización sí admitiría---, y en los dos el orden
+    entre estrategias podría ser otro. Ninguno se puede medir tal como está el
+    diseño, y por motivos distintos. El segundo exige la clave por forma de la
+    línea~\ref{fut:clave} de esta misma lista: sin ella el Modelo Unificado corre
+    \emph{buckets} unitarios y no hay nada nuevo que comparar. El primero no se
+    puede vectorizar de ninguna manera, y lo único que tendría para ganar ---un
+    \emph{pipeline} de datos común a arquitecturas que leen el mismo conjunto---
+    pide desacoplar el \emph{loader} del \emph{bucket}, que es una tercera
+    dirección de la línea~\ref{fut:loader}, también de esta lista.
 
     \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}\label{fut:planif}
     Salus~\cite{salus} y Zico~\cite{zico} logran sostener más entrenamientos
     concurrentes de los que admite una asignación estática, y necesitan un
-    runtime intermediario para lograrlo (\S\ref{sec:related:scheduling}). El
+    runtime intermediario para lograrlo (\S\ref{sec:related}). El
     Modelo Unificado no tiene esa barrera: sus sub-modelos comparten proceso,
     contexto y asignador de memoria, de modo que la fase de cada uno ---\emph{forward},
     \emph{backward}, actualización de pesos--- es directamente observable. Escalonar
@@ -312,7 +376,13 @@ ninguno.
     \emph{round-robin}, que el propio \emph{paper} reconoce como subóptima ante
     gran disparidad de duraciones por época---. Las dos importan en el mismo
     escenario y por eso se incorporan juntas: sub-modelos que terminan en
-    momentos muy distintos. Y las dos son la condición de lo que sigue, que es
+    momentos muy distintos. Retirar al que termina ataca además un costo que
+    hoy la máscara paga: mientras su fila siga en el tensor apilado, el
+    \emph{forward} y el \emph{backward} la recorren aunque su gradiente sea
+    nulo. Retirarla exige re-empaquetar los que quedan, y como la compilación
+    es por \emph{bucket}, obliga a recapturar ese grafo y ninguno más; si ese
+    costo se recupera depende de cuántos pasos queden por delante, de modo que
+    es una cuenta a medir y no a suponer. Y las dos son la condición de lo que sigue, que es
     medir el enfoque en el escenario para el que fue concebido ---múltiples
     usuarios enviando modelos y \emph{datasets} heterogéneos, con trabajos que
     llegan de forma continua---. Es la única de estas líneas que el banco
@@ -323,7 +393,7 @@ ninguno.
     \item \textbf{Extraer la estrategia como biblioteca.}\label{fut:biblioteca}
     El costo de adopción que \S\ref{sec:exp:guide} le atribuye al Modelo
     Unificado es del banco y no de la estrategia: entrenar un grupo con ella
-    exige hoy escribir el lazo contra el instrumento de medición. Separarla en
+    exige hoy escribir el bucle contra el instrumento de medición. Separarla en
     una biblioteca que reciba los modelos ya construidos y decida por su cuenta
     cómo agruparlos deja esa condición del lado del banco, y es lo que
     convertiría el argumento de adopción ---el más fuerte de los tres, y el

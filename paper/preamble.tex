@@ -36,10 +36,16 @@
 % amssymb omitted: newtxmath already provides all amssymb symbols
 \usepackage{longtable}
 \usepackage{tikz}
-\usetikzlibrary{positioning, arrows.meta, calc, fit, patterns, shapes.geometric}
+\usetikzlibrary{positioning, arrows.meta, calc, fit, patterns, shapes.geometric,
+                decorations.pathmorphing, decorations.pathreplacing}
 %\usepackage{algorithm}
 
 \usepackage{float}
+% \captionof para las tablas que no flotan: numerarlas sin volverlas flotantes,
+% que es lo que las mantiene donde el texto las necesita.
+\usepackage{capt-of}
+% caja para medir el ancho de una tabla y alinear su nota al pie
+\newsavebox{\tablabox}
 % Colocación de flotantes, en un solo lugar. Los valores por omisión reservan
 % tanta página para texto que una tabla de media carilla se difiere, y con las
 % figuras apareadas la cola llegó a empujar dos tablas veinte páginas más allá
@@ -72,13 +78,27 @@
 \setlength{\@fptop}{0pt}
 \setlength{\@fpsep}{12pt plus 1fil}
 \makeatother
+
+% Aire entre flotantes apilados. Por omisión quedan a 12 pt: el pie de la
+% primera y el dibujo de la segunda casi se tocan, y con las figuras apareadas
+% del capítulo 4 ---que van de a dos por página--- las dos se leen como una
+% sola. 32 pt las separa de verdad, y cuesta una página: la 4.5 y la 4.6 ya no
+% entran juntas con texto debajo. \textfloatsep y \intextsep se quedan en su
+% valor de origen; subirlos también empuja una página más y manda tres figuras
+% fuera de la página donde se las nombra.
+\setlength{\floatsep}{32pt plus 4pt minus 4pt}
+\setlength{\textfloatsep}{20pt plus 4pt minus 4pt}
+\setlength{\intextsep}{12pt plus 4pt minus 4pt}
 % Desbordes de margen. Los nombres propios compuestos y los identificadores en
 % \texttt{} no tienen guiones donde partirse, de modo que una línea que empieza
 % tarde se pasa del margen y TeX no puede hacer nada. Las excepciones de
 % partición cubren los nombres; el \emergencystretch le da a TeX una pasada más
 % con las palabras algo más separadas, que es lo que resuelve los desbordes de
 % pocos puntos sin que se note.
-\hyphenation{Uni-fied-NN Multi-Pro-cess func-tion-al Py-Torch}
+% «Figu-\nra 4.2» parte el rótulo de una referencia cruzada y se lee pésimo;
+% Figura, Tabla y Sección entran acá sin guiones para que no se corten.
+\hyphenation{Uni-fied-NN Multi-Pro-cess func-tion-al Py-Torch
+             Figura Figuras Tabla Tablas Seccion Secciones}
 \emergencystretch=3em
 
 \usepackage{fancyhdr}
@@ -89,11 +109,20 @@
 \usepackage{multirow}
 % For \includegraphics with valign
 \usepackage[export]{adjustbox}
+% tabularx: la holgura para llegar a la medida se va a una columna de texto
+% y no al relleno elástico, que no lleva color y cortaba los resaltados.
+\usepackage{tabularx}
 
 \usepackage{tablefootnote}
 
 % M: Tabla en vez de Cuadro
 \usepackage[spanish,es-noshorthands,es-tabla]{babel}
+
+% Las mismas excepciones de partición, pero registradas contra los patrones del
+% español: un \hyphenation antes de babel queda en el idioma anterior y no las
+% aplica al cuerpo del documento, que es español.
+\babelhyphenation[spanish]{Uni-fied-NN Multi-Pro-cess func-tion-al Py-Torch
+                            Figura Figuras Tabla Tablas}
 
 \usepackage{xargs} % Use more than one optional parameter in a new commands
 
@@ -127,19 +156,15 @@
 % quedan además lejos de la paleta saturada de ejecutores, que es lo que hacía
 % que el verde dijera "MPS" y el naranja "Modelo Unificado".
 %
-% El relleno es el de los nodos; el trazo, el que la 4.1 usa para sus flechas y
-% rótulos, porque un lavado que funciona como relleno desaparece como línea.
-% Los mismos valores están en fugue, `figs/studies/ablation.py`, para que la
-% Figura 5.23 (este árbol) y la 5.24 (el gráfico) pinten la misma rama del
-% mismo color. El terminal es el tono oscuro de su propia rama, en las dos.
+% El relleno es el de los nodos; el trazo, el de los rótulos de rama, porque un
+% lavado que funciona como relleno desaparece como línea. Los mismos valores
+% están en fugue, `figs/studies/ablation.py`, para que `fig:ablation-tree` (el
+% árbol) y `fig:ablation` (el gráfico) pinten la misma rama del mismo color,
+% terminal incluido: el gráfico no distingue la configuración final con otro tono.
 \colorlet{branchstreams}{blue!55}
 \colorlet{branchstreamsfill}{blue!20}
-\colorlet{branchstreamsdark}{blue!75!black}
-\colorlet{branchstreamsfilldark}{blue!38}
 \colorlet{branchcompile}{green!50!black}
 \colorlet{branchcompilefill}{green!22}
-\colorlet{branchcompiledark}{green!30!black}
-\colorlet{branchcompilefilldark}{green!45}
 \colorlet{branchtrunk}{black!67}
 
 % El rango que acompaña a un resumen, en la misma celda que el resumen. La

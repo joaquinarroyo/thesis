@@ -1,8 +1,9 @@
 \begingroup
 \small
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{20pt}
 \begin{adjustbox}{center}
-\begin{tabular}{@{} l rrrr @{}}
+\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X rrrr @{}}
 \toprule
 \textbf{Exp.} & \textbf{FIFO} & \textbf{ASHA} & \textbf{HyperBand} & \textbf{Median} \\
 \midrule
@@ -11,7 +12,7 @@ E13 ($K=6$) & 52.4 & $-3.1$ & $-6.9$ & $-1.1$ \\
 E14 ($K=8$) & 63.5 & $-0.1$ & $-0.3$ & $+0.3$ \\
 E15 ($K=9$) & 23.4 & $+0.1$ & $-1.4$ & $+0.1$ \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{adjustbox}
 
 \vspace{6pt}

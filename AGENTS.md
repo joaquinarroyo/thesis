@@ -93,6 +93,58 @@ Para medirlo: rasterizar con `pdftoppm -r 50 -png` y buscar la corrida vertical
 de filas blancas más larga dentro de la mancha. Por encima del 12 % hay que
 mirar esa página.
 
+## Tablas
+
+El estándar sale de Püschel, *Small Guide to Making Nice Tables* (ETH/CMU), más
+tres decisiones propias que la guía no cubre. Las diecisiete tablas del
+documento lo cumplen; una tabla nueva se revisa contra esta lista.
+
+De la guía:
+
+1. **Sin líneas verticales**, nunca.
+2. **Tres líneas horizontales y nada más**: `\toprule`, `\midrule` bajo el
+   encabezado y `\bottomrule`. Los grupos dentro del cuerpo se separan con
+   `\addlinespace`, no con otra línea.
+3. **Sin líneas dobles.**
+4. **Aire entre filas**: `\renewcommand{\arraystretch}{1.2}`. La excepción son
+   las tablas de página completa ---la de HPO tiene cuarenta y ocho filas---,
+   donde baja a 1.1 para que entren con su nota al pie.
+5. **Sin espacio contra los bordes**: `@{}` a los dos lados del preámbulo de
+   columnas.
+6. **Alineación**: texto a la izquierda, números a la derecha, y sólo las
+   columnas de símbolos al centro. Ante la duda, a la izquierda.
+7. **Epígrafe arriba** ---al revés que las figuras---, con la unidad de medida
+   en el encabezado de la columna cuando corresponde (`Tiempo (s)`, `U (%)`).
+
+Propias:
+
+8. **Todas las tablas ocupan la medida**, 16 cm. Ninguna se pasa ---la de HPO
+   llegaba a 17,4 cm e invadía los márgenes--- y ninguna queda angosta y perdida
+   en el centro. Cómo se llega depende de si la tabla resalta celdas:
+   - **Sin resaltado**: `\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} …
+     @{}}`.
+   - **Con celdas resaltadas** ---las que marcan el ganador con
+     `\cellcolor`---: se llega subiendo `\tabcolsep`, nunca con
+     `\extracolsep{\fill}`. El relleno elástico no lleva color, así que el
+     resaltado sale cortado en tiras con huecos blancos en el medio;
+     `\tabcolsep`, en cambio, queda pintado. El valor sale de la cuenta
+     `tabcolsep = (16 cm − ancho del contenido) / (2·(columnas − 1))`.
+   Si el contenido no entra a `\small`, primero se baja `\tabcolsep` y recién
+   después el cuerpo a `\scriptsize`.
+9. **El epígrafe es un título, no una leyenda.** Lo que glosa columnas,
+   abreviaturas o cómo se lee la tabla va en una **nota al pie de la tabla**, en
+   `\scriptsize` y al ancho de la tabla. Es lo que ya hacen las tablas que
+   genera fugue.
+10. **Toda tabla lleva número y se referencia en el texto.** Las que no pueden
+    flotar ---porque completan la oración que las introduce o porque el rótulo
+    no se debe separar del cuerpo--- se numeran igual con `\captionof{table}`
+    dentro de un `minipage`, sin volverlas flotantes.
+
+Las diez tablas de `src/table_*.tex` las genera fugue y se copian a mano: los
+puntos 1--8 están aplicados también ahí, así que **una copia nueva desde un
+render los pisa** y hay que volver a aplicarlos ---o arreglarlo del lado de
+fugue, que es donde corresponde---.
+
 ## Convenciones
 
 ### Idioma

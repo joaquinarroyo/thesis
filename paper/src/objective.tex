@@ -2,35 +2,32 @@ El objetivo general de esta tesina es \textbf{comparar de forma sistemática,
 reproducible y sobre un mismo banco de pruebas distintas estrategias de
 concurrencia para el entrenamiento de redes neuronales sobre una única GPU},
 evaluando su impacto en el rendimiento, la utilización del acelerador y el
-consumo energético. Una de esas estrategias, el \emph{Modelo Unificado}, no
-está disponible como implementación pública y debe además desarrollarse: su
-construcción, su evaluación frente al resto y el análisis de sus componentes
-forman parte del objetivo en igual medida que la comparación.
+consumo energético.
 
 Para alcanzarlo, se plantean los siguientes objetivos específicos:
 
 \begin{itemize}
-    \item Diseñar e implementar un marco de \emph{benchmarking} extensible que
-    desacople las \emph{cargas de trabajo} ---ensamble, validación cruzada y
-    optimización de hiperparámetros--- de las \emph{estrategias de ejecución},
-    incluyendo un estimador de concurrencia que determine, a partir del perfil
-    empírico de memoria de cada par (modelo, conjunto de datos) y de los
-    recursos disponibles, cuántos trabajos y cuántos procesos de carga de datos
-    ejecutar de forma concurrente.
+    \item Construir un \emph{benchmark} extensible que desacople las
+    \emph{cargas de trabajo} ---ensamble, validación cruzada, optimización de
+    hiperparámetros y entrenamiento multi-modelo heterogéneo--- de las
+    \emph{estrategias de ejecución}, incluyendo un
+    estimador de concurrencia que determine cuántos trabajos y cuántos procesos
+    de carga de datos ejecutar en simultáneo, a partir de los recursos
+    disponibles y del perfilado de memoria de cada par (modelo, conjunto de
+    datos).
 
-    \item Implementar un \emph{baseline} de ejecución secuencial y tres
-    estrategias de ejecución concurrente: multiprocesamiento con MPS, ejecución
-    distribuida con Ray, y un Modelo Unificado que fusiona múltiples modelos en
-    un único contexto CUDA.
+    \item Definir un banco de experimentos y un esquema de métricas común que
+    permita comparar las estrategias en igualdad de condiciones, con la ejecución
+    secuencial como \emph{baseline}.
 
-    \item Desarrollar ese Modelo Unificado a partir del enfoque descrito
-    por UnifiedNN~\cite{unifiednn} ---cuyo código no fue publicado---,
-    reimplementando de forma independiente su mecanismo y las cargas
-    heterogéneas sobre las que sus autores lo evalúan, y analizar mediante una
-    ablación el aporte de sus componentes individuales.
+    \item Implementar el Modelo Unificado a partir del enfoque descrito por
+    UnifiedNN~\cite{unifiednn}, reimplementando su mecanismo y las cargas
+    heterogéneas sobre las que sus autores lo evalúan.
 
-    \item Comparar las cuatro estrategias bajo un esquema uniforme de métricas
-    ---tiempo total, rendimiento en muestras por segundo, utilización de GPU,
-    memoria pico y energía--- e interpretar en qué escenarios conviene cada
-    una, atendiendo al compromiso entre rendimiento y energía.
+    \item Comparar, de forma sistemática y rigurosa, las distintas
+    combinaciones de problema, estrategia de ejecución y carga de trabajo, para
+    caracterizar los escenarios más adecuados para cada estrategia.
 \end{itemize}
+
+El tercero de esos objetivos no es instrumental: construir el Modelo Unificado y
+analizar sus componentes pesa en este trabajo tanto como compararlo con el resto.

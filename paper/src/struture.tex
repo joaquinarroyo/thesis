@@ -3,15 +3,10 @@ El resto de este informe se organiza en cuatro partes ---\emph{Contexto},
 de la siguiente manera:
 
 \begin{itemize}
-    \item El \textbf{Capítulo~\ref{sec:related}} (\emph{Trabajos
-    Relacionados}) revisa la literatura sobre mecanismos de compartición de GPU,
-    marcos de ejecución concurrente, optimización de hiperparámetros y análisis
-    energético en aprendizaje automático, situando esta tesina en ese contexto.
-
-    \item El \textbf{Capítulo~\ref{sec:prev_concepts}} (\emph{Preliminares})
-    introduce los fundamentos que el resto del trabajo supone: GPU y CUDA,
-    PyTorch y su compilación, MPS, Ray, la fusión de modelos y la medición de
-    energía.
+    \item El \textbf{Capítulo~\ref{sec:prev_concepts}} (\emph{Fundamentos y
+    conceptos teóricos}) introduce la teoría que el resto del trabajo supone:
+    GPU y CUDA, PyTorch y su compilación, MPS, Ray, la fusión de modelos y la
+    medición de energía.
 
     \item El \textbf{Capítulo~\ref{sec:method}} (\emph{Estrategias de
     Ejecución Concurrente}) describe el \emph{framework} de \emph{benchmarking}
@@ -19,9 +14,9 @@ de la siguiente manera:
     el estimador de concurrencia y el esquema de métricas empleado.
 
     \item El \textbf{Capítulo~\ref{sec:experiments}} (\emph{Evaluación
-    Experimental}) presenta el diseño experimental y los resultados en las
-    cinco dimensiones, la ablación del Modelo Unificado y una síntesis que
-    cierra con una guía de selección por régimen.
+    Experimental}) presenta el diseño experimental, los resultados en
+    las cinco dimensiones ---con la ablación del Modelo Unificado y una síntesis
+    que las cruza--- y cierra con una guía de selección por régimen.
 
     \item El \textbf{Capítulo~\ref{sec:conclusions}} (\emph{Conclusiones y
     Trabajo Futuro}) sintetiza los hallazgos y discute líneas de trabajo

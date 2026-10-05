@@ -5,13 +5,15 @@ La objeción natural al Modelo Unificado es directa: apilar $K$ modelos, sumar
 sus pérdidas y retropropagar una sola vez, ¿no los acopla entre sí? Este
 apéndice responde que no, y precisa el alcance de esa respuesta: dónde hay
 igualdad exacta con el entrenamiento aislado, dónde la igualdad es sólo en
-distribución y dónde directamente no la hay.
+distribución ---las dos corridas no producen los mismos números, pero los sortean
+de la misma urna--- y dónde directamente no la hay.
 
 La pregunta no es del enfoque sino de esta implementación. UnifiedNN comparte
 el contexto CUDA y la memoria, pero conserva un optimizador y una función de
-pérdida por sub-modelo (\S\ref{sec:related:fusion}): cada uno tiene su propio
+pérdida por sub-modelo (\S\ref{sec:related}): cada uno tiene su propio
 paso y su propio estado, y no hay nada que acoplar. Lo que este trabajo agrega
----y de donde sale su ganancia--- es colapsar las $K$ pérdidas en una y los $K$
+---y de donde sale buena parte de su ganancia, sobre todo la de la vectorización
+con \texttt{vmap}--- es colapsar las $K$ pérdidas en una y los $K$
 optimizadores en uno sobre un tensor apilado, que es lo que reduce a un
 despacho por operador y a un recorrido del grafo lo que antes eran $K$. Cada
 resultado de este apéndice corresponde a algo que ese colapso pone en riesgo:
@@ -26,73 +28,96 @@ muestra dónde ese precio es cero.
 \section{Alcance de la equivalencia}
 % -----------------------------------------------------------------------
 
-La Tabla~\ref{tab:apx:alcance} resume qué se preserva y qué no; el resto del
-apéndice lo justifica.
+La Tabla~\ref{tab:apx:alcance} resume qué preserva la fusión y qué no. Los
+enunciados que siguen son propiedades de un modelo matemático y lo que el
+Capítulo~\ref{sec:experiments} mide es un sistema, de modo que la tabla lleva
+también la hipótesis que hace falta asegurar en cada caso y el lugar del banco
+(\S\ref{sec:publications}) donde queda asegurada: \emph{construcción} significa
+que el diseño no admite el caso que rompería la hipótesis, y \emph{prueba} que
+existe un caso que la comprueba contra la ejecución aislada, que es el oráculo
+natural ---la misma comparación que el Capítulo~\ref{sec:experiments} hace en
+grande---. El resto del apéndice demuestra las filas.
 
 \begin{table}[!htbp]
+\renewcommand{\arraystretch}{1.2}
 \centering\small
 \caption{Alcance de la equivalencia entre el Modelo Unificado y las estrategias
-  basadas en procesos.}
+  basadas en procesos, y dónde queda asegurada cada fila. Las rutas son del
+  repositorio del banco.}
 \label{tab:apx:alcance}
-\begin{tabular}{p{5.2cm} p{8.6cm}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{4.5cm} >{\raggedright\arraybackslash}p{6.1cm} @{}}
 \toprule
-\textbf{Objeto} & \textbf{Estatus} \\
+\textbf{Objeto} & \textbf{Hipótesis a asegurar} & \textbf{Dónde} \\
 \midrule
-\multicolumn{2}{l}{\emph{Exactamente igual}}\\
-\addlinespace[2pt]
-Gradiente por sub-modelo
-  & Lema~\ref{lem:apx:sep} y Corolario~\ref{cor:apx:onebackward}: un \emph{backward}
-    fusionado entrega los $K$ gradientes aislados. \\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{Exactamente
+  igual:} la ruta fusionada produce el mismo valor que $K$ ejecuciones
+  aisladas, y hay demostración.}\\
 \addlinespace[3pt]
-Trayectoria del optimizador
-  & Lema~\ref{lem:apx:pointwise} y Proposición~\ref{prop:apx:sumavg}, para las
-    tres familias utilizadas, cuya regla de actualización es puntual. \\
+Gradiente por sub-modelo \newline Lema~\ref{lem:apx:sep},
+  Cor.~\ref{cor:apx:onebackward}
+  & Ningún estado mutable compartido entre filas, y el \emph{forward}
+    vectorizado computa lo mismo que $K$ separados
+  & Prueba: estadísticos apilados contra normalización ordinaria, y salida
+    contra la ejecución secuencial con $K=3$
+    (\texttt{test\_multimodel\_vmap.py}) \\
 \addlinespace[3pt]
-Emparejamiento predicción--etiqueta
-  & Proposición~\ref{prop:apx:idx}. \\
+Trayectoria del optimizador \newline Lema~\ref{lem:apx:pointwise},
+  Prop.~\ref{prop:apx:sumavg}
+  & Regla de actualización puntual por coordenada; la pérdida suma y la tasa no
+    se recompensa
+  & Construcción: la clave de \emph{bucketing} admite sólo las tres familias.
+    Prueba: pesos fila por fila (\texttt{test\_stacked\_optim.py}) y pérdida
+    fusionada contra no fusionada (\texttt{test\_unified\_kernels.py}) \\
 \addlinespace[3pt]
-Congelamiento de sub-modelos terminados
-  & Proposición~\ref{prop:apx:freeze}: con optimizadores con estado no basta
-    con enmascarar, hay que anular además la tasa de aprendizaje. El diseño lo
-    hace, y está verificado en los cuatro casos que distingue. \\
-\midrule
-\multicolumn{2}{l}{\emph{Igual en aritmética exacta, no en punto flotante}}\\
-\addlinespace[2pt]
+Emparejamiento predicción--etiqueta \newline Prop.~\ref{prop:apx:idx}
+  & El aplanado empareja cada predicción con su etiqueta
+  & Prueba: objetivo por sub-modelo y objetivo compartido, en clasificación y
+    en regresión (\texttt{test\_unified\_kernels.py}) \\
+\addlinespace[3pt]
+Congelamiento de sub-modelos terminados \newline Prop.~\ref{prop:apx:freeze}
+  & Enmascarar y anular la tasa, las dos cosas
+  & Prueba: las cuatro familias y el decaimiento acoplado, que la máscara sola
+    no detiene (\texttt{test\_epoch\_mask\_freeze.py}) \\
+\addlinespace[6pt]
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{Igual en
+  aritmética exacta:} la igualdad vale sobre los reales; en punto flotante el
+  orden de las sumas cambia los últimos bits.}\\
+\addlinespace[3pt]
 Orden de las reducciones
-  & El operador en lote no reduce en el mismo orden que $K$ operadores
-    separados, de modo que los pesos difieren en los últimos bits. Es la única
-    diferencia que el Capítulo~\ref{sec:experiments} llega a medir: $0{,}08$
-    puntos de $R^2$ en los dos experimentos deterministas. \\
-\midrule
-\multicolumn{2}{l}{\emph{Igual en distribución, no punto a punto}}\\
-\addlinespace[2pt]
-Orden de \emph{minibatches} en ensambles
-  & Observación~\ref{rem:apx:order}: con \emph{loader} compartido los $K$ miembros
-    recorren una única permutación y el mismo aumento; en la ejecución
-    secuencial cada trabajo sortea los suyos. Las marginales coinciden; la
-    diversidad del ensamble queda librada a la inicialización. \\
+  & La diferencia queda en los últimos bits y no crece con los pasos
+  & Medido: $0{,}08$ puntos de $R^2$ en los dos experimentos deterministas,
+    donde las otras tres estrategias coinciden al décimo decimal
+    (\S\ref{sec:exp:quality}) \\
+\addlinespace[6pt]
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{Igual en
+  distribución:} la corrida concreta no se reproduce, pero se sortea de la
+  misma ley.}\\
 \addlinespace[3pt]
-Aleatoriedad en GPU bajo entrelazado
-  & Observación~\ref{rem:apx:rng}: el \emph{dropout} consume del generador
-    compartido y el orden de los \emph{buckets} cambia qué valores recibe cada uno.
-    Se pierde la reproducibilidad, no la distribución. \\
-\midrule
-\multicolumn{2}{l}{\emph{No igual, con cota}}\\
-\addlinespace[2pt]
-Factor de escalado de pérdida
-  & Observación~\ref{rem:apx:scaler}: bajo precisión mixta es uno solo para el
-    \emph{bucket}. Si un sub-modelo desborda, el paso se saltea para los $K$ y
-    el factor se reduce para los $K$. La trayectoria coincide condicionada a
-    que no haya desbordamiento. \\
+Orden de \emph{minibatches} y aleatoriedad en GPU \newline
+  Obs.~\ref{rem:apx:order}
+  & Marginales intactas: la misma distribución de muestras y máscaras
+    Bernoulli($p$) independientes
+  & Construcción: un \emph{loader} por \emph{bucket} y un generador por proceso
+    (\S\ref{sec:method:unified}). Se pierde la independencia entre sub-modelos
+    y la reproducibilidad desde una semilla \\
+\addlinespace[6pt]
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{No igual,
+  con cota:} hay una diferencia real, y lo que se ofrece es su tamaño o el
+  supuesto bajo el cual desaparece.}\\
 \addlinespace[3pt]
-Muestras por época, cuando el paso apila un lote por sub-modelo
-  & Proposición~\ref{prop:apx:drop}: al descartar el último \emph{minibatch}
-    incompleto se consumen $\lfloor N/B \rfloor B$ muestras y no $N$, en las
-    cargas que apilan un lote por sub-modelo o reparten los trabajos en varios
-    \emph{buckets}. Máximo medido en el banco: $0{,}16$\,\% (E16). En los
-    ensambles no hay descarte. \\
+Factor de escalado de pérdida \newline Obs.~\ref{rem:apx:scaler}
+  & Un escalador por \emph{bucket}, y que ningún sub-modelo desborde
+  & Construcción lo primero: un escalador y un optimizador fusionado por
+    \emph{bucket}, de modo que saltear el paso es común a los $K$. Lo segundo
+    no se asegura \\
+\addlinespace[3pt]
+Muestras por época \newline Prop.~\ref{prop:apx:drop}
+  & El descarte del último \emph{minibatch} se descuenta del \emph{throughput}
+  & Verificación: las muestras consumidas se registran
+    (\S\ref{sec:method:metrics}); el máximo del banco es $0{,}16$\,\% (E16),
+    contra el 18--30\,\% que descarta la poda de Ray (\S\ref{sec:exp:hpo}) \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 Las dos filas de igualdad en distribución explican por qué la comparación de
@@ -149,10 +174,14 @@ de la derivada, los términos con $k \neq i$ se anulan porque $\mathcal{L}_k$ no
 tiene a $\theta_i$ entre sus argumentos---. Lo que no se sigue de ahí, y es lo
 que ocupa el resto de esta sección, es que la hipótesis se cumpla: que los
 bloques sean disjuntos \emph{como variables} es una afirmación sobre la
-implementación y no sobre el modelo.
+implementación y no sobre el modelo, porque depende de cómo se almacenen y se
+recorran los parámetros ---un tensor apilado con $K$ filas puede exponerlas como
+$K$ variables independientes o mezclarlas en una operación que las lea juntas---,
+y no de las ecuaciones que definen a cada sub-modelo.
 
 \begin{corollary}\label{cor:apx:onebackward}
-El gradiente que el motor de diferenciación deposita en la fila $i$ del tensor
+El gradiente que el motor de diferenciación automática ---el \emph{autograd} de
+PyTorch--- deposita en la fila $i$ del tensor
 apilado es exactamente el que produciría un \emph{backward} aislado del sub-modelo
 $i$. Un único \emph{backward} sobre $\mathcal{L}$ equivale a $K$ backwards
 independientes.
@@ -168,7 +197,7 @@ sería falso y nada de lo que sigue se sostendría. Hay otro estado mutable en e
 \emph{forward} ---el generador de números aleatorios, que el \emph{dropout}
 consume--- pero no entra en esa dependencia funcional: cambia qué máscara toca a
 cada sub-modelo, no cómo su pérdida depende de sus parámetros
-(Observación~\ref{rem:apx:rng}). Y el paso completo sí tiene estado compartido,
+(Observación~\ref{rem:apx:order}). Y el paso completo sí tiene estado compartido,
 que es el objeto de la Observación~\ref{rem:apx:scaler}.
 
 Que los $K$ gradientes coincidan no basta, sin embargo, para que coincidan las
@@ -198,9 +227,9 @@ fila $i$ no lee ninguna coordenada fuera de esa fila. La inducción sobre los
 pasos es inmediata, porque el estado hereda la misma estructura por filas.
 \end{proof}
 
-SGD ---con momento, \emph{dampening} y decaimiento acoplado---, Adam y AdamW
-satisfacen la hipótesis: sus reglas se escriben enteramente con operaciones
-elemento a elemento. No la satisfacen las que leen una norma sobre un conjunto
+SGD, Adam y AdamW satisfacen la hipótesis: sus reglas se escriben enteramente con
+operaciones elemento a elemento, y en el caso de SGD eso vale también con momento,
+\emph{dampening} y decaimiento acoplado. No la satisfacen las que leen una norma sobre un conjunto
 de coordenadas, porque bajo el apilado ese conjunto deja de ser el de un
 sub-modelo y pasa a ser la unión de los $K$: el recorte de gradiente por norma
 global y los optimizadores con normalización por capa ---LARS, LAMB---.
@@ -219,7 +248,7 @@ configuraciones con tasas de aprendizaje distintas, que es el caso de la
 búsqueda de hiperparámetros. No hay contradicción porque hay dos rutas de
 optimizador (\S\ref{sec:method:unified}). Cuando todos los \emph{jobs} del
 \emph{bucket} comparten hiperparámetros \emph{y} presupuesto de épocas ---la
-forma de todos los \emph{buckets} de la campaña publicada--- el paso corre
+forma de todos los \emph{buckets} de la serie publicada--- el paso corre
 sobre un único grupo de parámetros, y ahí los hiperparámetros son escalares y
 el lema aplica tal como está enunciado. Cuando difiere cualquiera de los dos,
 el paso corre sobre un optimizador por miembro, con su propia tasa por fila; es
@@ -290,6 +319,13 @@ Lema~\ref{lem:apx:sep} el gradiente de $\theta_i$ no depende de $K$, y sumar
 $K$ pérdidas no amplifica ningún gradiente por bloque.
 \end{remark}
 
+Que el desbordamiento de un sub-modelo arrastre a los $K$ es construcción y no
+hace falta medirlo; que no haya ocurrido, en cambio, no es algo que una
+demostración pueda establecer ---depende de los valores concretos de cada
+corrida, y la serie no registró cuántos pasos salteó el escalador---, de modo
+que es el único punto de la Tabla~\ref{tab:apx:alcance} en que lo que falta no
+es una prueba sino una observación que no se hizo.
+
 El patrón detrás de los tres puntos es uno solo: la invariancia bajo escalado
 del gradiente sobrevive exactamente mientras todos los términos del paso sean
 proporcionales al gradiente, o bien no dependan de él en absoluto. Es la regla
@@ -314,7 +350,7 @@ $r = iB+j$ contiene $Y[i,j]$ y el emparejamiento es correcto para todo $i,j$.
 El caso de etiqueta compartida ---$Y[i,j] = y_j$ para todo $i$, que es el de
 los ensambles y el de la búsqueda de hiperparámetros--- se obtiene con
 \texttt{y.repeat(K)}; en validación cruzada, donde cada sub-modelo entrena
-sobre su propio pliegue, las filas de $Y$ difieren y se apilan igual.
+sobre su propio \emph{fold}, las filas de $Y$ difieren y se apilan igual.
 \end{proposition}
 
 El enunciado es la definición del aplanamiento \emph{row-major}: la división
@@ -388,114 +424,24 @@ estrategia que \emph{enmascara} en lugar de retirar el sub-modelo terminado
 ---porque la forma del tensor despachado no puede cambiar---, enmascarar es
 necesario y no suficiente, y hay que anular además la tasa. Las cuatro
 familias, con el decaimiento acoplado incluido, se comprueban en la suite del
-banco (\S\ref{sec:apx:puente}).
+banco (Tabla~\ref{tab:apx:alcance}).
 
-La consecuencia práctica es que el enmascarado debe acompañarse del
-congelamiento de la tasa de aprendizaje para que la equivalencia con el
-entrenamiento aislado sea exacta, y por eso el diseño anula ambas cosas a la
-vez.
-
-La campaña no atraviesa este caso: en las cargas homogéneas todos los
+La serie no atraviesa este caso: en las cargas homogéneas todos los
 sub-modelos de un \emph{bucket} comparten presupuesto de épocas, y en las
 heterogéneas cada par modelo--\emph{dataset} forma su propio \emph{bucket}, de
 modo que la máscara nunca toma un valor distinto de uno y ningún número
 publicado depende de ella. El mecanismo es parte del diseño ---la clave de
 \emph{bucketing} deja \texttt{epochs} afuera precisamente para admitir
 presupuestos mixtos---, y por eso la propiedad se verifica al margen de la
-campaña, con casos construidos sobre las cuatro familias de la
+serie, con casos construidos sobre las cuatro familias de la
 Proposición~\ref{prop:apx:freeze}
 (\texttt{tests/test\_epoch\_mask\_freeze.py}).
-
-% -----------------------------------------------------------------------
-\section{Correspondencia con la implementación}
-\label{sec:apx:puente}
-% -----------------------------------------------------------------------
-
-Los resultados anteriores son propiedades de un modelo matemático, y lo que el
-Capítulo~\ref{sec:experiments} mide es un sistema. La
-Tabla~\ref{tab:apx:puente} cierra esa distancia: para cada uno, la hipótesis
-que hay que asegurar y el lugar del banco (\S\ref{sec:publications}) donde
-queda asegurada. La distinción entre las dos columnas de la derecha importa:
-\emph{construcción} significa que el diseño no admite el caso que rompería la
-hipótesis, y \emph{prueba} que existe un caso que la comprueba contra la
-ejecución aislada, que es el oráculo natural ---la misma comparación que el
-Capítulo~\ref{sec:experiments} hace en grande.
-
-\begin{table}[!htbp]
-\centering\small
-\caption{Del enunciado formal al lugar que lo realiza. Las rutas son del
-  repositorio del banco.}
-\label{tab:apx:puente}
-\begin{tabular}{@{} p{3.1cm} p{4.2cm} p{5.6cm} @{}}
-\toprule
-\textbf{Resultado} & \textbf{Hipótesis a asegurar} & \textbf{Dónde} \\
-\midrule
-Lema~\ref{lem:apx:sep}
-  & Ningún estado mutable compartido entre filas
-  & Prueba: los estadísticos apilados contra los de una normalización ordinaria
-    (\texttt{test\_multimodel\_vmap.py}) \\
-\addlinespace[3pt]
-Cor.~\ref{cor:apx:onebackward}
-  & El \emph{forward} vectorizado computa lo mismo que $K$ separados
-  & Prueba: contra la ejecución secuencial con $K=3$
-    (\texttt{test\_multimodel\_vmap.py}) \\
-\addlinespace[3pt]
-Lema~\ref{lem:apx:pointwise}
-  & La regla del optimizador es puntual por coordenada
-  & Construcción: la clave de \emph{bucketing} admite sólo las tres familias.
-    Prueba: pesos fila por fila contra $K$ instancias de
-    \texttt{torch.optim} con tasas distintas, una por familia
-    (\texttt{test\_stacked\_optim.py}) \\
-\addlinespace[3pt]
-Prop.~\ref{prop:apx:sumavg}
-  & La pérdida suma y la tasa no se recompensa
-  & Prueba: la pérdida fusionada contra la no fusionada en las cuatro tareas
-    (\texttt{test\_unified\_kernels.py}), y la trayectoria con decaimiento
-    acoplado, que es donde el escalado importa
-    (\texttt{test\_stacked\_optim.py}) \\
-\addlinespace[3pt]
-Prop.~\ref{prop:apx:idx}
-  & El aplanado empareja predicción con etiqueta
-  & Prueba: objetivo por sub-modelo y objetivo compartido, en clasificación y
-    en regresión (\texttt{test\_unified\_kernels.py}) \\
-\addlinespace[3pt]
-Prop.~\ref{prop:apx:freeze}
-  & Enmascarar y anular la tasa, las dos cosas
-  & Prueba: las cuatro familias, más el decaimiento acoplado, que la máscara
-    sola no detiene (\texttt{test\_epoch\_mask\_freeze.py}) \\
-\addlinespace[3pt]
-Obs.~\ref{rem:apx:scaler}
-  & Un solo escalador por \emph{bucket}; no hay desbordamiento
-  & Construcción, lo primero: hay un escalador y un optimizador fusionado por
-    \emph{bucket}, de modo que la decisión de saltear es necesariamente común
-    a los $K$. Lo segundo no se asegura (ver abajo) \\
-\addlinespace[3pt]
-Prop.~\ref{prop:apx:drop}
-  & El descarte se descuenta del \emph{throughput}
-  & Verificación: las muestras consumidas se registran y no se calculan
-    (\S\ref{sec:method:metrics}); el máximo del banco es $0{,}16$\,\% \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Media fila queda sin asegurar, y conviene decir de qué tipo es la falta. La
-Observación~\ref{rem:apx:scaler} condiciona la igualdad de la trayectoria a que
-ningún sub-modelo desborde el rango representable. Que el desbordamiento de uno
-arrastre a los $K$ es construcción y no hace falta medirlo; que no haya
-ocurrido, en cambio, no es un enunciado que una demostración pueda establecer:
-depende de los valores concretos de cada corrida, y la campaña no registró
-cuántos pasos salteó el escalador. Es de los cuatro niveles de la
-Tabla~\ref{tab:apx:alcance} el único caso en que lo que falta no es una prueba
-sino una observación que no se hizo. El argumento de por qué fusionar no
-aumenta esa probabilidad sí se sostiene ---por el Lema~\ref{lem:apx:sep} el
-gradiente de $\theta_i$ no depende de $K$, y sumar $K$ pérdidas no amplifica
-ningún gradiente por bloque---.
 
 % -----------------------------------------------------------------------
 \section{Lo que la fusión no preserva}
 % -----------------------------------------------------------------------
 
-Las secciones anteriores establecen las igualdades exactas. Quedan cuatro
+Las secciones anteriores establecen las igualdades exactas. Quedan tres
 diferencias, enunciadas con la misma precisión para que no se confundan con
 degradación.
 
@@ -506,40 +452,32 @@ deterministas bit a bit, porque corren en precisión simple--- separa al Modelo
 Unificado de las otras tres por $0{,}08$ puntos de $R^2$, mientras esas tres
 coinciden hasta el décimo decimal (\S\ref{sec:exp:quality}).
 
-Las dos siguientes son consecuencia de compartir recursos dentro del \emph{bucket} y no
-alteran la distribución de la que entrena cada sub-modelo, sino la dependencia
+La segunda es consecuencia de compartir recursos dentro del \emph{bucket}: no
+altera la distribución de la que entrena cada sub-modelo, sino la dependencia
 entre ellos.
 
-\begin{remark}[Orden de minibatches]\label{rem:apx:order}
+\begin{remark}[Fuentes de azar compartidas]\label{rem:apx:order}
 Con un \emph{loader} compartido los $K$ miembros de un \emph{bucket} consumen
-literalmente el mismo tensor, mientras que con $K$ procesos independientes cada
-uno sortea su permutación y sus recortes. La distribución marginal que ve cada
-miembro es idéntica en ambos casos, de modo que ningún sub-modelo entrena sobre
-una muestra sesgada; lo que cambia es la conjunta, porque esas fuentes de azar
-pasan de independientes a perfectamente correlacionadas.
+literalmente el mismo tensor, y el \emph{dropout} consume del generador del
+dispositivo, que es único por proceso, de modo que el orden en que se ejecutan
+los \emph{buckets} determina qué valores recibe cada uno; con $K$ procesos
+independientes cada uno sortea su permutación, sus recortes y sus máscaras. Las
+marginales no cambian ---la muestra que ve cada sub-modelo se sortea de la misma
+distribución y las máscaras siguen siendo Bernoulli($p$) e independientes entre
+sí (\S\ref{sec:method:unified})---: lo que se pierde es la independencia entre
+sub-modelos y la reproducibilidad desde una semilla~\cite{functorch_ux}.
 
-En un ensamble eso importa por una razón que la exactitud individual no
-captura: la ganancia de un comité no viene de que sus miembros sean buenos sino
-de que se equivoquen en muestras distintas~\cite{nnensembles}. Al compartir el
-\emph{loader} la diversidad queda librada a la inicialización, que el diseño sí
-mantiene distinta en cada sub-modelo. Cabe esperar un efecto acotado ---la
-inicialización es la fuente de mayor peso---, pero su signo no es ambiguo:
-menos diversidad, a igualdad de exactitud individual, no puede mejorar al
-comité. Ninguna medición del Capítulo~\ref{sec:experiments} es sensible a esa
-pérdida, porque la evaluación de calidad reporta la exactitud de cada
-sub-modelo por separado y no la del comité agregado.
+En un ensamble esa dependencia importa por una razón que la exactitud individual
+no captura: la ganancia de un comité no viene de que sus miembros sean buenos
+sino de que se equivoquen en muestras distintas~\cite{nnensembles}. Al compartir
+el \emph{loader} la diversidad queda librada a la inicialización, que el diseño
+sí mantiene distinta en cada sub-modelo; cabe esperar un efecto acotado, pero su
+signo no es ambiguo. Ninguna medición del Capítulo~\ref{sec:experiments} es
+sensible a esa pérdida, porque la evaluación de calidad reporta la exactitud de
+cada sub-modelo por separado y no la del comité agregado.
 \end{remark}
 
-\begin{remark}[Aleatoriedad en el dispositivo]\label{rem:apx:rng}
-El \emph{dropout} consume del generador del dispositivo, que es único por
-proceso, y bajo entrelazado de \emph{buckets} el orden de ejecución determina
-qué valores recibe cada uno. Las máscaras siguen siendo Bernoulli($p$) e
-independientes entre sí (\S\ref{sec:method:unified}), de modo que lo que se
-pierde es la reproducibilidad desde una semilla y no la
-distribución~\cite{functorch_ux}.
-\end{remark}
-
-La cuarta sí es una diferencia en el trabajo realizado, y admite una cota
+La tercera sí es una diferencia en el trabajo realizado, y admite una cota
 cerrada.
 
 \begin{proposition}[Muestras consumidas por época]\label{prop:apx:drop}
@@ -562,20 +500,18 @@ La igualdad es la definición del resto entero y la desigualdad se sigue de
 $N \bmod B \le B-1$.
 \end{proof}
 
-El descarte no alcanza a todas las cargas. En los ensambles los $K$ miembros
-comparten partición y reciben el mismo \emph{minibatch}, de modo que un último
-lote incompleto no cambia ninguna forma y el \emph{loader} no lo descarta; sí se
-descarta donde se apila un lote por sub-modelo ---validación cruzada--- y donde
-los trabajos se reparten en varios \emph{buckets}. El déficit real es
-$N \bmod B$ y no la cota, que es holgada: el máximo del banco es un
-$0{,}16$\,\% en el par LeNet--MNIST de E16, y en cinco de los once experimentos
-afectados es exactamente cero porque $B$ divide a $N$. La contabilidad de
-muestras del Capítulo~\ref{sec:experiments} descuenta ese resto, de modo que el
-\emph{throughput} reportado no se ve favorecido por lo que no se consumió.
+El descarte no alcanza a todas las cargas: en los ensambles los $K$ miembros
+comparten partición y reciben el mismo \emph{minibatch}, de modo que el
+\emph{loader} no descarta nada; sí se descarta donde se apila un lote por
+sub-modelo ---validación cruzada--- y donde los trabajos se reparten en varios
+\emph{buckets}. El déficit real es $N \bmod B$ y no la cota, que es holgada: el
+máximo del banco es un $0{,}16$\,\% en el par LeNet--MNIST de E16, y en cinco de
+los once experimentos afectados es exactamente cero porque $B$ divide a $N$. La
+contabilidad de muestras del Capítulo~\ref{sec:experiments} descuenta ese resto,
+de modo que el \emph{throughput} reportado no se ve favorecido por lo que no se
+consumió.
 
-La condición de forma constante que motiva el descarte no es, sin embargo, la
-misma que habilita la captura del grafo. Esta última exige forma constante a lo
-largo de toda la corrida y es un requisito de la rama compilada
-(\S\ref{sec:method:unified}); aquélla exige sólo que los $K$ lotes de un mismo
-paso coincidan entre sí. Son dos condiciones distintas, y sólo la segunda vale
-también sin compilar.
+La forma constante que motiva el descarte no es la que habilita la captura del
+grafo: aquélla exige sólo que los $K$ lotes de un mismo paso coincidan entre sí,
+y ésta, que la forma no cambie a lo largo de toda la corrida, que es un
+requisito de la rama compilada (\S\ref{sec:method:unified}).
