@@ -396,15 +396,7 @@ menos ---una mejora perceptible---, en el 75\,\% ---una clara--- y en el
   terminó por debajo de cada fracción del tiempo del \emph{baseline} secuencial
   sin compilar.}
 \label{tab:umbrales}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l rrr @{}}
-\toprule
-\textbf{Tiempo del grupo} & \textbf{MPS} & \textbf{Ray} & \textbf{Modelo Unificado} \\
-\midrule
-$\le 90$\,\% del \emph{baseline} & 28 & 28 & 26 \\
-$\le 75$\,\%                     & 22 & 23 & 17 \\
-$\le 50$\,\%                     &  3 &  3 &  7 \\
-\bottomrule
-\end{tabular*}
+\input{src/table_thresholds.tex}
 \end{minipage}
 \end{center}
 
@@ -1747,15 +1739,7 @@ estrategia sobre las dos configuraciones de compilación.
 \captionof{table}{Exponente $b$ del ajuste $K^{b}$ en las tres dimensiones, por
   estrategia: cuánto crece cada una con el tamaño del grupo.}
 \label{tab:exponentes}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c c c @{}}
-\toprule
-& \textbf{Tiempo} & \textbf{Energía} & \textbf{Memoria} \\
-\midrule
-MPS & $K^{0.12}$ & $K^{0.05}$ & $K^{0.70}$ \\
-Ray & $K^{0.25}$ & $K^{0.08}$ & $K^{0.57}$ \\
-Modelo Unificado & $K^{0.54}$ & $K^{0.52}$ & $K^{0.19}$ \\
-\bottomrule
-\end{tabular*}
+\input{src/table_exponents.tex}
 \end{minipage}
 \end{center}
 
