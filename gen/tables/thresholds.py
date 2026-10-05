@@ -8,15 +8,16 @@ enters on its fastest scheduler, chosen on the un-compiled runs and kept for
 both configurations, as in the bar figures.
 """
 
-from pathlib import Path
+from __future__ import annotations
 
-import pandas as pd
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 from gen.artifacts import tables
 from gen.campaign import baseline_slug, parallel_slugs
-from gen.core.comparison import every_workload
-from gen.core.plotter import EXECUTOR_LABELS, _best_scheduler
-from gen.core.tables import Standalone, emit_table
 
 ARTIFACTS = tables("table_thresholds")
 
@@ -26,9 +27,12 @@ THRESHOLDS = (0.90, 0.75, 0.50)
 
 def ratios() -> pd.DataFrame:
     """One row per (experiment, strategy, configuration): group time over baseline."""
+    from gen.core.comparison import every_workload
+    from gen.core.plotter import best_scheduler
+
     data = every_workload()
     groups = data.groups[data.groups["mode"] != "multi_model"]
-    groups = _best_scheduler(groups, chosen_from=groups[~groups["compile"]])
+    groups = best_scheduler(groups, chosen_from=groups[~groups["compile"]])
     means = (
         groups.groupby(["exp_id", "executor", "compile"])["T_group"]
         .mean()
@@ -54,6 +58,8 @@ def counts() -> dict[float, dict[str, int]]:
 
 
 def fragment() -> str:
+    from gen.core.plotter import EXECUTOR_LABELS
+
     found = counts()
     heads = " & ".join(rf"\textbf{{{EXECUTOR_LABELS[s]}}}" for s in parallel_slugs())
     lines = [
@@ -73,6 +79,8 @@ def fragment() -> str:
 
 
 def render(out_dir: Path) -> None:
+    from gen.core.tables import Standalone, emit_table
+
     body = fragment()
     emit_table(
         out_dir,

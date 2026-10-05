@@ -38,8 +38,7 @@ carry. The pairs share y limits, because the document stacks them:
   quality_accuracy_compile.png  -- the accuracy panel on the compiled cut
   quality_loss_compile.png      -- the loss panel on the compiled cut
 
-Called by ``fugue plots``; not a command of its own:
-    fugue plots --comparison quality
+Drawn by ``gen/plots/quality.py``.
 """
 
 from __future__ import annotations

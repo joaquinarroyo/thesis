@@ -3,10 +3,11 @@
 from pathlib import Path
 
 from gen.artifacts import plots
-from gen.core.interaction import generate
 
 ARTIFACTS = plots("interaction/compile_effect")
 
 
 def render(out_dir: Path) -> None:
+    from gen.core.interaction import generate
+
     generate(out_dir)

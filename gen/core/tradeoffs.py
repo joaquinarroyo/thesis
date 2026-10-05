@@ -50,8 +50,8 @@ from gen.core.plotter import (
     FIG_WIDTH_IN,
     RATIO_TICKS,
     SUMMARY_SIZE,
-    _best_scheduler,
     _save,
+    best_scheduler,
     build_vram_df,
     compile_slices,
     exp_sizes,
@@ -93,7 +93,7 @@ def build_long(compile_: bool) -> pd.DataFrame:
     gdf, idf = slice_by_compile(
         data.groups, data.individual, data.experiments, compile_
     )
-    gdf = _best_scheduler(gdf[gdf["executor"].isin(executors)])
+    gdf = best_scheduler(gdf[gdf["executor"].isin(executors)])
     idf = idf[idf["executor"].isin(executors)] if not idf.empty else idf
 
     metrics = (

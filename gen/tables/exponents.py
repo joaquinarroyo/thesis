@@ -8,9 +8,6 @@ from pathlib import Path
 
 from gen.artifacts import tables
 from gen.campaign import parallel_slugs
-from gen.core.plotter import EXECUTOR_LABELS
-from gen.core.tables import Standalone, emit_table
-from gen.core.tradeoffs import exponents
 
 ARTIFACTS = tables("table_exponents")
 
@@ -18,6 +15,9 @@ _COLUMNS = (("time", "Tiempo"), ("energy", "Energía"), ("vram", "Memoria"))
 
 
 def fragment() -> str:
+    from gen.core.plotter import EXECUTOR_LABELS
+    from gen.core.tradeoffs import exponents
+
     found = exponents()
     heads = " & ".join(rf"\textbf{{{head}}}" for _, head in _COLUMNS)
     lines = [
@@ -34,6 +34,8 @@ def fragment() -> str:
 
 
 def render(out_dir: Path) -> None:
+    from gen.core.tables import Standalone, emit_table
+
     body = fragment()
     emit_table(
         out_dir,

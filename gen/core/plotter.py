@@ -84,7 +84,7 @@ Three things follow, and none of them is optional:
   cannot show.
 - **An executor that schedules trials draws one series**, on the scheduler that
   ran each experiment fastest *without* compilation, kept for both bars
-  (`_best_scheduler(chosen_from=…)`). Four schedulers by two configurations is
+  (`best_scheduler(chosen_from=…)`). Four schedulers by two configurations is
   fourteen key entries; the merged table still reports every one.
 - **`base` is drawn per size class.** Eight bars a group over eleven
   experiments leaves an eighth of an inch each, under what a value label needs.
@@ -173,6 +173,7 @@ from gen.campaign import (
     group_metric_slugs,
     scheduled_slugs,
 )
+from gen.core.strings import pt
 
 matplotlib.use("Agg")
 
@@ -219,8 +220,8 @@ FIG_HEIGHT_IN = 3.3
 #   key above, and the value is read off the vertical axis.
 #
 # That is `_bar_plot` — every metric, a group of bars per experiment —
-# `figs/gen_quality.py` and the feature ladder in
-# `figs/gen_features.py`, which was the last one lying down: its
+# `gen/core/quality.py` and the feature ladder in
+# `gen/core/features.py`, which was the last one lying down: its
 # configurations are named under their own bars, tilted, which costs less than
 # the second orientation cost the reader.
 #
@@ -249,9 +250,7 @@ NOTE_COLOR = "#a0a0a0"
 
 # ── Visual config ────────────────────────────────────────────────────────────
 
-# Colour, label and baseline all come from the executor registry, so an
-# executor registered by a plugin draws itself without editing this file. The
-# import is cheap on purpose: core.executors.registry pulls no torch.
+# Colour, label and marker of each executor, as the campaign declares them.
 EXECUTOR_COLORS = executor_colors()
 EXECUTOR_MARKERS = executor_markers()
 EXECUTOR_LABELS = executor_labels()
@@ -300,9 +299,8 @@ def extract_gpu_name(df: pd.DataFrame) -> str | None:
 def filter_by_gpu(df: pd.DataFrame, gpu_filter: str | None) -> pd.DataFrame:
     """Return df filtered to gpu_name == gpu_filter, or df unchanged if filter is None.
 
-    Raises when a filter is asked for and the column is absent. It used to
-    return the whole frame in that case, so ``--gpu "Tesla T4"`` quietly mixed
-    T4 runs with L4 ones.
+    Raises when a filter is asked for and the column is absent: returning the
+    whole frame would quietly mix T4 runs with L4 ones.
     """
     if gpu_filter is None:
         return df
@@ -1257,8 +1255,6 @@ def _draw_metric(
     # narrows the axes — measuring the labels before that is measuring a
     # figure that is about to change, and the numbers then overlap in the file
     # while fitting in the measurement.
-    from gen.core.strings import pt
-
     flat[-1].set_xlabel(pt("xlabel_experiment"))
     fig.supylabel(label, fontsize=8.5)
 
@@ -1465,8 +1461,7 @@ class Metric:
     """
 
     fname: str
-    #: :mod:`gen.core.strings` key of the y-axis label, resolved at draw time so
-    #: that ``--lang`` still decides it.
+    #: :mod:`gen.core.strings` key of the y-axis label.
     label_key: str
     aggregate: Callable[[MetricInput], pd.DataFrame]
     #: The line every bar is read against — the baseline at 1, the device at
@@ -1519,8 +1514,6 @@ def metric_plot(
     leave an eighth of an inch per bar, under what a value label needs, so the
     figures are drawn a workload at a time.
     """
-    from gen.core.strings import pt
-
     stem, dot, extension = metric.fname.rpartition(".")
     _metric_figure(
         metric.aggregate(mi),
@@ -1553,7 +1546,7 @@ def _scheduled_rows(df: pd.DataFrame) -> pd.Series:
     )
 
 
-def _best_scheduler(
+def best_scheduler(
     df: pd.DataFrame, chosen_from: pd.DataFrame | None = None
 ) -> pd.DataFrame:
     """Keep only each experiment's fastest scheduler, per scheduling executor.
@@ -1598,13 +1591,12 @@ def _size_labels(df: pd.DataFrame, gpu_name: str | None) -> dict[str, str]:
     """Size class → legend entry, with what that class costs per job.
 
     The figure is looked up per class in the profiles of the GPU these runs
-    were recorded on (see :mod:`figs.sizes`), not written into the legend
+    were recorded on (see :mod:`gen.core.sizes`), not written into the legend
     string: an unprofiled card, or a re-profile, changes the number and the
     legend has to change with it. When there is no profile the class is named
     and nothing is claimed about its memory.
     """
     from gen.core.sizes import class_experiments, vram_note
-    from gen.core.strings import pt
 
     names = {
         "small": pt("size_small"),
@@ -2022,8 +2014,6 @@ def faceted_scatter(
     the document stacks them, so the two are sized on the union of their points
     rather than each on its own.
     """
-    from gen.core.strings import pt as pt_
-
     # ``None`` is the whole campaign in one panel, for a comparison with too
     # few experiments to split: HPO has four across three classes, so faceting
     # it leaves panels holding a single point, where "the best and the worst of
@@ -2205,7 +2195,7 @@ def faceted_scatter(
                     markerfacecolor="#3a3a3a",
                     markeredgecolor="#3a3a3a",
                     markersize=7,
-                    label=pt_("evram_baseline"),
+                    label=pt("evram_baseline"),
                 )
             ]
             if baseline_star
@@ -2235,9 +2225,7 @@ def plot_energy_vs_vram(
     makes the quadrants meaningful: bottom-left is cheaper than running the
     jobs one at a time on both counts.
     """
-    from gen.core.strings import pt
-
-    grp = _best_scheduler(groups_df.drop(columns=["series_key"], errors="ignore"))
+    grp = best_scheduler(groups_df.drop(columns=["series_key"], errors="ignore"))
     ind = individual_df.drop(columns=["series_key"], errors="ignore")
 
     vram = build_vram_df(grp, ind, executors)
@@ -2320,9 +2308,7 @@ def plot_scatter_util_vs_time(
     as representative. With the class as the panel and only the extremes named,
     the whole campaign fits and nobody has to choose.
     """
-    from gen.core.strings import pt
-
-    grp = _best_scheduler(groups_df.drop(columns=["series_key"], errors="ignore"))
+    grp = best_scheduler(groups_df.drop(columns=["series_key"], errors="ignore"))
     ind = (
         individual_df.drop(columns=["series_key"], errors="ignore")
         if not individual_df.empty

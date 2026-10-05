@@ -41,6 +41,7 @@ from gen.campaign import (
     model_dataset_pairs,
     parallel_slugs,
     unscheduled_modes,
+    workload_slugs,
 )
 from gen.core.plotter import (
     EXECUTOR_LABELS,
@@ -75,8 +76,6 @@ def group_by_workload(reg: dict[str, Any], exps: list[str]) -> dict[str, list[st
     column — it is a property of the experiment, and losing it would cost the
     reader something the grouping never gave them anyway.
     """
-    from gen.campaign import workload_slugs
-
     grouped: dict[str, list[str]] = {}
     for exp_id in sorted(exps):
         grouped.setdefault(reg.get(exp_id, {}).get("type") or "other", []).append(
@@ -164,10 +163,7 @@ BASE_PARALLEL: list[tuple[str, str]] = [
 
 
 # An executor that schedules trials contributes one series per scheduler; every
-# other parallel executor contributes one. The series key doubles as an i18n
-# lookup (``series_<key>``), so it is the slug: a translation table keyed by
-# anything else needs a map from slugs to that spelling, and the one entry it
-# had ("mp" → "mps") was a legend string written before the slug existed.
+# other parallel executor contributes one, keyed by its slug.
 
 
 def _build_hpo_series() -> tuple[list[tuple[str, str]], dict[str, str], set[str]]:
@@ -913,11 +909,7 @@ def gen_hpo_merged_tex(
         if size_idx < len(size_keys) - 1:
             body.append(r"\midrule")
 
-    # Legend: replace generic legend_n with HPO trial-count variant + series notes.
-    # A note per series that has one. Which series exist comes from the
-    # registry, so the ones with a written note are whatever i18n holds a
-    # ``series_<key>`` for — a plugin's executor contributes a row and no note
-    # rather than a KeyError.
+    # Legend: the generic legend_n is replaced by the HPO trial-count variant.
     # No per-series note. What MPS is, and what each of Ray's schedulers does,
     # is the chapter's business and the chapter says it; a table legend that
     # repeats it is a second, shorter, worse copy — and this legend competes

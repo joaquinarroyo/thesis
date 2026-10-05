@@ -32,8 +32,8 @@ from gen.core.plotter import (
     EXECUTOR_LABELS,
     METRICS,
     MetricInput,
-    _best_scheduler,
     add_series_key,
+    best_scheduler,
     crossed_keys,
     experiments_for_modes,
     extract_gpu_name,
@@ -45,6 +45,7 @@ from gen.core.plotter import (
     slice_by_compile,
 )
 from gen.core.results import main_runs, results
+from gen.core.strings import pt
 from gen.core.tables import (
     BASE_PARALLEL,
     HPO_SERIES,
@@ -83,8 +84,6 @@ CONFIGURATION = "configuration"
 
 def _configurations(gdf: pd.DataFrame) -> pd.DataFrame:
     """Name each row's compile configuration in the figure's own language."""
-    from gen.core.strings import pt
-
     out = gdf.copy()
     out[CONFIGURATION] = np.where(out["compile"], pt("compile_on"), pt("compile_off"))
     return out
@@ -100,8 +99,6 @@ def _series(
     treatment before the control reads backwards. The shades follow from that
     order, so the reference is the solid one and the treatment the pale one.
     """
-    from gen.core.strings import pt
-
     present = set(gdf["series_key"].dropna())
     keys = [
         key
@@ -115,8 +112,6 @@ def _series(
 
 def _key(gdf: pd.DataFrame, executors: list[str]) -> list[Any]:
     """The two factors named separately, which is what fits above the figure."""
-    from gen.core.strings import pt
-
     drawn = set(gdf["executor"])
     strategies = [
         (EXECUTOR_LABELS.get(slug, slug), EXECUTOR_COLORS.get(slug, "#999999"))
@@ -146,7 +141,7 @@ def workload_bars(out_dir: Path, metric: str, workloads: Sequence[str]) -> None:
         data.groups["exp_id"].isin(data.experiments)
         & data.groups["executor"].isin(executors)
     ]
-    gdf = _best_scheduler(gdf, chosen_from=gdf[~gdf["compile"]])
+    gdf = best_scheduler(gdf, chosen_from=gdf[~gdf["compile"]])
     gdf = add_series_key(_configurations(gdf), ["executor", CONFIGURATION])
     idf = data.individual[data.individual["executor"].isin(executors)]
     idf = idf.merge(

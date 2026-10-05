@@ -3,22 +3,13 @@
 from pathlib import Path
 
 from gen.artifacts import plots
-from gen.core.comparison import workload_bars
 
-ARTIFACTS = plots(
-    "workload/speedup_ensemble",
-    "workload/speedup_cv",
-    "workload/speedup_hpo",
-)
+_WORKLOADS = ("ensemble", "cv", "hpo")
+
+ARTIFACTS = plots(*(f"workload/speedup_{w}" for w in _WORKLOADS))
 
 
 def render(out_dir: Path) -> None:
-    workload_bars(
-        out_dir,
-        "speedup",
-        (
-            "ensemble",
-            "cv",
-            "hpo",
-        ),
-    )
+    from gen.core.comparison import workload_bars
+
+    workload_bars(out_dir, "speedup", _WORKLOADS)

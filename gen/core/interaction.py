@@ -74,6 +74,7 @@ from gen.core.plotter import (
     style_axes,
 )
 from gen.core.results import main_runs
+from gen.core.strings import pt
 
 #: The file the document includes.
 FNAME = "compile_effect.png"
@@ -182,8 +183,6 @@ def draw(effect: pd.DataFrame, drawn: list[Fit], law: Fit, out_dir: Path) -> Non
     training length at which compiling starts to pay.
     """
     fig, ax = plt.subplots(figsize=(FIG_WIDTH_IN, FIG_HEIGHT_IN), layout="constrained")
-
-    from gen.core.strings import pt
 
     # The fits are drawn over the lengths that were measured and no further. A
     # line continued past the shortest experiment is an extrapolation the

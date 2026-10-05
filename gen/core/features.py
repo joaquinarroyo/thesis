@@ -1,13 +1,9 @@
-"""An executor's declared sweep, drawn as the tree it declares.
+"""The unified model's ablation, drawn as the tree its rungs form.
 
-One comparison per sweep, registered from the executor registry rather than
-named here (see :mod:`figs.comparisons`): the question this figure answers —
-what each extension is worth over the configuration it extends — is a question
-about any executor that declares a :class:`~core.executors.features.FeatureSet`
-with a :class:`~core.executors.features.Sweep` in it, not about one study
-somebody ran once.
+The question this figure answers is what each extension is worth over the
+configuration it extends. The rungs are the ones ``gen.campaign`` declares.
 
-Everything positional is gone with it. The rungs used to be six by
+Nothing here is positional. The rungs used to be six by
 construction: ``vals[0]``..``vals[5]`` in the speedup, four literal x
 positions, a six-entry list of TikZ connectors, six curated subtitles. A sweep
 of five was an ``IndexError`` and one of seven lost its last rungs without
@@ -17,16 +13,8 @@ a subset of its own — so the layout, the lines and the table's connectors all
 follow from the same reconstruction, and none of them knows what ``streams``
 or ``vectorized_fwd`` are.
 
-Output (under the ``out_dir`` the driver passes, for a sweep named ``S``):
-  S/
-    S_throughput.png
-    S_speedup.png
-  table_S.tex   (fragment for \\input{})
-  table_S.pdf   (standalone compiled by tectonic)
-
-Called by ``fugue plots``; not a command of its own:
-    fugue plots --comparison ablation
-    fugue plots --comparison ablation --ablation-gpu "NVIDIA L4" --lang en
+Drawn by ``gen/plots/ablation.py`` (``ablation/ablation_speedup.png``) and
+``gen/tables/ablation.py`` (``table_ablation.tex``).
 """
 
 from __future__ import annotations
@@ -184,7 +172,7 @@ class Ladder:
 # labels carry. The document's TikZ figures are drawn in that
 # washed blue/orange/green grammar, and a pair invented outside it reads as a
 # different document. The washes are far enough from the saturated executor
-# palette (``core/executors/registry.py``) that neither says "MPS" or "unified
+# palette (``gen/campaign.py``) that neither says "MPS" or "unified
 # model" the way the old saturated green and orange did.
 #
 # The thesis mirrors these values in ``paper/preamble.tex`` (``\definecolor``
@@ -311,12 +299,7 @@ class Layout:
 
 @dataclass(frozen=True)
 class Declaration:
-    """A sweep as some executor declares it, with what the figures read off it.
-
-    Resolved through the executor registry by name, so this module never names
-    an executor either: ``fugue plots --comparison <sweep>`` finds whoever
-    declared ``<sweep>``.
-    """
+    """A sweep as the campaign declares it, with what the figures read off it."""
 
     executor: str
     ladder: Ladder
@@ -373,7 +356,7 @@ def tree_prefix(ladder: Ladder, i: int) -> str:
     """The TikZ connector drawing this rung's place in the tree.
 
     ``\\tcorner`` / ``\\ttee`` / ``\\tvbar`` are defined in the table preamble
-    (``gen_tables``). One vertical bar per intermediate ancestor that still has
+    (:mod:`gen.core.tables`). One vertical bar per intermediate ancestor that still has
     siblings below it, a space where it does not, and the corner or the tee at
     the end. It used to be a list of six strings indexed by rung, so a seventh
     rung was an ``IndexError``.
@@ -410,12 +393,10 @@ _FAMILY_ORDER = (
 def family_of(cfg: dict[str, Any]) -> str:
     """Which family an experiment belongs to, read off its definition.
 
-    Every question is put to the workload registry rather than to a list of
-    slugs, which is what it is there for: several (model, dataset) pairs is
-    heterogeneous however the workload stores them, and jobs that are trials
-    of one search share the architecture but not the shape of every job. A
-    committee or a set of folds shares both. Naming the four built-in types
-    here is how a workload from a plugin used to land under "other".
+    Several (model, dataset) pairs is heterogeneous however the workload
+    stores them, and jobs that are trials of one search share the
+    architecture but not the shape of every job. A committee or a set of
+    folds shares both.
     """
     kind = cfg.get("type", "")
     if kind not in workload_slugs():
@@ -952,10 +933,8 @@ def _exp_cells(
 ) -> tuple[str, str, str, str]:
     """The (model, dataset, N, type) identity columns for one experiment.
 
-    The display names and the rule for reading them live in ``gen_tables``,
-    once: this used to be a copy that returned a Spanish literal whatever
-    ``--lang`` said, and read ``cfg["models"]`` by hand instead of asking the
-    workload how it stores its pairs.
+    The display names and the rule for reading them live in
+    :mod:`gen.core.tables`, once.
     """
     cfg = reg.get(exp_id, {})
     # An id the registry does not carry names nothing, and a blank cell in a

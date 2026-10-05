@@ -11,11 +11,10 @@ from __future__ import annotations
 _TABLE: dict[str, str] = {
     "babel_lang": "spanish",
     # Size group labels. The VRAM per job is not written here: it is
-    # measured, and figs.sizes reads it out of the profiles.
+    # measured, and gen.core.sizes reads it out of the profiles.
     "size_small": r"Modelos peque\~{n}os",
     "size_medium": r"Modelos medianos",
     "size_large": r"Modelos grandes",
-    "size_mixed": r"Modelos mixtos",
     # A multi-model experiment names its shape: it has no single
     # model or dataset, so these fill the three identity columns.
     "multi_model": "Multi-modelo",
@@ -39,12 +38,6 @@ _TABLE: dict[str, str] = {
     # ``Tiempo\,(s)`` does. Samples over joules, not joules: the column is a
     # rate, and ``(J)`` would name the denominator as if it were the value.
     "unit_eff": r"(m/J)",
-    # Compile labels
-    "compile_yes": r"con compilaci\'{o}n de modelos",
-    "compile_no": r"sin compilaci\'{o}n de modelos",
-    # Merged table column-group headers (one row per executor; sin/con compile blocks)
-    "header_no_compile": r"Sin \texttt{torch.compile}",
-    "header_with_compile": r"Con \texttt{torch.compile}",
     # Caption templates for merged tables (with and without torch.compile in one table)
     "caption_base_merged": r"Comparaci\'{{o}}n de {exec_names} contra el \emph{{baseline}} secuencial"
     r" en experimentos de conjunto (\emph{{ensemble}}) y validaci\'{{o}}n cruzada (CV),"
@@ -64,12 +57,6 @@ _TABLE: dict[str, str] = {
     "legend_vram": r"\quad\textbf{VRAM}\,(GB): pico de memoria de v\'{i}deo del grupo.",
     "legend_n_hpo": r"\textbf{$K$}: n\'{u}mero de \emph{trials} HPO."
     r"\quad\textbf{Thr.}\,(m/s): miles de muestras por segundo.",
-    # Series notes (HPO legend)
-    "series_mp": r"\quad\textbf{MPS}: \emph{scheduler} na\"{i}ve.",
-    "series_fifo": r"\quad\textbf{FIFO}: \emph{First In First Out}, sin poda.",
-    "series_asha": r"\quad\textbf{ASHA}: \emph{Asynchronous Successive Halving}.",
-    "series_median": r"\quad\textbf{Median}: parada por mediana.",
-    "series_hyperband": r"\quad\textbf{HB}: Hyperband.",
     # Conjunction used in caption phrases ("MPS y Ray")
     "and_connector": "y",
     # Feature-sweep table strings. The caption is a template: the executor
@@ -81,7 +68,7 @@ _TABLE: dict[str, str] = {
     r" agrupados en {groups}."
     r" Cada nodo del \'arbol activa su extensi\'on sobre las del nodo padre"
     r" (configuraciones incrementales).",
-    # ``{rung}`` is substituted textually (see ``gen_features._spd_legend``):
+    # ``{rung}`` is substituted textually (see ``gen.core.features._spd_legend``):
     # every other brace here is LaTeX's, so ``format`` cannot be used. It
     # names the rung the speedup is measured against, which is the sweep's
     # first one and not the word "Baseline".
@@ -171,17 +158,6 @@ _PLOT: dict[str, str] = {
     "size_small": "Modelos pequeños",
     "size_medium": "Modelos medianos",
     "size_large": "Modelos grandes",
-    # Workload types, as a figure's facet title. The abbreviations the
-    # tables use for the same values live in gen_tables.TYPE_NAMES: a
-    # column header has three characters and a title has a line.
-    "workload_ensemble": "Ensamble",
-    "workload_cv": "Validación cruzada",
-    "workload_hpo": "Búsqueda de hiperparámetros",
-    "workload_multi_model": "Multi-modelo",
-    # What the marks mean — on the figure, not only in the caption
-    # Executor labels. The registry holds the English name, since it is
-    # core code and core code is English; the figures of a thesis in
-    # Spanish need the Spanish one, and this is where that lives.
     # Trade-off figures
     "tradeoff_xlabel": "Tiempo, relativo al Baseline",
     "tradeoff_ylabel": "Potencia media, relativa al Baseline",
@@ -201,14 +177,6 @@ _PLOT: dict[str, str] = {
     "profile_ylabel": "Corridas que alcanzan el factor",
     # Shared axis
     "xlabel_experiment": "Experimento",
-    # Wall-clock
-    "wallclock_ylabel": "Tiempo de ejecución (s)",
-    # Throughput
-    "throughput_ylabel": "Rendimiento (muestras/s)",
-    # Energy
-    "energy_ylabel": "Energía (J)",
-    # Energy efficiency
-    "energy_eff_ylabel": "Eficiencia energética (muestras/J)",
     "energy_eff_rel_ylabel": "Eficiencia energética, relativa al Baseline",
     # Speedup
     "speedup_ylabel": "Speedup (vs. Baseline)",
@@ -238,13 +206,11 @@ _PLOT: dict[str, str] = {
     # because what it is measured against is the sweep's first rung, of
     # the executor that declared it, and the key it replaces spelled
     # "Baseline del Modelo Unificado" into the string.
-    "sweep_throughput_ylabel": "Rendimiento (muestras/s)",
     "sweep_speedup_ylabel": "Speedup (vs. {rung} del {executor})",
     "family_heterogeneous": "Heterog\u00e9neos",
     "family_struct_homog": "Homog\u00e9neos estructurales",
     "family_pure_homog": "Homog\u00e9neos puros",
     "family_other": "Otros",
-    # GPU footer label
 }
 
 

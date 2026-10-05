@@ -3,10 +3,11 @@
 from pathlib import Path
 
 from gen.artifacts import tables
-from gen.core.features import table
 
 ARTIFACTS = tables("table_ablation")
 
 
 def render(out_dir: Path) -> None:
+    from gen.core.features import table
+
     table(out_dir)

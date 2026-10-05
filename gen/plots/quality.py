@@ -6,7 +6,6 @@ Drawn as one family because each pair shares its vertical range.
 from pathlib import Path
 
 from gen.artifacts import plots
-from gen.core.quality import generate
 
 ARTIFACTS = plots(
     "quality_accuracy",
@@ -17,4 +16,6 @@ ARTIFACTS = plots(
 
 
 def render(out_dir: Path) -> None:
+    from gen.core.quality import generate
+
     generate(out_dir)

@@ -3,10 +3,11 @@
 from pathlib import Path
 
 from gen.artifacts import tables
-from gen.core.summaries import integral_table
 
 ARTIFACTS = tables("table_integral")
 
 
 def render(out_dir: Path) -> None:
+    from gen.core.summaries import integral_table
+
     integral_table(out_dir)
