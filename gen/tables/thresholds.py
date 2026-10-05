@@ -1,9 +1,11 @@
 """In how many runs of each strategy the group beat each fraction of the baseline.
 
 A run is one experiment of E01–E15 in one compile configuration: thirty per
-strategy. The group time is the mean over the repetitions, and it is divided by
-the sequential baseline's mean *in the same configuration*. Ray enters on the
-scheduler that was fastest in that experiment and configuration.
+strategy. The group time is the mean over the repetitions, and every run, the
+compiled ones included, is divided by the sequential baseline that did *not*
+compile — the fixed reference the bar figures and the summary tables use. Ray
+enters on its fastest scheduler, chosen on the un-compiled runs and kept for
+both configurations, as in the bar figures.
 """
 
 from pathlib import Path
@@ -13,7 +15,7 @@ import pandas as pd
 from gen.artifacts import tables
 from gen.campaign import baseline_slug, parallel_slugs
 from gen.core.comparison import every_workload
-from gen.core.plotter import EXECUTOR_LABELS
+from gen.core.plotter import EXECUTOR_LABELS, _best_scheduler
 from gen.core.tables import _make_standalone, emit_table
 
 ARTIFACTS = tables("table_thresholds")
@@ -26,36 +28,25 @@ def ratios() -> pd.DataFrame:
     """One row per (experiment, strategy, configuration): group time over baseline."""
     data = every_workload()
     groups = data.groups[data.groups["mode"] != "multi_model"]
+    groups = _best_scheduler(groups, chosen_from=groups[~groups["compile"]])
     means = (
-        groups.groupby(["exp_id", "executor", "scheduler", "compile"], dropna=False)[
-            "T_group"
-        ]
+        groups.groupby(["exp_id", "executor", "compile"])["T_group"]
         .mean()
         .reset_index()
     )
-    base = means[means["executor"] == baseline_slug()].set_index(["exp_id", "compile"])[
-        "T_group"
-    ]
-    parallel = means[means["executor"].isin(parallel_slugs())]
-    # The fastest scheduler of each cell; every other executor has one row.
-    best = (
-        parallel.sort_values("T_group")
-        .groupby(["exp_id", "executor", "compile"])
-        .head(1)
-        .copy()
+    base = means[(means["executor"] == baseline_slug()) & ~means["compile"]]
+    parallel = means[means["executor"].isin(parallel_slugs())].copy()
+    parallel["ratio"] = parallel["T_group"] / parallel["exp_id"].map(
+        base.set_index("exp_id")["T_group"]
     )
-    best["ratio"] = [
-        t / base[(e, c)]
-        for t, e, c in zip(best["T_group"], best["exp_id"], best["compile"])
-    ]
-    return best
+    return parallel
 
 
 def counts() -> dict[float, dict[str, int]]:
-    best = ratios()
+    runs = ratios()
     return {
         th: {
-            slug: int(((best["executor"] == slug) & (best["ratio"] <= th)).sum())
+            slug: int(((runs["executor"] == slug) & (runs["ratio"] <= th)).sum())
             for slug in parallel_slugs()
         }
         for th in THRESHOLDS
