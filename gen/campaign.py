@@ -38,14 +38,12 @@ def fugue_dir() -> Path:
     )
 
 
-class paths:  # noqa: N801 - stands in for the module it replaces
-    @staticmethod
-    def runs_dir() -> Path:
-        return fugue_dir() / "runs"
+def runs_dir() -> Path:
+    return fugue_dir() / "runs"
 
-    @staticmethod
-    def profiles_dir() -> Path:
-        return fugue_dir() / "registry"
+
+def profiles_dir() -> Path:
+    return fugue_dir() / "registry"
 
 
 # ── Devices ──────────────────────────────────────────────────────────────────

@@ -52,19 +52,17 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.axes import Axes
 
-from gen.campaign import MAIN_GPU, baseline_slug, parallel_slugs, pruning_schedulers
+from gen.campaign import baseline_slug, parallel_slugs, pruning_schedulers
 from gen.core.plotter import (
     EXECUTOR_COLORS,
     EXECUTOR_LABELS,
     FIG_HEIGHT_IN,
     FIG_WIDTH_IN,
     _save,
-    filter_by_gpu,
-    keep_fullest_features,
     keys_above,
     style_axes,
 )
-from gen.core.results import results
+from gen.core.results import main_runs, results
 from gen.core.strings import pt
 from gen.core.tables import load_registry
 
@@ -328,9 +326,8 @@ def generate(out_dir: Path) -> None:
     compares the un-compiled figure with the compiled one, and two figures
     sized on their own points would make the same height two numbers.
     """
-    raw = results()
-    individual_raw = raw.individual
-    df, _ = keep_fullest_features(filter_by_gpu(raw.groups, MAIN_GPU))
+    individual_raw = results().individual
+    df = main_runs().groups
     # A pruning scheduler stops trials early, so its run did less work than
     # the executors it would be compared against. It trades accuracy for time
     # on purpose; that belongs with the HPO timing results, not in a figure

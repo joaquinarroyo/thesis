@@ -22,10 +22,7 @@ import numpy as np
 import pandas as pd
 
 from gen.campaign import (
-    MAIN_GPU,
     executor_slugs,
-    scheduled_modes,
-    unscheduled_modes,
     workload_slugs,
 )
 from gen.core.plotter import (
@@ -39,8 +36,6 @@ from gen.core.plotter import (
     crossed_keys,
     experiments_for_modes,
     extract_gpu_name,
-    filter_by_gpu,
-    keep_fullest_features,
     make_series_palette,
     metric_plot,
     plot_energy_vs_vram,
@@ -48,7 +43,7 @@ from gen.core.plotter import (
     shades_of,
     slice_by_compile,
 )
-from gen.core.results import results
+from gen.core.results import main_runs, results
 from gen.core.tables import (
     BASE_PARALLEL,
     HPO_SERIES,
@@ -73,20 +68,10 @@ class Slice:
 
 
 @cache
-def _slice(modes: tuple[str, ...]) -> Slice:
-    raw = results()
-    # Before anything is drawn or tabulated, so every output reads the one
-    # configuration the comparison is about rather than the mean of every rung
-    # the ablation left in the results.
-    groups, kept = keep_fullest_features(
-        filter_by_gpu(raw.groups, MAIN_GPU), raw.individual
-    )
-    individual = raw.individual if kept is None else kept
-    return Slice(groups, individual, experiments_for_modes(raw.groups, modes))
-
-
 def every_workload() -> Slice:
-    return _slice(tuple(workload_slugs()))
+    runs = main_runs()
+    experiments = experiments_for_modes(results().groups, workload_slugs())
+    return Slice(runs.groups, runs.individual, experiments)
 
 
 #: What tells the two halves of the factor apart on a bar figure, and the
@@ -232,7 +217,7 @@ def base_tables(out_dir: Path) -> None:
     Eleven experiments of eight rows each runs onto a second page and is
     cramped on both, and the axis to cut along is the one the chapter groups on.
     """
-    data = _slice(unscheduled_modes())
+    data = main_runs()
     agg = load_base(data.groups, data.individual)
     parallel = [(k, n) for k, n in BASE_PARALLEL if k in executor_slugs()]
     reg = load_registry()
@@ -262,7 +247,7 @@ def base_tables(out_dir: Path) -> None:
 
 def hpo_table(out_dir: Path) -> None:
     """The sweeps, with every scheduler as its own row."""
-    data = _slice(scheduled_modes())
+    data = main_runs()
     agg = load_hpo(data.groups, data.individual)
     series = [
         (k, n)

@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import io
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
 import pandas as pd
 
-from gen.campaign import paths
-from gen.core.plotter import load_data
-from gen.core.sizes import set_campaign
+from gen.campaign import MAIN_GPU, profiles_dir, runs_dir
+from gen.core.plotter import filter_by_gpu, keep_fullest_features
 
 
 @dataclass(frozen=True)
@@ -23,26 +23,48 @@ class Results:
 def inputs() -> tuple[Path, ...]:
     """The files a render reads. Their hash is what ``gen promote`` records."""
     return (
-        paths.runs_dir() / "master_groups.csv",
-        paths.runs_dir() / "master_individual.csv",
-        paths.profiles_dir() / "ram_profiles.json",
+        runs_dir() / "master_groups.csv",
+        runs_dir() / "master_individual.csv",
+        profiles_dir() / "ram_profiles.json",
     )
+
+
+@cache
+def _contents() -> dict[Path, bytes]:
+    """Every input, read once: the hash and the frames come from the same bytes."""
+    return {path: path.read_bytes() for path in inputs()}
 
 
 @cache
 def fingerprint() -> str:
     """A short hash over every input, so two renders can say whether they agree."""
     digest = hashlib.sha256()
-    for path in inputs():
+    for path, data in _contents().items():
         digest.update(path.name.encode())
-        digest.update(path.read_bytes())
+        digest.update(data)
     return digest.hexdigest()[:16]
 
 
 @cache
 def results() -> Results:
-    groups, individual = load_data(paths.runs_dir())
-    # The size classes are read off these results, so a figure that labels a
-    # class describes the campaign it is drawing.
-    set_campaign(groups)
-    return Results(groups, individual)
+    groups_csv, individual_csv, _ = inputs()
+    contents = _contents()
+    return Results(
+        pd.read_csv(io.BytesIO(contents[groups_csv])),
+        pd.read_csv(io.BytesIO(contents[individual_csv])),
+    )
+
+
+@cache
+def main_runs() -> Results:
+    """The runs on the main card, each executor at its fullest configuration.
+
+    Every comparison except the ablation reads these. The fullest rung is kept
+    so that a figure draws the configuration it is about rather than the mean
+    of every rung the ablation left in the results.
+    """
+    raw = results()
+    groups, kept = keep_fullest_features(
+        filter_by_gpu(raw.groups, MAIN_GPU), raw.individual
+    )
+    return Results(groups, raw.individual if kept is None else kept)

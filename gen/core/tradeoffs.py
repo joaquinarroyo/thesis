@@ -40,8 +40,8 @@ from matplotlib.axes import Axes
 from matplotlib.lines import Line2D
 from matplotlib.ticker import NullFormatter
 
-from gen.campaign import MAIN_GPU, baseline_slug, executor_slugs, workload_slugs
-from gen.core.context import Context, context
+from gen.campaign import baseline_slug, executor_slugs
+from gen.core.comparison import every_workload
 from gen.core.plotter import (
     EXECUTOR_COLORS,
     EXECUTOR_LABELS,
@@ -55,12 +55,9 @@ from gen.core.plotter import (
     build_vram_df,
     compile_slices,
     exp_sizes,
-    experiments_for_modes,
     extract_gpu_name,
     faceted_scatter,
-    filter_by_gpu,
     fit_labels,
-    keep_fullest_features,
     keys_above,
     log_ratio_axis,
     place_labels,
@@ -68,6 +65,7 @@ from gen.core.plotter import (
     slice_by_compile,
     style_axes,
 )
+from gen.core.results import results
 from gen.core.strings import pt
 
 #: Energy is the product of the two axes of the first figure, so a constant
@@ -81,7 +79,7 @@ EDP_LEVELS = RATIO_TICKS
 POWER_TICKS = (0.5, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 3.0)
 
 
-def build_long(ctx: Context, compile_: bool) -> pd.DataFrame:
+def build_long(compile_: bool) -> pd.DataFrame:
     """One row per (experiment, executor), every metric relative to its baseline.
 
     The baseline is each experiment's own sequential run, so the ratios are
@@ -92,13 +90,10 @@ def build_long(ctx: Context, compile_: bool) -> pd.DataFrame:
 
     baseline = baseline_slug()
     executors = executor_slugs()
-    exps = experiments_for_modes(ctx.groups, workload_slugs())
-    groups, kept = keep_fullest_features(
-        filter_by_gpu(ctx.groups, ctx.gpu_filter),
-        filter_by_gpu(ctx.individual, ctx.gpu_filter),
+    data = every_workload()
+    gdf, idf = slice_by_compile(
+        data.groups, data.individual, data.experiments, compile_
     )
-    individual = ctx.individual if kept is None else kept
-    gdf, idf = slice_by_compile(groups, individual, exps, compile_)
     gdf = _best_scheduler(gdf[gdf["executor"].isin(executors)])
     idf = idf[idf["executor"].isin(executors)] if not idf.empty else idf
 
@@ -667,11 +662,11 @@ def _both() -> tuple[pd.DataFrame, str | None]:
     design and not a second study, so the panels the document reads against
     each other have to share a scale.
     """
-    ctx = context(Path(), MAIN_GPU)
-    slices = [build_long(ctx, compile_) for compile_ in compile_slices(ctx.groups)]
+    raw = results().groups
+    slices = [build_long(compile_) for compile_ in compile_slices(raw)]
     drawn = [frame for frame in slices if not frame.empty]
     both = pd.concat(drawn, ignore_index=True) if drawn else pd.DataFrame()
-    return both, extract_gpu_name(ctx.groups)
+    return both, extract_gpu_name(raw)
 
 
 def power_time(out_dir: Path) -> None:

@@ -465,36 +465,6 @@ def slice_by_compile(
     return gdf, idf
 
 
-def load_data(runs_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Load and return (groups_df, individual_df)."""
-    groups_path = runs_dir / "master_groups.csv"
-    individual_path = runs_dir / "master_individual.csv"
-
-    if not groups_path.exists():
-        raise FileNotFoundError(f"Not found: {groups_path}")
-
-    groups_df = pd.read_csv(groups_path)
-    # ``gpu_name`` is a column of the results file. It used to be reconstructed
-    # by walking per-run group_summary.json files, and rows that resolved to
-    # nothing were filled in as "Tesla T4" — true of this project's campaign,
-    # silently wrong for anyone else's. Unresolved rows are now left as NaN and
-    # reported.
-    if "gpu_name" not in groups_df.columns:
-        groups_df["gpu_name"] = pd.NA
-    unresolved = int(groups_df["gpu_name"].isna().sum())
-    if unresolved:
-        print(
-            f"[plotter] {unresolved}/{len(groups_df)} group rows have no gpu_name "
-            f"(missing from the CSV and from group_summary.json). They will be "
-            f"dropped by any --gpu filter."
-        )
-
-    individual_df = (
-        pd.read_csv(individual_path) if individual_path.exists() else pd.DataFrame()
-    )
-    return groups_df, individual_df
-
-
 # ── Series-key helpers ───────────────────────────────────────────────────────
 
 

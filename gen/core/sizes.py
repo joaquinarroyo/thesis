@@ -21,9 +21,7 @@ from collections.abc import Iterable
 from functools import lru_cache
 from typing import Any
 
-import pandas as pd
-
-from gen.campaign import gpu_key_from_name, paths
+from gen.campaign import gpu_key_from_name, profiles_dir
 
 #: What one job was measured to peak at. Written since the profiler started
 #: separating the measurement from the budget built on it.
@@ -45,7 +43,7 @@ _ONE_NUMBER_SPREAD = 1.05
 @lru_cache(maxsize=1)
 def all_profiles() -> dict[str, dict[str, dict[str, float]]]:
     """``ram_profiles.json``, by GPU key. Absent reads as empty, not as an error."""
-    target = paths.profiles_dir() / "ram_profiles.json"
+    target = profiles_dir() / "ram_profiles.json"
     if not target.exists():
         return {}
     with target.open(encoding="utf-8") as fh:
@@ -65,36 +63,17 @@ def profiles_for(gpu_name: str | None) -> dict[str, dict[str, float]]:
     return all_profiles().get(gpu_key_from_name(gpu_name), {})
 
 
-#: The results the current run is drawing from, when the entry point says so.
-#: Without it the class map came from ``paths.runs_dir()`` while the figures
-#: came from ``--runs-dir``, so a legend could describe another campaign.
-_CAMPAIGN: pd.DataFrame | None = None
-
-
-def set_campaign(groups: pd.DataFrame) -> None:
-    """Point the size classes at the results this run is drawing."""
-    global _CAMPAIGN
-    _CAMPAIGN = groups
-    _recorded_classes.cache_clear()
-
-
 @lru_cache(maxsize=1)
 def _recorded_classes() -> dict[str, dict[str, str]]:
     """``{gpu_name: {exp_id: size}}`` as the results recorded them.
 
-    Read from the results rather than from the registry for the same reason
-    :func:`figs.plotter.exp_sizes` does: the registry describes the present,
-    the results describe the runs the figure is about.
+    Read from the results rather than from the campaign's catalogue: the
+    catalogue describes the configuration, the results the runs the figure is
+    about.
     """
-    if _CAMPAIGN is not None:
-        frame = _CAMPAIGN
-    else:
-        target = paths.runs_dir() / "master_groups.csv"
-        if not target.exists():
-            return {}
-        frame = pd.read_csv(
-            target, usecols=lambda c: c in {"exp_id", "size", "gpu_name"}
-        )
+    from gen.core.results import results
+
+    frame = results().groups
     if not {"exp_id", "size", "gpu_name"} <= set(frame.columns):
         return {}
     by_gpu: dict[str, dict[str, str]] = {}

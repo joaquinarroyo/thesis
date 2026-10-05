@@ -55,8 +55,7 @@ import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter, NullFormatter
 
-from gen.campaign import MAIN_GPU, baseline_slug, executor_slugs
-from gen.core.context import context
+from gen.campaign import baseline_slug, executor_slugs
 from gen.core.plotter import (
     EXECUTOR_COLORS,
     EXECUTOR_LABELS,
@@ -68,15 +67,14 @@ from gen.core.plotter import (
     _worth_naming,
     executor_label,
     extract_gpu_name,
-    filter_by_gpu,
     fit_labels,
-    keep_fullest_features,
     keys_above,
     log_ratio_axis,
     place_labels,
     point_label,
     style_axes,
 )
+from gen.core.results import main_runs
 
 #: The file the document includes.
 FNAME = "compile_effect.png"
@@ -322,10 +320,7 @@ def draw(
 
 def generate(out_dir: Path) -> None:
     """Draw the compile effect against training length, over the crossed design."""
-    ctx = context(out_dir, MAIN_GPU)
-    groups, _ = keep_fullest_features(
-        filter_by_gpu(ctx.groups, ctx.gpu_filter), ctx.individual
-    )
+    groups = main_runs().groups
     exps = crossed(groups)
     effect = compile_effect(groups[groups["exp_id"].isin(exps)], executor_slugs())
     drawn = fits(effect)
