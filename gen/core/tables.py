@@ -30,17 +30,17 @@ import numpy as np
 import pandas as pd
 
 from gen.campaign import (
+    CATALOGUE,
     baseline_slug,
     executor_specs,
     get_executor,
+    job_count,
+    model_dataset_pairs,
     parallel_slugs,
     unscheduled_modes,
 )
 from gen.core.plotter import (
     EXECUTOR_LABELS,
-)
-from gen.core.sizes import (
-    model_dataset_pairs,
 )
 from gen.core.strings import tt
 
@@ -186,8 +186,7 @@ def _build_hpo_series() -> tuple[list[tuple[str, str]], dict[str, str], set[str]
 
 
 # HPO_SERIES: the rows of the HPO table. HPO_SERIES_EXECUTOR maps each series
-# key (as stored in agg_hpo["series"]) back to the executor it came from, so
-# gen_all_plots can drop rows when --executors restricts the active set.
+# key (as stored in agg_hpo["series"]) back to the executor it came from.
 HPO_SERIES, HPO_SERIES_EXECUTOR, _SCHEDULER_SERIES = _build_hpo_series()
 
 
@@ -393,30 +392,6 @@ def fmt_vram(val_mb: float) -> str:
 # ── Registry helpers ──────────────────────────────────────────────────────────
 
 
-@lru_cache(maxsize=1)
-def load_registry() -> dict[str, Any]:
-    """Experiment definitions, used for display names (model, dataset, type).
-
-    Only *labels* come from here. Anything that describes what a run actually
-    did — K, size, mode — is read from the results file instead: taking those
-    from the registry would relabel historical runs with today's config the
-    moment an experiment is edited.
-    """
-    from gen.campaign import catalogue
-
-    return catalogue()
-
-
-def get_k(cfg: dict[str, Any]) -> int:
-    """How many jobs the experiment expands into — the workload knows."""
-    from gen.campaign import job_count
-
-    try:
-        return job_count(cfg)
-    except (ValueError, NotImplementedError):
-        return 0
-
-
 # ── Data loading ──────────────────────────────────────────────────────────────
 
 
@@ -516,12 +491,7 @@ def load_hpo(
     sub = df[df["executor"].isin(all_execs) & (df["mode"] == "hpo")].copy()
 
     def _series(row: pd.Series) -> str:
-        try:
-            spec = get_executor(row["executor"])
-        except ValueError:
-            # A results file from a checkout that had an executor this one does
-            # not: keep the raw value rather than dropping the row silently.
-            return str(row["executor"])
+        spec = get_executor(row["executor"])
         if spec.baseline:
             return spec.slug
         if spec.supports_scheduler:
@@ -714,7 +684,7 @@ def gen_base_merged_tex(
     if parallel is None:
         parallel = BASE_PARALLEL
     if workload is not None:
-        reg_all = load_registry()
+        reg_all = CATALOGUE
         keep = {e for e in agg["exp_id"] if reg_all.get(e, {}).get("type") == workload}
         agg = agg[agg["exp_id"].isin(keep)]
 
@@ -767,7 +737,7 @@ def gen_base_merged_tex(
             # The type is the row group now; the column it used to fill
             # carries the size class, which nothing else reports.
             tam = SIZE_CELLS.get(cfg.get("size") or "", "---")
-            K = get_k(cfg)
+            K = job_count(cfg)
 
             # Pull T/U for every (executor, compile) cell.
             T_data: dict[str, dict[bool, float]] = {}
@@ -905,7 +875,7 @@ def gen_hpo_merged_tex(
             cfg = reg.get(exp_id, {})
             model, dataset, _tipo = exp_cells(cfg)
             tam = SIZE_CELLS.get(cfg.get("size") or "", "---")
-            K = get_k(cfg)
+            K = job_count(cfg)
 
             T_data: dict[str, dict[bool, float]] = {}
             S_data: dict[str, dict[bool, float]] = {}

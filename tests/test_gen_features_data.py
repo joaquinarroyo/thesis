@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gen.campaign import Rung, Sweep, declared_sweeps
+from gen.campaign import CATALOGUE, Rung, Sweep, declared_sweeps
 from gen.core.features import (
     Declaration,
     Ladder,
@@ -38,7 +38,6 @@ from gen.core.features import (
     sweep_experiments,
     tree_prefix,
 )
-from gen.core.tables import load_registry
 
 DECL = Declaration.of("ablation")
 ABLATION = next(sweep for _, sweep in declared_sweeps() if sweep.name == "ablation")
@@ -171,7 +170,7 @@ def test_the_families_are_what_the_workload_shares() -> None:
     """Not a list of ids: several pairs is heterogeneous however the workload
     stores them, a hyperparameter sweep shares the architecture but not the
     shape of every job, and a committee shares both."""
-    reg = load_registry()
+    reg = CATALOGUE
     assert family_of(reg["E16"]) == "family_heterogeneous"
     assert family_of(reg["E15"]) == "family_struct_homog"
     assert family_of(reg["E01"]) == "family_pure_homog"
@@ -392,7 +391,7 @@ def test_the_trunk_is_drawn_in_its_dark_end() -> None:
 
 
 def test_the_footnotes_are_derived_from_what_the_experiment_trains() -> None:
-    reg = load_registry()
+    reg = CATALOGUE
     marks = footnotes(reg, ["E16", "E17"])
     assert marks["E16"][0] == r"$^\dag$"
     assert marks["E16"][1] == (
@@ -409,7 +408,7 @@ def test_only_the_experiments_in_the_table_get_a_footnote() -> None:
     else's experiments printed this campaign's models under a table that
     contains none of them. It is the one place here that produced a wrong PDF
     instead of an exception."""
-    reg = load_registry()
+    reg = CATALOGUE
     assert footnotes(reg, ["E01", "E06"]) == {}
     assert set(footnotes(reg, ["E17"])) == {"E17"}
     # The marker is handed out by position in the table, not by id.
@@ -489,7 +488,7 @@ def test_the_marks_do_not_wrap_onto_each_other() -> None:
 def test_a_family_is_one_group_however_the_list_is_ordered() -> None:
     """``gen_sweep_table`` takes an experiment list from its caller too, and
     grouping by adjacency printed one sub-heading twice."""
-    reg = load_registry()
+    reg = CATALOGUE
     grouped = _families(["E16", "E01", "E17"], reg)
     assert grouped == [
         ("family_heterogeneous", ["E16", "E17"]),

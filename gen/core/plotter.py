@@ -163,11 +163,13 @@ from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter, MultipleLocator, NullFormatter
 
 from gen.campaign import (
+    CATALOGUE,
     baseline_slug,
     executor_colors,
     executor_labels,
     executor_markers,
     executor_slugs,
+    get_executor,
     group_metric_slugs,
     scheduled_slugs,
 )
@@ -330,12 +332,7 @@ def _feature_rank(signature: str, keys: list[str]) -> tuple[int, tuple[int, ...]
 
 def _declared_keys(slug: str) -> list[str]:
     """The feature keys this executor declares, in declaration order."""
-    from gen.campaign import get_executor
-
-    try:
-        features = get_executor(slug).features()
-    except ValueError:
-        return []
+    features = get_executor(slug).feature_set
     return [] if features is None else [f.key for f in features.features]
 
 
@@ -1634,9 +1631,8 @@ def _size_labels(df: pd.DataFrame, gpu_name: str | None) -> dict[str, str]:
 @lru_cache(maxsize=1)
 def _exp_size_map() -> dict[str, str]:
     """exp_id -> size, from the registry. Fallback only; see :func:`exp_sizes`."""
-    from gen.campaign import catalogue
 
-    return {eid: cfg.get("size", "?") for eid, cfg in catalogue().items()}
+    return {eid: cfg.get("size", "?") for eid, cfg in CATALOGUE.items()}
 
 
 def _get_exp_size(exp_id: str) -> str:

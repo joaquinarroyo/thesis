@@ -15,6 +15,7 @@ import pandas as pd
 import pytest
 
 import gen.core.tables as gt
+from gen.campaign import CATALOGUE, job_count
 
 # ── Formatters ───────────────────────────────────────────────────────────────
 
@@ -98,12 +99,12 @@ def test_exec_names_phrase_builds_a_readable_list() -> None:
 def test_get_k_counts_the_jobs_a_workload_expands_into(
     cfg: dict[str, Any], expected: int
 ) -> None:
-    assert gt.get_k(cfg) == expected
+    assert job_count(cfg) == expected
 
 
 def test_the_registry_is_the_campaign_the_document_reports() -> None:
     """Seventeen experiments, written down in ``gen.campaign``."""
-    reg = gt.load_registry()
+    reg = CATALOGUE
     assert sorted(reg) == [f"E{i:02d}" for i in range(1, 18)]
 
 

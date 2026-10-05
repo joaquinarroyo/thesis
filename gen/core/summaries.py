@@ -25,14 +25,18 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from gen.campaign import baseline_slug, executor_slugs, workload_slugs
+from gen.campaign import (
+    CATALOGUE,
+    baseline_slug,
+    executor_slugs,
+    job_count,
+    workload_slugs,
+)
 from gen.core.strings import tt
 from gen.core.tables import (
     TYPE_NAMES,
     _make_standalone,
     emit_table,
-    get_k,
-    load_registry,
 )
 
 
@@ -165,7 +169,7 @@ def cells(groups: pd.DataFrame, individual: pd.DataFrame) -> pd.DataFrame:
             how="left",
         )
 
-    reg = load_registry()
+    reg = CATALOGUE
     per["workload"] = per.exp_id.map(lambda e: reg.get(e, {}).get("type", ""))
     return per
 
@@ -580,7 +584,7 @@ def gen_pruning_cost_tex(
     scheds = [_PRUNING_REFERENCE] + sorted(
         {s for _e, s in best.index} - {_PRUNING_REFERENCE}
     )
-    reg = load_registry()
+    reg = CATALOGUE
 
     body = [
         r"\begingroup",
@@ -600,7 +604,7 @@ def gen_pruning_cost_tex(
         r"\midrule",
     ]
     for e in exps:
-        k = get_k(reg.get(e, {}))
+        k = job_count(reg.get(e, {}))
         row = [rf"{e} ($K={k}$)"]
         ref = best.get((e, _PRUNING_REFERENCE), float("nan"))
         for s in scheds:

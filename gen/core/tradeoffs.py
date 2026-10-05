@@ -40,7 +40,7 @@ from matplotlib.axes import Axes
 from matplotlib.lines import Line2D
 from matplotlib.ticker import NullFormatter
 
-from gen.campaign import baseline_slug, executor_slugs
+from gen.campaign import CATALOGUE, baseline_slug, executor_slugs, job_count
 from gen.core.comparison import every_workload
 from gen.core.plotter import (
     EXECUTOR_COLORS,
@@ -86,7 +86,6 @@ def build_long(compile_: bool) -> pd.DataFrame:
     comparable across workloads that differ by two orders of magnitude in
     absolute time.
     """
-    from gen.core.tables import get_k, load_registry
 
     baseline = baseline_slug()
     executors = executor_slugs()
@@ -143,7 +142,7 @@ def build_long(compile_: bool) -> pd.DataFrame:
     # what the experiment is *today*: editing a committee size would relabel
     # the x axis of a law fitted over runs that never used that size. The
     # registry is the fallback for results written before the column existed.
-    registry = load_registry()
+    registry = CATALOGUE
     recorded = gdf.groupby("exp_id")["K"].median() if "K" in gdf.columns else None
 
     def jobs(exp_id: str) -> int:
@@ -151,7 +150,7 @@ def build_long(compile_: bool) -> pd.DataFrame:
             value = recorded[exp_id]
             if pd.notna(value):
                 return int(value)
-        return get_k(registry.get(exp_id, {}))
+        return job_count(registry.get(exp_id, {}))
 
     df["k"] = [jobs(e) for e in df["exp_id"]]
     # Only time is required of every row. Dropping a pair here for a missing

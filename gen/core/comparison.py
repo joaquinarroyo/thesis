@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 from gen.campaign import (
+    CATALOGUE,
     executor_slugs,
     workload_slugs,
 )
@@ -47,13 +48,11 @@ from gen.core.results import main_runs, results
 from gen.core.tables import (
     BASE_PARALLEL,
     HPO_SERIES,
-    HPO_SERIES_EXECUTOR,
     emit_table,
     gen_base_merged_tex,
     gen_hpo_merged_tex,
     load_base,
     load_hpo,
-    load_registry,
 )
 
 
@@ -219,8 +218,8 @@ def base_tables(out_dir: Path) -> None:
     """
     data = main_runs()
     agg = load_base(data.groups, data.individual)
-    parallel = [(k, n) for k, n in BASE_PARALLEL if k in executor_slugs()]
-    reg = load_registry()
+    parallel = BASE_PARALLEL
+    reg = CATALOGUE
     gpu_name = extract_gpu_name(data.groups)
     types = [
         w
@@ -249,12 +248,8 @@ def hpo_table(out_dir: Path) -> None:
     """The sweeps, with every scheduler as its own row."""
     data = main_runs()
     agg = load_hpo(data.groups, data.individual)
-    series = [
-        (k, n)
-        for k, n in HPO_SERIES
-        if HPO_SERIES_EXECUTOR.get(k, k) in executor_slugs()
-    ]
-    reg = load_registry()
+    series = HPO_SERIES
+    reg = CATALOGUE
     gpu_name = extract_gpu_name(data.groups)
     emit_table(
         out_dir,

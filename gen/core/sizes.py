@@ -21,7 +21,7 @@ from collections.abc import Iterable
 from functools import lru_cache
 from typing import Any
 
-from gen.campaign import gpu_key_from_name, profiles_dir
+from gen.campaign import CATALOGUE, gpu_key_from_name, model_dataset_pairs, profiles_dir
 
 #: What one job was measured to peak at. Written since the profiler started
 #: separating the measurement from the budget built on it.
@@ -101,22 +101,6 @@ def class_experiments(size: str, gpu_name: str | None) -> list[str]:
     )
 
 
-def model_dataset_pairs(cfg: dict[str, Any]) -> list[tuple[Any, Any]]:
-    """What this experiment trains, asked of its workload.
-
-    Not tested against the ``multi_model`` slug: the registry exists so
-    somebody else's heterogeneous workload works too, and this is the hook
-    that answers it. A workload the registry does not know falls back to the
-    ordinary single pair.
-    """
-    from gen.campaign import model_dataset_pairs as _mdp
-
-    try:
-        return _mdp(cfg)
-    except (ValueError, NotImplementedError):
-        return [(cfg.get("model"), cfg.get("dataset"))]
-
-
 def _measured_peak(profile: dict[str, float]) -> float | None:
     """The peak a job was measured at, out of what the profile stores.
 
@@ -162,12 +146,11 @@ def vram_range(
     ``None`` when that leaves nothing: a class whose models were never
     measured on this GPU is named and no figure is claimed for it.
     """
-    from gen.campaign import catalogue
 
     profiles = profiles_for(gpu_name)
     if not profiles or not gpu_name:
         return None
-    registry = catalogue() if reg is None else reg
+    registry = CATALOGUE if reg is None else reg
     values: list[float] = []
     for exp_id in exp_ids:
         pairs = model_dataset_pairs(registry.get(exp_id, {}))

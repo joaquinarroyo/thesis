@@ -41,10 +41,13 @@ import pandas as pd
 from matplotlib import patheffects
 
 from gen.campaign import (
+    CATALOGUE,
     SWEEP_GPU,
     Rung,
     Sweep,
     declared_sweeps,
+    job_count,
+    model_dataset_pairs,
     scheduled_modes,
     workload_slugs,
 )
@@ -59,7 +62,6 @@ from gen.core.plotter import (
     style_axes,
 )
 from gen.core.results import results
-from gen.core.sizes import model_dataset_pairs
 from gen.core.strings import pt, tt
 from gen.core.tables import (
     DATASET_NAMES,
@@ -75,8 +77,6 @@ from gen.core.tables import (
     fmt_T,
     fmt_util,
     fmt_vram,
-    get_k,
-    load_registry,
 )
 
 # ── The declaration, read as a tree ───────────────────────────────────────────
@@ -334,7 +334,7 @@ class Declaration:
     @classmethod
     def of(cls, sweep: str) -> Declaration:
         for spec, declared in declared_sweeps():
-            features = spec.features()
+            features = spec.feature_set
             if declared.name != sweep or features is None:
                 continue
             ladder = Ladder.of(declared)
@@ -506,7 +506,7 @@ def sweep_experiments(
         & _by_the_declaring_executor(decl, groups_df)
     ]
     present = set(swept["exp_id"].dropna().unique())
-    registry = reg if reg is not None else load_registry()
+    registry = reg if reg is not None else CATALOGUE
     return sorted(present, key=lambda exp: _order_key(exp, registry))
 
 
@@ -673,9 +673,9 @@ def exp_description(exp_id: str, reg: dict[str, Any] | None = None) -> str:
     known = SWEPT_EXP_DESC.get(exp_id)
     if known:
         return known
-    cfg = (reg if reg is not None else load_registry()).get(exp_id, {})
+    cfg = (reg if reg is not None else CATALOGUE).get(exp_id, {})
     kind = TYPE_NAMES.get(cfg.get("type", ""), cfg.get("type", "?"))
-    return rf"{kind}\,(K={get_k(cfg)})"
+    return rf"{kind}\,(K={job_count(cfg)})"
 
 
 def _grid(exps: list[str], height_per_row: float) -> tuple[Any, ...]:
@@ -968,7 +968,7 @@ def _exp_cells(
         # The model column already names the shape and the footnote names the
         # models; the type column would say the same word a third time.
         kind = "---"
-    return f"{model}{marker}", dataset, str(get_k(cfg) or "---"), kind
+    return f"{model}{marker}", dataset, str(job_count(cfg) or "---"), kind
 
 
 def _spd_legend(decl: Declaration) -> str:
@@ -1152,7 +1152,7 @@ def _ablation() -> tuple[Declaration, Cells, list[str], dict[str, Any], str | No
     df = load_sweep(decl, raw.groups, gpu_filter=SWEEP_GPU)
     if df.empty:
         raise ValueError(f"no ablation rows for {SWEEP_GPU}")
-    reg = load_registry()
+    reg = CATALOGUE
     exps = sweep_experiments(decl, df, reg)
     return decl, _build_agg(df), exps, reg, extract_gpu_name(df)
 

@@ -30,7 +30,7 @@ def test_the_ladder_selects_the_signatures_the_runs_recorded() -> None:
 
 
 def test_the_signature_lists_every_feature_in_declared_order() -> None:
-    features = campaign.get_executor("unified_model").features()
+    features = campaign.get_executor("unified_model").feature_set
     assert features is not None
     assert features.signature(features.values_for(())) == "vf:0,s:0,fl:0"
     every = tuple(f.name for f in features.features)

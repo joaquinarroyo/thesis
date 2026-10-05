@@ -52,7 +52,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.axes import Axes
 
-from gen.campaign import baseline_slug, parallel_slugs, pruning_schedulers
+from gen.campaign import CATALOGUE, baseline_slug, parallel_slugs, pruning_schedulers
 from gen.core.plotter import (
     EXECUTOR_COLORS,
     EXECUTOR_LABELS,
@@ -64,7 +64,6 @@ from gen.core.plotter import (
 )
 from gen.core.results import main_runs, results
 from gen.core.strings import pt
-from gen.core.tables import load_registry
 
 
 def regression_experiments(reg: dict[str, Any] | None = None) -> set[str]:
@@ -74,7 +73,7 @@ def regression_experiments(reg: dict[str, Any] | None = None) -> set[str]:
     experiments regress is a property of what they train, and the two lists
     diverge the moment somebody adds one.
     """
-    registry = reg if reg is not None else load_registry()
+    registry = reg if reg is not None else CATALOGUE
     return {
         exp_id
         for exp_id, cfg in registry.items()
