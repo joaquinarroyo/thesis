@@ -119,8 +119,8 @@ porcentuales no se separan del ruido.
 Una segunda salvedad afecta específicamente a MPS: sus clientes corren con el
 tope de \emph{streaming multiprocessors} que describe \S\ref{sec:method:mps}, y
 no con la configuración por defecto, que no impone ninguno. El sondeo reportado
-ahí descarta un efecto grande pero no uno chico; medirlo entra en la línea
-\ref{fut:techo} del \S\ref{sec:conclusions:future}.
+ahí descarta un efecto grande pero no uno chico; medirlo entra en la
+línea~\ref{fut:techo} del trabajo futuro (\S\ref{sec:conclusions:future}).
 
 Los experimentos se realizaron además sobre una GPU sin carga externa, con un
 único usuario y un único dispositivo: es un escenario de laboratorio, y en
@@ -137,9 +137,11 @@ arquitectura y en conjunto de datos, que es el caso extremo y el que toma el
 trabajo de referencia, pero no el único: entre la homogeneidad completa y ese
 extremo hay dos situaciones intermedias que este banco no mide ---varias
 arquitecturas sobre un mismo conjunto de datos, y una misma arquitectura sobre
-varios--- y en las que el orden entre estrategias podría ser otro. Qué haría
-falta para cubrirlas es la línea~\ref{fut:separar} de
-\S\ref{sec:conclusions:future}.
+varios--- y en las que el orden entre estrategias podría ser otro. A la segunda
+la bloquea hoy la clave de agrupamiento y no el mecanismo, que la admitiría sin
+cambios ---la línea~\ref{fut:clave} del trabajo futuro---;
+medir las dos pide corridas que el banco no tiene ---la
+línea~\ref{fut:separar} de la misma sección---.
 
 Finalmente, las conclusiones son directamente aplicables a GPUs NVIDIA con soporte CUDA MPS
 (disponible desde la arquitectura Kepler, con aislamiento por cliente desde Volta); la transferibilidad a otras arquitecturas o a GPUs de otros
@@ -161,7 +163,7 @@ haya para repartir, y que pierda donde no hay con quién ---dos modelos ResNet-5
 son el
 caso--- o donde la carga le niega lo que comparte: en validación cruzada cada
 \emph{fold} lleva su propio \emph{pipeline}, y ahí su ventaja se achica
----compartirlo entre \emph{folds} es la línea \ref{fut:loader}---.
+---compartirlo entre \emph{folds} es la línea~\ref{fut:loader} del trabajo futuro---.
 
 Ese único criterio explica las tres observaciones cruzadas del comienzo del
 capítulo ---que el orden por energía no sea el del tiempo, que la utilización no
@@ -275,7 +277,16 @@ ninguno.
     compartan forma: una misma arquitectura entrenada sobre conjuntos de datos
     distintos ---con igual número de clases de salida--- se vectoriza exactamente
     como un ensamble, y hoy cae en \emph{buckets} unitarios sólo porque la clave
-    compara identidades en vez de formas. Relajarla en esa dirección abre el caso
+    compara identidades en vez de formas. Del lado del modelo el margen es más
+    chico, pero la clave también compara de más: hoy mira la etiqueta con la
+    que el registro identifica a la arquitectura y no su estructura, de modo
+    que dos entradas que son el mismo modelo bajo otro nombre no se agrupan.
+    Ahí la relajación no puede quedarse en la forma de los parámetros, porque
+    \texttt{vmap} aplica una única función a todas las filas: haría falta
+    establecer que el \emph{forward} es el mismo y no sólo que las formas
+    coinciden, porque dos módulos con parámetros de igual forma pueden computar
+    funciones distintas ---basta una conexión residual de más--- y apilarlos
+    entrenaría a uno bajo el \emph{forward} del otro sin que nada falle. Relajarla en esa dirección abre el caso
     intermedio que las limitaciones señalan, y su costo es acotado: exige derivar
     la forma de los parámetros antes de agrupar y decidir qué hacer con el
     \emph{pipeline} de datos, que ya no puede ser único. Medir cuánto se gana
@@ -304,8 +315,15 @@ ninguno.
     conjunto de datos} ---donde el \emph{pipeline} de carga se puede compartir
     aunque los modelos difieran--- y \textbf{una misma arquitectura sobre varios
     conjuntos} ---donde la clave por identidad fragmenta \emph{buckets} que la
-    vectorización sí admitiría (línea~\ref{fut:clave})---, y en los dos el orden
-    entre estrategias podría ser otro.
+    vectorización sí admitiría---, y en los dos el orden
+    entre estrategias podría ser otro. Ninguno se puede medir tal como está el
+    diseño, y por motivos distintos. El segundo exige la clave por forma de la
+    línea~\ref{fut:clave} de esta misma lista: sin ella el Modelo Unificado corre
+    \emph{buckets} unitarios y no hay nada nuevo que comparar. El primero no se
+    puede vectorizar de ninguna manera, y lo único que tendría para ganar ---un
+    \emph{pipeline} de datos común a arquitecturas que leen el mismo conjunto---
+    pide desacoplar el \emph{loader} del \emph{bucket}, que es una tercera
+    dirección de la línea~\ref{fut:loader}, también de esta lista.
 
     \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}\label{fut:planif}
     Salus~\cite{salus} y Zico~\cite{zico} logran sostener más entrenamientos
@@ -358,7 +376,13 @@ ninguno.
     \emph{round-robin}, que el propio \emph{paper} reconoce como subóptima ante
     gran disparidad de duraciones por época---. Las dos importan en el mismo
     escenario y por eso se incorporan juntas: sub-modelos que terminan en
-    momentos muy distintos. Y las dos son la condición de lo que sigue, que es
+    momentos muy distintos. Retirar al que termina ataca además un costo que
+    hoy la máscara paga: mientras su fila siga en el tensor apilado, el
+    \emph{forward} y el \emph{backward} la recorren aunque su gradiente sea
+    nulo. Retirarla exige re-empaquetar los que quedan, y como la compilación
+    es por \emph{bucket}, obliga a recapturar ese grafo y ninguno más; si ese
+    costo se recupera depende de cuántos pasos queden por delante, de modo que
+    es una cuenta a medir y no a suponer. Y las dos son la condición de lo que sigue, que es
     medir el enfoque en el escenario para el que fue concebido ---múltiples
     usuarios enviando modelos y \emph{datasets} heterogéneos, con trabajos que
     llegan de forma continua---. Es la única de estas líneas que el banco

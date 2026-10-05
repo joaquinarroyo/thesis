@@ -239,8 +239,8 @@ sentido. El tamaño del modelo también se mide, sobre los grupos de igual tipo 
 igual $K$ que contienen más de una clase, con un reparo que es de esta grilla y
 no de las mediciones: en tres de esos cuatro contrastes cambia también el
 \emph{dataset}, y el único donde no cambia es justamente el del salto de tamaño
-más chico. Separar las dos cosas es la línea \ref{fut:separar} del
-Capítulo~\ref{sec:conclusions}.
+más chico. Separar las dos cosas es la línea~\ref{fut:separar} del trabajo futuro
+(Capítulo~\ref{sec:conclusions}).
 
 \textbf{Un diseño cruzado, con la compilación como segundo factor.} Cada uno
 de esos quince experimentos se ejecuta con las cuatro estrategias y, para cada
@@ -1640,7 +1640,7 @@ solapar \emph{kernels} no repara porque es externo a la GPU. Es una hipótesis
 compatible con las cifras de utilización y no un mecanismo medido: separarla de
 la otra candidata ---que los tres modelos de E16 son de arquitecturas más
 dispares y por lo tanto peor solapables--- exige instrumentar la espera de
-datos, y es la línea \ref{fut:separar} del Capítulo~\ref{sec:conclusions}.
+datos, y queda como la línea~\ref{fut:separar} del trabajo futuro.
 
 De las cuatro extensiones
 evaluadas, los \emph{streams} por \emph{bucket} son la única aplicable sin modificaciones
@@ -1881,7 +1881,7 @@ la T4, contra cinco con MPS o con Ray. Es una proyección y no una medición
 ---la contención de SM y de ancho de banda reduciría esa cifra, y antes que
 ellas lo haría el anfitrión, cuyos ocho núcleos y cuya RAM tendrían que
 alimentar veinticuatro \emph{pipelines} de carga; caracterizarlo es justamente
-la línea \ref{fut:poda} del Capítulo~\ref{sec:conclusions}---, pero la
+la línea~\ref{fut:poda} del trabajo futuro---, pero la
 diferencia entre las estrategias no depende de esas correcciones, que las
 afectan a las tres. Dicho de otro modo: MPS y Ray ocupan más del dispositivo que
 tienen, y el Modelo Unificado deja lugar en el que le tocó. En un escenario de un solo grupo por vez, que es el que mide esta
@@ -1999,8 +1999,7 @@ por cuántos hay: en E11, con cinco \emph{folds} de ResNet-50 y compilación, el
 Modelo Unificado revierte el orden y supera a MPS. En el medio ---grupos de
 cuatro a siete--- no hay estrategia dominante, y el desempate cae del lado de la
 memoria y de lo que cada una le exige al usuario ---un costo que es del banco y
-no de la estrategia, y que la línea \ref{fut:biblioteca} del
-Capítulo~\ref{sec:conclusions} propone sacar del medio---.
+no de la estrategia, y que la línea~\ref{fut:biblioteca} del trabajo futuro propone sacar del medio---.
 
 \textbf{HPO.} Conviene Ray, y conviene por sus planificadores y no por su
 mecanismo de concurrencia (\S\ref{sec:exp:hpo}). Eso vuelve la recomendación
@@ -2010,8 +2009,8 @@ quien no pueda arriesgarla queda con MPS, que además es el más eficiente en en
 muestra de los cuatro experimentos (\S\ref{sec:exp:energy}). Es también el
 único de los cuatro regímenes donde la ventaja del ganador es trasladable:
 incorporar la poda al Modelo Unificado ---donde la máscara de época
-(\S\ref{sec:method:unified}) ya provee el mecanismo--- es la línea \ref{fut:poda} del
-Capítulo~\ref{sec:conclusions}.
+(\S\ref{sec:method:unified}) ya provee el mecanismo--- queda planteado en la línea~\ref{fut:poda} del
+trabajo futuro.
 
 Lo que se traslada a cargas que esta evaluación no cubre es la forma común de
 las cuatro: lo que decide es cuánto trabajo hay para repartir entre los

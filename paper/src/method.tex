@@ -239,8 +239,8 @@ Las métricas de la serie no permiten decidir si ese límite llega a apretar
 tope en tres experimentos, entre ellos el de mayor concurrencia, no arrojó
 diferencias de tiempo por encima de la variabilidad entre repeticiones. Es una
 corrida por celda y no tres, así que descarta un efecto grande y no uno
-chico; medirlo entra en la caracterización del techo que plantea la línea
-\ref{fut:techo} del Capítulo~\ref{sec:conclusions}.
+chico; medirlo entra en la caracterización del techo que plantea la línea~\ref{fut:techo} del trabajo futuro
+(Capítulo~\ref{sec:conclusions}).
 
 \textbf{Recolección de métricas.} Cada proceso hijo registra sus propias
 métricas de entrenamiento (\emph{throughput}, utilización de GPU, energía) y las
@@ -478,8 +478,7 @@ que los \emph{kernels} de todos los sub-modelos se emiten al \emph{default strea
 su ejecución no se solapa; (iii)~el Model Separator recibe una copia del
 modelo híbrido completo cada vez que un sub-modelo termina su entrenamiento,
 con un \emph{overhead} que crece con $K$; completar esas piezas y llevarlas a
-su escenario es la línea \ref{fut:completar} del
-Capítulo~\ref{sec:conclusions}. El diseño base de esta implementación se apoya en
+su escenario es la línea~\ref{fut:completar} del trabajo futuro. El diseño base de esta implementación se apoya en
 cinco mecanismos, que son los que se describen a continuación.
 
 \begin{figure}[!htbp]
@@ -553,8 +552,8 @@ cinco mecanismos, que son los que se describen a continuación.
   la misma, porque cambia la forma de los tensores de entrada. En cargas
   heterogéneas (E16, E17), cada par modelo-\emph{dataset} forma su propio
   \emph{bucket} (Figura~\ref{fig:diag-buckets}). Que la clave compare identidades
-  y no formas deja fuera casos que la vectorización sí admitiría: relajarla es la
-  línea~\ref{fut:clave} del Capítulo~\ref{sec:conclusions}.
+  y no formas deja fuera casos que la vectorización sí admitiría: relajarla es una de las
+  líneas de trabajo futuro, la~\ref{fut:clave}.
 
   \item \emph{Máscara de época.} Es el mecanismo que deja terminar a un sub-modelo
   sin sacarlo del \emph{bucket}. Hace falta porque \texttt{epochs} ---el parámetro
@@ -581,7 +580,14 @@ cinco mecanismos, que son los que se describen a continuación.
   costo es proporcional a la dispersión de los presupuestos de épocas dentro del
   \emph{bucket}, y nulo cuando todos lo comparten. La máscara opera dentro del
   \emph{bucket}, que es la unidad sobre la que se apilan los parámetros, se
-  construye el optimizador y se compila el \emph{forward}.
+  construye el optimizador y se compila el \emph{forward}. Mantener la forma es
+  un requisito de la rama compilada y no del mecanismo: sin capturar el grafo el
+  grupo puede encogerse, y lo único que cuesta es re-empaquetar los parámetros y
+  el estado del optimizador de los que quedan. Retirar al sub-modelo terminado
+  es, de hecho, lo que hace el \emph{Model Separator} del diseño original ---una
+  de las dos diferencias marcadas con $(\star)$ en la
+  Tabla~\ref{tab:design-vs-paper}---, y lo retoma la línea~\ref{fut:completar} del trabajo
+  futuro.
 
   En los diecisiete experimentos de este banco nunca se activa, porque todos los
   sub-modelos de un \emph{bucket} entrenan las mismas épocas: está por completitud
@@ -605,8 +611,7 @@ cinco mecanismos, que son los que se describen a continuación.
   pero en validación cruzada cada uno entrena sobre un \emph{fold} distinto y por lo
   tanto mantiene el suyo. Ese es el motivo por el que el ahorro de carga aparece
   en unas y no en otras. Extenderlo en sus dos direcciones ---compartirlo
-  entre \emph{folds}, y no compartirlo cuando el aumento debe diferir--- es la línea
-  \ref{fut:loader} del Capítulo~\ref{sec:conclusions}.
+  entre \emph{folds}, y no compartirlo cuando el aumento debe diferir--- es la línea~\ref{fut:loader} del trabajo futuro.
 
   \item \emph{Scheduler round-robin a nivel de época.} El \emph{scheduler} reproduce la
   política \emph{round-robin} del \emph{paper} original: los \emph{buckets} rotan en turnos, y cada \emph{bucket}
@@ -619,7 +624,7 @@ cinco mecanismos, que son los que se describen a continuación.
   A diferencia del \emph{paper} original, que ofrece cuatro políticas de planificación
   (FCFS, Prioridad, Shortest \emph{Job} First y Round Robin), esta implementación solo
   contempla \emph{round-robin} ---completar las cuatro y coordinarlas con la
-  memoria es la línea \ref{fut:planif} del Capítulo~\ref{sec:conclusions}---.
+  memoria es la línea~\ref{fut:planif} del trabajo futuro---.
   El propio \emph{paper} reconoce que este esquema perjudica a
   los sub-modelos pequeños cuando existe una gran disparidad en la duración de
   época entre sub-modelos~\cite{unifiednn}. Dentro de un \emph{bucket} eso no
@@ -805,8 +810,8 @@ deliberadamente sin tocar, ya que no mantiene estadísticos acumulados. La
 contrapartida honesta es que el alcance no es transportable: incorporar al
 registro un modelo con otras capas con estado exigiría repetir este análisis, y
 nada en el código lo advertiría de forma automática: verificar la condición capa
-por capa, y no a mano, es la línea \ref{fut:verif} del
-Capítulo~\ref{sec:conclusions}.
+por capa, y no a mano, está anotado en la línea~\ref{fut:verif} del trabajo
+futuro.
 
 Las primitivas no son originales de este trabajo: \texttt{vmap} y
 \texttt{functional\_call} son las que la documentación de PyTorch recomienda para
