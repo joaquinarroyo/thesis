@@ -1,0 +1,63 @@
+[project]
+# The figures and tables the document includes, generated from fugue's
+# results. Not a distribution: nothing installs this but `uv sync` here.
+name = "thesis-gen"
+version = "0"
+requires-python = ">=3.13,<3.14"
+# Pinned to the versions the official figures were drawn with. A different
+# matplotlib moves text by a pixel, and `gen check` would report every figure
+# as changed with no change in the data.
+dependencies = [
+    "matplotlib==3.10.8",
+    "numpy==2.4.2",
+    "pandas==3.0.1",
+    "pillow==12.1.1",
+    "scipy==1.18.1",
+    "adjustText==1.3.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==1.19.1",
+    "ruff==0.16.3",
+    "pytest",
+]
+
+[project.scripts]
+gen = "gen.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["gen*"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+extend-exclude = ["preview", "paper", "figs", "docs", ".claude"]
+
+[tool.ruff.lint]
+# The same set fugue gates on, so code moved between the two reads the same.
+select = ["E", "W", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501", "E741", "B008", "B905", "SIM108"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["gen"]
+
+[tool.mypy]
+python_version = "3.13"
+files = ["gen", "tests"]
+strict = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+# Neither ships annotations. pandas-stubs exists, but types every frame
+# operation as a union that the drawing code would have to narrow at each step,
+# for no check that the pixel comparison does not already make.
+module = ["pandas", "pandas.*", "adjustText", "adjustText.*", "scipy", "scipy.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

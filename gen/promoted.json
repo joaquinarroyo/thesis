@@ -1,0 +1,177 @@
+{
+  "ablation/ablation_speedup": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "8fda4917ddf96aff688ec2a8cdd0ff9bf0f197a1caaea1345c5737f68834d4ba"
+  },
+  "interaction/compile_effect": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "38fdd8d0d8f28c5940444c2a41dae0a916ae24c8179f57deafc910832d24400f"
+  },
+  "quality_accuracy": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "d474f17775f9626d4fa1743e55bc43f2ad3bf74a52aebf850ba72c7ae9cc64b8"
+  },
+  "quality_accuracy_compile": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "42dc6110e2b6d5d40d6df09ae8b1b59a66f246bdcb458bc0d849cc0d0f1a113e"
+  },
+  "quality_loss": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "b89a218119531d4171e6d7f01221127588a3cd41a04fb1cb87768af011a14935"
+  },
+  "quality_loss_compile": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "2409d624795d5d7f8a6dc127fa7739d78c08e13c242a5400b0b2adfd9f0c5547"
+  },
+  "table_ablation": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "a3789c3f1d1aeb412132e064484b65a4e9095a63b637a166594b5290b45ac96d"
+  },
+  "table_base_cv": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "c701d852b25a631b985fa5cb3ebcf1c94c424720c43e564a2a84684745ac7938"
+  },
+  "table_base_ensemble": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "b00157bbdae805a28490109089e55e7a861526373f9a4404907bc12dc8cfc799"
+  },
+  "table_exponents": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "166e3cab6e40dbc6731e7d369fb26ee854975e848fe0782cc6db605034bb4d90"
+  },
+  "table_hpo": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "d34269ec520c7618b210644bda98555520fc73b426dbaf257251437d52efb396"
+  },
+  "table_integral": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "f0d7558a2f8265e84af866effd14ab00954103a662dd04635c3f51ca177dd20d"
+  },
+  "table_pruning_cost": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "2f8eb873bbffd7c492d8e87d28e53e34f3af7e16f4b439cb21fe450d92716730"
+  },
+  "table_summary_energy": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "c2148f2f54695a518687c9c65ceae3afeb444011e27b1ba85f322634579e5312"
+  },
+  "table_summary_speedup": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "12aadf0675fed62f55cc2fdf5d179082b91434947b2e701c2220f7a9dea92db0"
+  },
+  "table_summary_util": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "285747a3b7ab87765d31c420b7320839c1934f72492ac5c8e3d26e1bfb3a42dc"
+  },
+  "table_summary_vram": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "9b8586e4e0c1fe755e2cd650cdaa03360b883ea9b63f63fed7c9b42bd2c22974"
+  },
+  "table_thresholds": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "4320606777e2067f221324a62a3a8c81533f03c855898d89c545f055804b4f3b"
+  },
+  "tradeoff_energy_law": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "72b45e6ff50135c71501bccb5ced407c661ee1b2cdb48fa54f1148a7a8d95037"
+  },
+  "tradeoff_power_time": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "2921e02a2bb7e0f02305d5293a2386e935506b1a05cb95016e2c3b7b5fbb0827"
+  },
+  "tradeoff_profile_vram": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "5282c637dfe7a4ef85c13152766eb6bb04bb0bdeaa322423060e1403f13b82c2"
+  },
+  "tradeoff_time_law": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "2dee4f9c620d39bb97f556328911c9fce43b1f44c6a05f01bbbe1b4ed61f10c2"
+  },
+  "tradeoff_vram_law": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "9c621e5bd153a2df0bd3f7ba34963cf339307cce1629558206ce7fafb7095db0"
+  },
+  "workload/energy_efficiency_cv": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "417be655a9038cceae04c048d8a13c29afe80187d6402d46f2ae2712e0fded95"
+  },
+  "workload/energy_efficiency_ensemble": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "57e23d657f792f03b22e1f97755f1350835620dadff34037ba83ebd340d0500c"
+  },
+  "workload/energy_efficiency_hpo": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "ffe53e6c83cb866127f35a5591b2b40309c9d731437f0bcc062fa970ed55af15"
+  },
+  "workload/gpu_util_ensemble": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "33bebb34ac7eaf6c66258135eadcf4e038abee82d12ed95ee036482686722e7e"
+  },
+  "workload/gpu_util_hpo": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "4fa0d5f72cc600e787f798fe55cacce4ffd1f5214d6de9ada9068e6dd20257b8"
+  },
+  "workload/speedup_cv": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "9cba8204c9043cdd443efb0bb6997ccec67c5c7e70ba441c6bf03efaf9bafb5a"
+  },
+  "workload/speedup_ensemble": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "5e22733e380b0fd056c0e582cd02b1343aa374b563fe0be230d77f6f4fd98438"
+  },
+  "workload/speedup_hpo": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "8751fbfe887298e7dd0976fbee8ae2f9827f0af8cc2434256ec77f3d1e49c247"
+  },
+  "workload/vram_peak_ensemble": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "7f61d51a6dc1f4ab7b699956791b5f3596702e52f22fadb2ccaa89cd05d55ecd"
+  },
+  "workload/vram_peak_hpo": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "87711d9684943eb2ffc36a6b24797ecc64a6fd898bd4ff5dd6b468c84daf785d"
+  },
+  "workload_nocompile/energy_vs_vram": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "d973910e7f24071529d141d19e5417cc17ce9385a735621ec2082e59cd6db786"
+  },
+  "workload_nocompile/scatter_util_vs_time": {
+    "render": "c6a079610553105b",
+    "code": "806fde9708e61ef6",
+    "sha256": "a07d125786bf9234e7ab5a60d8667f52b02fcde6f71ad8a3b94ec4a51f89001e"
+  }
+}

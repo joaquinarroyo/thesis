@@ -1,0 +1,80 @@
+"""The generators read fugue's results and never import fugue.
+
+A script that imported ``helpers.paths`` from fugue through ``sys.path`` was
+removed from this repository for tying the two together. What this repository
+takes from fugue is files — the master CSVs and ``ram_profiles.json`` — and
+what the campaign fixed is written down in ``gen/campaign.py``.
+
+So the guard is on both halves of that coupling: no module named ``fugue``, no
+change to the import path, and no module loaded from inside a fugue checkout
+under whatever name it was reached by.
+"""
+
+from __future__ import annotations
+
+import ast
+import importlib
+import pkgutil
+import sys
+from pathlib import Path
+
+import gen
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _sources() -> list[Path]:
+    return [p for folder in ("gen", "tests") for p in (ROOT / folder).rglob("*.py")]
+
+
+def _imported_names(path: Path) -> set[str]:
+    names: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            names |= {alias.name for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names.add(node.module)
+    return names
+
+
+def _touches_sys_path(path: Path) -> bool:
+    """Whether the code reads or writes ``sys.path``, docstrings aside."""
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if (
+            isinstance(node, ast.Attribute)
+            and node.attr == "path"
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "sys"
+        ):
+            return True
+    return False
+
+
+def test_no_source_file_imports_fugue() -> None:
+    offenders = [
+        str(path.relative_to(ROOT))
+        for path in _sources()
+        if any(n == "fugue" or n.startswith("fugue.") for n in _imported_names(path))
+    ]
+    assert offenders == []
+
+
+def test_no_source_file_changes_the_import_path() -> None:
+    """``sys.path`` plus ``import helpers.paths`` is how the old script did it."""
+    offenders = [str(p.relative_to(ROOT)) for p in _sources() if _touches_sys_path(p)]
+    assert offenders == []
+
+
+def test_loading_every_module_loads_nothing_from_fugue() -> None:
+    for module in pkgutil.walk_packages(gen.__path__, prefix="gen."):
+        importlib.import_module(module.name)
+    loaded = {
+        name: str(getattr(mod, "__file__", "") or "")
+        for name, mod in list(sys.modules.items())
+    }
+    by_name = [n for n in loaded if n == "fugue" or n.startswith("fugue.")]
+    from_checkout = [
+        n for n, f in loaded.items() if "/fugue/src/" in f or "/fugue/helpers/" in f
+    ]
+    assert by_name == []
+    assert from_checkout == []

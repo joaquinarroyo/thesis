@@ -10,9 +10,9 @@ Rosario.
 - Autor: Joaquín Arroyo
 - Director: Dr. Matías Gerard · Codirector: Dr. Leandro Vignolo
 
-Este repositorio contiene **el documento**. La herramienta experimental que
-produce los datos y las figuras es [fugue](https://github.com/joaquinarroyo/fugue),
-en un repo aparte; [chorus](https://github.com/joaquinarroyo/chorus) es la
+Este repositorio contiene **el documento** y los generadores de sus figuras y
+tablas. La herramienta experimental que produce los datos es
+[fugue](https://github.com/joaquinarroyo/fugue), en un repo aparte; [chorus](https://github.com/joaquinarroyo/chorus) es la
 librería que salió de acá, el ejecutor de modelo unificado hecho usable solo.
 
 ## Licencia
@@ -25,7 +25,9 @@ citando la fuente. El código de fugue y de chorus va bajo MIT, en sus repos.
 | Ruta | Qué hay |
 | --- | --- |
 | `paper/` | Fuente LaTeX. `main.tex` es la raíz; los capítulos y las tablas generadas están en `paper/src/`. |
-| `figs/` | Figuras que compila el documento. Se sincronizan a mano desde fugue (ver abajo). |
+| `figs/` | Figuras que compila el documento. Las escribe `gen promote` (ver abajo). |
+| `gen/` | Generadores de las figuras y de las tablas con datos: `gen/plots/` y `gen/tables/`, un módulo por figura o por familia. |
+| `preview/` | Lo que dibuja `gen preview`. No se versiona. |
 | `docs/papers/` | Bibliografía en PDF. |
 | `docs/examples/` | Tesinas de referencia, para formato y alcance. |
 | `presentation/` | Presentación de la defensa. Vacía por ahora. |
@@ -68,14 +70,28 @@ La compilación emite warnings de fuentes (`rm-lmri9`, `zplmia`) y de
 `\graphicspath` apunta a `../figs/`, así que las imágenes se referencian por su
 ruta dentro de esa carpeta: `\includegraphics{base_compile/speedup.png}`.
 
-## Figuras
+## Figuras y tablas
 
-Las figuras son derivadas: las genera fugue a partir de los CSV de las corridas
-(`fugue plots`), que escribe un render con timestamp. **La copia a `figs/` es
-manual** — se elige el render que corresponde y se copia acá, respetando la
-estructura de subdirectorios (`base_compile/`, `hpo_nocompile/`, `ablation/`,
-etc.). Lo mismo con las tablas generadas, que van a `paper/src/table_*.tex`.
+Las figuras y las tablas que requieren cálculo son derivadas de los resultados
+de fugue. Se generan acá, con el paquete `gen/`, a partir de los CSV de una
+copia de fugue al lado de este repo (`../fugue`, o la que diga `FUGUE_DIR`). Las
+tablas informativas ---hardware, modelos, conjuntos de datos, la lista de
+experimentos--- se escriben a mano en el `.tex`.
 
-Copiar el conjunto entero de un mismo render, no figuras sueltas de renders
-distintos: mezclar renders es cómo el documento termina citando números de una
-corrida y mostrando gráficos de otra.
+```sh
+uv sync                       # una vez: el entorno de los generadores
+uv run gen preview            # dibuja todo en preview/, sin tocar lo oficial
+uv run gen preview plots.speedup        # o un generador, o una figura sola
+uv run gen promote            # copia lo previsualizado a figs/ y paper/src/
+uv run gen check              # lo oficial es lo que se promovió, de un solo render
+```
+
+`preview/` es para mirar: no se versiona, y cada `preview` dice qué cambió
+contra la copia oficial. `promote` registra en `gen/promoted.json` el hash de
+cada archivo y de los resultados de los que salió, y se niega a dejar copias
+oficiales de dos renders distintos: mezclar renders es cómo el documento
+termina citando números de una corrida y mostrando gráficos de otra.
+
+Una figura o tabla nueva es un módulo en `gen/plots/` o `gen/tables/` que
+declara sus `ARTIFACTS` y los dibuja en `render`, más una línea en
+`gen/registry.py`. `gen check` falla si el documento no la incluye.

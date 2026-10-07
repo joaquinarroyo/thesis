@@ -396,15 +396,7 @@ menos ---una mejora perceptible---, en el 75\,\% ---una clara--- y en el
   terminó por debajo de cada fracción del tiempo del \emph{baseline} secuencial
   sin compilar.}
 \label{tab:umbrales}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l rrr @{}}
-\toprule
-\textbf{Tiempo del grupo} & \textbf{MPS} & \textbf{Ray} & \textbf{Modelo Unificado} \\
-\midrule
-$\le 90$\,\% del \emph{baseline} & 28 & 28 & 26 \\
-$\le 75$\,\%                     & 22 & 23 & 17 \\
-$\le 50$\,\%                     &  3 &  3 &  7 \\
-\bottomrule
-\end{tabular*}
+\input{src/table_thresholds.tex}
 \end{minipage}
 \end{center}
 
@@ -865,7 +857,7 @@ ese techo. El ahorro de energía es casi enteramente el de haber terminado antes
 \textbf{La excepción son los modelos pequeños}, donde la concurrencia satura el
 dispositivo con trabajo de coordinación. La potencia media relativa queda en
 $0.99$--$1.02\times$ en los medianos y grandes para las tres estrategias, y sólo
-ahí se separa: $1.46\times$ en Ray, $1.25\times$ en MPS y $1.05\times$ en el
+ahí se separa: $1.46\times$ en Ray, $1.25\times$ en MPS y $1.04\times$ en el
 Modelo Unificado. En E09 Ray sostiene $1.68\times$ la potencia del
 \emph{baseline} y MPS $1.56\times$; en E15, $1.51\times$ y $1.47\times$. Ahí la
 potencia extra anula el ahorro de tiempo, y es lo que explica las cuatro
@@ -1280,7 +1272,7 @@ estuviera ocultando.
 El mismo criterio sobre el corte con \texttt{torch.compile}
 ---Figuras~\ref{fig:quality_acc_compile} y~\ref{fig:quality_loss_compile}, en la
 misma escala que sus pares sin compilar--- sostiene la conclusión con más
-holgura: 38 de 39 celdas indistinguibles del ruido en \emph{accuracy} y 37 de 39
+holgura: 38 de 39 celdas indistinguibles del ruido en \emph{accuracy} y 36 de 39
 en pérdida, contra 36 y 34. No es que la compilación mejore la calidad, sino que
 dispersa más al propio \emph{baseline} y con ello sube el umbral de detección; el
 apartamiento tampoco tiene signo ---hay celdas por encima y por debajo en ambas
@@ -1296,8 +1288,8 @@ métricas---, que es lo que distingue el ruido de una degradación.
 \end{figure}
 
 Lo que sí cambia es dónde caen. Sin compilar las celdas detectables se reparten
-entre las tres estrategias; con compilación las tres que quedan son todas del
-Modelo Unificado ---E10 en \emph{accuracy}, E07 y E10 en pérdida---. Es el
+entre las tres estrategias; con compilación las cuatro que quedan son todas del
+Modelo Unificado ---E10 en \emph{accuracy}, E07, E10 y E15 en pérdida---. Es el
 resultado esperable: de las tres estrategias, es la única cuya numérica la
 compilación altera, y es la que aparece. La conclusión vale entonces en las dos
 configuraciones y con el mismo alcance: no se detecta degradación por encima de
@@ -1747,15 +1739,7 @@ estrategia sobre las dos configuraciones de compilación.
 \captionof{table}{Exponente $b$ del ajuste $K^{b}$ en las tres dimensiones, por
   estrategia: cuánto crece cada una con el tamaño del grupo.}
 \label{tab:exponentes}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c c c @{}}
-\toprule
-& \textbf{Tiempo} & \textbf{Energía} & \textbf{Memoria} \\
-\midrule
-MPS & $K^{0.12}$ & $K^{0.05}$ & $K^{0.70}$ \\
-Ray & $K^{0.25}$ & $K^{0.08}$ & $K^{0.57}$ \\
-Modelo Unificado & $K^{0.54}$ & $K^{0.52}$ & $K^{0.19}$ \\
-\bottomrule
-\end{tabular*}
+\input{src/table_exponents.tex}
 \end{minipage}
 \end{center}
 
@@ -1972,8 +1956,8 @@ el grafo, una corrida larga no alcanza (\S\ref{sec:exp:ablation})---.
 competencia. Su pico crece como $K^{0.19}$ mientras MPS y Ray crecen como
 $K^{0.70}$ y $K^{0.57}$ (\S\ref{sec:exp:vram}), y sobre los quince
 experimentos ocupa una mediana de $1.06\times$ el \emph{baseline} contra
-$1.92\times$ y $2.16\times$. Es el ajuste mejor determinado del capítulo y el
-único donde los intervalos separan a las tres estrategias sin solaparse, de
+$1.92\times$ y $2.16\times$. Es el ajuste mejor determinado del capítulo, y
+las diferencias pareadas separan al Modelo Unificado de las otras dos, de
 modo que es también la recomendación más firme. Lo que compra no es velocidad:
 es que el grupo entre entero en el dispositivo en lugar de partirse en tandas,
 y ahí la comparación deja de ser entre tiempos y pasa a ser entre poder correrlo

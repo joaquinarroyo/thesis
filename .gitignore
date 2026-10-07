@@ -40,3 +40,14 @@ paper/revision-anotaciones.md
 # personal permissions and the agent worktrees are not.
 .claude/settings.local.json
 .claude/worktrees/
+
+# Generated figures and tables before `gen promote`: previews, never versioned.
+/preview/
+# The generators' environment and caches.
+/.venv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+*.egg-info/
