@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from gen.artifacts import code_hash
 from gen.campaign import MAIN_GPU, profiles_dir, runs_dir
 from gen.core.plotter import filter_by_gpu, keep_fullest_features
 
@@ -47,10 +48,7 @@ def fingerprint() -> str:
     for path, data in _contents().items():
         digest.update(path.name.encode())
         digest.update(data)
-    package = Path(__file__).resolve().parent.parent
-    for source in sorted(package.rglob("*.py")):
-        digest.update(str(source.relative_to(package)).encode())
-        digest.update(source.read_bytes())
+    digest.update(code_hash().encode())
     return digest.hexdigest()[:16]
 
 

@@ -23,12 +23,11 @@ import json
 import re
 import shutil
 import sys
-import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from gen.artifacts import PREVIEW_DIR, Artifact, Generator, preview_dir
+from gen.artifacts import PREVIEW_DIR, Artifact, Generator, code_hash, preview_dir
 from gen.campaign import REPO_ROOT
 from gen.registry import GENERATORS, HAND_MADE, short_name
 
@@ -87,6 +86,17 @@ def _status(artifact: Artifact) -> str:
     return "same" if _sha(artifact.preview) == _sha(artifact.official) else "changed"
 
 
+def _snapshot(out_dir: Path) -> dict[Path, str]:
+    """Every file below *out_dir* by content, to see what a render wrote.
+
+    By content and not by modification time: a filesystem with one-second
+    timestamps lets a file written right after the render started look older
+    than it."""
+    if not out_dir.exists():
+        return {}
+    return {p: _sha(p) for p in out_dir.rglob("*") if p.is_file()}
+
+
 def render(gen: Generator) -> None:
     """Draw one generator, and hold it to exactly the files it declares.
 
@@ -99,15 +109,16 @@ def render(gen: Generator) -> None:
     for path in declared:
         path.unlink(missing_ok=True)
     print(f"── {short_name(gen)}")
-    started = time.time()
+    before = _snapshot(out_dir)
     gen.render(out_dir)
     missing = [a.name for a in gen.ARTIFACTS if not a.preview.exists()]
     if missing:
         raise SystemExit(f"gen: {short_name(gen)} did not write {', '.join(missing)}")
+    after = _snapshot(out_dir)
     extra = sorted(
         str(path.relative_to(out_dir))
-        for path in out_dir.rglob("*")
-        if path.is_file() and path.stat().st_mtime >= started and path not in declared
+        for path, digest in after.items()
+        if path not in declared and before.get(path) != digest
     )
     if extra:
         raise SystemExit(
@@ -140,7 +151,9 @@ def cmd_preview(args: argparse.Namespace) -> int:
         render(gen)
         for artifact in gen.ARTIFACTS:
             rendered[artifact.name] = {"render": data, "sha256": _sha(artifact.preview)}
-    _write_json(RENDERED, rendered)
+        # After each generator, so a later one failing does not leave these
+        # previews redrawn and unrecorded.
+        _write_json(RENDERED, rendered)
     compile_previews(preview_dir("table"))
     print()
     for gen in chosen:
@@ -190,7 +203,11 @@ def cmd_promote(args: argparse.Namespace) -> int:
     for artifact in chosen:
         artifact.official.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(artifact.preview, artifact.official)
-        after[artifact.name] = {"render": current, "sha256": _sha(artifact.official)}
+        after[artifact.name] = {
+            "render": current,
+            "code": code_hash(),
+            "sha256": _sha(artifact.official),
+        }
         print(f"  promoted {artifact.official.relative_to(REPO_ROOT)}")
     _write_json(MANIFEST, after)
     return 0
@@ -244,6 +261,11 @@ def problems() -> list[str]:
         for name in manifest
         if name not in names
     ]
+    if any(entry.get("code") != code_hash() for entry in manifest.values()):
+        out.append(
+            "the generators changed after the official copies were promoted: "
+            "run `gen preview && gen promote`"
+        )
     renders = {entry.get("render") for entry in manifest.values()}
     if len(renders) > 1:
         out.append(f"the official copies come from {len(renders)} different results")

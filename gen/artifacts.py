@@ -13,6 +13,7 @@ and the family is one module.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
@@ -64,6 +65,21 @@ class Artifact:
             stem.with_suffix(".pdf"),
             stem.with_name(stem.name + STANDALONE + ".tex"),
         )
+
+
+def code_hash() -> str:
+    """A short hash over every generator's source.
+
+    Half of what names a render, and the half ``gen check`` can recompute
+    without the results: an official copy promoted before the code changed is
+    stale even when the data is not.
+    """
+    package = Path(__file__).resolve().parent
+    digest = hashlib.sha256()
+    for source in sorted(package.rglob("*.py")):
+        digest.update(str(source.relative_to(package)).encode())
+        digest.update(source.read_bytes())
+    return digest.hexdigest()[:16]
 
 
 def preview_dir(kind: Kind) -> Path:

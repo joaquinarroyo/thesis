@@ -21,29 +21,25 @@ from gen.campaign import baseline_slug, parallel_slugs
 
 ARTIFACTS = tables("table_thresholds")
 
+#: The experiments the thirty runs per strategy come from: the multi-model
+#: two ran on another card and have no sequential baseline there.
+_E01_E15 = [f"E{i:02d}" for i in range(1, 16)]
+
 #: The fractions of the baseline's time the rows count runs under.
 THRESHOLDS = (0.90, 0.75, 0.50)
 
 
 def ratios() -> pd.DataFrame:
-    """One row per (experiment, strategy, configuration): group time over baseline."""
-    from gen.core.comparison import every_workload
-    from gen.core.plotter import best_scheduler
+    """One row per (experiment, strategy, configuration): group time over baseline.
 
-    data = every_workload()
-    groups = data.groups[data.groups["mode"] != "multi_model"]
-    groups = best_scheduler(groups, chosen_from=groups[~groups["compile"]])
-    means = (
-        groups.groupby(["exp_id", "executor", "compile"])["T_group"]
-        .mean()
-        .reset_index()
-    )
-    base = means[(means["executor"] == baseline_slug()) & ~means["compile"]]
-    parallel = means[means["executor"].isin(parallel_slugs())].copy()
-    parallel["ratio"] = parallel["T_group"] / parallel["exp_id"].map(
-        base.set_index("exp_id")["T_group"]
-    )
-    return parallel
+    The cells and the scheduler rule of the summary tables, so the two cannot
+    drift apart: the time ratio here is the reciprocal of their speedup.
+    """
+    from gen.core.summaries import _one_scheduler, _runs, cells
+
+    per = _one_scheduler(cells(*_runs()))
+    per = per[(per["executor"] != baseline_slug()) & per["exp_id"].isin(_E01_E15)]
+    return per.assign(ratio=1.0 / per["r_time"])
 
 
 def counts() -> dict[float, dict[str, int]]:

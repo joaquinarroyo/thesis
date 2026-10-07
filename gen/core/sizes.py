@@ -42,12 +42,12 @@ _ONE_NUMBER_SPREAD = 1.05
 
 @lru_cache(maxsize=1)
 def all_profiles() -> dict[str, dict[str, dict[str, float]]]:
-    """``ram_profiles.json``, by GPU key. Absent reads as empty, not as an error."""
-    target = profiles_dir() / "ram_profiles.json"
-    if not target.exists():
-        return {}
-    with target.open(encoding="utf-8") as fh:
-        loaded: dict[str, dict[str, dict[str, float]]] = json.load(fh)
+    """``ram_profiles.json``, by GPU key, from the bytes the render was hashed on."""
+    from gen.core.results import _contents
+
+    loaded: dict[str, dict[str, dict[str, float]]] = json.loads(
+        _contents()[profiles_dir() / "ram_profiles.json"]
+    )
     return loaded
 
 

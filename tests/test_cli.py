@@ -324,3 +324,12 @@ def test_a_figure_named_without_its_extension_is_included(repo: Path) -> None:
     chapter = repo / "paper" / "src" / "chapter.tex"
     chapter.write_text(r"\includegraphics{workload/speedup_cv}", encoding="utf-8")
     assert "workload/speedup_cv" in cli.references()
+
+
+def test_official_copies_from_older_generators_are_reported(repo: Path) -> None:
+    """CI has no results to redraw with, but it can tell the code moved on."""
+    _published(repo)
+    manifest = cli._read_json(cli.MANIFEST)
+    manifest["table_hpo"]["code"] = "older"
+    cli._write_json(cli.MANIFEST, manifest)
+    assert any("generators changed" in p for p in cli.problems())
