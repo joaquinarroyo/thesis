@@ -86,12 +86,30 @@ EDP_LEVELS = RATIO_TICKS
 POWER_TICKS = (0.5, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 3.0)
 
 
-def _per_executor(
-    gdf: pd.DataFrame, idf: pd.DataFrame, executors: list[str]
-) -> pd.DataFrame:
-    """Mean time, energy and peak VRAM per (experiment, executor) of one slice."""
+def build_long(compile_: bool) -> pd.DataFrame:
+    """One row per (experiment, executor), every metric relative to its baseline.
+
+    The baseline is each experiment's own sequential run, so the ratios are
+    comparable across workloads that differ by two orders of magnitude in
+    absolute time.
+    """
+
+    baseline = baseline_slug()
+    executors = executor_slugs()
+    data = every_workload()
+    gdf, idf = slice_by_compile(
+        data.groups, data.individual, data.experiments, compile_
+    )
+    gdf = best_scheduler(gdf[gdf["executor"].isin(executors)])
+    idf = idf[idf["executor"].isin(executors)] if not idf.empty else idf
+
+    # Samples per joule per run, averaged like the time: the work a run did is
+    # part of its efficiency, and a scheduler that prunes trials does less.
+    gdf = gdf.assign(samples_per_j=gdf["total_samples"] / gdf["energy_group"])
     metrics = (
-        gdf.groupby(["exp_id", "executor"])[["T_group", "energy_group"]]
+        gdf.groupby(["exp_id", "executor"])[
+            ["T_group", "energy_group", "samples_per_j"]
+        ]
         .mean()
         .reset_index()
     )
@@ -103,39 +121,8 @@ def _per_executor(
         .reset_index()
         .rename(columns={col: "executor"})
     )
-    return metrics.merge(vram, on=["exp_id", "executor"], how="left")
-
-
-def build_long(compile_: bool) -> pd.DataFrame:
-    """One row per (experiment, executor), every metric relative to its baseline.
-
-    The baseline is each experiment's own sequential run *without* compile,
-    for the compiled runs too: the fixed reference the bar figures, the summary
-    tables and the thresholds divide by. Divided by the compiled baseline
-    instead, a compiled run looks better wherever compiling slows the
-    sequential run down. Ray runs on the scheduler fastest without compile,
-    kept for both configurations, as in the bar figures.
-    """
-
-    baseline = baseline_slug()
-    executors = executor_slugs()
-    data = every_workload()
-
-    def sliced(compiled: bool) -> tuple[pd.DataFrame, pd.DataFrame]:
-        gdf, idf = slice_by_compile(
-            data.groups, data.individual, data.experiments, compiled
-        )
-        gdf = gdf[gdf["executor"].isin(executors)]
-        idf = idf[idf["executor"].isin(executors)] if not idf.empty else idf
-        return gdf, idf
-
-    plain, plain_jobs = sliced(False)
-    gdf, idf = sliced(compile_)
-    gdf = best_scheduler(gdf, chosen_from=plain)
-
-    df = _per_executor(gdf, idf, executors)
-    reference = _per_executor(best_scheduler(plain), plain_jobs, executors)
-    base = reference[reference["executor"] == baseline].set_index("exp_id")
+    df = metrics.merge(vram, on=["exp_id", "executor"], how="left")
+    base = df[df["executor"] == baseline].set_index("exp_id")
     df = df[df["exp_id"].isin(base.index)].copy()
     df["t_rel"] = [
         t / base.loc[e, "T_group"] for e, t in zip(df["exp_id"], df["T_group"])
@@ -161,8 +148,14 @@ def build_long(compile_: bool) -> pd.DataFrame:
     # K^0.61" is a sentence about speedup, not about 1/speedup.
     df["s_rel"] = 1.0 / df["t_rel"]
     # Efficiency rather than consumption, so that the law reads the way its two
-    # siblings do: more is better, and the exponent is what K buys.
-    df["f_rel"] = 1.0 / df["e_rel"]
+    # siblings do: more is better, and the exponent is what K buys. Samples per
+    # joule and not the reciprocal of the energy, as in the efficiency bars: a
+    # scheduler that prunes spends less energy because it trains less, and
+    # that is not efficiency.
+    df["f_rel"] = [
+        f / base.loc[e, "samples_per_j"]
+        for e, f in zip(df["exp_id"], df["samples_per_j"])
+    ]
     # How many jobs the group had, as the runs recorded it. The registry says
     # what the experiment is *today*: editing a committee size would relabel
     # the x axis of a law fitted over runs that never used that size. The
