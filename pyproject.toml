@@ -12,6 +12,7 @@ dependencies = [
     "numpy==2.4.2",
     "pandas==3.0.1",
     "pillow==12.1.1",
+    "scipy==1.18.1",
     "adjustText==1.3.0",
 ]
 
@@ -55,7 +56,7 @@ warn_unreachable = true
 # Neither ships annotations. pandas-stubs exists, but types every frame
 # operation as a union that the drawing code would have to narrow at each step,
 # for no check that the pixel comparison does not already make.
-module = ["pandas", "pandas.*", "adjustText", "adjustText.*"]
+module = ["pandas", "pandas.*", "adjustText", "adjustText.*", "scipy", "scipy.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

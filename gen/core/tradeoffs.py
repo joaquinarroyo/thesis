@@ -29,6 +29,7 @@ switching phenomenon a performance profile against the best solver has.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from typing import Any, Literal
@@ -39,6 +40,7 @@ import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.lines import Line2D
 from matplotlib.ticker import NullFormatter
+from scipy import stats
 
 from gen.campaign import CATALOGUE, baseline_slug, executor_slugs, job_count
 from gen.core.comparison import every_workload
@@ -79,23 +81,10 @@ EDP_LEVELS = RATIO_TICKS
 POWER_TICKS = (0.5, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 3.0)
 
 
-def build_long(compile_: bool) -> pd.DataFrame:
-    """One row per (experiment, executor), every metric relative to its baseline.
-
-    The baseline is each experiment's own sequential run, so the ratios are
-    comparable across workloads that differ by two orders of magnitude in
-    absolute time.
-    """
-
-    baseline = baseline_slug()
-    executors = executor_slugs()
-    data = every_workload()
-    gdf, idf = slice_by_compile(
-        data.groups, data.individual, data.experiments, compile_
-    )
-    gdf = best_scheduler(gdf[gdf["executor"].isin(executors)])
-    idf = idf[idf["executor"].isin(executors)] if not idf.empty else idf
-
+def _per_executor(
+    gdf: pd.DataFrame, idf: pd.DataFrame, executors: list[str]
+) -> pd.DataFrame:
+    """Mean time, energy and peak VRAM per (experiment, executor) of one slice."""
     metrics = (
         gdf.groupby(["exp_id", "executor"])[["T_group", "energy_group"]]
         .mean()
@@ -109,8 +98,39 @@ def build_long(compile_: bool) -> pd.DataFrame:
         .reset_index()
         .rename(columns={col: "executor"})
     )
-    df = metrics.merge(vram, on=["exp_id", "executor"], how="left")
-    base = df[df["executor"] == baseline].set_index("exp_id")
+    return metrics.merge(vram, on=["exp_id", "executor"], how="left")
+
+
+def build_long(compile_: bool) -> pd.DataFrame:
+    """One row per (experiment, executor), every metric relative to its baseline.
+
+    The baseline is each experiment's own sequential run *without* compile,
+    for the compiled runs too: the fixed reference the bar figures, the summary
+    tables and the thresholds divide by. Divided by the compiled baseline
+    instead, a compiled run looks better wherever compiling slows the
+    sequential run down. Ray runs on the scheduler fastest without compile,
+    kept for both configurations, as in the bar figures.
+    """
+
+    baseline = baseline_slug()
+    executors = executor_slugs()
+    data = every_workload()
+
+    def sliced(compiled: bool) -> tuple[pd.DataFrame, pd.DataFrame]:
+        gdf, idf = slice_by_compile(
+            data.groups, data.individual, data.experiments, compiled
+        )
+        gdf = gdf[gdf["executor"].isin(executors)]
+        idf = idf[idf["executor"].isin(executors)] if not idf.empty else idf
+        return gdf, idf
+
+    plain, plain_jobs = sliced(False)
+    gdf, idf = sliced(compile_)
+    gdf = best_scheduler(gdf, chosen_from=plain)
+
+    df = _per_executor(gdf, idf, executors)
+    reference = _per_executor(best_scheduler(plain), plain_jobs, executors)
+    base = reference[reference["executor"] == baseline].set_index("exp_id")
     df = df[df["exp_id"].isin(base.index)].copy()
     df["t_rel"] = [
         t / base.loc[e, "T_group"] for e, t in zip(df["exp_id"], df["T_group"])
@@ -341,18 +361,79 @@ def fit_law(grp: pd.DataFrame, col: str) -> tuple[float, float] | None:
     return float(slope), float(intercept)
 
 
-def exponents() -> dict[str, dict[str, float]]:
-    """``{dimension: {executor: b}}`` for the three laws the figures draw."""
+@dataclass(frozen=True)
+class Slope:
+    """A fitted exponent with its 95 % interval."""
+
+    value: float
+    low: float
+    high: float
+    r2: float = float("nan")
+
+
+def _slope(x: Any, y: Any) -> Slope:
+    fit = stats.linregress(x, y)
+    half = stats.t.ppf(0.975, len(x) - 2) * fit.stderr
+    return Slope(
+        float(fit.slope),
+        float(fit.slope - half),
+        float(fit.slope + half),
+        float(fit.rvalue**2),
+    )
+
+
+#: The pairs the text orders, each read as "the first scales better".
+PAIRS = (("unified_model", "ray"), ("unified_model", "mp"), ("ray", "mp"))
+
+
+@dataclass(frozen=True)
+class LawFit:
+    """One dimension's law: each strategy's exponent, and how they compare.
+
+    ``slopes`` are fitted over every run, both configurations: thirty points per
+    strategy. ``paired`` is the difference between two strategies' exponents,
+    fitted on the same experiments so that model, dataset and length cancel:
+    one point per experiment, its two configurations averaged, since counting
+    them as two would duplicate each experiment and overstate the precision.
+    """
+
+    slopes: dict[str, Slope]
+    paired: dict[tuple[str, str], Slope]
+
+
+def law_fits() -> dict[str, LawFit]:
+    """The three laws the figures draw, with what the text says about them."""
     both, _ = _both()
-    out: dict[str, dict[str, float]] = {}
+    out: dict[str, LawFit] = {}
     for dimension, (col, *_rest) in _LAWS.items():
         sub = law_rows(both, col)
-        out[dimension] = {
-            str(exc): fit[0]
+        slopes = {
+            str(exc): _slope(np.log(grp["k"]), np.log(grp[col]))
             for exc, grp in sub.groupby("executor")
-            if (fit := fit_law(grp, col)) is not None
+            if fit_law(grp, col) is not None
         }
+        per_exp = (
+            sub.assign(log=np.log(sub[col]))
+            .groupby(["exp_id", "executor"])
+            .agg(log=("log", "mean"), k=("k", "first"))
+        )
+        paired: dict[tuple[str, str], Slope] = {}
+        for first, second in PAIRS:
+            a = per_exp.xs(first, level="executor")
+            b = per_exp.xs(second, level="executor")
+            common = a.index.intersection(b.index)
+            gap = a.loc[common, "log"] - b.loc[common, "log"]
+            paired[(first, second)] = _slope(np.log(a.loc[common, "k"]), gap)
+        out[dimension] = LawFit(slopes, paired)
     return out
+
+
+def exponents() -> dict[str, dict[str, float]]:
+    """``{dimension: {executor: b}}`` for the three laws the figures draw."""
+    return {
+        dimension: {exc: slope.value for exc, slope in law.slopes.items()}
+        for dimension, law in law_fits().items()
+    }
 
 
 def plot_vram_law(
