@@ -857,7 +857,7 @@ ese techo. El ahorro de energía es casi enteramente el de haber terminado antes
 \textbf{La excepción son los modelos pequeños}, donde la concurrencia satura el
 dispositivo con trabajo de coordinación. La potencia media relativa queda en
 $0.99$--$1.02\times$ en los medianos y grandes para las tres estrategias, y sólo
-ahí se separa: $1.46\times$ en Ray, $1.25\times$ en MPS y $1.05\times$ en el
+ahí se separa: $1.46\times$ en Ray, $1.25\times$ en MPS y $1.04\times$ en el
 Modelo Unificado. En E09 Ray sostiene $1.68\times$ la potencia del
 \emph{baseline} y MPS $1.56\times$; en E15, $1.51\times$ y $1.47\times$. Ahí la
 potencia extra anula el ahorro de tiempo, y es lo que explica las cuatro
@@ -1956,8 +1956,8 @@ el grafo, una corrida larga no alcanza (\S\ref{sec:exp:ablation})---.
 competencia. Su pico crece como $K^{0.19}$ mientras MPS y Ray crecen como
 $K^{0.70}$ y $K^{0.57}$ (\S\ref{sec:exp:vram}), y sobre los quince
 experimentos ocupa una mediana de $1.06\times$ el \emph{baseline} contra
-$1.92\times$ y $2.16\times$. Es el ajuste mejor determinado del capítulo y el
-único donde los intervalos separan a las tres estrategias sin solaparse, de
+$1.92\times$ y $2.16\times$. Es el ajuste mejor determinado del capítulo, y
+las diferencias pareadas separan al Modelo Unificado de las otras dos, de
 modo que es también la recomendación más firme. Lo que compra no es velocidad:
 es que el grupo entre entero en el dispositivo en lugar de partirse en tandas,
 y ahí la comparación deja de ser entre tiempos y pasa a ser entre poder correrlo
