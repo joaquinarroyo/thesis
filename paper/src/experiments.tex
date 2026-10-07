@@ -1272,7 +1272,7 @@ estuviera ocultando.
 El mismo criterio sobre el corte con \texttt{torch.compile}
 ---Figuras~\ref{fig:quality_acc_compile} y~\ref{fig:quality_loss_compile}, en la
 misma escala que sus pares sin compilar--- sostiene la conclusión con más
-holgura: 38 de 39 celdas indistinguibles del ruido en \emph{accuracy} y 37 de 39
+holgura: 38 de 39 celdas indistinguibles del ruido en \emph{accuracy} y 36 de 39
 en pérdida, contra 36 y 34. No es que la compilación mejore la calidad, sino que
 dispersa más al propio \emph{baseline} y con ello sube el umbral de detección; el
 apartamiento tampoco tiene signo ---hay celdas por encima y por debajo en ambas
@@ -1288,8 +1288,8 @@ métricas---, que es lo que distingue el ruido de una degradación.
 \end{figure}
 
 Lo que sí cambia es dónde caen. Sin compilar las celdas detectables se reparten
-entre las tres estrategias; con compilación las tres que quedan son todas del
-Modelo Unificado ---E10 en \emph{accuracy}, E07 y E10 en pérdida---. Es el
+entre las tres estrategias; con compilación las cuatro que quedan son todas del
+Modelo Unificado ---E10 en \emph{accuracy}, E07, E10 y E15 en pérdida---. Es el
 resultado esperable: de las tres estrategias, es la única cuya numérica la
 compilación altera, y es la que aparece. La conclusión vale entonces en las dos
 configuraciones y con el mismo alcance: no se detecta degradación por encima de

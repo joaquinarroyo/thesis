@@ -116,14 +116,27 @@ def _csv_metrics(
     return accs, losses
 
 
+def _best_trial(individual: pd.DataFrame, group_id: str) -> tuple[float, float]:
+    """Accuracy and loss of a search's best trial: the one with the highest
+    accuracy, as the pruning-cost table picks it. Both come from that one
+    trial, because the result of a search is a configuration, and the lowest
+    loss of the search may belong to another one."""
+    rows = individual[individual["group_id"] == group_id].dropna(
+        subset=["final_val_acc"]
+    )
+    best = rows.loc[rows["final_val_acc"].astype(float).idxmax()]
+    loss = best.get("final_val_loss", float("nan"))
+    return float(best["final_val_acc"]), float(loss)
+
+
 def collect(
     groups: pd.DataFrame,
     individual: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """One row per (experiment, executor, run) with the run's quality score.
 
-    HPO keeps the best trial; everything else averages its jobs. See module
-    docstring for why.
+    HPO keeps its best trial, accuracy and loss both from it; everything else
+    averages its jobs. See module docstring for why.
     """
     individual = pd.DataFrame() if individual is None else individual
     rows = []
@@ -131,18 +144,17 @@ def collect(
         accs, losses = _csv_metrics(individual, r.group_id)
         if not accs:
             continue
-        pick = max if r.mode == "hpo" else mean
+        if r.mode == "hpo":
+            acc, loss = _best_trial(individual, r.group_id)
+        else:
+            acc, loss = mean(accs), (mean(losses) if losses else float("nan"))
         rows.append(
             {
                 "exp_id": r.exp_id,
                 "executor": r.executor,
                 "mode": r.mode,
-                "acc": pick(accs),
-                # The loss of the best trial is not the best loss, so it is
-                # taken from the same aggregation to stay consistent.
-                "loss": min(losses)
-                if r.mode == "hpo" and losses
-                else (mean(losses) if losses else float("nan")),
+                "acc": acc,
+                "loss": loss,
             }
         )
     return pd.DataFrame(rows)

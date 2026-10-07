@@ -86,10 +86,22 @@ def test_hpo_runs_keep_the_best_trial() -> None:
     assert seq["acc"] == pytest.approx(0.90)  # max, not mean
 
 
-def test_hpo_loss_is_the_minimum() -> None:
-    out = collect(_groups("hpo"), _individual())
+def test_hpo_loss_is_the_best_trials_own() -> None:
+    """The best trial is the most accurate one, and its loss is reported even
+    when another trial of the search reached a lower one — E13's sequential
+    run has 0.4831 at 1.5157 against 0.4796 at 1.4817. Pairing the best
+    accuracy with the best loss would describe a configuration nobody ran."""
+    individual = pd.DataFrame(
+        {
+            "group_id": ["g1", "g1", "g2", "g2"],
+            "final_val_acc": [0.4831, 0.4796, 0.70, 0.60],
+            "final_val_loss": [1.5157, 1.4817, 0.50, 0.40],
+        }
+    )
+    out = collect(_groups("hpo"), individual)
     seq = out[out.executor == "seq"].iloc[0]
-    assert seq["loss"] == pytest.approx(0.10)
+    assert seq["acc"] == pytest.approx(0.4831)
+    assert seq["loss"] == pytest.approx(1.5157)
 
 
 def test_groups_without_metrics_are_skipped() -> None:
