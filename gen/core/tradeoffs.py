@@ -42,7 +42,13 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import NullFormatter
 from scipy import stats
 
-from gen.campaign import CATALOGUE, baseline_slug, executor_slugs, job_count
+from gen.campaign import (
+    CATALOGUE,
+    MAIN_GPU,
+    baseline_slug,
+    executor_slugs,
+    job_count,
+)
 from gen.core.comparison import every_workload
 from gen.core.plotter import (
     EXECUTOR_COLORS,
@@ -57,7 +63,6 @@ from gen.core.plotter import (
     build_vram_df,
     compile_slices,
     exp_sizes,
-    extract_gpu_name,
     faceted_scatter,
     fit_labels,
     keys_above,
@@ -744,7 +749,8 @@ def _both() -> tuple[pd.DataFrame, str | None]:
     slices = [build_long(compile_) for compile_ in compile_slices(raw)]
     drawn = [frame for frame in slices if not frame.empty]
     both = pd.concat(drawn, ignore_index=True) if drawn else pd.DataFrame()
-    return both, extract_gpu_name(raw)
+    # The card the runs were filtered to, not the commonest one in the file.
+    return both, MAIN_GPU
 
 
 def power_time(out_dir: Path) -> None:
