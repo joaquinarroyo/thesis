@@ -183,7 +183,7 @@ def test_the_categories_are_the_experiments_on_the_horizontal_axis() -> None:
 
 def test_every_bar_starts_at_zero_and_stands_up() -> None:
     """A bar is a length measured from zero, which is why the axis is linear
-    and why they are not lying down. See *Bar grammar* in ``figs/plotter.py``."""
+    and why they are not lying down. See *Bar grammar* in ``gen/core/plotter.py``."""
     fig, ax = _drawn(_grid(4), _exps(4))
     assert ax.get_yscale() == "linear"
     bars = _bars(ax)

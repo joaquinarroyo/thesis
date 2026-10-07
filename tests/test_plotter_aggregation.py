@@ -223,7 +223,7 @@ def test_extract_gpu_name_returns_the_single_gpu_present() -> None:
 
 def test_extract_gpu_name_takes_the_majority_when_mixed() -> None:
     """It labels a figure, so it reports the dominant card rather than giving up.
-    Mixing GPUs in one figure is prevented upstream by the --gpu filter."""
+    Mixing GPUs in one figure is prevented upstream: every study filters to its card."""
     df = _groups()
     df.loc[0, "gpu_name"] = "NVIDIA L4"
     assert extract_gpu_name(df) == "Tesla T4"  # 3 of 4 rows

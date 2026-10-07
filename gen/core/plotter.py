@@ -311,9 +311,9 @@ def filter_by_gpu(df: pd.DataFrame, gpu_filter: str | None) -> pd.DataFrame:
         )
     out = df[df["gpu_name"] == gpu_filter].copy()
     if out.empty:
-        disponibles = sorted(df["gpu_name"].dropna().unique())
+        available = sorted(df["gpu_name"].dropna().unique())
         raise ValueError(
-            f"Ninguna fila con gpu_name == {gpu_filter!r}. Disponibles: {disponibles}"
+            f"No row has gpu_name == {gpu_filter!r}. Available: {available}"
         )
     return out
 

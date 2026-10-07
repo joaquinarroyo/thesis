@@ -9,10 +9,10 @@ A TARGET is a generator (``plots.speedup``), an artifact (``workload/speedup_cv`
 or a kind (``plots``, ``tables``). No target means every one.
 
 ``promote`` records in ``gen/promoted.json`` the hash of each file and of the
-results it was drawn from. Official copies drawn from two different sets of
-results — figures from one campaign state, numbers in the text from another —
-are what this exists to stop, so ``check`` fails on them and ``promote``
-refuses to create them.
+render it came from: the results and the generators' code together. Official
+copies from two renders — figures from one campaign state or one calculation,
+numbers in the text from another — are what this exists to stop, so ``check``
+fails on them and ``promote`` refuses to create them.
 """
 
 from __future__ import annotations
@@ -139,7 +139,7 @@ def cmd_preview(args: argparse.Namespace) -> int:
     for gen in chosen:
         render(gen)
         for artifact in gen.ARTIFACTS:
-            rendered[artifact.name] = data
+            rendered[artifact.name] = {"render": data, "sha256": _sha(artifact.preview)}
     _write_json(RENDERED, rendered)
     compile_previews(preview_dir("table"))
     print()
@@ -153,51 +153,72 @@ def cmd_promote(args: argparse.Namespace) -> int:
     from gen.core.results import fingerprint
 
     rendered = _read_json(RENDERED)
-    manifest = _read_json(MANIFEST)
     current = fingerprint()
     chosen = [a for gen in select(args.targets) for a in gen.ARTIFACTS]
     if not args.targets:
         chosen = [a for a in chosen if a.preview.exists()]
+    # Everything is checked before anything is copied, so a refusal leaves
+    # the official copies and the manifest as they were.
     for artifact in chosen:
-        if rendered.get(artifact.name) != current:
+        entry = rendered.get(artifact.name, {})
+        if not artifact.preview.exists():
+            raise SystemExit(f"gen: {artifact.name} has no preview. Run `gen preview`.")
+        if entry.get("render") != current:
             raise SystemExit(
                 f"gen: the preview of {artifact.name} was not drawn from the "
-                f"current results. Run `gen preview` first."
+                f"current results and code. Run `gen preview` first."
             )
-    after = dict(manifest)
+        if entry.get("sha256") != _sha(artifact.preview):
+            raise SystemExit(
+                f"gen: the preview of {artifact.name} changed after it was drawn."
+            )
+    # An artifact no generator writes any more has no official copy to keep in
+    # step, so its entry goes rather than holding every later render back.
+    registered = {a.name for a in artifacts()}
+    after = {n: e for n, e in _read_json(MANIFEST).items() if n in registered}
     for artifact in chosen:
-        after[artifact.name] = {"data": current}
-    mixed = {entry["data"] for entry in after.values()}
-    if len(mixed) > 1:
-        stale = sorted(n for n, e in after.items() if e["data"] != current)
+        after[artifact.name] = {"render": current}
+    if len({entry["render"] for entry in after.values()}) > 1:
+        stale = sorted(n for n, e in after.items() if e["render"] != current)
         raise SystemExit(
-            "gen: the results changed since the official copies were promoted, "
-            "and promoting only part of them would mix two renders. Preview and "
-            "promote every one of them together: `gen preview && gen promote`.\n"
-            f"  still from the old results: {', '.join(stale)}"
+            "gen: the results or the generators changed since the official copies "
+            "were promoted, and promoting only part of them would mix two renders. "
+            "Preview and promote every one of them together: "
+            "`gen preview && gen promote`.\n"
+            f"  still from the old render: {', '.join(stale)}"
         )
     for artifact in chosen:
         artifact.official.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(artifact.preview, artifact.official)
-        after[artifact.name] = {"data": current, "sha256": _sha(artifact.official)}
+        after[artifact.name] = {"render": current, "sha256": _sha(artifact.official)}
         print(f"  promoted {artifact.official.relative_to(REPO_ROOT)}")
     _write_json(MANIFEST, after)
     return 0
 
 
-_REFERENCE = re.compile(r"\\(?:includegraphics(?:\[[^]]*\])?|input)\{(?P<path>[^}]+)\}")
+_REFERENCE = re.compile(
+    r"\\(?P<command>includegraphics|input)(?:\[[^]]*\])?\{(?P<path>[^}]+)\}"
+)
+#: A ``%`` that starts a comment: not escaped as ``\\%``.
+_COMMENT = re.compile(r"(?<!\\)%.*")
 
 
 def references() -> set[str]:
-    """Every figure and generated table the document includes, as artifact names."""
+    """Every figure and generated table the document includes, as artifact names.
+
+    Commented-out lines do not count: a figure dropped with ``%`` is a figure
+    the document no longer shows. A figure may be named with or without its
+    extension, as LaTeX accepts both.
+    """
     found: set[str] = set()
     for tex in PAPER_DIR.rglob("*.tex"):
-        for match in _REFERENCE.finditer(tex.read_text(encoding="utf-8")):
-            path = match["path"]
-            if path.endswith(".png"):
-                found.add(path.removesuffix(".png"))
-            elif Path(path).name.startswith("table_"):
-                found.add(Path(path).stem)
+        text = _COMMENT.sub("", tex.read_text(encoding="utf-8"))
+        for match in _REFERENCE.finditer(text):
+            path = Path(match["path"])
+            if match["command"] == "includegraphics":
+                found.add(str(path.with_suffix("")) if path.suffix else str(path))
+            elif path.name.startswith("table_"):
+                found.add(path.stem)
     return found
 
 
@@ -223,7 +244,7 @@ def problems() -> list[str]:
         for name in manifest
         if name not in names
     ]
-    renders = {entry.get("data") for entry in manifest.values()}
+    renders = {entry.get("render") for entry in manifest.values()}
     if len(renders) > 1:
         out.append(f"the official copies come from {len(renders)} different results")
     used = references()

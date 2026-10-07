@@ -22,7 +22,7 @@ Basado en *"Small Guide to Making Nice Tables"* de Markus Püschel (CMU) y el pa
 1. **Sin líneas verticales** — nunca usar `|` en el especificador de columnas.
 2. **Solo 3 líneas horizontales**: `\toprule`, `\midrule`, `\bottomrule`. Nada más.
 3. **Sin dobles líneas horizontales**.
-4. **Espacio entre filas**: usar `\renewcommand{\arraystretch}{1.3}`.
+4. **Espacio entre filas**: usar `\renewcommand{\arraystretch}{1.2}`; 1.1 en las tablas de página completa (ver `AGENTS.md`, punto 4).
 5. **Sin padding en los bordes**: usar `@{}` al inicio y fin del especificador.
 6. **Alinear texto a la izquierda**, números a la derecha.
 
@@ -60,7 +60,7 @@ Grupo B  & 0.36 & 0.71 \\
 
 ```latex
 \usepackage{booktabs}
-\renewcommand{\arraystretch}{1.3}
+\renewcommand{\arraystretch}{1.2}
 ```
 
 ---
@@ -81,7 +81,7 @@ Grupo B  & 0.36 & 0.71 \\
 ```latex
 \begin{table}[ht]
     \centering
-    \renewcommand{\arraystretch}{1.3}
+    \renewcommand{\arraystretch}{1.2}
     \begin{tabular}{@{}lrr@{}}
         \toprule
         Método       & Tiempo (ms) & Precisión (\%) \\
@@ -138,7 +138,7 @@ Cuando el usuario tenga una tabla existente, seguir estos pasos:
 2. **Eliminar** todos los `|` del especificador y todos los `\hline`.
 3. **Reemplazar** con `\toprule`, `\midrule`, `\bottomrule`.
 4. **Agregar** `@{}` en los extremos del especificador.
-5. **Agregar** `\renewcommand{\arraystretch}{1.3}` antes del entorno.
+5. **Agregar** `\renewcommand{\arraystretch}{1.2}` antes del entorno.
 6. **Ajustar** alineación de columnas según el tipo de dato.
 
 ### Ejemplo antes/después
@@ -158,7 +158,7 @@ Optimizado & 48 & 83.0 \\
 
 **Después (lindo):**
 ```latex
-\renewcommand{\arraystretch}{1.3}
+\renewcommand{\arraystretch}{1.2}
 \begin{tabular}{@{}lrr@{}}
     \toprule
     Método     & Tiempo (ms) & Precisión (\%) \\
@@ -255,7 +255,7 @@ Para destacar el mejor resultado sin depender del color:
 
 - [ ] Sin líneas verticales (`|`)
 - [ ] Solo `\toprule`, `\midrule`, `\bottomrule`
-- [ ] `\renewcommand{\arraystretch}{1.3}` activo
+- [ ] `\renewcommand{\arraystretch}{1.2}` activo
 - [ ] Bordes sin padding (`@{}`)
 - [ ] Números alineados a la derecha
 - [ ] Caption encima con `\label`

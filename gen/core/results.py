@@ -37,11 +37,20 @@ def _contents() -> dict[Path, bytes]:
 
 @cache
 def fingerprint() -> str:
-    """A short hash over every input, so two renders can say whether they agree."""
+    """A short hash over every input and every generator, which names a render.
+
+    Two previews drawn from the same results by different code are two
+    renders: a change in how a ratio is divided changes the figure as surely
+    as a change in the data does.
+    """
     digest = hashlib.sha256()
     for path, data in _contents().items():
         digest.update(path.name.encode())
         digest.update(data)
+    package = Path(__file__).resolve().parent.parent
+    for source in sorted(package.rglob("*.py")):
+        digest.update(str(source.relative_to(package)).encode())
+        digest.update(source.read_bytes())
     return digest.hexdigest()[:16]
 
 
@@ -64,7 +73,8 @@ def main_runs() -> Results:
     of every rung the ablation left in the results.
     """
     raw = results()
-    groups, kept = keep_fullest_features(
-        filter_by_gpu(raw.groups, MAIN_GPU), raw.individual
-    )
-    return Results(groups, raw.individual if kept is None else kept)
+    groups, _ = keep_fullest_features(filter_by_gpu(raw.groups, MAIN_GPU))
+    # The jobs of exactly those groups, so a job from another card or another
+    # rung cannot ride along whatever the filter above found to keep.
+    individual = raw.individual[raw.individual["group_id"].isin(groups["group_id"])]
+    return Results(groups, individual)

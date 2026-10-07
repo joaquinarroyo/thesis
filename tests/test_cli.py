@@ -170,6 +170,36 @@ def test_a_preview_from_other_results_is_not_promoted(
         _run("promote")
 
 
+def test_a_preview_edited_after_it_was_drawn_is_not_promoted(repo: Path) -> None:
+    assert _run("preview") == 0
+    (repo / "preview" / "tables" / "table_hpo.tex").write_text("tweaked")
+    with pytest.raises(SystemExit, match="changed after it was drawn"):
+        _run("promote")
+
+
+def test_a_missing_preview_is_refused_before_anything_is_copied(repo: Path) -> None:
+    """Copying the first artifacts and failing on the last would leave official
+    copies the manifest does not record."""
+    assert _run("preview") == 0
+    (repo / "preview" / "tables" / "table_hpo.tex").unlink()
+    with pytest.raises(SystemExit, match="table_hpo has no preview"):
+        _run("promote", "plots", "tables")
+    assert not (repo / "figs").exists()
+
+
+def test_a_retired_artifact_does_not_hold_a_new_render_back(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _published(repo)
+    manifest = cli._read_json(cli.MANIFEST)
+    manifest["workload/speedup_old"] = {"render": "data-1", "sha256": "x"}
+    cli._write_json(cli.MANIFEST, manifest)
+    monkeypatch.setattr(gen.core.results, "fingerprint", lambda: "data-2")
+    _published(repo)
+    assert "workload/speedup_old" not in cli._read_json(cli.MANIFEST)
+    assert cli.problems() == []
+
+
 def test_promoting_part_of_a_new_render_is_refused(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -219,7 +249,7 @@ def test_official_copies_from_two_renders_are_reported(repo: Path) -> None:
     """A manifest edited around ``promote``'s refusal still fails the check."""
     _published(repo)
     manifest = cli._read_json(cli.MANIFEST)
-    manifest["table_hpo"]["data"] = "data-0"
+    manifest["table_hpo"]["render"] = "data-0"
     cli._write_json(cli.MANIFEST, manifest)
     assert any("2 different results" in p for p in cli.problems())
 
@@ -262,3 +292,35 @@ def test_references_read_figures_and_generated_tables_only(repo: Path) -> None:
         "workload/speedup_cv",
         "table_hpo",
     }
+
+
+# ── references ───────────────────────────────────────────────────────────────
+
+
+def test_a_commented_out_figure_is_not_included(repo: Path) -> None:
+    """Dropping a figure with ``%`` drops it from the document."""
+    _published(repo)
+    chapter = repo / "paper" / "src" / "chapter.tex"
+    chapter.write_text(
+        DOCUMENT.replace(
+            r"\includegraphics{workload/speedup_cv.png}",
+            r"% \includegraphics{workload/speedup_cv.png}",
+        ),
+        encoding="utf-8",
+    )
+    assert "workload/speedup_cv" not in cli.references()
+    assert any("speedup_cv" in p and "never includes" in p for p in cli.problems())
+
+
+def test_an_escaped_percent_is_not_a_comment(repo: Path) -> None:
+    chapter = repo / "paper" / "src" / "chapter.tex"
+    chapter.write_text(
+        r"50\,\% \includegraphics{workload/speedup_cv.png}", encoding="utf-8"
+    )
+    assert "workload/speedup_cv" in cli.references()
+
+
+def test_a_figure_named_without_its_extension_is_included(repo: Path) -> None:
+    chapter = repo / "paper" / "src" / "chapter.tex"
+    chapter.write_text(r"\includegraphics{workload/speedup_cv}", encoding="utf-8")
+    assert "workload/speedup_cv" in cli.references()

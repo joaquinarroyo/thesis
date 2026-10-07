@@ -382,10 +382,10 @@ def generate(out_dir: Path) -> None:
         if mdes:
             mdes.sort()
             print(
-                f"    [mde] compile={compiled}: mínima diferencia detectable "
-                f"mediana {mdes[len(mdes) // 2]:.2f} pp, "
-                f"rango [{mdes[0]:.2f}, {mdes[-1]:.2f}] "
-                f"({len(mdes)} celdas)"
+                f"    [mde] compile={compiled}: minimum detectable difference "
+                f"median {mdes[len(mdes) // 2]:.2f} pp, "
+                f"range [{mdes[0]:.2f}, {mdes[-1]:.2f}] "
+                f"({len(mdes)} cells)"
             )
 
     for metric, ylabel_key, stem in (

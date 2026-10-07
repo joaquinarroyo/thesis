@@ -185,14 +185,14 @@ _TRUNK_SHADES: tuple[str, ...] = ("#AAAAAA", "#555555")
 # clear of the executor palette the same way. Past the fourth they wrap, and
 # two branches share a hue — visible, but the positions still separate them.
 _BRANCH_SHADES: tuple[tuple[str, ...], ...] = (
-    # Las dos que la tesina dibuja van planas: un solo tono por rama. El
-    # terminal dejó de marcarse aparte en su TikZ —el tono oscuro decía dos
-    # veces lo que el relleno y la posición ya dicen— y una rampa acá volvía a
-    # separarlo, que es lo que descalzaba las dos figuras.
+    # The two the thesis draws are flat: one shade per branch. Its TikZ
+    # stopped marking the terminal rung apart —the dark shade said twice what
+    # the fill and the position already say— and a ramp here set it apart
+    # again, which is what put the two figures out of step.
     ("#7373FF", "#7373FF"),  # blue!55
     ("#008000", "#008000"),  # green!50!black
-    # Las que no tienen contraparte en el documento conservan la rampa: sin un
-    # TikZ al lado, el degradé es lo único que ordena los peldaños.
+    # The ones with no counterpart in the document keep the ramp: with no TikZ
+    # beside them, the gradient is the only thing that orders the rungs.
     ("#B07AA1", "#6B4166"),  # mauve
     ("#5FA8A0", "#2E5F59"),  # teal
 )
@@ -1033,15 +1033,14 @@ def gen_sweep_table(
         r"\midrule",
     ]
 
-    # Las filas van en orden de familia ---heterogéneos primero, después los
-    # que comparten arquitectura pero no forma, después los que comparten las
-    # dos--- pero sin rotularlo: el documento que imprime esta tabla no define
-    # esas tres clases en ningún lado, y un encabezado que nombra una taxonomía
-    # que el lector no tiene deja tres grupos sin explicar. El texto que
-    # acompaña a la tabla ya recorre los experimentos y dice qué aporta cada
-    # uno.
-    # Las familias se siguen calculando porque el pie de la vista previa las
-    # nombra, pero ya no ordenan ni parten las filas.
+    # The rows go in family order —heterogeneous first, then the ones that
+    # share the architecture but not the shape, then the ones that share
+    # both— but unlabelled: the document that prints this table defines those
+    # three classes nowhere, and a heading naming a taxonomy the reader does
+    # not have leaves three groups unexplained. The text beside the table
+    # already walks the experiments and says what each contributes.
+    # The families are still computed because the preview's caption names
+    # them, but they no longer order or split the rows.
     groups = _families(exps, reg)
 
     for e_idx, exp in enumerate(exps):
@@ -1084,10 +1083,10 @@ def gen_sweep_table(
                 )
             body.append(row)
 
-        # Un experimento se separa del siguiente con aire y nada más: la regla
-        # que dividía las familias era el otro miembro del encabezado que
-        # salió, y sin nombre deja tres bloques sin explicar en lugar de tres
-        # encabezados sin explicar.
+        # One experiment is set apart from the next with space and nothing
+        # else: the rule that divided the families was the other half of the
+        # heading that went, and unnamed it leaves three blocks unexplained
+        # instead of three headings.
         if e_idx < len(exps) - 1:
             body.append(r"\addlinespace[2pt]")
 
