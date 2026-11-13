@@ -1,24 +1,26 @@
-El objetivo general de esta tesina es \textbf{comparar de forma sistemática,
-reproducible y sobre un mismo banco de pruebas distintas estrategias de
-concurrencia para el entrenamiento de redes neuronales sobre una única GPU},
+El objetivo general de esta tesina es \textbf{comparar, de manera sistemática y
+reproducible, distintas estrategias de concurrencia para el entrenamiento de
+redes neuronales en una única GPU}, utilizando un mismo banco de pruebas y
 evaluando su impacto en el rendimiento, la utilización del acelerador y el
-consumo energético.
+consumo energético. En este trabajo, el \emph{banco de pruebas} es el conjunto
+fijo de experimentos, hardware, métricas y protocolo de ejecución que se aplica
+sin cambios a todas las estrategias, de modo que las diferencias medidas sólo
+puedan atribuirse a la estrategia.
 
 Para alcanzarlo, se plantean los siguientes objetivos específicos:
 
 \begin{itemize}
     \item Construir un \emph{benchmark} extensible que desacople las
-    \emph{cargas de trabajo} ---ensamble, validación cruzada, optimización de
-    hiperparámetros y entrenamiento multi-modelo heterogéneo--- de las
-    \emph{estrategias de ejecución}, incluyendo un
-    estimador de concurrencia que determine cuántos trabajos y cuántos procesos
-    de carga de datos ejecutar en simultáneo, a partir de los recursos
-    disponibles y del perfilado de memoria de cada par (modelo, conjunto de
-    datos).
+    \emph{cargas de trabajo} (ensamble, validación cruzada, optimización de
+    hiperparámetros y entrenamiento multi-modelo heterogéneo) de las
+    \emph{estrategias de ejecución}. El \emph{benchmark} incluye un estimador de
+    concurrencia que determina cuántos trabajos y cuántos procesos de carga de
+    datos ejecutar en simultáneo, a partir de los recursos disponibles y del
+    perfilado de memoria de cada par (modelo, conjunto de datos).
 
-    \item Definir un banco de experimentos y un esquema de métricas común que
-    permita comparar las estrategias en igualdad de condiciones, con la ejecución
-    secuencial como \emph{baseline}.
+    \item Definir los experimentos y el esquema de métricas común que componen
+    el banco de pruebas, para comparar las estrategias en igualdad de
+    condiciones, con la ejecución secuencial como \emph{baseline}.
 
     \item Implementar el Modelo Unificado a partir del enfoque descrito por
     UnifiedNN~\cite{unifiednn}, reimplementando su mecanismo y las cargas
@@ -29,5 +31,5 @@ Para alcanzarlo, se plantean los siguientes objetivos específicos:
     caracterizar los escenarios más adecuados para cada estrategia.
 \end{itemize}
 
-El tercero de esos objetivos no es instrumental: construir el Modelo Unificado y
-analizar sus componentes pesa en este trabajo tanto como compararlo con el resto.
+La implementación del Modelo Unificado y el análisis de sus componentes tienen en
+este trabajo el mismo peso que su comparación con las demás estrategias.

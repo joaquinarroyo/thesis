@@ -1,22 +1,24 @@
-El resto de este informe se organiza en cuatro partes ---\emph{Contexto},
-\emph{Contribución}, \emph{Evaluación} y \emph{Cierre}--- más un apéndice,
-de la siguiente manera:
+El resto de este documento se organiza en cuatro partes (\emph{Contexto},
+\emph{Contribución}, \emph{Evaluación} y \emph{Cierre}) y un apéndice, de la
+siguiente manera:
 
 \begin{itemize}
     \item El \textbf{Capítulo~\ref{sec:prev_concepts}} (\emph{Fundamentos y
-    conceptos teóricos}) introduce la teoría que el resto del trabajo supone:
-    GPU y CUDA, PyTorch y su compilación, MPS, Ray, la fusión de modelos y la
-    medición de energía.
+    conceptos teóricos}) introduce la teoría en la que se apoya el resto del
+    trabajo: GPU y CUDA, PyTorch y su compilación, MPS, Ray, la fusión de
+    modelos y la medición de energía.
 
     \item El \textbf{Capítulo~\ref{sec:method}} (\emph{Estrategias de
     Ejecución Concurrente}) describe el \emph{framework} de \emph{benchmarking}
-    desarrollado: su arquitectura, el \emph{baseline} secuencial y las tres estrategias de ejecución concurrente,
-    el estimador de concurrencia y el esquema de métricas empleado.
+    desarrollado: su arquitectura, el \emph{baseline} secuencial, las tres
+    estrategias de ejecución concurrente, el estimador de concurrencia y el
+    esquema de métricas empleado.
 
     \item El \textbf{Capítulo~\ref{sec:experiments}} (\emph{Evaluación
-    Experimental}) presenta el diseño experimental, los resultados en
-    las cinco dimensiones ---con la ablación del Modelo Unificado y una síntesis
-    que las cruza--- y cierra con una guía de selección por régimen.
+    Experimental}) presenta el diseño experimental y los resultados en las cinco
+    dimensiones, incluida la ablación del Modelo Unificado y una síntesis que
+    cruza las dimensiones, y cierra con una guía de selección según el régimen
+    de uso.
 
     \item El \textbf{Capítulo~\ref{sec:conclusions}} (\emph{Conclusiones y
     Trabajo Futuro}) sintetiza los hallazgos y discute líneas de trabajo
@@ -24,6 +26,7 @@ de la siguiente manera:
 
     \item El \textbf{Apéndice~\ref{sec:apx:algebra}} (\emph{Equivalencia
     algebraica del Modelo Unificado}) formaliza las condiciones bajo las cuales
-    la fusión de $K$ sub-modelos en un único grafo preserva la semántica del
-    entrenamiento individual, y delimita el alcance de esa garantía.
+    la fusión de $K$ sub-modelos en un único grafo computacional preserva la
+    semántica del entrenamiento individual, y delimita el alcance de esta
+    garantía.
 \end{itemize}

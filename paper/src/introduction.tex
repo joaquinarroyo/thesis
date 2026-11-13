@@ -1,85 +1,93 @@
 Las unidades de procesamiento gráfico (GPU) se han consolidado como la
-plataforma de cómputo dominante para el entrenamiento de redes neuronales. Su arquitectura
-masivamente paralela permite ejecutar de forma eficiente las operaciones de
-álgebra lineal densa que caracterizan al aprendizaje profundo, lo que las
-convierte en un recurso tan valioso como costoso, ya sea por su precio de
-adquisición o por el consumo energético asociado a su operación. En
-infraestructura de nube ---donde se ejecutaron los experimentos de esta
-tesina--- ese costo se vuelve aún más explícito: las GPU se alquilan por tiempo
-de uso, de modo que el tiempo en que el acelerador permanece ocioso se factura
-igual que el tiempo en que trabaja.
+plataforma de cómputo dominante para el entrenamiento de redes neuronales. Su
+arquitectura masivamente paralela permite ejecutar de forma eficiente las
+operaciones de álgebra lineal densa que caracterizan al aprendizaje profundo, lo
+que las convierte en un recurso tan valioso como costoso, ya sea por su precio
+de adquisición o por el consumo energético asociado a su operación. En
+infraestructura de nube, donde se ejecutaron los experimentos de esta tesina,
+ese costo es aún más explícito: las GPU se alquilan por tiempo de uso, de modo
+que el tiempo en que el acelerador permanece ocioso se factura igual que el
+tiempo en que trabaja.
 
-Aun cuando la atención se concentra hoy en modelos de gran escala entrenados
+\section{Motivación}
+\label{sec:motivation}
+
+Aunque la atención actual se concentra en modelos de gran escala entrenados
 sobre clusters con cientos de aceleradores, buena parte del trabajo
 experimental cotidiano ocurre en el régimen opuesto: muchos entrenamientos
-pequeños o medianos, independientes entre sí, sobre un único dispositivo. Un
-relevamiento de 2025 sobre la telemetría del supercomputador Perlmutter (NERSC)
-sobre un mes de operación muestra que el 80\,\% de los trabajos que usan GPU
-solicita un único nodo y que el 78\,\% se completa en menos de una
-hora~\cite{sencan2025gpuutil}. Que un trabajo pida un solo nodo no implica que
-no sature el acelerador que hay dentro; el paso de una escala a la otra es un
-supuesto de esta motivación, no un dato del relevamiento. Los \emph{ensambles}
-combinan varias redes ---entrenadas sobre los mismos datos pero con distinta
-inicialización aleatoria, que es la variante que se evalúa aquí--- para
-mejorar la robustez de las predicciones~\cite{deepensembles}; la
-validación cruzada reentrena el mismo modelo sobre
-distintas particiones de los datos para estimar su capacidad de
-generalización; y la optimización de hiperparámetros explora un espacio de
-configuraciones lanzando decenas o cientos de entrenamientos~\cite{asha}. En todos estos casos, cada trabajo
-individual rara vez es lo suficientemente grande como para saturar por sí solo
-el acelerador que lo ejecuta. Ésa es la premisa de la que parte este trabajo.
+pequeños o medianos, independientes entre sí, sobre un único dispositivo. Tres
+cargas de trabajo habituales en la experimentación con aprendizaje automático
+pertenecen a este régimen, porque cada una consiste en varios entrenamientos
+independientes. Los \emph{ensambles} combinan las predicciones de varias redes
+para mejorar su robustez~\cite{deepensembles}; esta tesina evalúa la variante
+en la que todas se entrenan sobre los mismos datos con distinta inicialización
+aleatoria. La validación cruzada reentrena el mismo modelo sobre distintas
+particiones de los datos para estimar su capacidad de generalización. La
+optimización de hiperparámetros explora un espacio de configuraciones mediante
+decenas o cientos de entrenamientos~\cite{asha}. En los tres casos, cada
+entrenamiento individual rara vez es lo suficientemente grande como para
+saturar por sí solo el acelerador que lo ejecuta. Ésa es la premisa de la que
+parte este trabajo.
 
-La consecuencia es una \emph{subutilización} del acelerador, particularmente
-visible en la memoria: en el mismo relevamiento, la utilización media de VRAM es
-del 29\,\% y apenas el 16\,\% de los trabajos supera el 75\,\% de su
-capacidad~\cite{sencan2025gpuutil}. Ese margen se midió sobre aceleradores de
-mayor capacidad que la T4 de esta serie, de modo que el margen absoluto acá es
-menor; lo que se traslada es que existe. Ese margen ---sumado a los períodos de
-inactividad que deja cada trabajo mientras espera datos o sincroniza--- queda
-desaprovechado cuando los entrenamientos se ejecutan uno tras otro de forma
+Un relevamiento de 2025 sobre un mes de telemetría del supercomputador
+Perlmutter (NERSC) respalda tanto el régimen como la
+premisa~\cite{sencan2025gpuutil}. El 80\,\% de los trabajos que usan GPU
+solicita un único nodo, conformado por cuatro GPU A100, y el 78\,\% se completa en menos de una
+hora. Para cada trabajo, el relevamiento registra la utilización máxima
+alcanzada durante la ejecución. El 84\,\% de los trabajos nunca supera el
+75\,\% de la VRAM, de modo que deja libre al menos una cuarta parte de la
+memoria durante toda su ejecución. El 63\,\% alcanza en algún momento un 75\,\%
+de uso de la GPU, pero ese máximo no indica durante cuánto tiempo se sostiene.
+Estas cifras corresponden a GPU de mayor capacidad que la T4 utilizada en esta
+tesina, por lo que el margen absoluto en la T4 es menor. Ese margen de memoria,
+sumado a los períodos de inactividad de cada trabajo mientras espera datos o se
+sincroniza, queda desaprovechado cuando los entrenamientos se ejecutan de forma
 secuencial.
 
-Ese desaprovechamiento no es exclusivo del hardware reciente, y de hecho pesa
-más donde el hardware escasea. Buena parte del cómputo disponible en entornos de
-docencia e investigación son aceleradores de generaciones anteriores, donde el
-particionamiento por hardware no existe y la capacidad remanente sólo se puede
-recuperar repartiendo la GPU entre varios entrenamientos. El objetivo, entonces,
-es completar más trabajo por hora de acelerador, que no es lo mismo que elevar
-el porcentaje de tiempo en que la GPU figura como activa: la evaluación muestra
-que ambas cosas pueden moverse en direcciones opuestas (\S\ref{sec:exp:util}).
+El desaprovechamiento es más costoso donde el hardware escasea. Buena parte del
+cómputo disponible en entornos de docencia e investigación son aceleradores de
+generaciones anteriores, que no ofrecen particionamiento por hardware. En ellos,
+la capacidad remanente sólo puede recuperarse repartiendo la GPU entre varios
+entrenamientos. El objetivo, entonces, es completar más trabajo por hora de
+acelerador. Este objetivo es distinto de elevar el porcentaje de tiempo en que
+la GPU figura como activa y, como se discute en la
+Sección~\ref{sec:exp:util}, ambas magnitudes pueden variar en direcciones
+opuestas.
 
-Existen diversos mecanismos para explotar esa capacidad remanente, que van desde
-la multiplexación temporal por defecto del planificador de la GPU, pasando por
-tecnologías como Multi-Process Service (MPS) de
+Existen diversos mecanismos para aprovechar esa capacidad remanente. Van desde
+la multiplexación temporal que el planificador de la GPU aplica por defecto,
+pasando por tecnologías como Multi-Process Service (MPS) de
 NVIDIA~\cite{nvidia_mps} o marcos de cómputo distribuido como Ray
-Tune~\cite{raytune}, hasta esquemas que fusionan varios modelos dentro
-de un mismo contexto de ejecución. Estos últimos se distinguen por qué fusionan:
-HFTA~\cite{hfta} fusiona los operadores de $K$ modelos idénticos en uno solo
-procesado en lote, mientras que UnifiedNN~\cite{unifiednn} concatena los grafos
-de los $K$ modelos en uno solo donde cada sub-modelo conserva sus operadores, su
-optimizador y su pérdida, y comparte entre ellos el contexto CUDA y el asignador
-de memoria.\footnote{UnifiedNN es una
-propuesta reciente, publicada como \emph{preprint} sin revisión por pares y sin
-implementación disponible: sus autores no liberaron el código.} Elegir entre ellos no es
-trivial: cada uno introduce su propio \emph{overhead}
-(Capítulo~\ref{sec:prev_concepts}), y cuántos trabajos caben en simultáneo
-depende de recursos que hay que estimar (\S\ref{sec:method:estimator}).
+Tune~\cite{raytune}, hasta esquemas que fusionan varios modelos dentro de un
+mismo contexto de ejecución. Estos últimos se distinguen por lo que fusionan.
+HFTA~\cite{hfta} reemplaza las operaciones equivalentes de $K$ modelos
+idénticos por una única operación que las ejecuta en conjunto.
+UnifiedNN~\cite{unifiednn}, en cambio, concatena los grafos de los $K$ modelos
+en uno solo, en el que cada sub-modelo conserva sus operadores, su optimizador y
+su pérdida, y comparte con el resto el contexto CUDA y el asignador de
+memoria.\footnote{UnifiedNN es una propuesta reciente, publicada como
+\emph{preprint} sin revisión por pares y sin implementación disponible: sus
+autores no liberaron el código.} La elección entre estos mecanismos no es
+trivial. Cada uno introduce su propio \emph{overhead}
+(Capítulo~\ref{sec:prev_concepts}), y la cantidad de trabajos que pueden
+ejecutarse en simultáneo depende de recursos que deben estimarse
+(Sección~\ref{sec:method:estimator}).
 
-A esto se suma una dimensión que ninguno de los sistemas de compartición y
-planificación relevados en \S\ref{sec:related} reporta: el \emph{consumo
-energético}. Una estrategia que reduce el tiempo
-total de ejecución no necesariamente reduce la energía consumida, y viceversa.
-Dado que la energía es a la vez un costo operativo directo y un límite de
-diseño de la infraestructura ---y que ya existen metodologías estandarizadas
-para medirla, como MLPerf Power~\cite{mlperfpower}---, caracterizar el
-compromiso entre tiempo, rendimiento y energía se vuelve tan relevante como el
-rendimiento en sí mismo.
+A esto se suma el \emph{consumo energético}, una dimensión que ninguno de los
+sistemas de compartición y planificación revisados en la
+Sección~\ref{sec:related} reporta. Una estrategia que reduce el tiempo total de
+ejecución no necesariamente reduce la energía consumida, y viceversa. La energía
+es a la vez un costo operativo directo y un límite de diseño de la
+infraestructura, y ya existen metodologías estandarizadas para medirla, como
+MLPerf Power~\cite{mlperfpower}. Por eso, caracterizar el compromiso entre
+tiempo y energía es tan relevante como medir el rendimiento.
 
-Cada una de estas estrategias plantea, entonces, un compromiso distinto entre
-rendimiento, consumo de memoria, complejidad de implementación y consumo
-energético. No obstante, resulta difícil comparar sus ventajas de manera
-directa: los trabajos existentes evalúan técnicas individuales sobre
-configuraciones heterogéneas de hardware y cargas de trabajo, lo que dificulta
-discernir qué estrategia conviene en qué escenario. Esta tesina aborda esa
-carencia mediante un estudio sistemático y reproducible de estrategias de
-concurrencia para el entrenamiento de redes neuronales sobre una única GPU.
+Cada uno de estos mecanismos (MPS, Ray y la fusión de modelos) plantea un
+compromiso distinto entre rendimiento, consumo de memoria, complejidad de
+implementación y consumo energético. Sin embargo, sus ventajas son difíciles de
+comparar de manera directa: los trabajos existentes evalúan técnicas
+individuales sobre configuraciones heterogéneas de hardware y cargas de
+trabajo, lo que impide determinar qué estrategia es preferible en cada
+escenario. Esta tesina aborda esa carencia mediante un estudio sistemático y
+reproducible de estrategias de concurrencia para el entrenamiento de redes
+neuronales sobre una única GPU.
