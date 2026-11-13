@@ -12,7 +12,7 @@ Modelo Unificado--- contra un \emph{baseline} de ejecución secuencial,
 sobre un banco de quince experimentos tipo que cubren modelos de distintos
 tamaños en una T4, más dos cargas heterogéneas de
 referencia en una L4 que sostienen el estudio de ablación
-(\S\ref{sec:exp:design}).
+(Sección~\ref{sec:exp:design}).
 Los resultados demuestran que la concurrencia en GPU es viable y beneficiosa en la mayoría
 de los escenarios estudiados, pero que la estrategia óptima no depende del tamaño del
 modelo por separado sino del producto entre ese tamaño y la cantidad de trabajos del
@@ -30,16 +30,16 @@ la de energía, y es la que menos varía entre experimentos---, Ray gana los
 cuatro experimentos de búsqueda de hiperparámetros por una razón ajena a la
 concurrencia, que es podar las configuraciones cuyo desempeño parcial queda
 por detrás del resto ---con un costo en
-calidad que \S\ref{sec:exp:quality} mide---, y el Modelo Unificado es el de
+calidad que la Sección~\ref{sec:exp:quality} mide---, y el Modelo Unificado es el de
 mayor dispersión: pierde contra la ejecución secuencial cuando agrupa dos
 modelos ResNet-50 y la supera por casi seis veces cuando agrupa quince modelos
 MLP. Esa
 dispersión no es un defecto de la estrategia sino la expresión de su condición
 de uso: la fusión reparte un costo fijo por paso entre los sub-modelos del
 grupo, de modo que rinde en proporción a cuántos haya y a lo liviano que sea
-cada uno (\S\ref{sec:exp:discussion}). Y donde la memoria es lo que limita, la
+cada uno (Sección~\ref{sec:exp:discussion}). Y donde la memoria es lo que limita, la
 elección no admite discusión: su pico crece como $K^{0.19}$ contra $K^{0.70}$ y
-$K^{0.57}$ (\S\ref{sec:exp:vram}).
+$K^{0.57}$ (Sección~\ref{sec:exp:vram}).
 
 \textbf{Lo que no se ve mirando solo el tiempo.} Tres observaciones
 independientes apuntan en la misma dirección y son, quizá, el aporte más
@@ -83,7 +83,7 @@ Cuánto de esa holgura se aprovecha en la práctica es una proyección sobre los
 medidos y no una medición: no descuenta la contención de los recursos internos
 de la GPU ni el presupuesto de núcleos del anfitrión, y el estimador que decide
 cuántos trabajos entran tampoco los modela
-(\S\ref{sec:method:estimator}). El pico, además, se mide con los
+(Sección~\ref{sec:method:estimator}). El pico, además, se mide con los
 \emph{buckets} avanzando sincronizados en un mismo paso: sus activaciones se
 reservan y se liberan a la vez, de modo que el máximo agregado es la suma de
 todas ellas y nada coordina las fases para achicarlo.
@@ -93,7 +93,7 @@ que no hacer nada. Y lo que le exige al código tiene una parte que no se
 automatizó: que el paso de un sub-modelo no escriba estado por fuera de sus
 parámetros se verificó capa por capa, sobre las capas con estado de los cinco
 modelos evaluados, de modo que incorporar uno con otras capas obliga a repetir
-ese análisis y nada lo advertiría (\S\ref{sec:method:unified}).
+ese análisis y nada lo advertiría (Sección~\ref{sec:method:unified}).
 
 \textbf{Contribuciones alcanzadas.} Las tres contribuciones enunciadas en el
 Capítulo~\ref{sec:introduction} fueron concretadas: el \emph{benchmark}
@@ -111,16 +111,16 @@ Unificado, con su ablación y con la mejora que de ella se desprende, los
 % -----------------------------------------------------------------------
 \textbf{Limitaciones de los experimentos.}
 Los resultados de esta tesina deben interpretarse en su contexto experimental.
-Tres repeticiones por celda (\S\ref{sec:exp:design}) y dos en la ablación acotan
+Tres repeticiones por celda (Sección~\ref{sec:exp:design}) y dos en la ablación acotan
 la resolución del banco:
 con un coeficiente de variación de alrededor del 1,5\,\% entre repeticiones
-(\S\ref{sec:exp:setup}), las diferencias por debajo de unos dos o tres puntos
+(Sección~\ref{sec:exp:setup}), las diferencias por debajo de unos dos o tres puntos
 porcentuales no se separan del ruido.
 Una segunda salvedad afecta específicamente a MPS: sus clientes corren con el
-tope de \emph{streaming multiprocessors} que describe \S\ref{sec:method:mps}, y
+tope de \emph{streaming multiprocessors} que describe Sección~\ref{sec:method:mps}, y
 no con la configuración por defecto, que no impone ninguno. El sondeo reportado
 ahí descarta un efecto grande pero no uno chico; medirlo entra en la
-línea~\ref{fut:techo} del trabajo futuro (\S\ref{sec:conclusions:future}).
+línea~\ref{fut:techo} del trabajo futuro (Sección~\ref{sec:conclusions:future}).
 
 Los experimentos se realizaron además sobre una GPU sin carga externa, con un
 único usuario y un único dispositivo: es un escenario de laboratorio, y en
@@ -203,7 +203,7 @@ ninguno.
     \emph{ejecutar menos}: sus planificadores descartan tempranamente las
     configuraciones cuyo desempeño parcial queda por detrás del resto. La
     comparación dentro del propio Ray lo
-    aísla (\S\ref{sec:exp:hpo}), de modo que la poda aporta más que toda la
+    aísla (Sección~\ref{sec:exp:hpo}), de modo que la poda aporta más que toda la
     diferencia entre estrategias de concurrencia. Incorporarla al Modelo Unificado es
     ortogonal a la fusión y ambas se componen: la máscara de época que
     ya congela sub-modelos terminados sirve, sin modificaciones, para dar de
@@ -211,14 +211,14 @@ ninguno.
     continúa vectorizado con las que siguen vivas. Ahí está el problema abierto:
     tal como está, enmascarar no ahorra cómputo ---el sub-modelo sigue
     ejecutando su \emph{forward} y su \emph{backward} con gradiente nulo
-    (\S\ref{sec:method:unified})---, de modo que la poda daría la misma calidad
+    (Sección~\ref{sec:method:unified})---, de modo que la poda daría la misma calidad
     que en Ray sin su ahorro de tiempo. Convertirla en ahorro exige una de dos
     cosas: reconstruir el tensor apilado sin las configuraciones podadas, lo que
     invalida el grafo capturado y obliga a recapturarlo, o agrupar de entrada
     con la poda prevista. Cuál de las dos rinde es justamente lo que habría que
     medir.
 
-    Con una condición que \S\ref{sec:exp:quality} deja medida: la poda cuesta
+    Con una condición que la Sección~\ref{sec:exp:quality} deja medida: la poda cuesta
     calidad donde el espacio de búsqueda es chico, de modo que el umbral a
     partir del cual descartar es seguro debe ser un parámetro de la extensión y
     no una constante del planificador.
@@ -234,11 +234,11 @@ ninguno.
     descontarlo en vez de sobre-aprovisionar. El barrido requiere co-ejecución
     espacial real entre procesos, que se instrumenta con MPS. Y como los
     contadores de nivel \emph{profiler} quedan descartados por lo que
-    \S\ref{sec:exp:setup} explica, la vía practicable para medir la ocupación de
+    Sección~\ref{sec:exp:setup} explica, la vía practicable para medir la ocupación de
     SMs es el muestreo de los contadores de actividad que expone la biblioteca
     de gestión de centros de datos de NVIDIA, que no serializa y que este
     trabajo no instrumentó. El barrido del tope de multiprocesadores por
-    cliente que MPS impone ---que \S\ref{sec:method:mps} deja planteado, porque
+    cliente que MPS impone ---que la Sección~\ref{sec:method:mps} deja planteado, porque
     su sondeo descarta un efecto grande sobre tres experimentos y una corrida
     por celda--- es el mismo problema por el otro lado: aquél pregunta cuántos
     trabajos entran, éste cuánto cuesta el reparto entre los que ya entraron.
@@ -328,7 +328,7 @@ ninguno.
     \item \textbf{Planificación y memoria coordinadas entre sub-modelos.}\label{fut:planif}
     Salus~\cite{salus} y Zico~\cite{zico} logran sostener más entrenamientos
     concurrentes de los que admite una asignación estática, y necesitan un
-    runtime intermediario para lograrlo (\S\ref{sec:related}). El
+    runtime intermediario para lograrlo (Sección~\ref{sec:related}). El
     Modelo Unificado no tiene esa barrera: sus sub-modelos comparten proceso,
     contexto y asignador de memoria, de modo que la fase de cada uno ---\emph{forward},
     \emph{backward}, actualización de pesos--- es directamente observable. Escalonar
@@ -344,7 +344,7 @@ ninguno.
 
     \item \textbf{Verificación automática de la vectorización por \emph{bucket}.}\label{fut:verif}
     La condición que \texttt{vmap} impone sobre el código transformado
-    (\S\ref{sec:method:unified}) se resolvió aquí de forma acotada, cubriendo
+    (Sección~\ref{sec:method:unified}) se resolvió aquí de forma acotada, cubriendo
     las capas con estado de los cinco modelos evaluados. Incorporar un modelo
     con otras capas con estado exigiría repetir ese análisis, y nada lo
     advertiría automáticamente.
@@ -352,7 +352,7 @@ ninguno.
     La línea que se desprende no es un analizador estático de pureza. Aunque
     existen herramientas que lo implementan para otros
     lenguajes~\cite{infer_purity}, incluso una perfecta miraría el lugar
-    equivocado, por la razón que \S\ref{sec:method:unified} desarrolla: lo que
+    equivocado, por la razón que la Sección~\ref{sec:method:unified} desarrolla: lo que
     puede fallar ocurre por debajo del nivel que el análisis estático observa.
     La verificación tiene que ser dinámica, y
     admite una formulación barata: al construir un \emph{bucket}, contrastar qué
@@ -371,7 +371,7 @@ ninguno.
 
     \item \textbf{Completar el diseño original y llevarlo a su escenario.}\label{fut:completar}
     Esta implementación omite dos componentes del sistema de referencia: el
-    \emph{Model Separator} (\S\ref{sec:method:unified}) y tres de las
+    \emph{Model Separator} (Sección~\ref{sec:method:unified}) y tres de las
     cuatro políticas de planificación entre sub-modelos ---provee
     \emph{round-robin}, que el propio \emph{paper} reconoce como subóptima ante
     gran disparidad de duraciones por época---. Las dos importan en el mismo
@@ -391,7 +391,7 @@ ninguno.
     condiciones sobre el escenario original.
 
     \item \textbf{Extraer la estrategia como biblioteca.}\label{fut:biblioteca}
-    El costo de adopción que \S\ref{sec:exp:guide} le atribuye al Modelo
+    El costo de adopción que la Sección~\ref{sec:exp:guide} le atribuye al Modelo
     Unificado es del banco y no de la estrategia: entrenar un grupo con ella
     exige hoy escribir el bucle contra el instrumento de medición. Separarla en
     una biblioteca que reciba los modelos ya construidos y decida por su cuenta

@@ -4,7 +4,7 @@ sobre ella ---el modelo de ejecución de una GPU, la memoria que ocupa entrenar 
 lo que PyTorch agrega encima---; después las cargas de trabajo que esta tesina
 compara y los planificadores que gobiernan una de ellas; y por último los dos
 mecanismos de compartición sobre los que se construyen las estrategias, uno por
-nivel de la pila de software (\S\ref{sec:related}): el \emph{driver} y la
+nivel de la pila de software (Sección~\ref{sec:related}): el \emph{driver} y la
 planificación de recursos, más la fusión dentro del \emph{framework}. Cierra la
 medición de energía, que atraviesa a las tres.
 
@@ -151,7 +151,7 @@ la cual al menos un \emph{kernel} estuvo activo en cualquier SM. Una GPU puede
 tener alta utilización NVML y baja ocupación si los \emph{kernels} son cortos y
 se suceden sin solapamiento. Es la única observable de ocupación que expone la
 instrumentación adoptada acá, y lo que eso permite y no permite concluir se
-discute donde se la analiza (\S\ref{sec:exp:setup}).
+discute donde se la analiza (Sección~\ref{sec:exp:setup}).
 
 % Antes del bloque que discute el ambient stream. El dibujo tiene que mostrar
 % las dos cosas que el texto afirma y no se ven en el modelo de ejecución: que
@@ -216,10 +216,10 @@ ociosos cuando un \emph{job} no satura los SMs.
 
 Dos de los tres mecanismos que usan las estrategias evaluadas atacan esa
 limitación, en niveles distintos de la pila: el \emph{driver}, unificando los
-contextos de los procesos (MPS, \S\ref{sec:prev:mps}); y el \emph{framework},
+contextos de los procesos (MPS, Sección~\ref{sec:prev:mps}); y el \emph{framework},
 alojando todos los entrenamientos en un único proceso y un único contexto (la
-fusión de modelos, \S\ref{sec:prev:fusion}). El tercero no la toca: Ray
-(\S\ref{sec:prev:ray}) reparte los trabajos entre procesos desde la capa de
+fusión de modelos, Sección~\ref{sec:prev:fusion}). El tercero no la toca: Ray
+(Sección~\ref{sec:prev:ray}) reparte los trabajos entre procesos desde la capa de
 planificación, y esos procesos se siguen multiplexando en el tiempo como
 cualesquiera otros; lo que decide es cuántos corren a la vez y con cuánta
 memoria declarada.
@@ -261,7 +261,7 @@ núcleos de CPU, y las dos cosas son restricciones que resuelve el \textbf{estim
 concurrencia} ---el componente que decide cuántos \emph{jobs} admite el
 dispositivo sin quedarse sin memoria, ni de la GPU ni del anfitrión, y sin
 sobrecargar los núcleos---
-(\S\ref{sec:method:estimator}).
+(Sección~\ref{sec:method:estimator}).
 
 % -----------------------------------------------------------------------
 \section{PyTorch y compilación de modelos}
@@ -327,7 +327,7 @@ lugar de $K$ forwards independientes. La transformación no colapsa la red en un
 \emph{kernel}: reemplaza cada operación por su versión en lote cuando existe
 una regla de \emph{batching} para ella, y cae a un bucle sobre los $K$ cuando
 no existe. Es el núcleo de la vectorización \emph{intra-bucket} del Modelo
-Unificado (\S\ref{sec:method:unified}).
+Unificado (Sección~\ref{sec:method:unified}).
 
 % -----------------------------------------------------------------------
 \section{Cargas de trabajo}
@@ -340,7 +340,7 @@ arquitectura: los tres primeros son \emph{homogéneos} porque sus $K$ modelos
 tienen la misma; el cuarto es \emph{heterogéneo} porque no. La distinción no
 cambia nada para las estrategias que reparten los trabajos en procesos, pero es
 determinante para la que los fusiona en un único contexto
-(\S\ref{sec:prev:fusion}).
+(Sección~\ref{sec:prev:fusion}).
 
 Compartir o no los datos no define la clase, pero decide si un único \emph{DataLoader}
 alcanza para los $K$ o si cada trabajo necesita el suyo; los tres tipos
@@ -370,12 +370,12 @@ barridos, los $K$ \emph{trials} la comparten y la carga es homogénea; una
 búsqueda que sí la varíe ---el número de capas o su ancho, por ejemplo--- cae
 del lado heterogéneo.
 Los planificadores modernos introducen dependencias entre \emph{trials} al
-eliminar temprano los menos prometedores (\S\ref{sec:prev:hpo}).
+eliminar temprano los menos prometedores (Sección~\ref{sec:prev:hpo}).
 
 \textbf{Entrenamiento multi-modelo.} Arquitecturas distintas en un
 mismo grupo, posiblemente con duraciones dispares. Los dos
 experimentos que sostienen el estudio de ablación
-(\S\ref{sec:method:unified}), llevan además \emph{datasets} diferentes ---el
+(Sección~\ref{sec:method:unified}), llevan además \emph{datasets} diferentes ---el
 escenario que considera UnifiedNN~\cite{unifiednn}---, pero la heterogeneidad no
 lo exige.
 
@@ -393,7 +393,7 @@ camino. De ahí surgieron los planificadores \emph{adaptativos}, cuyo objetivo e
 concentrar el cómputo en las configuraciones candidatas que van mostrando mejor
 desempeño. La Figura~\ref{fig:prev:sched} contrasta los cuatro que esta tesina
 compara, todos dentro de Ray Tune: ni MPS ni el Modelo Unificado ofrecen un
-equivalente (\S\ref{sec:method:ray}).
+equivalente (Sección~\ref{sec:method:ray}).
 Formalizan el problema como una asignación de un
 \emph{presupuesto} (e.g., épocas de entrenamiento) entre configuraciones
 candidatas, deteniendo de forma anticipada aquellas que muestran bajo
@@ -509,7 +509,7 @@ la serie de esta tesina las fija de antemano ---una grilla--- para que lo
 
 Multi-Process Service (MPS)~\cite{nvidia_mps} es un componente del
 \emph{driver} CUDA de NVIDIA que modifica el esquema de multiplexación temporal
-descrito en \S\ref{sec:prev:gpu}. Con MPS activo, un proceso servidor centralizado gestiona el
+descrito en la Sección~\ref{sec:prev:gpu}. Con MPS activo, un proceso servidor centralizado gestiona el
 acceso a la GPU en nombre de múltiples procesos cliente, permitiendo que los
 \emph{kernels} de distintos procesos se ejecuten de forma concurrente en los SMs
 del dispositivo en lugar de alternarse temporalmente.
@@ -621,7 +621,7 @@ CUDA crea su propio contexto ---espacio de direcciones, módulos compilados y
 descriptores de cola de trabajo--- y alternar entre procesos obliga a salvar y
 restaurar estado del dispositivo, con un costo que el \emph{driver} prefiere
 evitar manteniendo residente buena parte de ese estado entre los turnos de la
-multiplexación temporal (\S\ref{sec:prev:gpu})~\cite{gilman2021concurrency}. Con MPS el servidor crea un único contexto
+multiplexación temporal (Sección~\ref{sec:prev:gpu})~\cite{gilman2021concurrency}. Con MPS el servidor crea un único contexto
 compartido y los clientes mantienen sólo un contexto proxy que le reenvía
 llamadas, de modo que sus \emph{kernels} coexisten en el planificador de SMs sin
 multiplexación temporal. Esa capacidad del hardware ---mantener varias colas de
@@ -630,7 +630,7 @@ trabajo activas a la vez, en lugar de una sola--- se llama
 multiplexado espacial (Figura~\ref{fig:prev:mps}): si el cliente~A ocupa el 40\,\% de los SMs y el
 cliente~B otro 40\,\%, ambos ejecutan al mismo tiempo y entre los dos llegan al
 80\,\% de los SMs. Es ocupación, no la utilización temporal que reporta NVML
-(\S\ref{sec:prev:gpu}): esa última ya estaba en el 100\,\% con un solo cliente
+(Sección~\ref{sec:prev:gpu}): esa última ya estaba en el 100\,\% con un solo cliente
 que mantuviera algún \emph{kernel} en vuelo.
 
 En arquitecturas Volta y posteriores (incluida la T4~Turing utilizada en
@@ -697,7 +697,7 @@ aísla fallos entre clientes ---comparten contexto, de modo que un error
 irrecuperable en uno los termina a todos---. Y es un mecanismo por software,
 sin hardware específico, a diferencia de MIG ---la Figura~\ref{fig:prev:arqs}
 sitúa a cada uno en la línea de arquitecturas---
-(\S\ref{sec:related}), que ninguna de las dos GPU de esta tesina tiene: acá MPS
+(Sección~\ref{sec:related}), que ninguna de las dos GPU de esta tesina tiene: acá MPS
 es el único mecanismo que reparte los SMs entre procesos, frente a la
 multiplexación temporal que el \emph{driver} aplica por defecto.
 
@@ -737,18 +737,18 @@ colocar el planificador en una GPU, pero no restringe el acceso de cada
 proceso a la memoria del dispositivo. Esto distingue a Ray de MIG, que sí
 realiza partición del hardware real con aislamiento garantizado de VRAM y SM;
 acotar el consumo agregado queda del lado del estimador
-(\S\ref{sec:method:estimator}).
+(Sección~\ref{sec:method:estimator}).
 
 \textbf{Ray Tune.} Sobre esas primitivas Ray construye Ray
 Tune~\cite{raytune}, la biblioteca de experimentación que esta tesina usa para la
 carga de HPO: recibe un espacio de configuraciones, lanza cada una como un
-\emph{trial} sobre un actor y le pide al planificador (\S\ref{sec:prev:hpo}) una
+\emph{trial} sobre un actor y le pide al planificador (Sección~\ref{sec:prev:hpo}) una
 decisión al final de cada época ---continuar, detener, o pausar guardando un
 \emph{checkpoint}---. Esa granularidad de época es la unidad de expropiación de
 Ray, y es lo único que la distingue de un lanzador de procesos: sin poda, un
 \emph{trial} corre hasta el final igual que bajo MPS. El resto de las cargas no
 pasa por Ray Tune: se lanzan sobre las primitivas del motor, con un \emph{pool}
-de actores (\S\ref{sec:method:ray}).
+de actores (Sección~\ref{sec:method:ray}).
 
 \textbf{Despliegue en nodo único.} Antes de poder enviarle trabajo, un programa
 inicializa Ray con \texttt{ray.init()}. La llamada admite la dirección de un
@@ -757,7 +757,7 @@ tesina, donde todo corre en una sola máquina--- levanta un clúster de un solo
 nodo en el acto, cuyos procesos de control
 introducen un \emph{overhead} de entre 200 y 400~MB de RAM que el estimador de
 concurrencia descuenta al calcular los recursos disponibles para los
-\emph{jobs} (\S\ref{sec:method:estimator}).
+\emph{jobs} (Sección~\ref{sec:method:estimator}).
 
 % -----------------------------------------------------------------------
 \section{Fusión de modelos en un único contexto}
@@ -766,8 +766,8 @@ concurrencia descuenta al calcular los recursos disponibles para los
 
 Los mecanismos descritos hasta aquí comparten la GPU \emph{entre procesos}:
 cada entrenamiento vive en su propio proceso del sistema operativo y, con él,
-en su propio contexto CUDA (\S\ref{sec:prev:gpu}) o en un contexto proxy
-gestionado por el servidor MPS (\S\ref{sec:prev:mps}). Ese aislamiento tiene
+en su propio contexto CUDA (Sección~\ref{sec:prev:gpu}) o en un contexto proxy
+gestionado por el servidor MPS (Sección~\ref{sec:prev:mps}). Ese aislamiento tiene
 un precio. Las estructuras del runtime CUDA se replican una vez por proceso;
 cada proceso mantiene su propio \emph{caching allocator} ---el asignador de
 memoria de PyTorch, que retiene los bloques de VRAM que reserva en lugar de
@@ -864,7 +864,7 @@ neuronales ---convolución, normalización, \emph{pooling}--- afinadas para cada
 arquitectura de GPU. XLA es el compilador de álgebra lineal de TensorFlow y JAX,
 que fusiona operaciones del grafo en \emph{kernels} propios.} ya optimizan; a cambio, el
 modelo se escribe con sus capas. Esas reglas hoy las trae el propio PyTorch, y
-\texttt{vmap} (\S\ref{sec:prev:pytorch}) las aplica sobre módulos sin
+\texttt{vmap} (Sección~\ref{sec:prev:pytorch}) las aplica sobre módulos sin
 modificar; HFTA las derivó, presumiblemente, porque esas transformaciones son
 posteriores. La restricción es la misma para las dos: los $K$ sub-modelos deben
 compartir estructura.
@@ -873,7 +873,7 @@ compartir estructura.
 mismo tensor, y con ellas se puede calcular una \emph{pérdida fusionada}: en
 lugar de $K$ invocaciones a la función de pérdida y $K$ retropropagaciones, una
 sola invocación sobre la dimensión de modelo cuyo escalar es la suma de las $K$
-pérdidas individuales (\S\ref{sec:method:unified}); lo que se ahorra son $K-1$
+pérdidas individuales (Sección~\ref{sec:method:unified}); lo que se ahorra son $K-1$
 recorridos del grafo (Figura~\ref{fig:prev:loss}). Que el escalar sea la suma y
 no el promedio no es una convención: es la condición que preserva la
 equivalencia con los $K$ entrenamientos por separado

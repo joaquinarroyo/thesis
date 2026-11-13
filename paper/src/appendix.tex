@@ -10,7 +10,7 @@ de la misma urna--- y dónde directamente no la hay.
 
 La pregunta no es del enfoque sino de esta implementación. UnifiedNN comparte
 el contexto CUDA y la memoria, pero conserva un optimizador y una función de
-pérdida por sub-modelo (\S\ref{sec:related}): cada uno tiene su propio
+pérdida por sub-modelo (Sección~\ref{sec:related}): cada uno tiene su propio
 paso y su propio estado, y no hay nada que acoplar. Lo que este trabajo agrega
 ---y de donde sale buena parte de su ganancia, sobre todo la de la vectorización
 con \texttt{vmap}--- es colapsar las $K$ pérdidas en una y los $K$
@@ -32,7 +32,7 @@ La Tabla~\ref{tab:apx:alcance} resume qué preserva la fusión y qué no. Los
 enunciados que siguen son propiedades de un modelo matemático y lo que el
 Capítulo~\ref{sec:experiments} mide es un sistema, de modo que la tabla lleva
 también la hipótesis que hace falta asegurar en cada caso y el lugar del banco
-(\S\ref{sec:publications}) donde queda asegurada: \emph{construcción} significa
+(Sección~\ref{sec:publications}) donde queda asegurada: \emph{construcción} significa
 que el diseño no admite el caso que rompería la hipótesis, y \emph{prueba} que
 existe un caso que la comprueba contra la ejecución aislada, que es el oráculo
 natural ---la misma comparación que el Capítulo~\ref{sec:experiments} hace en
@@ -87,7 +87,7 @@ Orden de las reducciones
   & La diferencia queda en los últimos bits y no crece con los pasos
   & Medido: $0{,}08$ puntos de $R^2$ en los dos experimentos deterministas,
     donde las otras tres estrategias coinciden al décimo decimal
-    (\S\ref{sec:exp:quality}) \\
+    (Sección~\ref{sec:exp:quality}) \\
 \addlinespace[6pt]
 \multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{Igual en
   distribución:} la corrida concreta no se reproduce, pero se sortea de la
@@ -98,7 +98,7 @@ Orden de \emph{minibatches} y aleatoriedad en GPU \newline
   & Marginales intactas: la misma distribución de muestras y máscaras
     Bernoulli($p$) independientes
   & Construcción: un \emph{loader} por \emph{bucket} y un generador por proceso
-    (\S\ref{sec:method:unified}). Se pierde la independencia entre sub-modelos
+    (Sección~\ref{sec:method:unified}). Se pierde la independencia entre sub-modelos
     y la reproducibilidad desde una semilla \\
 \addlinespace[6pt]
 \multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{No igual,
@@ -114,8 +114,8 @@ Factor de escalado de pérdida \newline Obs.~\ref{rem:apx:scaler}
 Muestras por época \newline Prop.~\ref{prop:apx:drop}
   & El descarte del último \emph{minibatch} se descuenta del \emph{throughput}
   & Verificación: las muestras consumidas se registran
-    (\S\ref{sec:method:metrics}); el máximo del banco es $0{,}16$\,\% (E16),
-    contra el 18--30\,\% que descarta la poda de Ray (\S\ref{sec:exp:hpo}) \\
+    (Sección~\ref{sec:method:metrics}); el máximo del banco es $0{,}16$\,\% (E16),
+    contra el 18--30\,\% que descarta la poda de Ray (Sección~\ref{sec:exp:hpo}) \\
 \bottomrule
 \end{tabular*}
 \end{table}
@@ -152,7 +152,7 @@ y la pérdida que la implementación retropropaga es
   \qquad m_i \in \{0,1\},
   \label{eq:apx:fused}
 \end{equation}
-con $m_i$ la máscara de época descrita en \S\ref{sec:method:unified}.
+con $m_i$ la máscara de época descrita en la Sección~\ref{sec:method:unified}.
 
 % -----------------------------------------------------------------------
 \section{Separabilidad del gradiente}
@@ -192,7 +192,7 @@ $\theta_i$--- es lo que exige que ningún estado se comparta entre sub-modelos.
 El único estado mutable del que depende $\mathcal{L}_i$ como función de
 $\theta_i$ son los \emph{buffers} de las capas de normalización, que están
 apilados con la misma dimensión líder y se leen y escriben por fila
-(\S\ref{sec:method:unified}). Si fuesen compartidos, el Lema~\ref{lem:apx:sep}
+(Sección~\ref{sec:method:unified}). Si fuesen compartidos, el Lema~\ref{lem:apx:sep}
 sería falso y nada de lo que sigue se sostendría. Hay otro estado mutable en el
 \emph{forward} ---el generador de números aleatorios, que el \emph{dropout}
 consume--- pero no entra en esa dependencia funcional: cambia qué máscara toca a
@@ -246,7 +246,7 @@ La hipótesis de que los hiperparámetros sean escalares merece una precisión,
 porque el diseño parece contradecirla: un \emph{bucket} agrupa deliberadamente
 configuraciones con tasas de aprendizaje distintas, que es el caso de la
 búsqueda de hiperparámetros. No hay contradicción porque hay dos rutas de
-optimizador (\S\ref{sec:method:unified}). Cuando todos los \emph{jobs} del
+optimizador (Sección~\ref{sec:method:unified}). Cuando todos los \emph{jobs} del
 \emph{bucket} comparten hiperparámetros \emph{y} presupuesto de épocas ---la
 forma de todos los \emph{buckets} de la serie publicada--- el paso corre
 sobre un único grupo de parámetros, y ahí los hiperparámetros son escalares y
@@ -286,7 +286,7 @@ gradiente de cada bloque queda escalado por $1/K$. Entonces:
 
 Los tres puntos se apoyan en resultados publicados, y lo que agregan es el
 alcance. Que Adam sea invariante al escalado del gradiente ---el punto (2)---
-está en §2.1 de su artículo original~\cite{kingma2015adam}: escalar $g$ por $c$
+está en la sección 2.1 de su artículo original~\cite{kingma2015adam}: escalar $g$ por $c$
 escala $\hat s_t$ por $c$ y $\hat v_t$ por $c^2$, que se cancelan. Lo que ese
 cálculo omite es el $\varepsilon$ del denominador, y ahí la cancelación deja
 $\varepsilon/c$ en lugar de $\varepsilon$: la invariancia es exacta sólo en el
@@ -306,7 +306,7 @@ fija el paso completo, y el paso tiene términos que el gradiente no gobierna.
 
 \begin{remark}[Escalado de pérdida bajo precisión mixta]\label{rem:apx:scaler}
 El escalado de pérdida de la precisión mixta ---activa en quince de los
-diecisiete experimentos, \S\ref{sec:prev:training}--- usa un factor $S_t$ que es
+diecisiete experimentos, Sección~\ref{sec:prev:training}--- usa un factor $S_t$ que es
 único por \emph{bucket}: es estado compartido por los $K$ sub-modelos, y su
 calendario de crecimiento y retroceso es común. Se sigue de ahí que si el
 gradiente de un sub-modelo desborda el rango representable, el paso se saltea
@@ -386,7 +386,7 @@ su gradiente es nulo, con tasa de aprendizaje $\eta$. Entonces:
         gradiente \emph{antes} de las recurrencias, de modo que un sub-modelo
         enmascarado sigue encogiéndose desde $\theta$ sin gradiente alguno. El
         decaimiento de pesos es uno de los hiperparámetros que la búsqueda
-        barre (\S\ref{sec:prev:workloads}), así que el caso es alcanzable.
+        barre (Sección~\ref{sec:prev:workloads}), así que el caso es alcanzable.
   \item \textbf{SGD con momento $\mu$}: el \emph{buffer} de velocidad decae como
         $\mu^k$ y el desplazamiento acumulado posterior es
         $-\eta\, b_{t_0}\,\mu/(1-\mu)$, que para $\mu = 0{,}9$ equivale a nueve
@@ -406,7 +406,7 @@ porque $\eta$ aparece como factor en todos los términos anteriores.
 \begin{remark}[Lo que ni la máscara ni la tasa alcanzan]
 Los dos mecanismos anteriores operan sobre el paso del optimizador, y los
 estadísticos acumulados de las capas de normalización no se escriben ahí sino
-en el \emph{forward}, que sigue ejecutándose (\S\ref{sec:method:unified}). Un
+en el \emph{forward}, que sigue ejecutándose (Sección~\ref{sec:method:unified}). Un
 sub-modelo terminado es entonces evaluado con estadísticos que no son los que
 tenía al terminar de entrenar. El efecto es acotado: con los pesos ya quietos
 las estadísticas de los lotes que siguen llegando son estacionarias, de modo
@@ -450,7 +450,7 @@ una perturbación sin signo y no una pérdida: la diferencia en los últimos bit
 se acumula con los pasos, y en los dos experimentos de regresión ---los únicos
 deterministas bit a bit, porque corren en precisión simple--- separa al Modelo
 Unificado de las otras tres por $0{,}08$ puntos de $R^2$, mientras esas tres
-coinciden hasta el décimo decimal (\S\ref{sec:exp:quality}).
+coinciden hasta el décimo decimal (Sección~\ref{sec:exp:quality}).
 
 La segunda es consecuencia de compartir recursos dentro del \emph{bucket}: no
 altera la distribución de la que entrena cada sub-modelo, sino la dependencia
@@ -464,7 +464,7 @@ los \emph{buckets} determina qué valores recibe cada uno; con $K$ procesos
 independientes cada uno sortea su permutación, sus recortes y sus máscaras. Las
 marginales no cambian ---la muestra que ve cada sub-modelo se sortea de la misma
 distribución y las máscaras siguen siendo Bernoulli($p$) e independientes entre
-sí (\S\ref{sec:method:unified})---: lo que se pierde es la independencia entre
+sí (Sección~\ref{sec:method:unified})---: lo que se pierde es la independencia entre
 sub-modelos y la reproducibilidad desde una semilla~\cite{functorch_ux}.
 
 En un ensamble esa dependencia importa por una razón que la exactitud individual
@@ -514,4 +514,4 @@ consumió.
 La forma constante que motiva el descarte no es la que habilita la captura del
 grafo: aquélla exige sólo que los $K$ lotes de un mismo paso coincidan entre sí,
 y ésta, que la forma no cambie a lo largo de toda la corrida, que es un
-requisito de la rama compilada (\S\ref{sec:method:unified}).
+requisito de la rama compilada (Sección~\ref{sec:method:unified}).
