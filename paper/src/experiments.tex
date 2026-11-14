@@ -231,7 +231,7 @@ marca a los grupos que mezclan clases.
 \textbf{Qué separa la grilla.} Para que una diferencia entre experimentos se pueda
 atribuir a un factor y no a otro, la grilla los mueve de a uno. El tamaño del
 grupo ---la cantidad $K$ de
-\emph{jobs} que se lanzan juntos--- queda aislado por construcción: los seis
+trabajos que se lanzan juntos--- queda aislado por construcción: los seis
 ensambles forman tres pares que comparten modelo, \emph{dataset} y tipo de carga
 y difieren sólo en él ---E03/E04 con $K$ de 2 a 5, E01/E02 de 3 a 7 y E05/E06 de
 5 a 15, uno por clase de tamaño de modelo--- y los tres se mueven en el mismo
@@ -267,7 +267,7 @@ de pasadas sobre los datos que sus autores asignan a cada sub-modelo, distinta
 para cada uno---. Se incluyen porque
 son el único punto de contacto directo con el trabajo que esta tesina toma
 como referencia, y porque aportan el régimen que los quince anteriores no
-cubren: cargas \emph{multi-modelo heterogéneas}, donde cada \emph{job} del grupo
+cubren: cargas \emph{multi-modelo heterogéneas}, donde cada trabajo del grupo
 tiene arquitectura, \emph{dataset} y duración distintos. Por eso no participan de la
 comparación entre estrategias ---no hay un \emph{baseline} secuencial equivalente
 para ellos--- sino únicamente del estudio de ablación
@@ -313,8 +313,8 @@ $\approx 13.9$\,GB del grupo los que quedan retenidos sin uso durante la
 segunda mitad de la corrida. Y lo que definitivamente queda fuera del alcance
 es el escenario
 multi-inquilino para el que el separador fue concebido, donde la memoria
-liberada permite admitir \emph{jobs} nuevos: aquí se reproduce el caso de lote
-cerrado, con el conjunto de \emph{jobs} fijado de antemano.
+liberada permite admitir trabajos nuevos: aquí se reproduce el caso de lote
+cerrado, con el conjunto de trabajos fijado de antemano.
 
 % -----------------------------------------------------------------------
 \subsection{Convenciones de lectura}
@@ -331,7 +331,7 @@ resto del capítulo y vive en una sección aparte.
 
 \textbf{Todo se agrupa por tipo de carga} ---ensamble, validación cruzada y
 búsqueda de hiperparámetros--- porque de eso depende qué puede compartirse
-entre los \emph{jobs} de un grupo, que es el mecanismo que las secciones explican.
+entre los trabajos de un grupo, que es el mecanismo que las secciones explican.
 Las figuras lo hacen partiéndose en una por tipo y las tablas en bloques de
 filas.
 
@@ -457,7 +457,7 @@ comparación no depende de ninguna recta.
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{tradeoff_time_law.png}
-    \caption{\emph{Speedup} frente a la cantidad de \emph{jobs} del grupo, en
+    \caption{\emph{Speedup} frente a la cantidad de trabajos del grupo, en
     ejes logarítmicos y con las dos configuraciones de compilación en el mismo
     panel ---relleno lleno y línea sólida sin compilar, hueco y punteada
     compilando---. Las dos rectas grises son los extremos: $K^{1}$ es escalar
@@ -472,7 +472,7 @@ extremos y los contraejemplos, y el detalle completo queda en las tablas.
 % -----------------------------------------------------------------------
 \subsubsection{Ensamble y validación cruzada}
 
-Las dos cargas reparten el mismo trabajo entre los $K$ \emph{jobs} de un grupo
+Las dos cargas reparten el mismo trabajo entre los $K$ trabajos de un grupo
 y se diferencian en una sola cosa: en un ensamble todos entrenan sobre la misma
 partición del \emph{dataset}, mientras que en validación cruzada cada uno recibe
 la suya. Esa diferencia decide cuánto hay para compartir, y con ella el margen
@@ -513,14 +513,14 @@ mismo signo en las tres clases de tamaño.
 El extremo superior es E06 (MLP, $K=15$), donde alcanza $5.78\times$ sin
 compilación y $3.69\times$ con ella, frente a $1.75\times$ de MPS y
 $1.81\times$ de Ray.
-La ventaja surge porque unificar 15 \emph{jobs} en un único contexto CUDA elimina el
+La ventaja surge porque unificar 15 trabajos en un único contexto CUDA elimina el
 \emph{overhead} de \emph{scheduling} entre procesos y, en un ensamble, permite alimentar a
 los quince sub-modelos con un solo \emph{DataLoader}: todos consumen exactamente la
-misma partición. Compartirlo entre \emph{jobs} \emph{simultáneos} no es una optimización que MPS
-o Ray hayan omitido, sino algo que su arquitectura impide: cada \emph{job} vive
+misma partición. Compartirlo entre trabajos \emph{simultáneos} no es una optimización que MPS
+o Ray hayan omitido, sino algo que su arquitectura impide: cada trabajo vive
 en un proceso distinto, con su propio espacio de direcciones, de modo que cada
 uno levanta sus procesos de carga y mantiene su propia copia del \emph{batch} en
-memoria de la GPU. Lo que sí hacen es reutilizarlos entre \emph{jobs} sucesivos
+memoria de la GPU. Lo que sí hacen es reutilizarlos entre trabajos sucesivos
 ---la estrategia basada en Ray mantiene una caché de \emph{loaders} dentro de cada
 actor--- pero eso ahorra el costo de reconstruirlos, no las copias
 concurrentes. Es el mismo motivo por el que MPS y Ray multiplican el pico de
@@ -601,7 +601,7 @@ detrás en la Tabla~\ref{tab:base_cv}).
 
 La búsqueda de hiperparámetros se separa de las dos cargas anteriores por una
 razón que no es de tamaño ni de forma: es la única donde una estrategia puede
-decidir \emph{no} terminar un \emph{job}. Los planificadores de Ray descartan
+decidir \emph{no} terminar un trabajo. Los planificadores de Ray descartan
 tempranamente las configuraciones cuyo desempeño parcial queda por detrás del
 resto, de modo que el grupo que
 llega al final no es el que empezó, y la comparación deja de ser entre
@@ -749,7 +749,7 @@ Figuras~\ref{fig:energy_eff_ensemble} y~\ref{fig:energy_eff_cv}.
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{tradeoff_energy_law.png}
-    \caption{Eficiencia energética frente a la cantidad de \emph{jobs} del
+    \caption{Eficiencia energética frente a la cantidad de trabajos del
     grupo, en ejes logarítmicos y con las dos configuraciones de compilación en
     el mismo panel. Es el tercero de los ajustes de escala, junto a los de
     tiempo (Figura~\ref{fig:time_law}) y memoria
@@ -763,7 +763,7 @@ Figuras~\ref{fig:energy_eff_ensemble} y~\ref{fig:energy_eff_cv}.
     \caption{Eficiencia energética de cada estrategia en los seis experimentos
     de ensamble, relativa a la del \emph{baseline} secuencial sin
     compilar del mismo experimento: por encima de $1\times$ la estrategia
-    entrega más muestras por joule que ejecutar los \emph{jobs} de a uno. La
+    entrega más muestras por joule que ejecutar los trabajos de a uno. La
     magnitud absoluta está en la columna \textbf{Ef.} de la
     Tabla~\ref{tab:base_ensemble}.}
     \label{fig:energy_eff_ensemble}
@@ -870,7 +870,7 @@ era esperable porque despacha el mismo trabajo en menos lanzamientos.
 \label{sec:exp:vram}
 % -----------------------------------------------------------------------
 
-La memoria decide si un grupo de \emph{jobs} \emph{entra} en el acelerador, y por
+La memoria decide si un grupo de trabajos \emph{entra} en el acelerador, y por
 eso se lee aparte del tiempo: una estrategia que no entra no tiene
 \emph{speedup} que reportar. Lo que decide eso es el máximo, y es lo que dan
 las figuras de esta sección: el pico de cada corrida. La
@@ -887,9 +887,9 @@ experimento, estrategia y compilación,
 porque nunca hay más de un modelo residente.
 Las tres excepciones ---el Modelo Unificado en E03 con y sin compilación, y MPS
 en E03 con compilación--- son un artefacto del \emph{allocator}. La
-ejecución secuencial recorre los $K$ \emph{jobs}
+ejecución secuencial recorre los $K$ trabajos
 dentro de un mismo proceso, de modo que la reserva del \emph{caching
-allocator} de PyTorch se arrastra de un \emph{job} al siguiente: lo que se mide
+allocator} de PyTorch se arrastra de un trabajo al siguiente: lo que se mide
 como pico del \emph{baseline} no es la huella de un modelo aislado sino el
 máximo que el proceso completo llegó a reservar. Es una cota conservadora, no un error, pero explica
 que una estrategia concurrente pueda quedar marginalmente por debajo.
@@ -982,7 +982,7 @@ las curvas.
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{tradeoff_vram_law.png}
-    \caption{Pico de VRAM relativo al \emph{baseline} frente a la cantidad de \emph{jobs} del
+    \caption{Pico de VRAM relativo al \emph{baseline} frente a la cantidad de trabajos del
     grupo, en ejes logarítmicos. Las dos rectas grises son los extremos $K^{1}$
     y $K^{0}$; la de cada estrategia es un ajuste por mínimos cuadrados sobre
     los logaritmos. Llevan nombre la mejor y la peor de cada columna, y las
@@ -992,13 +992,13 @@ las curvas.
 \end{figure}
 
 Los picos por experimento admiten además una lectura conjunta. Ordenados
-contra la cantidad de \emph{jobs} del grupo, los mismos puntos admiten un ajuste
+contra la cantidad de trabajos del grupo, los mismos puntos admiten un ajuste
 (Figura~\ref{fig:vram_law}) cuyo exponente ubica a cada estrategia
 entre los dos extremos que delimitan lo posible: pagar la memoria de cada
-\emph{job} o pagar la de uno solo.
+trabajo o pagar la de uno solo.
  La comparación que tiene sentido es dentro de
 cada columna, entre estrategias que corrieron la misma cantidad de
-\emph{jobs}. MPS crece como $K^{0.70}$ y Ray como
+trabajos. MPS crece como $K^{0.70}$ y Ray como
 $K^{0.57}$ ---intervalos al 95\,\% de $[0{,}58;\ 0{,}82]$ y
 $[0{,}44;\ 0{,}71]$, y la diferencia pareada entre los dos, $+0{,}12$
 $[-0{,}01;\ +0{,}26]$, no alcanza para ordenarlos entre sí---:
@@ -1054,7 +1054,7 @@ mayor cuanto más pequeño es el modelo.
     \includegraphics[width=\textwidth]{workload/gpu_util_ensemble.png}
     \caption{Utilización media de GPU por estrategia, en los seis experimentos
     de ensamble, medida a nivel de grupo. Para \texttt{seq} se reporta el
-    promedio de las lecturas por \emph{job}.}
+    promedio de las lecturas por trabajo.}
     \label{fig:gpu_util_ensemble}
 \end{figure}
 
@@ -1435,12 +1435,12 @@ la respuesta es que no. Ajustado contra $K$ el mismo cociente no explica nada
 ---los cuatro $R^2$ quedan por debajo de $0.06$ y los cuatro intervalos cruzan
 el cero---, mientras que contra la duración explica entre el 56 y el 76\,\% de
 la varianza, sin que las dos variables estén ligadas. Lo que decide si compilar
-conviene es cuánto dura la corrida, no cuántos \emph{jobs} tiene el grupo; el
+conviene es cuánto dura la corrida, no cuántos trabajos tiene el grupo; el
 tamaño del grupo entra por la otra puerta, moviendo la ordenada.
 
 La explicación del costo fijo es estructural. El costo de \texttt{torch.compile} es un
 \emph{warm-up}: trazar el grafo, generar los \emph{kernels} y compilarlos. En
-MPS y Ray cada \emph{job} vive en su propio proceso y compila su propio modelo,
+MPS y Ray cada trabajo vive en su propio proceso y compila su propio modelo,
 de modo que ese costo se paga $K$ veces y se amortiza sobre $1/K$ del trabajo.
 En el Modelo Unificado, \texttt{vmap} fusiona los $K$ sub-modelos en un único
 grafo y la compilación ocurre \emph{una sola vez por \emph{bucket}} ---y en las
@@ -1869,7 +1869,7 @@ la línea~\ref{fut:poda} del trabajo futuro---, pero la
 diferencia entre las estrategias no depende de esas correcciones, que las
 afectan a las tres. Dicho de otro modo: MPS y Ray ocupan más del dispositivo que
 tienen, y el Modelo Unificado deja lugar en el que le tocó. En un escenario de un solo grupo por vez, que es el que mide esta
-tesina, esa holgura queda sin aprovechar; en uno donde llegan \emph{jobs} de forma
+tesina, esa holgura queda sin aprovechar; en uno donde llegan trabajos de forma
 continua, \textbf{es la diferencia entre admitirlos y rechazarlos}.
 
 \textbf{Cuánto acelerador consumió cada una.} Ninguna de las cinco columnas dice
@@ -1912,7 +1912,7 @@ fuerte de los tres, y es independiente de su rendimiento.
 planificadores con poda, y esa es la razón por la que gana los cuatro
 experimentos de HPO sin compilación pese a no liderar ninguna columna de la
 Tabla~\ref{tab:integral}. MPS no exige tocar el código: quien ya lanza varios
-\emph{jobs} en simultáneo activa el servicio y sus procesos pasan a ser clientes
+trabajos en simultáneo activa el servicio y sus procesos pasan a ser clientes
 sin cambiar una línea. El Modelo Unificado no aporta ninguna de las dos cosas, y
 es la contracara exacta de no pedir infraestructura: es una biblioteca y no un
 servicio, de modo que cualquier capacidad que se quiera ---planificación,
@@ -1942,7 +1942,7 @@ Las secciones anteriores dan el detalle y la Tabla~\ref{tab:integral} el
 resumen; lo que sigue es la recomendación: la estrategia, la condición que la
 sostiene y el punto donde deja de valer. El eje no es el tamaño del modelo
 ---el capítulo mostró que por sí solo no ordena nada--- sino qué recurso se
-agota primero y cuántos \emph{jobs} hay que acomodar. Los cuatro regímenes no
+agota primero y cuántos trabajos hay que acomodar. Los cuatro regímenes no
 son una partición, así que se leen en el orden en que están escritos: el
 primero que aplique manda. Y las cuatro recomendaciones valen para una configuración de
 compilación dada, pero elegirla no es un paso previo e independiente: el umbral

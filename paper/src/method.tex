@@ -13,8 +13,8 @@ pertenecen al \emph{framework} y no a ninguna estrategia en particular.
 
 El \emph{framework} desacopla dos dimensiones de variabilidad: el \emph{tipo de carga
 de trabajo} y la \emph{estrategia de ejecución}. El tipo de carga determina cómo
-se construye el grupo de \emph{jobs} a partir de la definición del experimento;
-la estrategia determina cómo se ejecutan esos \emph{jobs} sobre la GPU. Ambas
+se construye el grupo de trabajos a partir de la definición del experimento;
+la estrategia determina cómo se ejecutan esos trabajos sobre la GPU. Ambas
 dimensiones pueden combinarse libremente, y esta serie deja una combinación sin
 correr: la carga heterogénea se ejecuta sólo bajo el Modelo Unificado, porque es
 la carga de referencia de su trabajo original y lo que el estudio de ablación
@@ -23,19 +23,19 @@ estrategias; queda fuera de la comparación por esa decisión de alcance.
 
 Los cuatro tipos de carga soportados ---ensamble, validación cruzada, HPO y
 multi-modelo--- se describen en la Sección~\ref{sec:prev:workloads}. Los tres primeros
-son homogéneos, es decir que sus \emph{jobs} comparten arquitectura; el cuarto,
+son homogéneos, es decir que sus trabajos comparten arquitectura; el cuarto,
 heterogéneo, se utiliza en el estudio de ablación del Modelo Unificado. Los experimentos concretos que instancian cada
 tipo de carga se identifican con los códigos E01--E17 y se definen en
 Sección~\ref{sec:exp:design}.
 
-Cada \emph{job} se especifica por un conjunto fijo de parámetros: modelo, \emph{dataset},
+Cada trabajo se especifica por un conjunto fijo de parámetros: modelo, \emph{dataset},
 número de épocas, tamaño de \emph{minibatch}, número de \emph{workers} del \emph{DataLoader} y
 semilla de aleatoriedad. Al finalizar, el ciclo registra el mismo
 conjunto de métricas que se emplea en todo el trabajo, detallado en
 Sección~\ref{sec:method:metrics}.
 
 El capítulo describe cuatro estrategias. La \emph{ejecución secuencial}
-(Sección~\ref{sec:method:seq}) es el \emph{baseline}: un \emph{job} por vez, en un solo
+(Sección~\ref{sec:method:seq}) es el \emph{baseline}: un trabajo por vez, en un solo
 proceso y sin ningún mecanismo de concurrencia. \emph{MPS}
 (Sección~\ref{sec:method:mps}) reparte los SMs entre procesos a través del servidor de
 NVIDIA; \emph{Ray} (Sección~\ref{sec:method:ray}) orquesta esos procesos desde la capa
@@ -54,19 +54,19 @@ métricas--- es propio.
 \label{sec:method:seq}
 % -----------------------------------------------------------------------
 
-La estrategia secuencial constituye el \emph{baseline} del estudio. Los \emph{jobs}
+La estrategia secuencial constituye el \emph{baseline} del estudio. Los trabajos
 se ejecutan uno tras otro en el mismo proceso Python, sin ningún mecanismo de
-concurrencia. En cada instante, un único \emph{job} ocupa la GPU; los demás
+concurrencia. En cada instante, un único trabajo ocupa la GPU; los demás
 permanecen en cola hasta que el anterior finaliza.
 
 Esta estrategia representa el comportamiento habitual de quien entrena
 múltiples modelos sin adoptar ningún mecanismo de compartición explícito:
-simplemente itera sobre la lista de \emph{jobs} y llama al ciclo de entrenamiento
+simplemente itera sobre la lista de trabajos y llama al ciclo de entrenamiento
 para cada uno. Es lo que HFTA~\cite{hfta} identifica como la práctica común y
 atribuye a la mayoría de los \emph{frameworks} de búsqueda de hiperparámetros.
 El tiempo total del grupo es la suma de los tiempos
 individuales, y el acelerador queda ocioso durante las transiciones entre
-\emph{jobs}, mientras se arma el \emph{dataset}, se construye el modelo y se
+trabajos, mientras se arma el \emph{dataset}, se construye el modelo y se
 desarma el anterior.
 
 Su utilidad como \emph{baseline} reside en que establece el punto de referencia
@@ -77,10 +77,10 @@ de esta estrategia. No es un límite inferior: en varios experimentos alguna
 estrategia concurrente queda por debajo.
 
 \textbf{Interacción con \texttt{torch.compile}.} La ejecución secuencial es el
-único caso en que las compilaciones no compiten entre sí: cada \emph{job}
+único caso en que las compilaciones no compiten entre sí: cada trabajo
 compila al inicio de su entrenamiento y lo hace en solitario, sin contención de
 CPU ni de GPU con otras compilaciones en curso. El costo tampoco se paga una vez
-por trabajo: los $K$ \emph{jobs} de un grupo homogéneo ---mismo modelo, mismas
+por trabajo: los $K$ trabajos de un grupo homogéneo ---mismo modelo, mismas
 formas--- corren en el mismo proceso, de modo que el primero compila y los $K-1$
 siguientes reutilizan lo que el compilador ya generó para un grafo equivalente.
 Lo que sí arranca en frío es cada corrida, porque el proceso es nuevo. Esto la
@@ -92,21 +92,21 @@ las demás estrategias, donde varios procesos compilan de forma simultánea.
 \label{sec:method:mps}
 % -----------------------------------------------------------------------
 
-La estrategia basada en MPS lanza los \emph{jobs} como procesos Python independientes
+La estrategia basada en MPS lanza los trabajos como procesos Python independientes
 bajo un servidor MPS activo. Gracias a MPS, los \emph{kernels} CUDA de distintos
 procesos pueden ejecutarse de forma concurrente en los SMs del dispositivo
 (véase Sección~\ref{sec:prev:mps}), en lugar de multiplexarse temporalmente.
 
 \textbf{Ciclo de vida del servidor MPS.} El servidor se levanta antes del primer
-\emph{job} y se baja al terminar el grupo, de modo que la concurrencia de
+trabajo y se baja al terminar el grupo, de modo que la concurrencia de
 \emph{kernels} está disponible desde el primero y no se paga activación por
-\emph{job}.
+trabajo.
 
 \textbf{\emph{Pool} de \emph{slots} con ventana deslizante.} El número de procesos activos
 simultáneamente se determina mediante el estimador de concurrencia
 (Sección~\ref{sec:method:estimator}), que establece un límite $k^*$ en función de
 la VRAM, la CPU y la RAM disponibles. La estrategia mantiene un \emph{pool} de
-exactamente $k^*$ \emph{slots} activos: cuando un proceso termina, el siguiente \emph{job}
+exactamente $k^*$ \emph{slots} activos: cuando un proceso termina, el siguiente trabajo
 en cola ocupa su \emph{slot} de inmediato. Este esquema de ventana deslizante evita
 los períodos de inactividad que surgen cuando se esperan a que un lote
 completo de $k^*$ procesos finalice antes de lanzar el siguiente
@@ -199,8 +199,8 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
 
   \end{tikzpicture}
   \caption{Lote fijo frente a ventana deslizante ($k^*{=}3$). En (a) la
-    barrera deja \emph{slots} ociosos esperando al \emph{job} más lento; en (b) cada \emph{slot}
-    toma el siguiente \emph{job} de inmediato.}
+    barrera deja \emph{slots} ociosos esperando al trabajo más lento; en (b) cada \emph{slot}
+    toma el siguiente trabajo de inmediato.}
   \label{fig:mps-pool}
 \end{figure}
 
@@ -266,8 +266,8 @@ Ray Tune~\cite{raytune} como capa de experimentación sólo en la carga de HPO:
 ensamble y validación cruzada corren sobre un \emph{pool} de actores, sin pasar
 por Tune (Sección~\ref{sec:prev:ray}). A diferencia de la
 estrategia MPS, donde la concurrencia se controla explícitamente mediante el
-\emph{pool} de \emph{slots}, Ray gestiona de forma autónoma cuántos \emph{jobs} se ejecutan de forma
-concurrente en función de los recursos declarados por \emph{job}.
+\emph{pool} de \emph{slots}, Ray gestiona de forma autónoma cuántos trabajos se ejecutan de forma
+concurrente en función de los recursos declarados por trabajo.
 
 \textbf{Dos modos de operación.} El diseño adopta dos sub-estrategias según
 el tipo de carga, por razones que responden a la naturaleza de cada \emph{workload}
@@ -338,7 +338,7 @@ el tipo de carga, por razones que responden a la naturaleza de cada \emph{worklo
 
   \end{tikzpicture}
   \caption{Dos modos de operación de la estrategia Ray. En (a), todos los
-    \emph{jobs} se completan íntegramente a través de un \emph{pool} de actores (sin poda).
+    trabajos se completan íntegramente a través de un \emph{pool} de actores (sin poda).
     En (b), Ray Tune activa el planificador configurado (ASHA, HyperBand,
     \emph{Median Stopping} o FIFO), que puede interrumpir \emph{trials} de bajo rendimiento
     antes de que agoten sus épocas.}
@@ -346,10 +346,10 @@ el tipo de carga, por razones que responden a la naturaleza de cada \emph{worklo
 \end{figure}
 
 \begin{itemize}
-    \item \textbf{Ensamble y validación cruzada}: todos los \emph{jobs} del grupo
+    \item \textbf{Ensamble y validación cruzada}: todos los trabajos del grupo
     son equivalentes en recursos y deben completarse íntegramente. En este caso se usa un
     \emph{pool} de actores: cada actor es un proceso Ray independiente que ejecuta
-    un \emph{job} de entrenamiento completo, y el \emph{pool} gestiona su ejecución
+    un trabajo de entrenamiento completo, y el \emph{pool} gestiona su ejecución
     concurrente sin intervención de ningún planificador adaptativo.
 
     \item \textbf{HPO}: el objetivo no es completar todos los \emph{trials}, sino
@@ -362,12 +362,12 @@ el tipo de carga, por razones que responden a la naturaleza de cada \emph{worklo
 
 \textbf{Fuentes de \emph{overhead} de Ray.} Ray introduce un proceso
 coordinador cuyo costo en RAM y CPU el estimador descuenta
-(Secciones~\ref{sec:prev:ray} y~\ref{sec:method:estimator}). En cargas de ensamble y CV con pocos \emph{jobs},
+(Secciones~\ref{sec:prev:ray} y~\ref{sec:method:estimator}). En cargas de ensamble y CV con pocos trabajos,
 el \emph{overhead} de Ray puede superar su beneficio en comparación con MPS; Ray
 gana terreno cuando la flexibilidad del planificador (\emph{early stopping} en HPO)
 compensa ese costo.
 
-\textbf{Declaración de recursos y concurrencia.} Cada \emph{job} declara una
+\textbf{Declaración de recursos y concurrencia.} Cada trabajo declara una
 fracción de GPU y un número de núcleos de CPU, y Ray usa esas declaraciones para
 decidir cuántos pueden coexistir dentro del presupuesto de recursos del nodo.
 Declarar el máximo que el planificador acepta no protege de nada: como
@@ -376,16 +376,16 @@ Declarar el máximo que el planificador acepta no protege de nada: como
 aguanta, y el resultado es un fallo por memoria agotada. Por eso los valores no
 se fijan a mano sino que los deriva el estimador de concurrencia
 (Sección~\ref{sec:method:estimator}), en dos pasadas: la primera estima el límite de
-\emph{jobs} paralelos descontando el \emph{overhead} del proceso coordinador de
+trabajos paralelos descontando el \emph{overhead} del proceso coordinador de
 Ray, y la segunda ajusta el número de \emph{workers} del \emph{DataLoader} por
-\emph{job} de forma que la concurrencia efectiva coincida con la estimada. El
+trabajo de forma que la concurrencia efectiva coincida con la estimada. El
 máximo admisible sale de los perfiles empíricos, y de ahí se retro-calcula
 \texttt{num\_gpus = 1 / max\_parallel}, de modo que el contador del planificador
 quede alineado con el límite real de memoria.
 
 \textbf{Una asimetría de arranque frente a MPS.} Las dos estrategias reparten
 los trabajos entre procesos, pero no los crean igual. Bajo MPS cada
-\emph{job} corre en un proceso nuevo, de modo que paga por separado el arranque
+trabajo corre en un proceso nuevo, de modo que paga por separado el arranque
 del intérprete, la inicialización de CUDA, la conexión al servidor y la
 construcción de su \emph{loader}. Bajo Ray depende del camino: en ensamble y
 validación cruzada el \emph{pool} mantiene vivos los actores entre trabajos
@@ -421,10 +421,10 @@ compartición, y no dos orquestadores (Sección~\ref{sec:exp:setup}).
 
 La tercera estrategia concurrente reimplementa el enfoque propuesto por
 UnifiedNN \cite{unifiednn} y lo extiende con optimizaciones adicionales.
-En lugar de lanzar procesos o actores independientes por \emph{job}, combina los
+En lugar de lanzar procesos o actores independientes por trabajo, combina los
 $K$ modelos del grupo en un único contexto CUDA: se eliminan las
 conmutaciones de contexto del \emph{driver}, el \emph{pool} de VRAM se comparte sin
-fragmentación por proceso y, cuando los \emph{jobs} son estructuralmente homogéneos,
+fragmentación por proceso y, cuando los trabajos son estructuralmente homogéneos,
 los $K$ operadores equivalentes se despachan como un único operador por lotes.
 Ese despacho por lotes persigue el mismo objetivo que la fusión horizontal
 (Sección~\ref{sec:prev:fusion}) por un camino distinto ---\texttt{vmap} en lugar de una
@@ -529,7 +529,7 @@ cinco mecanismos, que son los que se describen a continuación.
     \draw[arr] (k1.east) -- (b1.west);
     \draw[arr] (k2.east) -- (b2.west);
   \end{tikzpicture}
-  \caption{Formación de \emph{buckets}: los \emph{jobs} se agrupan por clave de
+  \caption{Formación de \emph{buckets}: los trabajos se agrupan por clave de
     homogeneidad, y la figura muestra los dos casos. Los que difieren solo en
     algo ajeno a la clave ---acá la tasa de aprendizaje--- comparten
     \emph{bucket}; los que difieren en un componente de ella ---acá el
@@ -539,15 +539,15 @@ cinco mecanismos, que son los que se describen a continuación.
 \end{figure}
 
 \begin{itemize}
-  \item \emph{Agrupación por homogeneidad.} Los $K$ \emph{jobs} se clasifican en
-  \emph{buckets} según su homogeneidad estructural: dos \emph{jobs} pertenecen al
+  \item \emph{Agrupación por homogeneidad.} Los $K$ trabajos se clasifican en
+  \emph{buckets} según su homogeneidad estructural: dos trabajos pertenecen al
   mismo \emph{bucket} si comparten modelo, \emph{dataset}, tamaño de \emph{minibatch}, tarea,
-  precisión y configuración del optimizador. Con esta clave, todos los \emph{jobs} del \emph{bucket}
+  precisión y configuración del optimizador. Con esta clave, todos los trabajos del \emph{bucket}
   tienen la misma forma de tensores de entrada y salida. Un \emph{bucket} puede
-  contener \emph{jobs} con distintos hiperparámetros (tasa de aprendizaje, semilla)
+  contener trabajos con distintos hiperparámetros (tasa de aprendizaje, semilla)
   siempre que la forma de los tensores no varíe. En cargas homogéneas
   ---ensambles, validación cruzada, y búsquedas que no barran el tamaño de
-  \emph{minibatch}--- todos los \emph{jobs} forman un único \emph{bucket}. Barrer el
+  \emph{minibatch}--- todos los trabajos forman un único \emph{bucket}. Barrer el
   \emph{batch size} los parte en un \emph{bucket} por valor aunque la arquitectura sea
   la misma, porque cambia la forma de los tensores de entrada. En cargas
   heterogéneas (E16, E17), cada par modelo-\emph{dataset} forma su propio
@@ -597,14 +597,14 @@ cinco mecanismos, que son los que se describen a continuación.
   pérdida fusionada, que la usa en su suma, y la rama \emph{compile}, que necesita
   la forma estática que preserva.
 
-  \item \emph{\emph{DataLoader} compartido.} Dentro de un \emph{bucket}, todos los \emph{jobs}
+  \item \emph{\emph{DataLoader} compartido.} Dentro de un \emph{bucket}, todos los trabajos
   comparten el mismo objeto \emph{DataLoader} cuando sus configuraciones de partición
   coinciden. Esto elimina la duplicación de procesos de carga de datos: en lugar
   de $K$ \emph{DataLoaders} corriendo en paralelo ---cada uno con sus propios
   \emph{workers} de prefetch---, un único \emph{DataLoader} alimenta a todos los
   sub-modelos del \emph{bucket}. La reducción en el uso de CPU y RAM del sistema es
   proporcional a $K$, aliviando una de las principales fuentes de presión de
-  recursos en cargas con muchos \emph{jobs} pequeños.
+  recursos en cargas con muchos trabajos pequeños.
 
   La condición no se cumple en todas las cargas: en ensambles y en
   HPO los $K$ sub-modelos ven la misma partición y el \emph{loader} se comparte,
@@ -664,7 +664,7 @@ donde $P$ son los parámetros apilados, $\Phi$ los \emph{buffers} apilados, $X$
 las entradas y $B$ el tamaño del \emph{minibatch}.
 
 La homogeneidad de arquitectura que \texttt{vmap} exige se satisface por
-construcción: los \emph{buckets} se forman agrupando los \emph{jobs} por clave
+construcción: los \emph{buckets} se forman agrupando los trabajos por clave
 de homogeneidad, de modo que un \emph{bucket} nunca mezcla arquitecturas. Lo que
 varía es su \emph{tamaño}: en cargas heterogéneas cada arquitectura forma su
 propio \emph{bucket} y $K{=}1$, y no hay nada que vectorizar. La ganancia de
@@ -1180,22 +1180,22 @@ del \emph{framework}, y todas las estrategias pasan por ellas.
 \label{sec:method:estimator}
 
 Un componente transversal al \emph{framework} es el estimador de concurrencia, que
-determina cuántos \emph{jobs} pueden ejecutarse simultáneamente sin que el sistema
+determina cuántos trabajos pueden ejecutarse simultáneamente sin que el sistema
 colapse por exceso de demanda de VRAM o de núcleos de CPU.
 
 El estimador modela tres restricciones independientes:
 
 \begin{enumerate}
     \item \textbf{Restricción de VRAM}: dado el consumo de memoria de cada
-    \emph{job} (obtenido de un perfil empírico por combinación modelo-dataset) y la
-    VRAM libre en el dispositivo $V_{\text{libre}}$, el máximo de \emph{jobs}
+    trabajo (obtenido de un perfil empírico por combinación modelo-dataset) y la
+    VRAM libre en el dispositivo $V_{\text{libre}}$, el máximo de trabajos
     paralelos por VRAM es
     $\lfloor V_{\text{libre}} \cdot \alpha / V_{\text{job}} \rfloor$,
     donde $\alpha = 0{,}95$ reserva un margen de seguridad: lo que no se perfila
     ---entre otras cosas, las estructuras que el \emph{runtime} CUDA replica por
     proceso (Sección~\ref{sec:prev:fusion})---.
 
-    \item \textbf{Restricción de CPU}: cada \emph{job} ocupa su bucle principal
+    \item \textbf{Restricción de CPU}: cada trabajo ocupa su bucle principal
     y lanza $w$ procesos \emph{worker} del \emph{DataLoader}. Al bucle, casi siempre
     bloqueado esperando a la GPU, se le imputa medio núcleo, y a cada
     \emph{worker} un cuarto, con una sobresuscripción de $2\times$ porque
@@ -1204,7 +1204,7 @@ El estimador modela tres restricciones independientes:
     son fijos y no se midieron: son la parte más gruesa de la heurística.
 
     \item \textbf{Restricción de RAM del sistema}: la RAM requerida por los
-    \emph{DataLoaders} de los \emph{jobs} activos no debe superar la memoria del sistema
+    \emph{DataLoaders} de los trabajos activos no debe superar la memoria del sistema
     disponible, lo que añade un tercer límite independiente de la VRAM.
 \end{enumerate}
 
@@ -1221,7 +1221,7 @@ fracciones que el planificador usa para colocar actores sin restringir su acceso
 a la memoria del dispositivo, y el Modelo Unificado corre en un único proceso sin
 techo propio. El estimador es el único punto donde ese límite se impone.
 
-El número efectivo de \emph{jobs} paralelos es el mínimo de las tres
+El número efectivo de trabajos paralelos es el mínimo de las tres
 restricciones, y las dos últimas están acopladas por $w$: más \emph{workers} por
 trabajo bajan el techo de CPU y suben el de RAM. Por eso el estimador no
 resuelve una ecuación sino que recorre los valores factibles de $w$ y se queda
@@ -1251,7 +1251,7 @@ más un término fijo por proceso trabajador que no se midió.
 
 El \emph{framework} registra métricas en dos granularidades:
 
-\textbf{Nivel de \emph{job} individual.} Para cada \emph{job} se registra: tiempo total de
+\textbf{Nivel de trabajo individual.} Para cada trabajo se registra: tiempo total de
 entrenamiento ($T_{\text{job}}$), muestras procesadas, \emph{throughput} individual
 (\emph{samples}/s), utilización media y máxima de GPU, pico de VRAM en MB, energía
 consumida (\emph{J}), número de épocas ejecutadas y si el entrenamiento terminó por
@@ -1268,21 +1268,21 @@ mientras que en los ensambles y en las cargas multi-modelo coincide con el de
 entrenamiento. Allí la cifra verifica que el ajuste alcanzado sea el mismo bajo
 cada estrategia, no la generalización (Sección~\ref{sec:exp:quality}).
 
-\textbf{Nivel de grupo.} Para el grupo completo de \emph{jobs} se registra: tiempo
-de completitud del grupo ($T_{\text{group}}$, desde el inicio del primer \emph{job}
+\textbf{Nivel de grupo.} Para el grupo completo de trabajos se registra: tiempo
+de completitud del grupo ($T_{\text{group}}$, desde el inicio del primer trabajo
 hasta el fin del último; el reloj arranca una vez que la estrategia está en pie,
 de modo que ni el arranque del servidor MPS ni el del clúster de Ray se le
 imputan),
 \emph{throughput} agregado ---la suma de muestras por segundo de todos los
-\emph{jobs} activos---, energía total consumida,
+trabajos activos---, energía total consumida,
 utilización media y máxima de GPU, pico de VRAM del dispositivo y el grado de
-concurrencia efectivamente alcanzado ---cuántos \emph{jobs} corrieron en simultáneo
+concurrencia efectivamente alcanzado ---cuántos trabajos corrieron en simultáneo
 y con cuántos \emph{workers} de \emph{DataLoader} cada uno---. Utilización y memoria sólo son interpretables a
 este nivel: NVML mide el dispositivo entero, no el proceso, de modo que las
-cifras por \emph{job} de esas dos coinciden con las del grupo bajo cualquier
-estrategia concurrente y no dicen nada del \emph{job}. Las de tiempo, muestras y
-energía por \emph{job} sí son propias bajo la ejecución secuencial ---donde el
-grupo es un \emph{job} por vez--- y bajo MPS y Ray ---donde cada trabajo tiene su
+cifras por trabajo de esas dos coinciden con las del grupo bajo cualquier
+estrategia concurrente y no dicen nada del trabajo. Las de tiempo, muestras y
+energía por trabajo sí son propias bajo la ejecución secuencial ---donde el
+grupo es un trabajo por vez--- y bajo MPS y Ray ---donde cada trabajo tiene su
 propio proceso y su propio reloj---, mientras que bajo el Modelo Unificado los
 sub-modelos avanzan en un mismo paso y el reparto entre ellos es una
 convención, no una medición.
