@@ -306,7 +306,10 @@ válidas, mientras que las de memoria sostenida no se reportan.
 
 En las cargas homogéneas, que domina esta tesina, la omisión es además de poca
 consecuencia, porque todos los sub-modelos de un grupo terminan
-aproximadamente a la vez y no hay memoria que liberar anticipadamente. Donde
+aproximadamente a la vez y no hay memoria que liberar anticipadamente. Por el
+mismo motivo, la máscara de época del Modelo Unificado
+(Sección~\ref{sec:method:unified}) no se activa en ningún experimento: todos los
+sub-modelos de un \emph{bucket} entrenan el mismo número de épocas. Donde
 sí importa es en E17: XLM-RoBERTa entrena 5 épocas contra las 10 de los otros
 dos, de modo que libera antes que nadie, y son $\approx 4.6$ de los
 $\approx 13.9$\,GB del grupo los que quedan retenidos sin uso durante la
@@ -541,6 +544,16 @@ muy por encima del punto de equilibrio de esta estrategia
 En los cuatro ensambles que no son el par del MLP ---E01, E02, E03 y
 E04--- la estrategia más efectiva sin compilar es MPS ($1.43$--$1.68\times$),
 con Ray algo por detrás en los cuatro.
+
+% Movido desde el cap. 3 (revisión del 13-11): se reubica al revisar el cap. 4.
+El tope de SMs que la estrategia MPS fija por cliente
+(Sección~\ref{sec:method:mps}) se reduce a medida que crece la concurrencia, y
+la utilización que reporta NVML no permite saber si limita el tiempo. Para
+acotarlo se ejecutó una corrida de control sin tope en tres experimentos, entre
+ellos el de mayor concurrencia. Ninguno mostró diferencias de tiempo por encima
+de la variabilidad entre repeticiones. Como se trata de una corrida por
+experimento y no de tres, el control descarta un efecto grande, pero no uno
+pequeño.
 \FloatBarrier
 
 \subsubsection*{Validación cruzada}

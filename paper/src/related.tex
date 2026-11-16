@@ -80,7 +80,11 @@ UnifiedNN~\cite{unifiednn} aborda el mismo problema con otra arquitectura. Taki
 contenedor compartido, donde cada modelo conserva su optimizador y su función de
 pérdida, pero todos comparten un único contexto y un mismo asignador de memoria.
 El trabajo reporta reducciones de hasta el 81\,\% en tiempo de entrenamiento y
-del 53\,\% en memoria con respecto a PyTorch. UnifiedNN presenta, no obstante,
+del 53\,\% en memoria con respecto a PyTorch. La cifra de tiempo corresponde a uno
+solo de los modelos, el más pequeño de tres, al que esa corrida asignó la
+prioridad más alta; el conjunto de los tres terminó un 7{,}6\,\% antes. Como esta
+tesina mide el tiempo hasta que terminan todos los entrenamientos, la cifra
+comparable es la segunda. UnifiedNN presenta, no obstante,
 varias limitaciones que motivan la evaluación independiente de esta tesina. En
 primer lugar, sus puntos de comparación no son mecanismos de compartición de
 GPU: PipeDream~\cite{pipedream} distribuye un modelo entre varios dispositivos y
