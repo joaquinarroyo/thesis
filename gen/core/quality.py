@@ -10,10 +10,13 @@ noise.
 Three deliberate choices, all of which have to travel with the figure or the
 numbers cannot be read:
 
-* **Best trial for HPO, mean for ensemble and CV.** In HPO the answer is the
-  best configuration found, not the average over configurations -- averaging
-  would reward a search that never explores. In ensembles and CV every member
-  is part of the answer, so the mean is what matters.
+* **Every job counts, in HPO too.** The question is whether a model trained
+  under a strategy learns what the same model learns alone, and every trial of
+  a search is such a model. The trials are the same configurations under every
+  executor (same learning rate, batch size and seed), so the mean over them is
+  the mean of per-configuration differences. The best trial used to stand in
+  for the search; whether the best configuration *coincides* is a separate
+  question, printed by ``best_config_agreement`` for the text.
 * **Ray under FIFO in HPO.** Ray runs four schedulers there, but only FIFO
   trains every trial to the end, which is what the other three executors do.
   Comparing against a pruning scheduler would be comparing different amounts
@@ -32,7 +35,7 @@ carry. The pairs share y limits, because the document stacks them:
                                    baseline's band, uncompiled
   quality_loss.png              -- the same for loss, as a relative change.
                                    Loss is more sensitive than accuracy -- it
-                                   marks 7 cells against 5 -- because it moves
+                                   marks 4 cells against 3 -- because it moves
                                    without a prediction having to cross to the
                                    other side.
   quality_accuracy_compile.png  -- the accuracy panel on the compiled cut
@@ -116,27 +119,13 @@ def _csv_metrics(
     return accs, losses
 
 
-def _best_trial(individual: pd.DataFrame, group_id: str) -> tuple[float, float]:
-    """Accuracy and loss of a search's best trial: the one with the highest
-    accuracy, as the pruning-cost table picks it. Both come from that one
-    trial, because the result of a search is a configuration, and the lowest
-    loss of the search may belong to another one."""
-    rows = individual[individual["group_id"] == group_id].dropna(
-        subset=["final_val_acc"]
-    )
-    best = rows.loc[rows["final_val_acc"].astype(float).idxmax()]
-    loss = best.get("final_val_loss", float("nan"))
-    return float(best["final_val_acc"]), float(loss)
-
-
 def collect(
     groups: pd.DataFrame,
     individual: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """One row per (experiment, executor, run) with the run's quality score.
 
-    HPO keeps its best trial, accuracy and loss both from it; everything else
-    averages its jobs. See module docstring for why.
+    Every workload averages its jobs, HPO included. See module docstring.
     """
     individual = pd.DataFrame() if individual is None else individual
     rows = []
@@ -144,10 +133,7 @@ def collect(
         accs, losses = _csv_metrics(individual, r.group_id)
         if not accs:
             continue
-        if r.mode == "hpo":
-            acc, loss = _best_trial(individual, r.group_id)
-        else:
-            acc, loss = mean(accs), (mean(losses) if losses else float("nan"))
+        acc, loss = mean(accs), (mean(losses) if losses else float("nan"))
         rows.append(
             {
                 "exp_id": r.exp_id,
@@ -185,6 +171,55 @@ def deltas(df: pd.DataFrame, column: str, relative: bool) -> pd.DataFrame:
             ]
             out.append({"exp_id": exp_id, "executor": ex, "vals": deltas_pp})
     return pd.DataFrame(out)
+
+
+#: What identifies a configuration of a search across executors: the two
+#: hyperparameters the sweeps vary. The seed follows the trial index, so it is
+#: the same under every executor and adds nothing to the key.
+CONFIG_KEY = ("lr", "batch_size")
+
+
+def best_configs(groups: pd.DataFrame, individual: pd.DataFrame) -> pd.DataFrame:
+    """The best configuration of each search, per (experiment, executor,
+    scheduler, compile): the one with the highest accuracy averaged over the
+    three runs, so that one lucky run does not pick it."""
+    meta = groups[["group_id", "exp_id", "executor", "scheduler", "compile", "mode"]]
+    jobs = individual.drop(
+        columns=[c for c in ("exp_id", "executor", "compile") if c in individual]
+    ).merge(meta, on="group_id")
+    jobs = jobs[jobs["mode"] == "hpo"].dropna(subset=["final_val_acc"])
+    by = ["exp_id", "executor", "scheduler", "compile"]
+    acc = jobs.groupby([*by, *CONFIG_KEY], dropna=False)["final_val_acc"].mean()
+    best = acc.groupby(level=by, dropna=False).idxmax()
+    return pd.DataFrame(
+        {
+            "config": [tuple(ix[len(by):]) for ix in best],
+            "acc": acc.loc[best.tolist()].to_numpy(),
+        },
+        index=best.index,
+    ).reset_index()
+
+
+def best_config_agreement(groups: pd.DataFrame, individual: pd.DataFrame) -> None:
+    """Print, for the text, whether each search lands on the configuration the
+    sequential baseline lands on, and whether each pruning scheduler of Ray
+    lands on the one FIFO does."""
+    best = best_configs(groups, individual)
+    if best.empty:
+        return
+    for (exp_id, compiled), sub in best.groupby(["exp_id", "compile"]):
+        seq = sub[sub.executor == baseline_slug()]
+        fifo = sub[(sub.executor == "ray") & (sub.scheduler == "fifo")]
+        ref = seq.config.iloc[0] if not seq.empty else None
+        ref_fifo = fifo.config.iloc[0] if not fifo.empty else None
+        for r in sub.itertuples():
+            against = ref_fifo if r.scheduler in pruning_schedulers() else ref
+            print(
+                f"    [best-config] {exp_id} compile={bool(compiled)} "
+                f"{r.executor:14s} {str(r.scheduler):10s} {r.config} "
+                f"acc={100 * r.acc:.1f} "
+                f"{'=' if r.config == against else '≠'} reference {against}"
+            )
 
 
 def _draw(ax: Axes, table: pd.DataFrame) -> None:
@@ -338,6 +373,7 @@ def generate(out_dir: Path) -> None:
     """
     individual_raw = results().individual
     df = main_runs().groups
+    best_config_agreement(df, main_runs().individual)
     # A pruning scheduler stops trials early, so its run did less work than
     # the executors it would be compared against. It trades accuracy for time
     # on purpose; that belongs with the HPO timing results, not in a figure
