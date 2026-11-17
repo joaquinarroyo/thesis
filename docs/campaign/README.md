@@ -2,7 +2,7 @@
 
 **No se edita.** Son los bytes exactos de los que salieron las figuras y tablas
 que este documento incluye. La copia de trabajo vive en el banco
-(`fugue/runs/`), es la que leen `fugue plots` y `--resume`, y puede migrar
+(`fugue/runs/`), es la que leen `gen` y el `--resume` del banco, y puede migrar
 de esquema cuando la herramienta cambie. Ésta no.
 
 | | |
@@ -24,10 +24,13 @@ alguien tiene enfrente son los que produjeron las figuras del documento.
 | `master_groups.csv` | `sha256:dcd0772701f83aedbe74cceae6104c309acbd6b287e7963d25b34a8cba225285` |
 | `master_individual.csv` | `sha256:3cc6e07b9482533e7a527a866409838b3be434b71093b6f34509f82ec118b7b6` |
 
-Para reproducir una figura o una tabla de este documento: clonar el banco,
-apuntar su directorio de corridas acá y pedirle el render. El capítulo 7 del
-documento da la dirección del repositorio. Las figuras publicadas están además
-archivadas tal cual en `paper/`, de modo que verificar no exige re-renderizar.
+Para regenerar una figura o una tabla de este documento: clonar el banco al
+lado de este repositorio (o indicar su ubicación con `FUGUE_DIR`), comprobar
+que sus `runs/master_*.csv` tienen estas huellas y correr `uv run gen preview`
+(ver el README de la raíz). El capítulo «Disponibilidad del código y los
+datos» da la dirección del banco. Las figuras publicadas están además
+archivadas tal cual en `figs/`, y las tablas en `paper/src/`, de modo que
+verificar no exige re-renderizar.
 
 ## Por qué existe esta copia
 

@@ -1,33 +1,30 @@
-Esta tesina produjo dos repositorios públicos, y entre los dos está todo lo
-necesario para reproducir este documento y para continuar la línea que abre.
+Esta tesina produjo dos repositorios públicos. En conjunto, contienen los
+elementos necesarios para regenerar las figuras y tablas de este documento a
+partir de los resultados medidos, y para repetir los experimentos.
 
-\textbf{El documento y sus resultados} ---\emph{thesis}, en
-\url{https://github.com/joaquinarroyo/thesis}--- contiene la fuente de este
-texto, las figuras y tablas tal como se incluyen, y \textbf{los resultados de las 504
-corridas sobre las que se construye cada cifra citada acá}, archivados junto al
-documento y no sólo en la herramienta que los produjo. El archivo lleva la huella
-criptográfica de cada uno de los dos archivos de resultados, de modo que
-cualquier lector puede verificar que los datos que tiene enfrente son los que
-este PDF usó, y las figuras quedan guardadas tal como aparecen acá, de modo que
-comprobarlas no exige volver a generarlas. Están ahí también las mediciones del sondeo que
-Sección~\ref{sec:method:mps} reporta sobre el tope de multiprocesadores, que es
-posterior a la serie y no forma parte de esos archivos.
+\textbf{El documento y sus resultados.} El repositorio \emph{thesis}
+(\url{https://github.com/joaquinarroyo/thesis}) contiene la fuente de este
+texto, las figuras y tablas tal como se incluyen, y el código que las genera.
+Archiva, además, los resultados de las 504 corridas en las que se basan las
+cifras del documento, junto con la huella criptográfica (SHA-256) de cada uno
+de los dos archivos que los contienen. Esa huella permite verificar que una
+copia de los resultados coincide con la que se usó en este documento. El
+repositorio guarda también las mediciones de la corrida de control sobre el
+límite de multiprocesadores de MPS (Sección~\ref{sec:method:mps}), que se
+realizó después de la serie principal.
 
-\textbf{El banco de experimentos} ---\emph{fugue}, en
-\url{https://github.com/joaquinarroyo/fugue}--- es la herramienta de
-\emph{benchmarking} que describe el Capítulo~\ref{sec:method}: las cuatro
-estrategias de ejecución, las tres cargas de trabajo, las definiciones de los
-diecisiete experimentos, los \emph{scripts} de serie y el código que genera las
-figuras y tablas de resultados de este documento. Mantiene su propia copia de los
-resultados, que es la que sus comandos leen por omisión: esa copia acompaña a la
-herramienta y migra con ella cuando el esquema de resultados
-cambia ---al archivar la otra, los datos de la serie ya iban dos columnas por
-detrás de lo que el banco escribe---, mientras que la del documento es la
-evidencia de \emph{este} PDF y no se modifica. Reproducir una figura es entonces
-clonar el banco y apuntarlo a los resultados archivados;
-no hace falta GPU ni volver a correr una serie que toma días.
+\textbf{El banco de pruebas.} El repositorio \emph{fugue}
+(\url{https://github.com/joaquinarroyo/fugue}) contiene la herramienta descrita
+en el Capítulo~\ref{sec:method}: las cuatro estrategias de ejecución, las tres
+cargas de trabajo, las definiciones de los diecisiete experimentos y los
+\emph{scripts} que ejecutan cada serie. Mantiene su propia copia de los
+resultados, que puede actualizarse si la herramienta cambia el formato en que
+los registra. La copia archivada junto al documento, en cambio, no se modifica.
 
-Entre los dos, cualquiera de las líneas que plantea el
-Capítulo~\ref{sec:conclusions} se puede medir contra los resultados
-archivados y con el mismo esquema de métricas, que es lo que las vuelve
-comparables con lo que este documento reporta.
+Regenerar una figura o una tabla no requiere GPU ni repetir los experimentos:
+el generador del repositorio \emph{thesis} lee los resultados del banco de
+pruebas, y las huellas permiten comprobar que coinciden con los archivados.
+Repetir los experimentos, en cambio, requiere una GPU, y la serie completa
+insume varios días. Como ambos repositorios comparten el mismo esquema de
+métricas, los resultados de corridas nuevas, como las de las líneas de trabajo
+futuro, pueden compararse directamente con los de este documento.
