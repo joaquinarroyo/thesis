@@ -18,10 +18,10 @@ ni en todos los tipos de carga. MPS ofrece una mejora estable entre experimentos
 y no requiere modificar el código de entrenamiento. Ray obtiene el menor tiempo
 en la búsqueda de hiperparámetros, pero esa ventaja proviene de sus
 planificadores, que interrumpen las configuraciones menos prometedoras, y en
-algunos experimentos tiene un costo en calidad. El Modelo
+uno de los cuatro experimentos tiene un costo en calidad. El Modelo
 Unificado presenta la mayor variación entre experimentos. Su ventaja crece con
 la cantidad de modelos del grupo y con la parte del trabajo que estos comparten,
-y su consumo de memoria es una fracción del de las otras dos estrategias, pero
+y, sin compilar, su consumo de memoria es una fracción del de las otras dos estrategias, pero
 con pocos modelos grandes puede resultar más lento que la ejecución secuencial.
 
 La evaluación conjunta de las cinco dimensiones permite, además, tres
@@ -31,7 +31,7 @@ por tiempo. La energía es el producto de la potencia media por la duración, y
 ambos factores pueden variar en sentidos distintos. La ejecución secuencial
 demanda una potencia similar o menor que las demás, pero su duración la convierte en la
 de mayor consumo en casi todos los experimentos. Con modelos pequeños, MPS y Ray
-aumentan la potencia media porque mantienen varios procesos activos a la vez,
+aumentan la potencia media,
 mientras que el Modelo Unificado sin compilar la mantiene cerca de la del
 \emph{baseline}, de modo que su ahorro de energía sigue al de tiempo. Evaluar una estrategia sólo
 por su potencia o sólo por su duración conduce, por lo tanto, a conclusiones
@@ -61,8 +61,9 @@ de ejecución de la GPU, que es lo que puede compartirse sin modificar el códig
 El Modelo Unificado comparte, además, la carga de datos y el grafo compilado, en
 la medida en que la carga de trabajo lo permite. Desde este criterio, el consumo
 de energía disminuye cuando se evita repetir trabajo, la utilización mide la
-ocupación del dispositivo y no el trabajo que se evitó repetir, y compilar rinde
-más cuando varios trabajos comparten un mismo grafo. El mismo
+ocupación del dispositivo y no el trabajo que se evitó repetir, y el Modelo
+Unificado, que comparte un grafo por \emph{bucket}, recupera antes el costo de
+compilar. El mismo
 criterio explica la ventaja en memoria del Modelo Unificado. En el escenario
 evaluado, con un grupo de trabajos fijado de antemano, esa memoria disponible no
 se utiliza. En cambio, en un escenario donde los trabajos llegan de forma

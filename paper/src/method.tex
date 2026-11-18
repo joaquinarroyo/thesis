@@ -1158,7 +1158,7 @@ La primera de las dos limitaciones marcadas con $(\star)$ es una decisión
 deliberada: el \emph{offload} a CPU cobra sentido en el contexto \emph{cloud} del
 diseño original, donde sub-modelos de distintos usuarios terminan en momentos
 muy dispares, y en las cargas homogéneas que abarca esta tesina todos terminan
-casi a la vez. Lo que eso sesga, y en qué dirección, se discute en
+casi a la vez. Lo que eso sesga, y en qué dirección, se discute en la
 Sección~\ref{sec:exp:design}.
 
 % -----------------------------------------------------------------------
@@ -1221,8 +1221,7 @@ resuelve una ecuación sino que recorre los valores factibles de $w$ y se queda
 con el par $(k^*, w^*)$ que maximiza primero los trabajos simultáneos y después
 los \emph{workers}. Es una heurística con un orden de prioridades declarado
 ---primero concurrencia de modelos, después de datos---, no un óptimo: nada
-garantiza que maximizar $k$ minimice el tiempo del grupo
-(Sección~\ref{sec:exp:results}). Cuando el grupo es más pequeño que lo que el
+garantiza que maximizar $k$ minimice el tiempo del grupo. Cuando el grupo es más pequeño que lo que el
 hardware admite, el límite lo impone el propio $K$: todos los valores factibles
 de $w$ empatan en cantidad de trabajos, y el criterio de desempate asigna la
 capacidad sobrante a la carga de datos. Es el régimen en el que se ejecutan los
