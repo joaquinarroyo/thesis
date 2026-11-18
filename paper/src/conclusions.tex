@@ -29,11 +29,11 @@ observaciones que el tiempo por sí solo no muestra. La primera observación es
 que el orden de las estrategias por consumo de energía no coincide con su orden
 por tiempo. La energía es el producto de la potencia media por la duración, y
 ambos factores pueden variar en sentidos distintos. La ejecución secuencial
-demanda igual o menos potencia que las demás, pero su duración la convierte en la
+demanda una potencia similar o menor que las demás, pero su duración la convierte en la
 de mayor consumo en casi todos los experimentos. Con modelos pequeños, MPS y Ray
 aumentan la potencia media porque mantienen varios procesos activos a la vez,
-mientras que el Modelo Unificado sin compilar la mantiene casi igual y reduce,
-por lo tanto, ambos factores. Evaluar una estrategia sólo
+mientras que el Modelo Unificado sin compilar la mantiene cerca de la del
+\emph{baseline}, de modo que su ahorro de energía sigue al de tiempo. Evaluar una estrategia sólo
 por su potencia o sólo por su duración conduce, por lo tanto, a conclusiones
 erróneas.
 
@@ -49,10 +49,9 @@ La tercera observación es que la compilación no mejora a todas las estrategias
 por igual. Compilar tiene un costo inicial que sólo se recupera si el
 entrenamiento dura lo suficiente, y esa duración mínima es menor con lotes más
 chicos y mucho menor en el Modelo Unificado. En MPS y en Ray cada proceso compila
-su propio modelo, de modo que el costo se repite tantas veces como trabajos haya.
-El Modelo Unificado compila un grafo por grupo de sub-modelos compatibles, en un
-modo que además reduce el costo de cada paso, y recupera ese costo con
-entrenamientos mucho más breves.
+su propio modelo. El Modelo Unificado compila un grafo por \emph{bucket}, en un
+modo que además reduce el costo de cada paso, y con ambas diferencias, que el
+diseño no separa, recupera ese costo con entrenamientos mucho más breves.
 
 Las tres observaciones responden a un mismo criterio: las estrategias se ordenan
 según cuánto de su trabajo pueden compartir. La ejecución secuencial no comparte
@@ -62,8 +61,8 @@ de ejecución de la GPU, que es lo que puede compartirse sin modificar el códig
 El Modelo Unificado comparte, además, la carga de datos y el grafo compilado, en
 la medida en que la carga de trabajo lo permite. Desde este criterio, el consumo
 de energía disminuye cuando se evita repetir trabajo, la utilización mide la
-ocupación del dispositivo y no el trabajo que se evitó repetir, y el costo de
-compilar se reparte entre los trabajos que comparten un mismo grafo. El mismo
+ocupación del dispositivo y no el trabajo que se evitó repetir, y compilar rinde
+más cuando varios trabajos comparten un mismo grafo. El mismo
 criterio explica la ventaja en memoria del Modelo Unificado. En el escenario
 evaluado, con un grupo de trabajos fijado de antemano, esa memoria disponible no
 se utiliza. En cambio, en un escenario donde los trabajos llegan de forma
@@ -87,7 +86,7 @@ configuración se repitió tres veces, por lo que las diferencias menores a unos
 pocos puntos porcentuales no pueden distinguirse de la variación entre
 repeticiones. Las relaciones entre experimentos están menos establecidas que las
 comparaciones dentro de cada uno: los grupos más numerosos sólo se midieron con
-el modelo más pequeño, y el tamaño del modelo varía junto con el tamaño de lote.
+modelos pequeños, y el tamaño del modelo varía junto con el tamaño de lote.
 La capacidad de admitir más trabajos que se atribuye a la memoria
 libre del Modelo Unificado es una proyección a partir de los picos medidos, que
 no considera la competencia por los recursos internos de la GPU. Los clientes

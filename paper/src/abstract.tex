@@ -23,21 +23,21 @@ forma medible lo que el modelo aprende, se registraron también la métrica de c
 la pérdida de cada entrenamiento.
 
 Los resultados muestran que ninguna estrategia es superior en todas las métricas, y que
-el resultado central es un compromiso entre tiempo, energía y memoria. Al aumentar la
-cantidad de modelos que se entrenan a la vez, MPS y Ray incrementan el uso de memoria
-sin una reducción proporcional del tiempo ni de la energía. El Modelo Unificado, en
-cambio, reduce el tiempo y la energía con un aumento de memoria mucho menor. Por eso, la
+el resultado central es un compromiso entre tiempo, energía y memoria. MPS y Ray
+reducen el tiempo y la energía a costa de aproximadamente duplicar el pico de memoria.
+El Modelo Unificado, en cambio, los reduce con un aumento de memoria mucho menor. Por eso, la
 guía de selección que se propone al final del trabajo ordena las estrategias según el
-recurso escaso y la cantidad de entrenamientos simultáneos; el tamaño del modelo, por sí
-solo, no determina la elección.
+recurso escaso, el tipo de carga y la cantidad de entrenamientos simultáneos.
 
-En tiempo de ejecución, MPS es la estrategia más robusta. Ray obtiene los mejores
-tiempos en los cuatro experimentos de optimización de hiperparámetros,
+En tiempo de ejecución, MPS es la estrategia más robusta. Ray obtiene el menor
+tiempo en la optimización de hiperparámetros,
 porque sus planificadores descartan antes de completarlas las configuraciones menos
 prometedoras y, por lo tanto, ejecutan menos trabajo. El Modelo Unificado es claramente
-superior cuando la carga agrupa muchos modelos pequeños de la misma arquitectura. En
+superior cuando la carga agrupa muchos modelos pequeños que comparten arquitectura y
+lotes. En
 memoria, es también la estrategia que menos aumenta el pico de VRAM respecto del
-\emph{baseline}, porque no replica el contexto CUDA en cada proceso. En energía, la
+\emph{baseline}, porque ejecuta todos los modelos en un único proceso, sin replicar por
+trabajo la memoria que reserva cada proceso. En energía, la
 estrategia más rápida no siempre es la de menor consumo, y el Modelo Unificado obtiene
 las mayores reducciones respecto de la ejecución secuencial. La utilización de GPU
 indica durante cuánto tiempo el dispositivo tuvo trabajo, pero no permite ordenar las
@@ -52,8 +52,8 @@ La compilación del modelo interactúa con la estrategia de concurrencia: modifi
 orden entre las estrategias y sólo reduce el tiempo cuando el entrenamiento supera una
 duración mínima, mucho menor en el Modelo Unificado. Por último, un estudio de ablación de los
 componentes del Modelo Unificado muestra que la compilación es la extensión de mayor
-beneficio, aunque su efecto depende de la duración: acelera las corridas largas y
-penaliza las cortas. La vectorización con \texttt{vmap} sólo mejora el rendimiento con una
+beneficio, aunque su efecto depende de la duración: acelera las corridas largas de
+las cargas homogéneas y penaliza las cortas. La vectorización con \texttt{vmap} sólo mejora el rendimiento con una
 cantidad suficiente de modelos, los \emph{streams} CUDA mejoran el tiempo y la energía en
 una de las dos cargas heterogéneas, y la pérdida fusionada no tiene un efecto medible.
 
