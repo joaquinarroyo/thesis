@@ -32,7 +32,7 @@ recurso escaso y la cantidad de entrenamientos simultáneos; el tamaño del mode
 solo, no determina la elección.
 
 En tiempo de ejecución, MPS es la estrategia más robusta. Ray obtiene los mejores
-tiempos en los cuatro experimentos de optimización de hiperparámetros sin compilación,
+tiempos en los cuatro experimentos de optimización de hiperparámetros,
 porque sus planificadores descartan antes de completarlas las configuraciones menos
 prometedoras y, por lo tanto, ejecutan menos trabajo. El Modelo Unificado es claramente
 superior cuando la carga agrupa muchos modelos pequeños de la misma arquitectura. En
@@ -45,12 +45,12 @@ estrategias por rendimiento: Ray puede mantener el dispositivo casi saturado y a
 terminar después que MPS. Una estrategia que termina antes con menor utilización deja
 capacidad libre, de modo que la utilización y la memoria indican en conjunto cuánto
 trabajo adicional admite la misma GPU cuando los trabajos llegan de forma continua. La
-calidad del entrenamiento no se degrada: ninguna estrategia se aparta del \emph{baseline}
-más allá de la variabilidad entre repeticiones.
+calidad del entrenamiento se mantiene: 36 de 39 comparaciones quedan dentro de la
+variabilidad entre repeticiones, sin una degradación sistemática.
 
 La compilación del modelo interactúa con la estrategia de concurrencia: modifica el
 orden entre las estrategias y sólo reduce el tiempo cuando el entrenamiento supera una
-duración mínima, distinta para cada una. Por último, un estudio de ablación de los
+duración mínima, mucho menor en el Modelo Unificado. Por último, un estudio de ablación de los
 componentes del Modelo Unificado muestra que la compilación es la extensión de mayor
 beneficio, aunque su efecto depende de la duración: acelera las corridas largas y
 penaliza las cortas. La vectorización con \texttt{vmap} sólo mejora el rendimiento con una

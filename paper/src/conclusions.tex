@@ -17,8 +17,8 @@ calidad. Ninguna estrategia obtiene el mejor resultado en todas las dimensiones
 ni en todos los tipos de carga. MPS ofrece una mejora estable entre experimentos
 y no requiere modificar el código de entrenamiento. Ray obtiene el menor tiempo
 en la búsqueda de hiperparámetros, pero esa ventaja proviene de sus
-planificadores, que interrumpen las configuraciones menos prometedoras, y tiene
-un costo en calidad cuando el espacio de búsqueda es pequeño. El Modelo
+planificadores, que interrumpen las configuraciones menos prometedoras, y en
+algunos experimentos tiene un costo en calidad. El Modelo
 Unificado presenta la mayor variación entre experimentos. Su ventaja crece con
 la cantidad de modelos del grupo y con la parte del trabajo que estos comparten,
 y su consumo de memoria es una fracción del de las otras dos estrategias, pero
@@ -29,11 +29,11 @@ observaciones que el tiempo por sí solo no muestra. La primera observación es
 que el orden de las estrategias por consumo de energía no coincide con su orden
 por tiempo. La energía es el producto de la potencia media por la duración, y
 ambos factores pueden variar en sentidos distintos. La ejecución secuencial
-demanda menos potencia, pero su duración la convierte en la de mayor consumo en
-casi todos los experimentos. Entre las estrategias concurrentes, MPS y Ray
+demanda igual o menos potencia que las demás, pero su duración la convierte en la
+de mayor consumo en casi todos los experimentos. Con modelos pequeños, MPS y Ray
 aumentan la potencia media porque mantienen varios procesos activos a la vez,
-mientras que el Modelo Unificado ejecuta el mismo trabajo con menos lanzamientos
-de \emph{kernels} y puede reducir ambos factores. Evaluar una estrategia sólo
+mientras que el Modelo Unificado sin compilar la mantiene casi igual y reduce,
+por lo tanto, ambos factores. Evaluar una estrategia sólo
 por su potencia o sólo por su duración conduce, por lo tanto, a conclusiones
 erróneas.
 
@@ -47,11 +47,12 @@ capacidad disponible para otros trabajos.
 
 La tercera observación es que la compilación no mejora a todas las estrategias
 por igual. Compilar tiene un costo inicial que sólo se recupera si el
-entrenamiento dura lo suficiente, y esa duración mínima depende de la
-estrategia. En MPS y en Ray cada proceso compila su propio modelo, de modo que
-el costo se repite tantas veces como trabajos haya. El Modelo Unificado compila
-un único grafo para todo el grupo y recupera ese costo con entrenamientos mucho
-más breves.
+entrenamiento dura lo suficiente, y esa duración mínima es menor con lotes más
+chicos y mucho menor en el Modelo Unificado. En MPS y en Ray cada proceso compila
+su propio modelo, de modo que el costo se repite tantas veces como trabajos haya.
+El Modelo Unificado compila un grafo por grupo de sub-modelos compatibles, en un
+modo que además reduce el costo de cada paso, y recupera ese costo con
+entrenamientos mucho más breves.
 
 Las tres observaciones responden a un mismo criterio: las estrategias se ordenan
 según cuánto de su trabajo pueden compartir. La ejecución secuencial no comparte
@@ -84,7 +85,10 @@ una extensión ausente en el diseño original: la ejecución de cada
 Estos resultados deben interpretarse dentro de su contexto experimental. Cada
 configuración se repitió tres veces, por lo que las diferencias menores a unos
 pocos puntos porcentuales no pueden distinguirse de la variación entre
-repeticiones. La capacidad de admitir más trabajos que se atribuye a la memoria
+repeticiones. Las relaciones entre experimentos están menos establecidas que las
+comparaciones dentro de cada uno: los grupos más numerosos sólo se midieron con
+el modelo más pequeño, y el tamaño del modelo varía junto con el tamaño de lote.
+La capacidad de admitir más trabajos que se atribuye a la memoria
 libre del Modelo Unificado es una proyección a partir de los picos medidos, que
 no considera la competencia por los recursos internos de la GPU. Los clientes
 de MPS se ejecutaron, además, con un límite de multiprocesadores por cliente en
