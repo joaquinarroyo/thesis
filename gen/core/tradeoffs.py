@@ -86,21 +86,20 @@ EDP_LEVELS = RATIO_TICKS
 POWER_TICKS = (0.5, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 3.0)
 
 
-def build_long(compile_: bool) -> pd.DataFrame:
-    """One row per (experiment, executor), every metric relative to its baseline.
-
-    The baseline is each experiment's own sequential run, so the ratios are
-    comparable across workloads that differ by two orders of magnitude in
-    absolute time.
-    """
-
-    baseline = baseline_slug()
+def _absolute(compile_: bool) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Per (experiment, executor) means of one compile slice, and its groups."""
     executors = executor_slugs()
     data = every_workload()
     gdf, idf = slice_by_compile(
         data.groups, data.individual, data.experiments, compile_
     )
-    gdf = best_scheduler(gdf[gdf["executor"].isin(executors)])
+    # Ray's scheduler is chosen once, on the uncompiled runs, and kept for both
+    # slices, as the tables do: otherwise a compiled HPO point could be another
+    # scheduler than the one the table prints for the same experiment.
+    uncompiled, _ = slice_by_compile(
+        data.groups, data.individual, data.experiments, False
+    )
+    gdf = best_scheduler(gdf[gdf["executor"].isin(executors)], chosen_from=uncompiled)
     idf = idf[idf["executor"].isin(executors)] if not idf.empty else idf
 
     # Samples per joule per run, averaged like the time: the work a run did is
@@ -121,8 +120,29 @@ def build_long(compile_: bool) -> pd.DataFrame:
         .reset_index()
         .rename(columns={col: "executor"})
     )
-    df = metrics.merge(vram, on=["exp_id", "executor"], how="left")
-    base = df[df["executor"] == baseline].set_index("exp_id")
+    return metrics.merge(vram, on=["exp_id", "executor"], how="left"), gdf
+
+
+def build_long(compile_: bool, common_reference: bool = False) -> pd.DataFrame:
+    """One row per (experiment, executor), every metric relative to its baseline.
+
+    The baseline is each experiment's own sequential run, so the ratios are
+    comparable across workloads that differ by two orders of magnitude in
+    absolute time. By default it is the sequential run of the same compile
+    slice. With ``common_reference`` it is the uncompiled sequential run in
+    both slices, the reference every table and bar figure of the chapter
+    uses: a compiled point then reads as the same number the tables print
+    (E09's compiled unified model is 2.99x there, and 3.22x against the
+    compiled baseline).
+    """
+
+    baseline = baseline_slug()
+    df, gdf = _absolute(compile_)
+    if common_reference and compile_:
+        ref, _ = _absolute(False)
+        base = ref[ref["executor"] == baseline].set_index("exp_id")
+    else:
+        base = df[df["executor"] == baseline].set_index("exp_id")
     df = df[df["exp_id"].isin(base.index)].copy()
     df["t_rel"] = [
         t / base.loc[e, "T_group"] for e, t in zip(df["exp_id"], df["T_group"])
@@ -401,7 +421,7 @@ class LawFit:
 
 def law_fits() -> dict[str, LawFit]:
     """The three laws the figures draw, with what the text says about them."""
-    both, _ = _both()
+    both, _ = _both(common_reference=True)
     out: dict[str, LawFit] = {}
     for dimension, (col, *_rest) in _LAWS.items():
         sub = law_rows(both, col)
@@ -731,7 +751,7 @@ def _profile_figure(
 
 
 @cache
-def _both() -> tuple[pd.DataFrame, str | None]:
+def _both(common_reference: bool = False) -> tuple[pd.DataFrame, str | None]:
     """Both compile slices in one frame, built before anything is drawn.
 
     The axes are measured over both slices. Compilation is a factor of this
@@ -739,7 +759,9 @@ def _both() -> tuple[pd.DataFrame, str | None]:
     each other have to share a scale.
     """
     raw = results().groups
-    slices = [build_long(compile_) for compile_ in compile_slices(raw)]
+    slices = [
+        build_long(compile_, common_reference) for compile_ in compile_slices(raw)
+    ]
     drawn = [frame for frame in slices if not frame.empty]
     both = pd.concat(drawn, ignore_index=True) if drawn else pd.DataFrame()
     # The card the runs were filtered to, not the commonest one in the file.
@@ -770,8 +792,13 @@ _LAWS: dict[str, tuple[str, str, str, str]] = {
 
 
 def law(out_dir: Path, dimension: Literal["time", "energy", "vram"]) -> None:
-    """How a dimension grows with the group size K, fitted as ``K^b``."""
-    both, _ = _both()
+    """How a dimension grows with the group size K, fitted as ``K^b``.
+
+    Against the uncompiled sequential run in both slices, like the tables: the
+    law is read next to them, and compilation is a factor of the design, not a
+    change of reference.
+    """
+    both, _ = _both(common_reference=True)
     col, ylabel_key, fname, law_key = _LAWS[dimension]
     plot_vram_law(
         both,

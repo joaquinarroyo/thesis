@@ -124,7 +124,18 @@ def cells(groups: pd.DataFrame, individual: pd.DataFrame) -> pd.DataFrame:
     ind = individual[
         (individual.executor == base_slug) & (~individual.compile.astype(bool))
     ]
-    seq_vram = ind.groupby("exp_id")["vram_peak_mb"].max()
+    # The peak of each run (its largest job), averaged over the runs: the same
+    # estimator as ``build_vram_df``, which the VRAM figures and laws use. The
+    # maximum over every job of every repetition inflated the denominator
+    # (1.75x on E11) and made these tables disagree with the figures.
+    seq_vram = (
+        ind.groupby(["exp_id", "group_id"])["vram_peak_mb"]
+        .max()
+        .groupby("exp_id")
+        .mean()
+        if "group_id" in ind.columns
+        else ind.groupby("exp_id")["vram_peak_mb"].max()
+    )
     seq_util = ind.groupby("exp_id")["gpu_util_mean"].mean()
 
     per["r_time"] = per.exp_id.map(seq["T_group"]) / per["T_group"]

@@ -193,7 +193,7 @@ def best_configs(groups: pd.DataFrame, individual: pd.DataFrame) -> pd.DataFrame
     best = acc.groupby(level=by, dropna=False).idxmax()
     return pd.DataFrame(
         {
-            "config": [tuple(ix[len(by):]) for ix in best],
+            "config": [tuple(ix[len(by) :]) for ix in best],
             "acc": acc.loc[best.tolist()].to_numpy(),
         },
         index=best.index,

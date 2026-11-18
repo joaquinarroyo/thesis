@@ -15,9 +15,10 @@ E05.
 **The predictor** is how long the experiment is, and the figure exists because
 that is what the effect turns out to depend on. Compilation is a fixed cost
 paid up front and repaid over the run, so what decides whether it is worth
-paying is how much run there is. Over E01–E15 the fit explains 46 % of the
-variance in the log ratio, against 21 % for the strategy and 19 % for the size
-class — the two the chapter used to attribute it to.
+paying is how much run there is. Over E01–E15 the fit explains 54 % of the
+variance in the log ratio. The batch size explains as much, because in this
+design the two vary together (r = -0.83 between their logs), and with the
+strategy and both of them in one model each keeps a significant term.
 
 **Why the ruler is the sequential run and not each cell's own denominator.**
 The natural predictor for "how long is this" is the time without compiling, and
@@ -28,12 +29,13 @@ ruler is a *different* measurement of the same quantity — the experiment's
 sequential run without compilation, one number per experiment for all four
 strategies. For the three concurrent strategies it shares no noise with their
 own ratio, and dropping the sequential rows, which are the ones it does share
-noise with, leaves the fit standing (R² = 43 %, p < 0.0001).
+noise with, leaves the fit standing (R² = 54 %, p < 0.0001 by permutation).
 
-**What the figure shows.** Four fits of the same slope, about -0.17: ten times
+**What the figure shows.** Four lines of the same slope, about -0.20: ten times
 the training length takes the ratio to two thirds, whatever the strategy.
-Letting each strategy keep its own slope buys 0.9 points of R² and F(3,52) =
-0.49, so they are drawn as what they are. What separates the strategies is the
+Letting each strategy keep its own slope does not fit significantly better,
+F(3,52) = 1.60, p = 0.20, so each strategy is drawn as the common line shifted
+to its own points. What separates the strategies is the
 offset — the fixed cost — and the key names it where it can be read: the
 training length at which compiling starts to pay.
 
@@ -139,10 +141,42 @@ def _fit(sub: pd.DataFrame, executor: str) -> Fit:
     )
 
 
+def _shifted(sub: pd.DataFrame, executor: str, slope: float) -> Fit:
+    """The common slope through one strategy's points: only the offset is its own."""
+    x, y = np.log(sub["length"]), np.log(sub["ratio"])
+    intercept = float((y - slope * x).mean())
+    residual = y - (slope * x + intercept)
+    return Fit(
+        executor=executor,
+        slope=float(slope),
+        intercept=intercept,
+        r2=1.0 - float((residual**2).sum() / ((y - y.mean()) ** 2).sum()),
+        breakeven=float(np.exp(-intercept / slope)) if slope else float("nan"),
+    )
+
+
+def common_slope(effect: pd.DataFrame) -> float:
+    """The slope of log ratio on log length with one offset per strategy."""
+    sub = effect[effect["executor"].isin(executor_slugs())]
+    x = np.log(sub["length"])
+    y = np.log(sub["ratio"])
+    xc = x - x.groupby(sub["executor"]).transform("mean")
+    yc = y - y.groupby(sub["executor"]).transform("mean")
+    return float((xc * yc).sum() / (xc**2).sum())
+
+
 def fits(effect: pd.DataFrame) -> list[Fit]:
-    """A least-squares line per strategy, in log ratio against log length."""
+    """One line per strategy: the common slope, each with its own offset.
+
+    The text reports the lines as shifted copies of one another, and the
+    break-even each key prints is where its shifted copy crosses 1. A free
+    slope per strategy is not significantly better (F(3,52) = 1.60, p = 0.20)
+    and moves the break-evens: the one of the sequential run goes from about
+    760 s to about 1000 s.
+    """
+    slope = common_slope(effect)
     return [
-        _fit(sub, executor)
+        _shifted(sub, executor, slope)
         for executor in executor_slugs()
         if len(sub := effect[effect["executor"] == executor]) >= MIN_POINTS
     ]
@@ -151,11 +185,9 @@ def fits(effect: pd.DataFrame) -> list[Fit]:
 def law(effect: pd.DataFrame) -> Fit:
     """The one line every strategy is a shifted copy of.
 
-    Drawn as a reference rather than as a fifth series because that is what it
-    turned out to be: letting each strategy keep its own slope buys 0.9 points
-    of R² over the campaign, F(3,52) = 0.49. What separates them is where the
-    line sits, not how steep it is — the fixed cost of compiling, which MPS and
-    Ray pay once per process and the unified model once per stacked graph.
+    Drawn as a reference rather than as a fifth series: letting each strategy
+    keep its own slope is not significantly better, F(3,52) = 1.60, p = 0.20.
+    What separates them is where the line sits, not how steep it is.
     """
     return _fit(effect, "")
 
