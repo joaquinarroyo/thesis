@@ -51,11 +51,13 @@ from gen.campaign import (
 )
 from gen.core.comparison import every_workload
 from gen.core.plotter import (
+    COMPILED_BAR,
     EXECUTOR_COLORS,
     EXECUTOR_LABELS,
     EXECUTOR_MARKERS,
     FIG_HEIGHT_IN,
     FIG_WIDTH_IN,
+    INK,
     RATIO_TICKS,
     SUMMARY_SIZE,
     _save,
@@ -207,7 +209,7 @@ def _exec_keys(df: pd.DataFrame) -> list[Any]:
             marker=EXECUTOR_MARKERS.get(e, "o"),
             linestyle="none",
             markerfacecolor=EXECUTOR_COLORS.get(e, "#999"),
-            markeredgecolor="white",
+            markeredgecolor=INK,
             markersize=6,
             label=EXECUTOR_LABELS.get(e, e),
         )
@@ -553,11 +555,16 @@ def plot_vram_law(
             ax.scatter(
                 part["k_drawn"],
                 part[col],
-                color=colour if not compiled else "white",
-                edgecolors=colour if compiled else "white",
+                color=colour,
+                edgecolors=INK,
                 marker=shape,
                 s=SUMMARY_SIZE,
-                linewidths=1.2 if compiled else 0.9,
+                linewidths=0.7,
+                # Compiled runs hatched, as their bars are: the pastel fill
+                # stays and the pattern says which configuration it is.
+                # Denser than on a bar: a marker is a few points wide, and the
+                # bars' spacing left one stroke across it.
+                hatch=COMPILED_BAR["hatch"] * 2 if compiled else None,
                 zorder=3,
             )
         label = EXECUTOR_LABELS.get(exc, exc)
@@ -577,8 +584,7 @@ def plot_vram_law(
                 ks,
                 np.exp(intercept) * ks**slope,
                 color=colour,
-                lw=1.4,
-                alpha=0.75,
+                lw=2.4,
                 zorder=2,
             )
             label = f"{label}  ($K^{{{slope:.2f}}}$)"
@@ -589,7 +595,7 @@ def plot_vram_law(
                 marker=shape,
                 linestyle="none",
                 markerfacecolor=colour,
-                markeredgecolor="white",
+                markeredgecolor=INK,
                 markersize=6,
                 label=label,
             )
@@ -735,7 +741,7 @@ def _profile_figure(
                 np.concatenate([share, share[-1:]]),
                 where="post",
                 color=EXECUTOR_COLORS.get(exc, "#999999"),
-                lw=1.8,
+                lw=2.6,
                 solid_joinstyle="round",
             )
         ax.axvline(1.0, color="#d8d8d8", lw=1, zorder=1)

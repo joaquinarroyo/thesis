@@ -402,7 +402,7 @@ def test_an_experiment_training_several_pairs_names_its_shape() -> None:
             ],
         }
     )
-    assert cells == ("Multi-modelo", "Multi", "Multi")
+    assert cells == ("Multi-modelo", "varios", "Multi")
 
 
 def test_one_pair_is_named_however_its_workload_stores_it() -> None:

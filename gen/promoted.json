@@ -1,177 +1,177 @@
 {
   "ablation/ablation_speedup": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "8fda4917ddf96aff688ec2a8cdd0ff9bf0f197a1caaea1345c5737f68834d4ba"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "5b268d7c835e3f775906555961850781e561b97ed732feae71eeccb67899fb65"
   },
   "interaction/compile_effect": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "2593037b78d487378f37522f22b2896a4d7b5649b5d83af0bc370affced4c646"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "cf5c3f1230e744106647982c8f99ad1b8010a0334ae0d187631c858b24ca31da"
   },
   "quality_accuracy": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "564472f3ca59b1f1edc8aaae8c2e09d879a50f3e95375042876a2119a886f427"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "1e3320fd427302d3f37fbe003cd3b25cc956753342a027b8233aa7b2617f0462"
   },
   "quality_accuracy_compile": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "562b2a290e794fbd95c88fde527ca4c31e7171764d46849873397f9603f89e3a"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "c69f805f00ffc06a5cf667e8ecaa35279b38bd6ad00adbbc2df00a5740b4cb38"
   },
   "quality_loss": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "bc506837fb83d996adbaadab7f81c79098823d910273735e07cd7538634816fb"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "a5c5cc9ca8634a4245418e8355b11a2788825091a08ed4c42c8f6b6a283715d2"
   },
   "quality_loss_compile": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "8f6b831c0b951de5a8d9407f0008516aedd793be3dba9e702c9f96be882bf4d8"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "e3b021e9350f6d6570750f1bba80ae719d8278ad2245fdda02c9dba6afab7a8f"
   },
   "table_ablation": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "a3789c3f1d1aeb412132e064484b65a4e9095a63b637a166594b5290b45ac96d"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "aa811b2ea6789b5393b77b0ec84183ca07d5a8cdf2fad13611143bdcd55d267b"
   },
   "table_base_cv": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "c701d852b25a631b985fa5cb3ebcf1c94c424720c43e564a2a84684745ac7938"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "27c35bbb5e283f73a56af811b657387044568ad636b3cc8609c99fb5b0b5b7a5"
   },
   "table_base_ensemble": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "b00157bbdae805a28490109089e55e7a861526373f9a4404907bc12dc8cfc799"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "635c929c1bd110cafb85908921bdaf6e647070a21107a3ed90f01a3c9efcbead"
   },
   "table_exponents": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
     "sha256": "25d8c4bb4d28c28b9300d0059d352d9b01602055a3551e2f12d132957276e36e"
   },
   "table_hpo": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
     "sha256": "d34269ec520c7618b210644bda98555520fc73b426dbaf257251437d52efb396"
   },
   "table_integral": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
     "sha256": "3dc3df444ae22e8f7b17f58c7e8d38971cae542a90ed17d496c2fbaa89d8a0ae"
   },
   "table_pruning_cost": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
     "sha256": "2f8eb873bbffd7c492d8e87d28e53e34f3af7e16f4b439cb21fe450d92716730"
   },
   "table_summary_energy": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
     "sha256": "c2148f2f54695a518687c9c65ceae3afeb444011e27b1ba85f322634579e5312"
   },
   "table_summary_speedup": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
     "sha256": "12aadf0675fed62f55cc2fdf5d179082b91434947b2e701c2220f7a9dea92db0"
   },
   "table_summary_util": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
     "sha256": "285747a3b7ab87765d31c420b7320839c1934f72492ac5c8e3d26e1bfb3a42dc"
   },
   "table_summary_vram": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
     "sha256": "03903c41598dc4de26081cbaa6a6d18d3334adb9b7917536ad1e297e432dd8a2"
   },
   "table_thresholds": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
     "sha256": "4320606777e2067f221324a62a3a8c81533f03c855898d89c545f055804b4f3b"
   },
   "tradeoff_energy_law": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "b3b3af3fb250fda33211480168a55d34304bc5ab99e82c7154c47df588b68d69"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "75d20cb4ab69ea8e5f99930edebb60f4b45e97d93ff63991b476e33544218406"
   },
   "tradeoff_power_time": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "375374116be82cee8fb260673876a1b99ab2d6c041de97249aa42b2845719aa8"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "72d31d52189cf7abd29e3b4f9b167f3b0d204d7310935af327bb3268f791d0c7"
   },
   "tradeoff_profile_vram": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "4c6d10b23e0898ff21b8b1e6aa4af74a76ca86d63f23aed15272d88d94af8859"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "a29bb1c29c3a4d281b68a1e0f65cc12f6b73443e155794f48acedd82d4b93f0f"
   },
   "tradeoff_time_law": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "c1c4365c730f276991b03969e09fc13e3ec8ba86f98abebb1be247cf093267cc"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "65a3827faa5b63a39c794c6a01a960cdd036550fcd516e09939b33e8f0164e55"
   },
   "tradeoff_vram_law": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "1789dee493ce50a5dd2bc2dbda7e7804a03a6572622cc42bc62eca04875b0d15"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "1be7ca8e4f9492d797866a869a23a5b4363591f9b00d92823b915e3f44177879"
   },
   "workload/energy_efficiency_cv": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "417be655a9038cceae04c048d8a13c29afe80187d6402d46f2ae2712e0fded95"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "462f4b0c1d769cb37de1b6572c4e216372c8ba1ff33ae5a8875e6a6d9b2d2435"
   },
   "workload/energy_efficiency_ensemble": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "57e23d657f792f03b22e1f97755f1350835620dadff34037ba83ebd340d0500c"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "4f62fddb6710afeda88706fe28e41d4f05ecbfbe8498d2615adede6d08caca5a"
   },
   "workload/energy_efficiency_hpo": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "ffe53e6c83cb866127f35a5591b2b40309c9d731437f0bcc062fa970ed55af15"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "5b25c11775c552230c59e9d894acd8cc00c88a338f4139955a20ee337ab96fa9"
   },
   "workload/gpu_util_ensemble": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "33bebb34ac7eaf6c66258135eadcf4e038abee82d12ed95ee036482686722e7e"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "60746ab14b5be6f26399f152490bac29f60e70578b348d4f6d6e6b41c01e0371"
   },
   "workload/gpu_util_hpo": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "4fa0d5f72cc600e787f798fe55cacce4ffd1f5214d6de9ada9068e6dd20257b8"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "a250a35fdce99e1887c7001c35cd7097053f14de0f50fc2e361750ebbeabc69f"
   },
   "workload/speedup_cv": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "9cba8204c9043cdd443efb0bb6997ccec67c5c7e70ba441c6bf03efaf9bafb5a"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "4365f979e38ba57b2ee0ef99b815eb5a670561149cc074f16d74ea88d6900c1e"
   },
   "workload/speedup_ensemble": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "5e22733e380b0fd056c0e582cd02b1343aa374b563fe0be230d77f6f4fd98438"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "7408dc99e9c88f99c7da896b8e4b4864cdd42f7fe4eb803e5348ae34a6d20a89"
   },
   "workload/speedup_hpo": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "8751fbfe887298e7dd0976fbee8ae2f9827f0af8cc2434256ec77f3d1e49c247"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "249fe9b1ab6792e84065cd5a4032ff040f88dcc474e0fda9053c8073c0afcd29"
   },
   "workload/vram_peak_ensemble": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "7f61d51a6dc1f4ab7b699956791b5f3596702e52f22fadb2ccaa89cd05d55ecd"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "6071574e8fb7ad4890af1803b1a119129f2dfd7c2c017ce49b3647f78f687d0c"
   },
   "workload/vram_peak_hpo": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "87711d9684943eb2ffc36a6b24797ecc64a6fd898bd4ff5dd6b468c84daf785d"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "58ceff52e9691a7154115d4101801da5c17eb3670212402e67f737b726b256e5"
   },
   "workload_nocompile/energy_vs_vram": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "d973910e7f24071529d141d19e5417cc17ce9385a735621ec2082e59cd6db786"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "53ed427f3c376a558ab8f96d9fdfff58478b536622acf30427015135e3776a0e"
   },
   "workload_nocompile/scatter_util_vs_time": {
-    "render": "dc39faf8f2c52df8",
-    "code": "f78770b766fc67ba",
-    "sha256": "a07d125786bf9234e7ab5a60d8667f52b02fcde6f71ad8a3b94ec4a51f89001e"
+    "render": "fffb87acfc91d21b",
+    "code": "8a80457e402680c1",
+    "sha256": "35656b0798564242a22e49966c7da9be957cd7327dd59d7470a88ff9e0ac434a"
   }
 }

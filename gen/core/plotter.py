@@ -159,6 +159,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.layout_engine import ConstrainedLayoutEngine
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter, MultipleLocator, NullFormatter
 
@@ -528,7 +529,13 @@ def shades_of(color: str, n: int) -> list[str]:
         return [color]
     h, lightness, sat = colorsys.rgb_to_hls(*matplotlib.colors.to_rgb(color))
     lo = max(0.30, lightness - 0.15)
+    # A seed darker than the band (black, the baseline) would put ``hi`` below
+    # ``lo`` and run the ramp backwards, so the compiled shade came out darker
+    # than the uncompiled one, against the legend. Such a seed gets a band
+    # 0.30 wide above the floor instead.
     hi = min(0.76, lightness + 0.15)
+    if hi <= lo:
+        hi = lo + 0.30
     return [
         matplotlib.colors.to_hex(
             colorsys.hls_to_rgb(h, lo + (hi - lo) * i / (n - 1), sat)
@@ -914,6 +921,8 @@ def _bar_plot(
             yerr=errs_clean if errs_clean else None,
             capsize=3,
             error_kw={"elinewidth": 1, "alpha": 0.7},
+            **BAR_OUTLINE,
+            **(COMPILED_BAR if is_compiled_key(sk) else {}),
         )
         all_tops += [v + e for v, e, keep in zip(vals, errors, drawn) if keep]
 
@@ -1167,25 +1176,48 @@ def _relative_to_baseline(
     return out.dropna(subset=["mean"])
 
 
+#: How a compiled bar differs from its strategy's uncompiled one: the same
+#: colour, crossed by dark diagonals (white ones vanish on the pastel fills). Two shades of one colour were the first
+#: answer, and the reviewer found the light/dark convention not intuitive; a
+#: pattern reads as "the other configuration" without a key to decode it, and
+#: keeps the strategy's colour whole.
+COMPILED_BAR: dict[str, Any] = {"hatch": "////"}
+
+#: Bars carry no outline. The edge colour is still set, because matplotlib
+#: draws a hatch in the edge colour: dark, so the compiled bar's diagonals
+#: show on the pastel; the zero width keeps the outline itself off.
+BAR_OUTLINE: dict[str, Any] = {"edgecolor": "#3a3a3a", "linewidth": 0}
+
+
+def is_compiled_key(series_key: str) -> bool:
+    """Whether a series key names a strategy's compiled runs."""
+    return series_key.endswith(f"({pt('compile_on')})")
+
+
 def crossed_keys(
     strategies: list[tuple[str, str]], levels: list[tuple[str, str]]
 ) -> list[Any]:
     """A key for a figure whose series are two factors crossed.
 
-    Eight compound names — "Modelo Unificado (sin compilar)" and its seven
-    siblings — take three lines above a 3.3 in figure and leave the figure two
-    thirds of itself. Naming the factors separately is one line: the strategies
-    by colour, the two configurations by shade. What the reader has to learn is
-    that the pale bar of a pair is the compiled one, which is a sentence rather
-    than eight names.
+    The strategies by colour and the two configurations by pattern: a solid
+    swatch for the uncompiled bar and a hatched one for the compiled bar, both
+    in a neutral grey so neither reads as a strategy. Every swatch is drawn the
+    way the bars it stands for are drawn, which is what the reviewer missed
+    when the configurations were two grey shades that matched no bar.
 
-    The shade swatches carry no hue on purpose. They stand for a lightness that
-    every colour in the figure applies to itself, and drawn in one strategy's
-    colour they would read as that strategy.
+    *levels* are the two configurations' names, uncompiled first; their
+    colours are ignored.
     """
-    from matplotlib.patches import Patch
-
-    return [Patch(facecolor=colour, label=name) for name, colour in strategies + levels]
+    neutral = "#8a8a8a"
+    keys: list[Any] = [
+        Patch(facecolor=colour, label=name, **BAR_OUTLINE)
+        for name, colour in strategies
+    ]
+    if levels:
+        (off, _), (on, _) = levels
+        keys.append(Patch(facecolor=neutral, label=off, **BAR_OUTLINE))
+        keys.append(Patch(facecolor=neutral, label=on, **BAR_OUTLINE, **COMPILED_BAR))
+    return keys
 
 
 def _metric_rows(experiments: list[str], rows: int) -> list[list[str]]:
@@ -1237,8 +1269,18 @@ def _draw_metric(
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _pos: tick_number(v)))
         if reference is not None:
             # The line every bar is read against — the baseline at 1, the
-            # device at 100 % — behind the bars and on every row.
-            ax.axhline(y=reference, color="gray", linestyle="--", alpha=0.6, zorder=0)
+            # device at 100 % — behind the bars and on every row. Above the
+            # grid, though: under it, the grid line at the same height cut the
+            # dash in two and it read as a pair of lines.
+            ax.axhline(y=reference, color="gray", linestyle="--", alpha=0.6, zorder=0.9)
+    # One width for every bar: a row with fewer groups keeps the scale of the
+    # fullest one instead of stretching its bars.
+    # Centred: the empty slots split evenly to both sides of the row.
+    fullest = max(range(len(chunks)), key=lambda i: len(chunks[i]))
+    lo, hi = flat[fullest].get_xlim()
+    for ax, chunk in zip(flat, chunks):
+        shift = (len(chunks[fullest]) - len(chunk)) / 2
+        ax.set_xlim(lo - shift, hi - shift)
     # One key for the figure, not one per row: the rows are one chart.
     for legend in list(fig.legends)[1:]:
         legend.remove()
@@ -1910,6 +1952,10 @@ def _reading_order(handles: list[Any], ncol: int) -> list[Any]:
 SIZE_ORDER = ("small", "medium", "large")
 
 #: Individual experiments recede; the per-class summary reads first.
+#: Outline of every marker. The executors are pastels, which vanish on white
+#: without it; the diagrams outline their nodes the same way.
+INK = "black"
+
 POINT_ALPHA = 0.45
 
 #: Marker area of one experiment, and of the ring that names it — one constant
@@ -2087,7 +2133,8 @@ def faceted_scatter(
                 marker=shape,
                 s=POINT_SIZE,
                 alpha=POINT_ALPHA,
-                linewidths=0,
+                edgecolors=INK,
+                linewidths=0.4,
                 zorder=2,
             )
             ax.scatter(
@@ -2096,8 +2143,8 @@ def faceted_scatter(
                 color=colour,
                 marker=shape,
                 s=SUMMARY_SIZE,
-                edgecolors="white",
-                linewidths=1.1,
+                edgecolors=INK,
+                linewidths=0.7,
                 zorder=4,
             )
 
@@ -2176,7 +2223,7 @@ def faceted_scatter(
                 marker=EXECUTOR_MARKERS.get(e, "o"),
                 linestyle="none",
                 markerfacecolor=EXECUTOR_COLORS.get(e, "#999"),
-                markeredgecolor="white",
+                markeredgecolor=INK,
                 markersize=6,
                 label=EXECUTOR_LABELS.get(e, e),
             )

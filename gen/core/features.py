@@ -34,6 +34,7 @@ from gen.campaign import (
     Rung,
     Sweep,
     declared_sweeps,
+    document_colour,
     job_count,
     model_dataset_pairs,
     scheduled_modes,
@@ -168,18 +169,15 @@ class Ladder:
 # branches the same way and neither marks the terminal on its own.
 #
 # Blue and green, and specifically the ones the thesis already uses for its own
-# two-way split: ``blue!55`` and ``green!50!black``, the colours its branch
-# labels carry. The document's TikZ figures are drawn in that
-# washed blue/orange/green grammar, and a pair invented outside it reads as a
-# different document. The washes are far enough from the saturated executor
-# palette (``gen/campaign.py``) that neither says "MPS" or "unified
-# model" the way the old saturated green and orange did.
+# two-way split: ``branchstreams`` and ``branchcompile``, the colours its branch
+# labels carry, read from ``paper/colors.tex`` like the executors' — so the
+# tree beside this figure and the figure cannot drift apart.
 #
-# The thesis mirrors these values in ``paper/preamble.tex`` (``\definecolor``
-# ``branchstreams`` and friends) so the TikZ tree beside this figure encodes the
-# same branch with the same colour. Changing one without the other is what put
-# the two figures out of step in the first place.
-_TRUNK_SHADES: tuple[str, ...] = ("#AAAAAA", "#555555")
+#: Text and outlines on the ablation figure: the pastels fill, this writes.
+LABEL_INK = "#3a3a3a"
+#: The trunk in the Baseline's grey, flat like the branches: a dark ramp
+#: outweighed the pastel branches beside it.
+_TRUNK_SHADES: tuple[str, ...] = (document_colour("baselinegray"),) * 2
 # The first two are the pair the document mirrors; a ladder with more
 # branches than the thesis draws gets hues that are only this figure's, kept
 # clear of the executor palette the same way. Past the fourth they wrap, and
@@ -189,8 +187,8 @@ _BRANCH_SHADES: tuple[tuple[str, ...], ...] = (
     # stopped marking the terminal rung apart —the dark shade said twice what
     # the fill and the position already say— and a ramp here set it apart
     # again, which is what put the two figures out of step.
-    ("#7373FF", "#7373FF"),  # blue!55
-    ("#008000", "#008000"),  # green!50!black
+    (document_colour("branchstreams"),) * 2,
+    (document_colour("branchcompile"),) * 2,
     # The ones with no counterpart in the document keep the ramp: with no TikZ
     # beside them, the gradient is the only thing that orders the rungs.
     ("#B07AA1", "#6B4166"),  # mauve
@@ -800,8 +798,13 @@ def _plot_speedup(
                 [spd[i] for i in chain],
                 color=colours[chain[1] if len(chain) > 1 else chain[0]],
                 marker="o",
-                markersize=4.5,
-                linewidth=1.4,
+                markersize=5.5,
+                # The branch colours are the document's pastels, the same
+                # hex as the tree's nodes: a thick line and an outlined marker
+                # are what keep a pastel legible on white.
+                linewidth=2.6,
+                markeredgecolor="black",
+                markeredgewidth=0.6,
             )
 
         # Where a value sits relative to its own line. Beside it — which is
@@ -822,7 +825,7 @@ def _plot_speedup(
                     ha="center",
                     va="baseline" if offset > 0 else "top",
                     fontsize=6.5,
-                    color=colours[i],
+                    color=LABEL_INK,
                     path_effects=_LABEL_HALO,
                 )
 
@@ -843,7 +846,7 @@ def _plot_speedup(
                     ha="center",
                     va="top",
                     fontsize=7,
-                    color=colours[rung],
+                    color=LABEL_INK,
                 )
 
         ax.set_xlim(-0.3, max(depths) + 0.3)

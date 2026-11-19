@@ -20,9 +20,10 @@ en la búsqueda de hiperparámetros, pero esa ventaja proviene de sus
 planificadores, que interrumpen las configuraciones menos prometedoras, y en
 uno de los cuatro experimentos tiene un costo en calidad. El Modelo
 Unificado presenta la mayor variación entre experimentos. Su ventaja crece con
-la cantidad de modelos del grupo y con la parte del trabajo que estos comparten,
-y, sin compilar, su consumo de memoria es una fracción del de las otras dos estrategias, pero
-con pocos modelos grandes puede resultar más lento que la ejecución secuencial.
+la cantidad de modelos del grupo y con la parte del trabajo que estos comparten.
+Sin compilar, su consumo de memoria es una fracción del de las otras dos
+estrategias, pero con pocos modelos grandes puede resultar más lento que la
+ejecución secuencial.
 
 La evaluación conjunta de las cinco dimensiones permite, además, tres
 observaciones que el tiempo por sí solo no muestra. La primera observación es
@@ -85,9 +86,8 @@ una extensión ausente en el diseño original: la ejecución de cada
 Estos resultados deben interpretarse dentro de su contexto experimental. Cada
 configuración se repitió tres veces, por lo que las diferencias menores a unos
 pocos puntos porcentuales no pueden distinguirse de la variación entre
-repeticiones. Las relaciones entre experimentos están menos establecidas que las
-comparaciones dentro de cada uno: los grupos más numerosos sólo se midieron con
-modelos pequeños, y el tamaño del modelo varía junto con el tamaño de lote.
+repeticiones. Las relaciones entre experimentos son asociaciones, porque el diseño
+sólo aísla el tamaño del grupo.
 La capacidad de admitir más trabajos que se atribuye a la memoria
 libre del Modelo Unificado es una proyección a partir de los picos medidos, que
 no considera la competencia por los recursos internos de la GPU. Los clientes

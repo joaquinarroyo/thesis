@@ -58,12 +58,12 @@ los lotes de datos que lo atraviesan.
   \draw[baja] (2.86, 10.14) -- (2.86, 9.56);
 
   % ===================== software · Grid =====================
-  \node[caja, fill=green!22] at (2.86, 7.60) {};
+  \node[caja, fill=washgreen] at (2.86, 7.60) {};
   \node[lbl, anchor=north west] at (0.72, 9.18) {Grid};
 
   \foreach \c/\x in {0/1.72, 1/4.00}{
     \foreach \r/\y in {0/8.00, 1/6.60}{
-      \node[item, fill=orange!25] at (\x, \y) {};
+      \node[item, fill=washorange] at (\x, \y) {};
       \node[chico, anchor=north] at (\x, \y+0.50) {Block (\c,\,\r)};
       % tantas flechas como hilos tiene el bloque ampliado: cuatro
       \foreach \k in {-0.66, -0.22, 0.22, 0.66}{
@@ -75,12 +75,12 @@ los lotes de datos que lo atraviesan.
   \draw[baja] (4.00, 6.02) -- (4.00, 4.56);
 
   % ===================== software · Block (1,1) =====================
-  \node[caja, fill=orange!12] at (2.86, 3.20) {};
+  \node[caja, fill=washorangelight] at (2.86, 3.20) {};
   \node[lbl, anchor=north west] at (0.72, 4.78) {Block (1,\,1)};
 
   \foreach \c/\x in {0/1.72, 1/4.00}{
     \foreach \r/\y in {0/3.60, 1/2.20}{
-      \node[item, fill=blue!20] at (\x, \y) {};
+      \node[item, fill=washblue] at (\x, \y) {};
       \node[chico, anchor=north] at (\x, \y+0.50) {Thread (\c,\,\r)};
       \draw[ond] (\x, \y+0.00) -- (\x, \y-0.52);
     }
@@ -91,7 +91,7 @@ los lotes de datos que lo atraviesan.
   \node[lbl, anchor=north west] at (7.40, 9.18) {GPU};
 
   \foreach \i/\x in {0/8.02, 1/9.54, 2/11.06}{
-    \node[draw, rounded corners=2pt, fill=blue!20,
+    \node[draw, rounded corners=2pt, fill=washblue,
           minimum width=1.24cm, minimum height=2.55cm] at (\x, 7.30) {};
     \node[chico, anchor=center] at (\x, 7.30) {SM$_\i$};
   }
@@ -99,7 +99,7 @@ los lotes de datos que lo atraviesan.
   \draw[baja] (8.02, 6.02) -- (8.02, 4.56);
 
   % ===================== físico · SM 0 =====================
-  \node[caja, fill=blue!12] at (9.54, 3.20) {};
+  \node[caja, fill=washbluelight] at (9.54, 3.20) {};
   \node[lbl, anchor=north west] at (7.40, 4.78) {SM$_0$};
 
   % una fila de warp, con la flecha del mismo largo que las demás (0,52);
@@ -186,13 +186,13 @@ tesina; sus alcances y límites se discuten en la Sección~\ref{sec:exp:setup}.
   \node[k, fill=gray!25,   minimum width=1.60cm] at (4.40, 4.20) {};
   \node[k, fill=gray!25,   minimum width=2.80cm] at (6.20, 4.20) {};
 
-  \node[k, fill=blue!20,   minimum width=2.80cm] at (2.60, 3.00) {};
-  \node[k, fill=blue!20,   minimum width=2.60cm] at (5.60, 3.00) {};
-  \node[k, fill=blue!20,   minimum width=1.80cm] at (8.40, 3.00) {};
+  \node[k, fill=washblue,   minimum width=2.80cm] at (2.60, 3.00) {};
+  \node[k, fill=washblue,   minimum width=2.60cm] at (5.60, 3.00) {};
+  \node[k, fill=washblue,   minimum width=1.80cm] at (8.40, 3.00) {};
 
-  \node[k, fill=green!22,  minimum width=3.20cm] at (3.40, 1.80) {};
-  \node[k, fill=green!22,  minimum width=1.80cm] at (6.80, 1.80) {};
-  \node[k, fill=green!22,  minimum width=2.60cm] at (8.80, 1.80) {};
+  \node[k, fill=washgreen,  minimum width=3.20cm] at (3.40, 1.80) {};
+  \node[k, fill=washgreen,  minimum width=1.80cm] at (6.80, 1.80) {};
+  \node[k, fill=washgreen,  minimum width=2.60cm] at (8.80, 1.80) {};
 
   % ===================== eje de tiempo =====================
   \draw[->, line width=0.9pt] (1.65, 1.05) -- (13.40, 1.05);
@@ -365,11 +365,11 @@ el suyo, y en este aspecto difieren los tres tipos homogéneos.
     >=Stealth, font=\normalsize,
     dat/.style={draw, rounded corners=2pt, fill=gray!20, minimum height=0.55cm,
                 inner sep=0pt, font=\small},
-    mod/.style={draw, rounded corners=2pt, fill=blue!20, minimum width=0.80cm,
+    mod/.style={draw, rounded corners=2pt, fill=washblue, minimum width=0.80cm,
                 minimum height=0.60cm, inner sep=0pt, font=\small},
-    modb/.style={draw, circle, fill=orange!25, minimum size=0.72cm,
+    modb/.style={draw, circle, fill=washorange, minimum size=0.72cm,
                  inner sep=0pt, font=\small},
-    modc/.style={draw, diamond, fill=green!22, minimum size=0.86cm,
+    modc/.style={draw, diamond, fill=washgreen, minimum size=0.86cm,
                  inner sep=0pt, font=\small},
     ttl/.style={font=\bfseries\small},
     nota/.style={font=\small, text=black!70},
@@ -496,12 +496,12 @@ ofrecen un equivalente (Sección~\ref{sec:method:ray}).
   \centering
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
-    viva/.style={draw, rounded corners=2pt, fill=green!22, minimum height=0.34cm,
+    viva/.style={draw, rounded corners=2pt, fill=washgreen, minimum height=0.34cm,
                  inner sep=0pt, anchor=west},
     podada/.style={draw, rounded corners=2pt, fill=gray!25, minimum height=0.34cm,
                    inner sep=0pt, anchor=west},
     ocio/.style={fill=gray!12, draw=gray!55, thin},
-    corte/.style={dashed, red!55, line width=0.9pt},
+    corte/.style={dashed, okvermilion, line width=0.9pt},
     ttl/.style={font=\bfseries\small},
     nota/.style={font=\small, text=black!70},
     eje/.style={->, line width=0.9pt}
@@ -612,11 +612,11 @@ del dispositivo en lugar de alternarse temporalmente.
   \centering
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
-    ka/.style={draw, rounded corners=2pt, fill=blue!20,   minimum height=0.60cm,
+    ka/.style={draw, rounded corners=2pt, fill=washblue,   minimum height=0.60cm,
                inner sep=0pt, anchor=west},
-    kb/.style={draw, rounded corners=2pt, fill=green!22,  minimum height=0.60cm,
+    kb/.style={draw, rounded corners=2pt, fill=washgreen,  minimum height=0.60cm,
                inner sep=0pt, anchor=west},
-    kc/.style={draw, rounded corners=2pt, fill=orange!25, minimum height=0.60cm,
+    kc/.style={draw, rounded corners=2pt, fill=washorange, minimum height=0.60cm,
                inner sep=0pt, anchor=west},
     ctx/.style={draw, rounded corners=2pt, fill=gray!25,  minimum height=0.60cm,
                 inner sep=0pt, anchor=west, font=\small},
@@ -653,10 +653,10 @@ del dispositivo en lugar de alternarse temporalmente.
   % divisiones, no cuatro cajas sueltas.
   \begin{scope}
     \clip[rounded corners=2pt] (0, 1.90) rectangle (10.4, 2.50);
-    \fill[blue!20]   (0,   1.90) rectangle (2.6,  2.50);
-    \fill[green!22]  (2.6, 1.90) rectangle (5.2,  2.50);
-    \fill[orange!25] (5.2, 1.90) rectangle (7.8,  2.50);
-    \fill[blue!20]   (7.8, 1.90) rectangle (10.4, 2.50);
+    \fill[washblue]   (0,   1.90) rectangle (2.6,  2.50);
+    \fill[washgreen]  (2.6, 1.90) rectangle (5.2,  2.50);
+    \fill[washorange] (5.2, 1.90) rectangle (7.8,  2.50);
+    \fill[washblue]   (7.8, 1.90) rectangle (10.4, 2.50);
   \end{scope}
   \foreach \x in {2.6, 5.2, 7.8}{ \draw (\x, 1.90) -- (\x, 2.50); }
   \draw[rounded corners=2pt] (0, 1.90) rectangle (10.4, 2.50);
@@ -739,7 +739,7 @@ modo que no depende de la cooperación del programa.
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
     hito/.style={circle, draw, fill=gray!25, inner sep=1.6pt},
-    usada/.style={draw, fill=blue!20, rounded corners=2pt, inner sep=3pt, font=\small},
+    usada/.style={draw, fill=washblue, rounded corners=2pt, inner sep=3pt, font=\small},
     lbl/.style={font=\small},
     nota/.style={font=\small, text=black!70},
     barra/.style={draw, rounded corners=2pt, minimum height=0.28cm,
@@ -761,13 +761,13 @@ modo que no depende de la cooperación del programa.
   }
 
   % ===================== disponibilidad, con el rótulo bajo cada barra ========
-  \node[barra, fill=green!22,  minimum width=12.5cm] at (1.50, 2.30) {};
+  \node[barra, fill=washgreen,  minimum width=12.5cm] at (1.50, 2.30) {};
   \node[nota, anchor=north west] at (1.50, 2.08) {MPS};
 
-  \node[barra, fill=blue!20,   minimum width=9.7cm]  at (4.30, 1.35) {};
+  \node[barra, fill=washblue,   minimum width=9.7cm]  at (4.30, 1.35) {};
   \node[nota, anchor=north west] at (4.30, 1.13) {Aislamiento de memoria por cliente};
 
-  \node[barra, fill=orange!25, minimum width=4.6cm]  at (9.40, 0.40) {};
+  \node[barra, fill=washorange, minimum width=4.6cm]  at (9.40, 0.40) {};
   \node[nota, anchor=north west] at (9.40, 0.18) {MIG};
 
   \end{tikzpicture}
@@ -882,9 +882,9 @@ limitaciones del enfoque.
   \centering
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
-    capa/.style={draw, rounded corners=2pt, fill=green!22, minimum width=1.35cm,
+    capa/.style={draw, rounded corners=2pt, fill=washgreen, minimum width=1.35cm,
                  minimum height=0.60cm, inner sep=0pt, font=\small},
-    lote/.style={draw, rounded corners=2pt, fill=blue!20, minimum height=0.60cm,
+    lote/.style={draw, rounded corners=2pt, fill=washblue, minimum height=0.60cm,
                  inner sep=0pt, font=\small},
     ttl/.style={font=\bfseries\small},
     lbl/.style={font=\small},
@@ -983,11 +983,11 @@ Apéndice~\ref{sec:apx:algebra} demuestra esta condición.
     >=Stealth, font=\normalsize,
     % misma gramática que el resto: esquinas de 2 pt, entrada azul, operador
     % naranja y salida verde, como en la Figura~\ref{fig:diag-loss}, que es su par
-    ent/.style={draw, rounded corners=2pt, fill=blue!20, minimum width=1.55cm,
+    ent/.style={draw, rounded corners=2pt, fill=washblue, minimum width=1.55cm,
                 minimum height=0.60cm, inner sep=0pt, font=\small},
-    per/.style={draw, rounded corners=2pt, fill=orange!25, minimum width=1.55cm,
+    per/.style={draw, rounded corners=2pt, fill=washorange, minimum width=1.55cm,
                 minimum height=0.60cm, inner sep=0pt, font=\small},
-    sal/.style={draw, rounded corners=2pt, fill=green!22, minimum height=0.60cm,
+    sal/.style={draw, rounded corners=2pt, fill=washgreen, minimum height=0.60cm,
                 inner sep=3pt, font=\small},
     ttl/.style={font=\bfseries\small},
     pts/.style={font=\small, text=black!70, inner sep=0pt, anchor=center},

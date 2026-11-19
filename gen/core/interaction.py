@@ -64,6 +64,7 @@ from gen.core.plotter import (
     EXECUTOR_MARKERS,
     FIG_HEIGHT_IN,
     FIG_WIDTH_IN,
+    INK,
     SUMMARY_SIZE,
     _save,
     _worth_naming,
@@ -248,16 +249,15 @@ def draw(effect: pd.DataFrame, drawn: list[Fit], law: Fit, out_dir: Path) -> Non
             color=colour,
             marker=shape,
             s=SUMMARY_SIZE,
-            edgecolors="white",
-            linewidths=0.9,
+            edgecolors=INK,
+            linewidths=0.7,
             zorder=3,
         )
         ax.plot(
             span,
             np.exp(fit.intercept) * span**fit.slope,
             color=colour,
-            lw=1.4,
-            alpha=0.75,
+            lw=2.4,
             zorder=2,
         )
         keys.append(
@@ -267,7 +267,7 @@ def draw(effect: pd.DataFrame, drawn: list[Fit], law: Fit, out_dir: Path) -> Non
                 marker=shape,
                 linestyle="none",
                 markerfacecolor=colour,
-                markeredgecolor="white",
+                markeredgecolor=INK,
                 markersize=6,
                 label=pt("compile_effect_key").format(
                     name=EXECUTOR_LABELS.get(fit.executor, fit.executor),

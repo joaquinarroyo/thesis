@@ -120,9 +120,9 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   % en su cuerpo real.
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
-    jb/.style={draw, rounded corners=2pt, fill=blue!20,  minimum height=0.60cm,
+    jb/.style={draw, rounded corners=2pt, fill=washblue,  minimum height=0.60cm,
                inner xsep=5pt, inner ysep=2pt, anchor=west},
-    jg/.style={draw, rounded corners=2pt, fill=green!22, minimum height=0.60cm,
+    jg/.style={draw, rounded corners=2pt, fill=washgreen, minimum height=0.60cm,
                inner xsep=5pt, inner ysep=2pt, anchor=west},
     lbl/.style={font=\normalsize, anchor=east},
     ttl/.style={font=\bfseries\normalsize, anchor=west}
@@ -152,8 +152,8 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   % Barrera: línea + etiqueta por encima de la línea, fuera de las cajas.
   % El rojo es el acento de «acá se corta trabajo», y lo comparte con la poda
   % de la Figura~\ref{fig:ray-modes}: son los dos únicos usos del color.
-  \draw[dashed, red!55, line width=1.2pt] (3.2, 2.85) -- (3.2, 5.65);
-  \node[above, font=\small, red!65] at (3.2, 5.62) {barrera};
+  \draw[dashed, okvermilion, line width=1.2pt] (3.2, 2.85) -- (3.2, 5.65);
+  \node[above, font=\small, okvermilion] at (3.2, 5.62) {barrera};
 
   % Segunda tanda
   \node[jb, minimum width=2.0cm] at (3.2, 5.2) {4};
@@ -271,11 +271,11 @@ tipo de carga (Figura~\ref{fig:ray-modes}):
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
     job/.style={draw, rounded corners=2pt, minimum width=2.6cm,
-                minimum height=0.60cm, align=center, fill=blue!20},
+                minimum height=0.60cm, align=center, fill=washblue},
     proc/.style={draw, rounded corners=2pt, minimum width=3.2cm,
-                 minimum height=1.05cm, align=center, fill=orange!25},
+                 minimum height=1.05cm, align=center, fill=washorange},
     res/.style={draw, rounded corners=2pt, minimum width=2.8cm,
-                minimum height=1.05cm, align=center, fill=green!22},
+                minimum height=1.05cm, align=center, fill=washgreen},
     arr/.style={->, >=Stealth, line width=0.9pt},
     ttl/.style={font=\bfseries\normalsize},
     % el \vdots se apoya en el eje matemático y queda por debajo del centro
@@ -293,7 +293,7 @@ tipo de carga (Figura~\ref{fig:ray-modes}):
   \node[job] (j1) at (0, 7.15) {1};
   \node[job] (j2) at (0, 6.00) {2};
   \node[pts]      at (0, 5.39) {$\vdots$};
-  \node[job] (jk) at (0, 4.60) {Job $K$};
+  \node[job] (jk) at (0, 4.60) {$K$};
 
   \node[proc] (pool) at (4.3, 6.00) {Actor\\Pool};
   \node[res]  (r1)   at (8.7, 6.00) {métricas\\completas};
@@ -325,8 +325,8 @@ tipo de carga (Figura~\ref{fig:ray-modes}):
   % Poda: lo único que distingue a (b) de (a), y por eso sale del planificador.
   % Rojo, como la barrera de la Figura~\ref{fig:mps-pool}: las dos marcan
   % trabajo que se descarta.
-  \draw[arr, red!55, dashed] (tune.south) -- ++(0,-1.05)
-    node[below, font=\normalsize, red!65, align=center] {poda\\temprana};
+  \draw[arr, okvermilion, dashed] (tune.south) -- ++(0,-1.05)
+    node[below, font=\normalsize, okvermilion, align=center] {poda\\temprana};
 
   \end{tikzpicture}
   \caption{Dos modos de operación de la estrategia Ray. En (a), todos los
@@ -479,12 +479,12 @@ mecanismos que se describen a continuación.
     % Cuerpo real en todo, incluida la clave: partida en dos renglones entra
     % en la caja de 16 cm, y de corrido no.
     font=\normalsize,
-    job/.style={draw, rounded corners=2pt, fill=blue!20,
+    job/.style={draw, rounded corners=2pt, fill=washblue,
                 minimum width=4.4cm, minimum height=0.60cm},
     keynode/.style={draw, dashed, rounded corners=2pt, fill=gray!25,
                     minimum width=5.4cm, minimum height=1.05cm,
                     font=\normalsize\ttfamily, align=center},
-    bucketnode/.style={draw, rounded corners=2pt, fill=green!22,
+    bucketnode/.style={draw, rounded corners=2pt, fill=washgreen,
                        minimum width=2.9cm, minimum height=1.05cm, align=center},
     coltitle/.style={font=\bfseries\normalsize},
     % el mismo trazo, la misma punta y la misma curva que la
@@ -678,13 +678,13 @@ que cada fila del tensor apilado permanece emparejada con sus etiquetas.
     >=Stealth,
     font=\normalsize,
     inp/.style={draw, rounded corners=2pt, minimum width=1.6cm, minimum height=0.6cm,
-                fill=blue!20, align=center},
+                fill=washblue, align=center},
     op/.style={draw, rounded corners=2pt, minimum width=2.8cm, minimum height=0.60cm,
-               fill=orange!25, align=center},
+               fill=washorange, align=center},
     outn/.style={draw, rounded corners=2pt, minimum width=1.6cm, minimum height=0.6cm,
-                 fill=green!22, align=center},
+                 fill=washgreen, align=center},
     vmapn/.style={draw, rounded corners=2pt, minimum width=2.4cm,
-                  fill=orange!25, align=center},
+                  fill=washorange, align=center},
     paneltitle/.style={font=\bfseries\normalsize, align=center}
   ]
   % ---- (a) Paper: K dispatches ----
@@ -882,15 +882,15 @@ anfitrión realiza todos los lanzamientos, y ese hilo limita el solapamiento
 
     \begin{scope}
       \clip[rounded corners=2pt] (0.1, 1.40) rectangle (9.0, 2.00);
-      \fill[blue!20]   (0.1, 1.40) rectangle (0.9, 2.00);
-      \fill[orange!25] (0.9, 1.40) rectangle (1.9, 2.00);
-      \fill[green!22]  (1.9, 1.40) rectangle (2.7, 2.00);
-      \fill[blue!20]   (2.7, 1.40) rectangle (3.8, 2.00);
-      \fill[orange!25] (3.8, 1.40) rectangle (5.2, 2.00);
-      \fill[green!22]  (5.2, 1.40) rectangle (6.0, 2.00);
-      \fill[blue!20]   (6.0, 1.40) rectangle (7.0, 2.00);
-      \fill[orange!25] (7.0, 1.40) rectangle (8.2, 2.00);
-      \fill[green!22]  (8.2, 1.40) rectangle (9.0, 2.00);
+      \fill[washblue]   (0.1, 1.40) rectangle (0.9, 2.00);
+      \fill[washorange] (0.9, 1.40) rectangle (1.9, 2.00);
+      \fill[washgreen]  (1.9, 1.40) rectangle (2.7, 2.00);
+      \fill[washblue]   (2.7, 1.40) rectangle (3.8, 2.00);
+      \fill[washorange] (3.8, 1.40) rectangle (5.2, 2.00);
+      \fill[washgreen]  (5.2, 1.40) rectangle (6.0, 2.00);
+      \fill[washblue]   (6.0, 1.40) rectangle (7.0, 2.00);
+      \fill[washorange] (7.0, 1.40) rectangle (8.2, 2.00);
+      \fill[washgreen]  (8.2, 1.40) rectangle (9.0, 2.00);
     \end{scope}
     \foreach \x in {0.9,1.9,2.7,3.8,5.2,6.0,7.0,8.2}{ \draw (\x, 1.40) -- (\x, 2.00); }
     \draw[rounded corners=2pt] (0.1, 1.40) rectangle (9.0, 2.00);
@@ -912,9 +912,9 @@ anfitrión realiza todos los lanzamientos, y ese hilo limita el solapamiento
     % stream A: 0.1 -> 2.7
     \begin{scope}
       \clip[rounded corners=2pt] (0.1, -0.85) rectangle (2.7, -0.25);
-      \fill[blue!20]   (0.1, -0.85) rectangle (0.9, -0.25);
-      \fill[orange!25] (0.9, -0.85) rectangle (1.9, -0.25);
-      \fill[green!22]  (1.9, -0.85) rectangle (2.7, -0.25);
+      \fill[washblue]   (0.1, -0.85) rectangle (0.9, -0.25);
+      \fill[washorange] (0.9, -0.85) rectangle (1.9, -0.25);
+      \fill[washgreen]  (1.9, -0.85) rectangle (2.7, -0.25);
     \end{scope}
     \foreach \x in {0.9,1.9}{ \draw (\x, -0.85) -- (\x, -0.25); }
     \draw[rounded corners=2pt] (0.1, -0.85) rectangle (2.7, -0.25);
@@ -924,9 +924,9 @@ anfitrión realiza todos los lanzamientos, y ese hilo limita el solapamiento
     % stream B: 0.3 -> 3.6
     \begin{scope}
       \clip[rounded corners=2pt] (0.3, -1.55) rectangle (3.6, -0.95);
-      \fill[blue!20]   (0.3, -1.55) rectangle (1.4, -0.95);
-      \fill[orange!25] (1.4, -1.55) rectangle (2.8, -0.95);
-      \fill[green!22]  (2.8, -1.55) rectangle (3.6, -0.95);
+      \fill[washblue]   (0.3, -1.55) rectangle (1.4, -0.95);
+      \fill[washorange] (1.4, -1.55) rectangle (2.8, -0.95);
+      \fill[washgreen]  (2.8, -1.55) rectangle (3.6, -0.95);
     \end{scope}
     \foreach \x in {1.4,2.8}{ \draw (\x, -1.55) -- (\x, -0.95); }
     \draw[rounded corners=2pt] (0.3, -1.55) rectangle (3.6, -0.95);
@@ -936,9 +936,9 @@ anfitrión realiza todos los lanzamientos, y ese hilo limita el solapamiento
     % stream C: 0.6 -> 3.6
     \begin{scope}
       \clip[rounded corners=2pt] (0.6, -2.25) rectangle (3.6, -1.65);
-      \fill[blue!20]   (0.6, -2.25) rectangle (1.6, -1.65);
-      \fill[orange!25] (1.6, -2.25) rectangle (2.8, -1.65);
-      \fill[green!22]  (2.8, -2.25) rectangle (3.6, -1.65);
+      \fill[washblue]   (0.6, -2.25) rectangle (1.6, -1.65);
+      \fill[washorange] (1.6, -2.25) rectangle (2.8, -1.65);
+      \fill[washgreen]  (2.8, -2.25) rectangle (3.6, -1.65);
     \end{scope}
     \foreach \x in {1.6,2.8}{ \draw (\x, -2.25) -- (\x, -1.65); }
     \draw[rounded corners=2pt] (0.6, -2.25) rectangle (3.6, -1.65);
@@ -951,12 +951,14 @@ anfitrión realiza todos los lanzamientos, y ese hilo limita el solapamiento
     \node[font=\small, below] at (1.85, -3.05) {$T_{\text{ovlp}} < T_{\text{seq}}$};
 
     % ===================== leyenda, al pie y en una fila =====================
-    \node[leg, fill=blue!20]   at (0.10, -4.20) {};
-    \node[font=\small, anchor=west] at (0.70, -4.20) {\emph{Forward}};
-    \node[leg, fill=orange!25] at (3.10, -4.20) {};
-    \node[font=\small, anchor=west] at (3.70, -4.20) {\emph{Backward}};
-    \node[leg, fill=green!22]  at (6.50, -4.20) {};
-    \node[font=\small, anchor=west] at (7.10, -4.20) {\emph{Optimization}};
+    % Misma altura y profundidad en los tres rótulos: centrados cada uno en la
+    % suya, la «p» de Optimization bajaba su línea base respecto de las otras.
+    \node[leg, fill=washblue]   at (0.10, -4.20) {};
+    \node[font=\small, anchor=west, text height=1.6ex, text depth=0.4ex] at (0.70, -4.20) {\emph{Forward}};
+    \node[leg, fill=washorange] at (3.10, -4.20) {};
+    \node[font=\small, anchor=west, text height=1.6ex, text depth=0.4ex] at (3.70, -4.20) {\emph{Backward}};
+    \node[leg, fill=washgreen]  at (6.50, -4.20) {};
+    \node[font=\small, anchor=west, text height=1.6ex, text depth=0.4ex] at (7.10, -4.20) {\emph{Optimization}};
   \end{tikzpicture}
   \caption{Solapamiento \emph{inter-bucket} mediante \emph{ambient streams}, esquemático: el
     \emph{paper} serializa todos los \emph{kernels} en el default \emph{stream}; esta
@@ -1034,11 +1036,11 @@ despachos del paso de pérdida, con un ahorro de \emph{overhead} proporcional a 
     >=Stealth,
     font=\normalsize,
     inp/.style={draw, rounded corners=2pt, minimum width=3.4cm, minimum height=0.60cm,
-                fill=blue!20},
+                fill=washblue},
     op/.style={draw, rounded corners=2pt, minimum width=1.8cm, minimum height=2.20cm,
-               fill=orange!25, font=\normalsize\ttfamily, align=center},
+               fill=washorange, font=\normalsize\ttfamily, align=center},
     outn/.style={draw, rounded corners=2pt, minimum width=3.6cm, minimum height=0.60cm,
-                 fill=green!22},
+                 fill=washgreen},
   ]
     % inp  x=0.0 (ancho 3.0 → este 1.5)
     % op   x=4.2 (ancho 1.8 → oeste 3.3)  hueco = 1.8

@@ -18,7 +18,7 @@ _TABLE: dict[str, str] = {
     # A multi-model experiment names its shape: it has no single
     # model or dataset, so these fill the three identity columns.
     "multi_model": "Multi-modelo",
-    "multi_dataset": "Multi",
+    "multi_dataset": "varios",
     # Column headers
     "col_exp": "Exp.",
     "col_model": "Modelo",
@@ -46,7 +46,7 @@ _TABLE: dict[str, str] = {
     r" en experimentos HPO, con y sin \texttt{{torch.compile}}.{ray_note}",
     "caption_ray_note": "\n  En Ray se distingue por \\emph{trial scheduler}.",
     # Legend lines
-    "legend_n": r"\textbf{$K$}: n\'{u}mero de \emph{jobs} del grupo.",
+    "legend_n": r"\textbf{$K$}: n\'{u}mero de trabajos del grupo.",
     "legend_t": r"\quad\textbf{Tiempo}\,(s): del grupo completo.",
     "legend_u": r"\quad\textbf{$U$}\,(\%): utilizaci\'{o}n media del dispositivo.",
     "legend_eff": r"\quad\textbf{Ef.}\,(m/J): muestras procesadas sobre energ\'{i}a consumida.",
@@ -162,14 +162,14 @@ _PLOT: dict[str, str] = {
     "tradeoff_xlabel": "Tiempo, relativo al Baseline",
     "tradeoff_ylabel": "Potencia media, relativa al Baseline",
     "tradeoff_iso": "energía {level}",
-    "vram_law_xlabel": "Jobs del grupo (K)",
+    "vram_law_xlabel": "Trabajos del grupo (K)",
     "vram_law_ylabel": "Pico de VRAM, relativo al Baseline",
     "time_law_ylabel": "Speedup, relativo al Baseline",
     "energy_law_ylabel": "Eficiencia energética, relativa al Baseline",
     "energy_law_upper": "escala proporcional al grupo",
     "energy_law_lower": "no escala con el grupo",
-    "vram_law_upper": "cada job paga su memoria entera",
-    "vram_law_lower": "memoria de un solo job",
+    "vram_law_upper": "cada trabajo con su propia memoria",
+    "vram_law_lower": "memoria de un solo trabajo",
     "time_law_upper": "escala proporcional al grupo",
     "time_law_lower": "no escala con el grupo",
     "profile_time": "Tiempo, relativo al Baseline",
@@ -190,6 +190,9 @@ _PLOT: dict[str, str] = {
     # The two levels of the factor, as the key of a bar figure names them.
     "compile_off": "sin compilar",
     "compile_on": "compilando",
+    # The configuration as the bar-figure key spells it after a strategy:
+    # "MPS compilado", not "MPS compilando".
+    "key_compiled": "compilado",
     # GPU utilization
     "gpu_util_ylabel": "Utilización GPU (%)",
     # VRAM

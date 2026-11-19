@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gen.campaign import CATALOGUE, Rung, Sweep, declared_sweeps
+from gen.campaign import CATALOGUE, Rung, Sweep, declared_sweeps, document_colour
 from gen.core.features import (
     Declaration,
     Ladder,
@@ -435,20 +435,16 @@ def test_a_branch_of_three_keeps_one_tone() -> None:
     colours = Layout.of(ladder).colours
     branch = [c for i, c in enumerate(colours) if ladder.branch(i) == 1]
     assert len(branch) == 3
-    assert set(branch) == {"#7373FF"}
+    assert set(branch) == {document_colour("branchstreams")}
 
 
 def test_a_branch_of_two_is_the_declared_tone_exactly() -> None:
-    """Los valores que la tesina espeja en su preámbulo: el tronco con sus dos
-    extremos, y un solo tono por rama."""
-    assert DECL.layout.colours == (
-        "#AAAAAA",
-        "#555555",
-        "#7373FF",
-        "#7373FF",
-        "#008000",
-        "#008000",
-    )
+    """Los colores de `paper/colors.tex`, los mismos del árbol de la tesina: el
+    tronco en el gris del Baseline y un solo tono por rama."""
+    trunk = document_colour("baselinegray")
+    streams = document_colour("branchstreams")
+    compile_ = document_colour("branchcompile")
+    assert DECL.layout.colours == (trunk, trunk, streams, streams, compile_, compile_)
 
 
 def test_branches_declared_out_of_order_stay_inside_the_frame() -> None:

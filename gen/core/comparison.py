@@ -37,11 +37,9 @@ from gen.core.plotter import (
     crossed_keys,
     experiments_for_modes,
     extract_gpu_name,
-    make_series_palette,
     metric_plot,
     plot_energy_vs_vram,
     plot_scatter_util_vs_time,
-    shades_of,
     slice_by_compile,
 )
 from gen.core.results import main_runs, results
@@ -96,8 +94,9 @@ def _series(
 
     The factor's two levels come out un-compiled first: that one is the
     reference the whole figure is divided by, and a key that lists the
-    treatment before the control reads backwards. The shades follow from that
-    order, so the reference is the solid one and the treatment the pale one.
+    treatment before the control reads backwards. Both levels take the
+    strategy's own colour; the compiled bar is told apart by its pattern
+    (``plotter.COMPILED_BAR``), not by a shade.
     """
     present = set(gdf["series_key"].dropna())
     keys = [
@@ -107,23 +106,23 @@ def _series(
         if (key := f"{EXECUTOR_LABELS.get(slug, slug)} ({value})") in present
     ]
     reference = f"{EXECUTOR_LABELS.get(BASELINE, BASELINE)} ({pt('compile_off')})"
-    return keys, make_series_palette(keys, ["executor", CONFIGURATION]), reference
+    colour_of = {
+        EXECUTOR_LABELS.get(slug, slug): EXECUTOR_COLORS.get(slug, "#999999")
+        for slug in executors
+    }
+    colours = {key: colour_of[key.rsplit(" (", 1)[0]] for key in keys}
+    return keys, colours, reference
 
 
 def _key(gdf: pd.DataFrame, executors: list[str]) -> list[Any]:
-    """The two factors named separately, which is what fits above the figure."""
+    """Every strategy in both configurations, each with the shade of its bars."""
     drawn = set(gdf["executor"])
     strategies = [
         (EXECUTOR_LABELS.get(slug, slug), EXECUTOR_COLORS.get(slug, "#999999"))
         for slug in executors
         if slug in drawn
     ]
-    # The same two lightnesses every strategy's pair is drawn in, with the hue
-    # taken out: what the swatches stand for is the shade, not a colour.
-    dark, pale = shades_of("#8a8a8a", 2)
-    return crossed_keys(
-        strategies, [(pt("compile_off"), dark), (pt("compile_on"), pale)]
-    )
+    return crossed_keys(strategies, [(pt("compile_off"), ""), (pt("key_compiled"), "")])
 
 
 def workload_bars(out_dir: Path, metric: str, workloads: Sequence[str]) -> None:

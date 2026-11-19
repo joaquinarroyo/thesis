@@ -56,6 +56,41 @@ MAIN_GPU = "Tesla T4"
 SWEEP_GPU = "NVIDIA L4"
 
 
+# ── Colours ──────────────────────────────────────────────────────────────────
+
+#: The document's palette, written once in ``paper/colors.tex`` and read from
+#: there: the TikZ diagrams and these figures take the same colours, and a
+#: colour changed in that file changes in both. Only the two forms that file
+#: uses are understood — ``\definecolor{name}{HTML}{RRGGBB}`` and a plain
+#: ``\colorlet{alias}{name}`` — which is all a figure needs to look up.
+COLOURS_TEX = REPO_ROOT / "paper" / "colors.tex"
+
+
+def _read_palette(path: Path) -> dict[str, str]:
+    text = path.read_text(encoding="utf-8")
+    palette = {
+        name: f"#{rgb.upper()}"
+        for name, rgb in re.findall(
+            r"\\definecolor\{([^}]+)\}\{HTML\}\{([0-9A-Fa-f]{6})\}", text
+        )
+    }
+    for alias, name in re.findall(r"\\colorlet\{([^}]+)\}\{([A-Za-z_]+)\}", text):
+        if name in palette:
+            palette[alias] = palette[name]
+    return palette
+
+
+_PALETTE = _read_palette(COLOURS_TEX)
+
+
+def document_colour(name: str) -> str:
+    """A colour of ``paper/colors.tex``, by the name the document gives it."""
+    try:
+        return _PALETTE[name]
+    except KeyError:
+        raise ValueError(f"{name!r} is not a plain colour of {COLOURS_TEX}") from None
+
+
 # ── Executors ────────────────────────────────────────────────────────────────
 
 
@@ -146,13 +181,18 @@ _UNIFIED_FEATURES = FeatureSet(
 
 _EXECUTORS = (
     ExecutorSpec(
-        "seq", "Baseline", "#26456E", "o", baseline=True, group_gpu_metrics=False
+        "seq",
+        "Baseline",
+        document_colour("strategyseq"),
+        "o",
+        baseline=True,
+        group_gpu_metrics=False,
     ),
-    ExecutorSpec("mp", "MPS", "#55A868", "s"),
+    ExecutorSpec("mp", "MPS", document_colour("strategymp"), "s"),
     ExecutorSpec(
         "ray",
         "Ray",
-        "#BA4549",
+        document_colour("strategyray"),
         "^",
         supports_scheduler=True,
         options={
@@ -168,7 +208,7 @@ _EXECUTORS = (
     ExecutorSpec(
         "unified_model",
         "Modelo Unificado",
-        "#F0A05A",
+        document_colour("strategyunified_model"),
         "D",
         feature_set=_UNIFIED_FEATURES,
     ),
