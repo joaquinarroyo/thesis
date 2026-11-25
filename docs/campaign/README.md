@@ -5,9 +5,10 @@ que este documento incluye. La copia de trabajo vive en el banco
 (`fugue/runs/`), es la que leen `gen` y el `--resume` del banco, y puede migrar
 de esquema cuando la herramienta cambie. Ésta no.
 
-Se actualizó una sola vez, el 2026-11-25, para incluir las dos re-mediciones
-que describe `fugue/runs/README.md` (el HPO del Modelo Unificado en la T4 y la
-ablación en la L4).
+Se actualizó el 2026-11-25 para incluir los cambios que describe
+`fugue/runs/README.md`: las dos re-mediciones (el HPO del Modelo Unificado en la
+T4 y la ablación en la L4) y el conteo de muestras del Modelo Unificado en E07 y
+E08.
 
 | | |
 | --- | --- |
@@ -25,8 +26,8 @@ alguien tiene enfrente son los que produjeron las figuras del documento.
 
 | | |
 | --- | --- |
-| `master_groups.csv` | `sha256:f1469a3f0254a82111730c957c4c675fec391190e19e514ee35984cf11b9370e` |
-| `master_individual.csv` | `sha256:29ad49e53059d0e79357db4fc118bbc259973adc4e4ab30afa099deefeaa6536` |
+| `master_groups.csv` | `sha256:4a6f2ae0faa0cf1f29e192e4899f9bdcefd55b06caef9c8f92a3b2a6ca5aa3dc` |
+| `master_individual.csv` | `sha256:a0f690969e307a1ae2e1e48c69494dd53f5e133b3183a9fc80742b2685c65fe5` |
 
 Para regenerar una figura o una tabla de este documento: clonar el banco al
 lado de este repositorio (o indicar su ubicación con `FUGUE_DIR`), comprobar
