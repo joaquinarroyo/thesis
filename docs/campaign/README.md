@@ -49,4 +49,4 @@ el código nuevo ya no leía.
 ## La otra medición
 
 `docs/s1/` tiene aparte el sondeo del tope de MPS, que es la única corrida
-posterior a la campaña y no forma parte de estos archivos.
+que no forma parte de estos archivos.
