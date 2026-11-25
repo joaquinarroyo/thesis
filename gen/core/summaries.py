@@ -252,7 +252,10 @@ def gen_summary_tex(
         r"\begin{adjustbox}{center}",
         r"\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X c "
         + "r" * (1 + len(types))
-        + r" @{}}",
+        # No trailing @{}: colortbl paints \cellcolor over the column's
+        # \tabcolsep on both sides, so with the right padding suppressed the
+        # winner's shading in the last column ran past the measure.
+        + r"}",
         r"\toprule",
         " & ".join(
             [rf"\textbf{{{tt('col_executor')}}}", rf"\textbf{{{tt('col_compile')}}}"]

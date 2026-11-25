@@ -2046,6 +2046,7 @@ def faceted_scatter(
     extra_keys: list[Any] | None = None,
     limits_from: pd.DataFrame | None = None,
     facet: bool = True,
+    label_backdrop: bool = False,
 ) -> Figure | None:
     """One panel per size class, sharing both axes.
 
@@ -2205,6 +2206,14 @@ def faceted_scatter(
                 point_label(ax, r.x, r.y, r.exp_id, muted=False)
                 for r in named.itertuples()
             ]
+            if label_backdrop:
+                # The halo only follows the glyph strokes: a faded marker under
+                # a name still shows between the letters, and "E11" read as
+                # "E1.1|". A plain backdrop hides what is under the name.
+                for t in texts:
+                    t.set_bbox(
+                        {"boxstyle": "square,pad=0.08", "fc": "white", "ec": "none"}
+                    )
             # Only the named points are obstacles, and the solver is barely
             # allowed to move. Handed the whole panel it had to walk a label
             # right across the cloud to find empty space, and a name floating
@@ -2447,6 +2456,7 @@ def plot_scatter_util_vs_time(
         x_is_ratio=False,
         gpu_name=gpu_name,
         facet=facet,
+        label_backdrop=True,
     )
     if fig is None:
         print("  Skipping scatter plot: no size class to draw")

@@ -637,12 +637,12 @@ _FAMILY_MARGIN = 0.095
 # its definition — indexing this dict directly meant a KeyError the moment
 # somebody swept an experiment of their own.
 SWEPT_EXP_DESC: dict[str, str] = {
-    "E16": r"Multi-model hetero.\,(K=3)",
+    "E16": r"Multi-modelo heterogéneo\,(K=3)",
     "E17": r"NLP+CV\,(K=3)",
-    "E15": r"HPO bs\,variable\,(K=9)",
-    "E12": r"HPO bs\,variable\,(K=6)",
-    "E06": r"Ensemble\,(K=15)",
-    "E01": r"Ensemble\,(K=3)",
+    "E15": r"HPO, lote variable\,(K=9)",
+    "E12": r"HPO, lote variable\,(K=6)",
+    "E06": r"Ensamble\,(K=15)",
+    "E01": r"Ensamble\,(K=3)",
 }
 
 
@@ -1018,12 +1018,15 @@ def gen_sweep_table(
         r"\begingroup",
         r"\scriptsize",
         r"\renewcommand{\arraystretch}{1.2}",
-        # 6.2 pt of gutter brings the eleven columns to the 16 cm measure.
-        r"\setlength{\tabcolsep}{6.2pt}",
+        # 5.9 pt of gutter brings the eleven columns to the 16 cm measure, with
+        # the right padding kept (no trailing @{}): colortbl paints
+        # \cellcolor over \tabcolsep, so without it the shaded Spd cell ran
+        # past the measure.
+        r"\setlength{\tabcolsep}{5.9pt}",
         # Centred like every other generated table: a fragment that centres
         # itself lands the same way wherever it is input.
         r"\begin{adjustbox}{center}",
-        r"\begin{tabular}{@{} l l l c l l r r r c r @{}}",
+        r"\begin{tabular}{@{} l l l c l l r r r c r}",
         r"\toprule",
         (
             f"\\textbf{{{tt('col_exp')}}} & \\textbf{{{tt('col_model')}}} &"
