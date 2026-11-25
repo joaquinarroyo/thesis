@@ -1,10 +1,10 @@
-"""Mean device utilisation per group, for the two workload types the chapter shows."""
+"""Mean device utilisation per group, for each workload type."""
 
 from pathlib import Path
 
 from gen.artifacts import plots
 
-_WORKLOADS = ("ensemble", "hpo")
+_WORKLOADS = ("ensemble", "cv", "hpo")
 
 ARTIFACTS = plots(*(f"workload/gpu_util_{w}" for w in _WORKLOADS))
 

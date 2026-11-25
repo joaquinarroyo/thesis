@@ -1,4 +1,6 @@
-"""Utilisation against time for every un-compiled run, one panel per size class."""
+"""Utilisation against time for every run, compiled ones hatched, one panel per size class.
+
+The artifact keeps its ``workload_nocompile/`` path so the document's include does not move."""
 
 from pathlib import Path
 

@@ -2023,6 +2023,15 @@ def _worth_naming(sub: pd.DataFrame) -> pd.DataFrame:
     return candidates.loc[sorted({outcome.idxmin(), outcome.idxmax()})]
 
 
+def _compiled_hatch(compiled: bool) -> str | None:
+    """The pattern a compiled marker carries, as on the law figures.
+
+    Denser than on a bar: a marker is a few points wide, and the bars'
+    spacing left one stroke across it.
+    """
+    return COMPILED_BAR["hatch"] * 2 if compiled else None
+
+
 def faceted_scatter(
     df: pd.DataFrame,
     *,
@@ -2105,6 +2114,11 @@ def faceted_scatter(
 
     for index, (ax, size) in enumerate(zip(panels, sizes)):
         sub = (df if size is None else df[df["size"] == size]).copy()
+        # Which configuration each point is, for the hatch. A frame without
+        # the column is a single configuration, drawn plain.
+        sub["_compiled"] = (
+            sub["compiled"].astype(bool) if "compiled" in sub.columns else False
+        )
         # Where each point sits on the drawn panel, 0 to 1 on each side. The
         # naming rule asks whether two markers look adjacent, which is a
         # question about the picture and not about the numbers.
@@ -2120,12 +2134,15 @@ def faceted_scatter(
         if baseline_star:
             ax.scatter([1.0], [1.0], marker="*", s=34, color="#3a3a3a", zorder=5)
 
-        for exc, grp in sub.groupby("executor"):
+        for (exc, compiled), grp in sub.groupby(["executor", "_compiled"]):
             colour = EXECUTOR_COLORS.get(exc, "#999999")
             shape = EXECUTOR_MARKERS.get(exc, "o")
+            hatch = _compiled_hatch(compiled)
             # The distribution, and then the summary on top of it — the
             # checklist asks for both, and a mean marker alone hides exactly
-            # the spread the reader needs to judge it by.
+            # the spread the reader needs to judge it by. One summary per
+            # configuration: pooled, the class mean of a strategy would be a
+            # number no table prints.
             ax.scatter(
                 grp["x"],
                 grp["y"],
@@ -2135,6 +2152,7 @@ def faceted_scatter(
                 alpha=POINT_ALPHA,
                 edgecolors=INK,
                 linewidths=0.4,
+                hatch=hatch,
                 zorder=2,
             )
             ax.scatter(
@@ -2145,6 +2163,7 @@ def faceted_scatter(
                 s=SUMMARY_SIZE,
                 edgecolors=INK,
                 linewidths=0.7,
+                hatch=hatch,
                 zorder=4,
             )
 
@@ -2167,7 +2186,7 @@ def faceted_scatter(
             # isolated names looking like a different convention.
             # Grouped, because ``scatter`` takes a list of colours but one
             # marker, and a named point has to keep the shape of its series.
-            for exc, part in named.groupby("executor"):
+            for (exc, compiled), part in named.groupby(["executor", "_compiled"]):
                 ax.scatter(
                     part["x"],
                     part["y"],
@@ -2176,6 +2195,7 @@ def faceted_scatter(
                     marker=EXECUTOR_MARKERS.get(exc, "o"),
                     s=POINT_SIZE,
                     linewidths=0.6,
+                    hatch=_compiled_hatch(compiled),
                     # Over everything, summary included. The two ends are the
                     # point of the panel; a summary is derived from them and can
                     # afford to be the thing that gets covered.
@@ -2342,6 +2362,7 @@ def plot_scatter_util_vs_time(
     output_dir: Path,
     gpu_name: str | None = None,
     facet: bool = True,
+    compiled: tuple[pd.DataFrame, pd.DataFrame] | None = None,
 ) -> None:
     """What the time cost in occupancy, by size class.
 
@@ -2354,28 +2375,40 @@ def plot_scatter_util_vs_time(
     all fifteen could not be read — and the four had to be defended in the text
     as representative. With the class as the panel and only the extremes named,
     the whole campaign fits and nobody has to choose.
+
+    *compiled* is the compiled slice's ``(groups, individual)``. Its points are
+    drawn hatched, as on the law figures, and their time is divided by the
+    uncompiled sequential run, the reference every table uses: compiling moves
+    utilisation in opposite directions for different strategies, and a figure
+    of the uncompiled runs alone left that out. Ray keeps the scheduler chosen
+    on the uncompiled runs in both slices.
     """
-    grp = best_scheduler(groups_df.drop(columns=["series_key"], errors="ignore"))
-    ind = (
-        individual_df.drop(columns=["series_key"], errors="ignore")
-        if not individual_df.empty
-        else individual_df
-    )
+    uncompiled_groups = groups_df.drop(columns=["series_key"], errors="ignore")
 
-    gpu_df = build_gpu_util_df(grp, ind, executors)
-    if gpu_df.empty or gpu_df["gpu_util_mean"].isna().all():
-        print("  Skipping scatter plot: no GPU util data")
-        return
-    gpu_df = gpu_df.rename(columns={"series_key": "executor"})
-    times = grp.groupby(["exp_id", "executor"])["T_group"].mean().reset_index()
+    def _slice(gdf: pd.DataFrame, idf: pd.DataFrame) -> pd.DataFrame:
+        grp = best_scheduler(
+            gdf.drop(columns=["series_key"], errors="ignore"),
+            chosen_from=uncompiled_groups,
+        )
+        ind = (
+            idf.drop(columns=["series_key"], errors="ignore")
+            if not idf.empty
+            else idf
+        )
+        gpu_df = build_gpu_util_df(grp, ind, executors)
+        if gpu_df.empty or gpu_df["gpu_util_mean"].isna().all():
+            return pd.DataFrame()
+        gpu_df = gpu_df.rename(columns={"series_key": "executor"})
+        times = grp.groupby(["exp_id", "executor"])["T_group"].mean().reset_index()
+        merged = gpu_df.merge(times, on=["exp_id", "executor"], how="inner")
+        merged = merged[
+            merged["exp_id"].isin(experiments) & merged["executor"].isin(executors)
+        ]
+        return merged.dropna(subset=["gpu_util_mean", "T_group"])
 
-    df = (
-        gpu_df.merge(times, on=["exp_id", "executor"], how="inner")
-        .query("exp_id in @experiments and executor in @executors")
-        .dropna(subset=["gpu_util_mean", "T_group"])
-    )
+    df = _slice(groups_df, individual_df)
     if df.empty:
-        print("  Skipping scatter plot: no complete data after merge")
+        print("  Skipping scatter plot: no complete data")
         return
 
     # Time relative to each experiment's own sequential baseline. Absolute
@@ -2383,7 +2416,14 @@ def plot_scatter_util_vs_time(
     # linear scale the short ones collapse onto zero and the descent this
     # figure is about stops being visible.
     base = df[df["executor"] == BASELINE].set_index("exp_id")["T_group"].to_dict()
-    df = df[df["exp_id"].isin(base)].copy()
+    df = df[df["exp_id"].isin(base)].assign(compiled=False)
+    if compiled is not None:
+        dfc = _slice(*compiled)
+        if not dfc.empty:
+            df = pd.concat(
+                [df, dfc[dfc["exp_id"].isin(base)].assign(compiled=True)],
+                ignore_index=True,
+            )
     if df.empty:
         print("  Skipping scatter plot: no sequential baseline")
         return

@@ -177,7 +177,8 @@ def workload_bars(out_dir: Path, metric: str, workloads: Sequence[str]) -> None:
 def workload_scatter(
     out_dir: Path, which: Literal["util_vs_time", "energy_vs_vram"]
 ) -> None:
-    """A scatter over every un-compiled run.
+    """A scatter over the runs: utilisation over both configurations (the
+    compiled ones hatched), energy/VRAM over the un-compiled ones.
 
     The two are read for opposite things. The utilisation one is read point by
     point — whether occupancy bought time, which turns on the size class — so
@@ -193,15 +194,32 @@ def workload_scatter(
     out = out_dir / "workload_nocompile"
     out.mkdir(parents=True, exist_ok=True)
     present = [e for e in data.experiments if e in gdf["exp_id"].unique()]
-    draw = plot_scatter_util_vs_time if which == "util_vs_time" else plot_energy_vs_vram
-    draw(
+    if which == "util_vs_time":
+        cgdf, cidf = slice_by_compile(
+            data.groups, data.individual, data.experiments, True
+        )
+        plot_scatter_util_vs_time(
+            gdf,
+            idf,
+            present,
+            executors,
+            out,
+            gpu_name=extract_gpu_name(gdf),
+            facet=True,
+            compiled=(
+                cgdf[cgdf["executor"].isin(executors)],
+                cidf[cidf["executor"].isin(executors)],
+            ),
+        )
+        return
+    plot_energy_vs_vram(
         gdf,
         idf,
         present,
         executors,
         out,
         gpu_name=extract_gpu_name(gdf),
-        facet=which == "util_vs_time",
+        facet=False,
     )
 
 

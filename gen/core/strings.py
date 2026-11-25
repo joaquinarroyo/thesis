@@ -151,7 +151,7 @@ _PLOT: dict[str, str] = {
     "quality_xlabel": "Experimento",
     # Takes {sigmas}: the band width is BAND_SIGMAS, not a constant of the
     # text, and a translator has no reason to know what it is worth.
-    "quality_band": "±{sigmas} sd del Baseline",
+    "quality_band": "Umbral de detección (±{sigmas} sd combinados)",
     "quality_acc_ylabel": "Δ accuracy vs. Baseline (pp)",
     "quality_loss_ylabel": "Δ pérdida vs. Baseline (%)",
     # Size / legend
