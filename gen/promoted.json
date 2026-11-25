@@ -1,177 +1,177 @@
 {
   "ablation/ablation_speedup": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
     "sha256": "5b268d7c835e3f775906555961850781e561b97ed732feae71eeccb67899fb65"
   },
   "interaction/compile_effect": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "cf5c3f1230e744106647982c8f99ad1b8010a0334ae0d187631c858b24ca31da"
+    "sha256": "38c2ec69a10951844a65a9ac643e792298f7e71440e0d890167c4e9c69fc9797"
   },
   "quality_accuracy": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "1e3320fd427302d3f37fbe003cd3b25cc956753342a027b8233aa7b2617f0462"
+    "sha256": "e62e6169e6c059f84fb35a059c63c305239fb9bdc53e4c7c7dfa858bc32f6e21"
   },
   "quality_accuracy_compile": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "c69f805f00ffc06a5cf667e8ecaa35279b38bd6ad00adbbc2df00a5740b4cb38"
+    "sha256": "33c969b19741261648a018c4388a86887b443faafdd3d23463ad512b41e5e77e"
   },
   "quality_loss": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "a5c5cc9ca8634a4245418e8355b11a2788825091a08ed4c42c8f6b6a283715d2"
+    "sha256": "2b7dbd50bacdcfe07ecaddea7e46bbc66c74b9403b2624583c3cf3ac4961ac04"
   },
   "quality_loss_compile": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "e3b021e9350f6d6570750f1bba80ae719d8278ad2245fdda02c9dba6afab7a8f"
+    "sha256": "c1d77b382d69a08585e76fce2a7beef16821ba99f635eb8b2a50f70390ea5a38"
   },
   "table_ablation": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
     "sha256": "aa811b2ea6789b5393b77b0ec84183ca07d5a8cdf2fad13611143bdcd55d267b"
   },
   "table_base_cv": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
     "sha256": "27c35bbb5e283f73a56af811b657387044568ad636b3cc8609c99fb5b0b5b7a5"
   },
   "table_base_ensemble": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
     "sha256": "635c929c1bd110cafb85908921bdaf6e647070a21107a3ed90f01a3c9efcbead"
   },
   "table_exponents": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "25d8c4bb4d28c28b9300d0059d352d9b01602055a3551e2f12d132957276e36e"
+    "sha256": "e550544188035b32abe8b11e49d94e13d3f87b3e4dc5d8f49df220ef13153137"
   },
   "table_hpo": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "d34269ec520c7618b210644bda98555520fc73b426dbaf257251437d52efb396"
+    "sha256": "7686102d9a5ff47cb8b56e0d9951d1a6e1625800a7bf39d93a0c9a97c5683943"
   },
   "table_integral": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "3dc3df444ae22e8f7b17f58c7e8d38971cae542a90ed17d496c2fbaa89d8a0ae"
+    "sha256": "282ddf7946f53be31aef27eee660aa9ad34d97c5198b68df00eac089c52cbba0"
   },
   "table_pruning_cost": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
     "sha256": "2f8eb873bbffd7c492d8e87d28e53e34f3af7e16f4b439cb21fe450d92716730"
   },
   "table_summary_energy": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "c2148f2f54695a518687c9c65ceae3afeb444011e27b1ba85f322634579e5312"
+    "sha256": "fc7c80abaf8419c055d1581d501a3a4a20eea72bf351198a10029d1b1147f77b"
   },
   "table_summary_speedup": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "12aadf0675fed62f55cc2fdf5d179082b91434947b2e701c2220f7a9dea92db0"
+    "sha256": "e0f86d0941c7feb60ae2c342a4e1cd0f042c65c593370f34e1159051e7a9185d"
   },
   "table_summary_util": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "285747a3b7ab87765d31c420b7320839c1934f72492ac5c8e3d26e1bfb3a42dc"
+    "sha256": "9159cc698941d37983c88a8e798891786798388c07e8d014e5bd857883d5536d"
   },
   "table_summary_vram": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "03903c41598dc4de26081cbaa6a6d18d3334adb9b7917536ad1e297e432dd8a2"
+    "sha256": "ef662da61da0088cbcc69fc229e62630c2b1ac522dda72f9134f0841660dbda8"
   },
   "table_thresholds": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "4320606777e2067f221324a62a3a8c81533f03c855898d89c545f055804b4f3b"
+    "sha256": "8d34d512c22f16aea32c9f70fb96c12c29f5ea4a1e7fa8892a150cd6eb95a9b9"
   },
   "tradeoff_energy_law": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "75d20cb4ab69ea8e5f99930edebb60f4b45e97d93ff63991b476e33544218406"
+    "sha256": "6c8e35294ea447a0a2627ea38c9cbeefcec7e5475781132a38e024a018cace2a"
   },
   "tradeoff_power_time": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "72d31d52189cf7abd29e3b4f9b167f3b0d204d7310935af327bb3268f791d0c7"
+    "sha256": "b0e7dc5c0a75ceac69d7ec2a67955f56d53afae2ef593ecbc89eb2e5d260cccb"
   },
   "tradeoff_profile_vram": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "a29bb1c29c3a4d281b68a1e0f65cc12f6b73443e155794f48acedd82d4b93f0f"
+    "sha256": "4a70c46346fe99572100273309181dc5c159d13bb648dafcf416d3767a7cb518"
   },
   "tradeoff_time_law": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "65a3827faa5b63a39c794c6a01a960cdd036550fcd516e09939b33e8f0164e55"
+    "sha256": "ebc52059e5c6dba872de1d2b7e8683e75ad35807bda2dcaac0af11fcc4d95605"
   },
   "tradeoff_vram_law": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "1be7ca8e4f9492d797866a869a23a5b4363591f9b00d92823b915e3f44177879"
+    "sha256": "c72538a3052bb6b645164f97b8c9df6782b977c0fa95250647eb3fe3a29428d1"
   },
   "workload/energy_efficiency_cv": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
     "sha256": "462f4b0c1d769cb37de1b6572c4e216372c8ba1ff33ae5a8875e6a6d9b2d2435"
   },
   "workload/energy_efficiency_ensemble": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
     "sha256": "4f62fddb6710afeda88706fe28e41d4f05ecbfbe8498d2615adede6d08caca5a"
   },
   "workload/energy_efficiency_hpo": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "5b25c11775c552230c59e9d894acd8cc00c88a338f4139955a20ee337ab96fa9"
+    "sha256": "ddd13664016f11f735899303306eafe7315759802d31992e0d5c2d9eb293d2f6"
   },
   "workload/gpu_util_ensemble": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
     "sha256": "60746ab14b5be6f26399f152490bac29f60e70578b348d4f6d6e6b41c01e0371"
   },
   "workload/gpu_util_hpo": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "a250a35fdce99e1887c7001c35cd7097053f14de0f50fc2e361750ebbeabc69f"
+    "sha256": "790ff057a6ffe3c02474bcdf5d43414a42bba817854f43d649c09b2d8954d168"
   },
   "workload/speedup_cv": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
     "sha256": "4365f979e38ba57b2ee0ef99b815eb5a670561149cc074f16d74ea88d6900c1e"
   },
   "workload/speedup_ensemble": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
     "sha256": "7408dc99e9c88f99c7da896b8e4b4864cdd42f7fe4eb803e5348ae34a6d20a89"
   },
   "workload/speedup_hpo": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "249fe9b1ab6792e84065cd5a4032ff040f88dcc474e0fda9053c8073c0afcd29"
+    "sha256": "9033abc37202c09824ad688cdf5d226a8043e906984d4258b036f98c7aecea76"
   },
   "workload/vram_peak_ensemble": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
     "sha256": "6071574e8fb7ad4890af1803b1a119129f2dfd7c2c017ce49b3647f78f687d0c"
   },
   "workload/vram_peak_hpo": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "58ceff52e9691a7154115d4101801da5c17eb3670212402e67f737b726b256e5"
+    "sha256": "d0befbf59c3b7802eba3f9a9575bdb9c10a275f732db5780fcabe1bb4a867fe1"
   },
   "workload_nocompile/energy_vs_vram": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "53ed427f3c376a558ab8f96d9fdfff58478b536622acf30427015135e3776a0e"
+    "sha256": "081062fb44d892ba1988dcdc70598d985fb0a7e566a027328081a7d3c53099b8"
   },
   "workload_nocompile/scatter_util_vs_time": {
-    "render": "fffb87acfc91d21b",
+    "render": "32f864999ef3e78c",
     "code": "8a80457e402680c1",
-    "sha256": "35656b0798564242a22e49966c7da9be957cd7327dd59d7470a88ff9e0ac434a"
+    "sha256": "48f948c97d9615401c3db7e50882d4a18a77f491764cead238d925f48e4abb58"
   }
 }
