@@ -21,7 +21,7 @@ queda asegurado.
 
 Un \emph{bucket} agrupa $K$ trabajos que comparten arquitectura, \emph{dataset},
 tamaño de \emph{minibatch}, tarea y familia de optimizador. Como comparten
-arquitectura, sus parámetros viven en el mismo espacio: $\theta_i \in
+arquitectura, sus parámetros pertenecen al mismo espacio: $\theta_i \in
 \mathbb{R}^d$ para $i = 1,\dots,K$. La ruta vectorizada los apila en
 $P \in \mathbb{R}^{K \times d}$ con $P[i] = \theta_i$.\footnote{En la
 implementación $P$ es una colección de tensores, uno por parámetro
@@ -128,12 +128,10 @@ operaciones elemento a elemento, y en el caso de SGD eso vale también con momen
 de coordenadas, porque bajo el apilado ese conjunto deja de ser el de un
 sub-modelo y pasa a ser la unión de los $K$: el recorte de gradiente por norma
 global y los optimizadores con normalización por capa, como LARS y LAMB.
-Tampoco Adafactor, porque su regla calcula valores cuadráticos medios sobre el
+Adafactor tampoco la cumple, porque su regla calcula valores cuadráticos medios sobre el
 tensor entero~\cite{pytorch_optim_adafactor}; ninguno de estos casos interviene en
 esta implementación, e incorporar uno exigiría volver a un optimizador por
-sub-modelo.
-
-Que los hiperparámetros sean escalares se cumple aun cuando un \emph{bucket}
+sub-modelo. Que los hiperparámetros sean escalares se cumple aun cuando un \emph{bucket}
 agrupa tasas de aprendizaje distintas, como en la búsqueda de hiperparámetros,
 porque en ese caso el optimizador expone cada fila del tensor apilado como un
 grupo de parámetros propio (Sección~\ref{sec:method:unified}), que es también lo
@@ -158,13 +156,13 @@ gradiente de cada bloque queda escalado por $1/K$. Entonces:
         decaimiento acoplado $\lambda>0$ no la reproduce con ninguna tasa.
   \item Bajo Adam sin decaimiento, escalar el gradiente por una constante
         $c>0$ equivale exactamente a usar $\varepsilon' = \varepsilon/c$. El
-        paso es invariante solo en el límite $\varepsilon \to 0$. Con
+        paso es invariante sólo en el límite $\varepsilon \to 0$. Con
         decaimiento acoplado vuelve a valer lo del punto anterior.
   \item Bajo AdamW, y a la misma tasa $\eta$, el decaimiento desacoplado es
         idéntico en las dos trayectorias, porque no interviene el gradiente, de
         modo que con $\varepsilon = 0$ el paso completo coincide y la
         invariancia se conserva. Se pierde, en cambio, si el $1/K$ se compensa
-        elevando la tasa a $K\eta$: ahí el decaimiento pasa a $K$ veces el
+        elevando la tasa a $K\eta$: en ese caso, el decaimiento pasa a $K$ veces el
         original.
 \end{enumerate}
 \end{proposition}
@@ -172,9 +170,7 @@ gradiente de cada bloque queda escalado por $1/K$. Entonces:
 Los tres puntos se apoyan en resultados publicados: la invariancia de Adam al
 escalado del gradiente~\cite{kingma2015adam}, exacta sólo en el límite
 $\varepsilon \to 0$, y las Proposiciones 1 y 2 de AdamW~\cite{loshchilov2019adamw}
-sobre el decaimiento acoplado y el desacoplado.
-
-El aporte propio es la consecuencia, que contradice una afirmación de HFTA.
+sobre el decaimiento acoplado y el desacoplado. El aporte propio es la consecuencia, que contradice una afirmación de HFTA.
 Ese trabajo sostiene que, como la fusión se logra con transformaciones
 matemáticamente equivalentes, no tiene efecto sobre la convergencia
 original~\cite{hfta}. Reconstruir el gradiente no es suficiente: la trayectoria
@@ -197,10 +193,7 @@ $K$ pérdidas no amplifica ningún gradiente por bloque.
 \end{remark}
 
 La serie no registró cuántos pasos omitió el escalador, de modo que es el único
-punto de la Tabla~\ref{tab:apx:alcance} en que lo que falta es una observación
-y no una prueba.
-
-El patrón detrás de los tres puntos es uno solo: la invariancia bajo escalado
+caso en que lo que falta es una observación y no una prueba. El patrón detrás de los tres puntos es uno solo: la invariancia bajo escalado
 del gradiente sobrevive exactamente mientras todos los términos del paso sean
 proporcionales al gradiente, o bien no dependan de él en absoluto. Es la regla
 que determina cuáles de las configuraciones que explora el banco de pruebas
@@ -258,12 +251,12 @@ su gradiente es nulo, con tasa de aprendizaje $\eta$. Entonces:
         el caso puede presentarse.
   \item \textbf{SGD con momento $\mu$}: el \emph{buffer} de velocidad decae como
         $\mu^k$ y el desplazamiento acumulado posterior es
-        $-\eta\, b_{t_0}\,\mu/(1-\mu)$, que para $\mu = 0{,}9$ equivale a nueve
+        $-\eta\, b_{t_0}\,\mu/(1-\mu)$, que para $\mu = 0.9$ equivale a nueve
         pasos del tamaño del último. En régimen estacionario, donde el
         \emph{buffer} vale unas diez veces el gradiente de un paso, eso son
         unos noventa pasos de gradiente.
   \item \textbf{Adam}: el paso decae como $(\beta_1/\sqrt{\beta_2})^{k}$, que
-        con los valores por defecto vale aproximadamente $0{,}9005$: decae,
+        con los valores por defecto vale aproximadamente $0.9005$: decae,
         pero no se anula en ningún paso finito.
   \item \textbf{AdamW}: además, el decaimiento desacoplado contrae la norma
         como $(1-\eta\lambda)^k$, término independiente del gradiente.
@@ -273,9 +266,9 @@ porque $\eta$ aparece como factor en todos los términos anteriores.
 \end{proposition}
 
 \begin{remark}[Estado que la máscara y la tasa no detienen]
-Los dos mecanismos anteriores operan sobre el paso del optimizador, y los
-estadísticos acumulados de las capas de normalización no se escriben ahí sino
-en el \emph{forward}, que sigue ejecutándose (Sección~\ref{sec:method:unified}).
+Los dos mecanismos anteriores operan sobre el paso del optimizador, mientras que
+los estadísticos acumulados de las capas de normalización se escriben en el
+\emph{forward}, que sigue ejecutándose (Sección~\ref{sec:method:unified}).
 Por eso la implementación también detiene, por sub-modelo, la actualización de
 esos estadísticos cuando el sub-modelo termina, de modo que se evalúa con los
 que tenía al terminar de entrenar. En la serie no hubo sub-modelos que
@@ -312,10 +305,9 @@ degradación. La primera diferencia es la única que el
 Capítulo~\ref{sec:experiments} llega a medir, y es una perturbación sin signo: la diferencia en los últimos bits
 se acumula con los pasos, y en los dos experimentos de regresión, los únicos
 deterministas bit a bit porque corren en precisión simple, separa al Modelo
-Unificado de las otras tres por $0{,}08$ puntos de $R^2$, mientras esas tres
-coinciden hasta el décimo decimal (Sección~\ref{sec:exp:quality}).
-
-La segunda diferencia es consecuencia de compartir recursos dentro del
+Unificado de las otras tres por $0.08$ puntos de $R^2$, mientras esas tres
+coinciden hasta el décimo decimal (Sección~\ref{sec:exp:quality}). La segunda
+diferencia es consecuencia de compartir recursos dentro del
 \emph{bucket}, y altera la dependencia entre los sub-modelos sin modificar la
 distribución de la que entrena cada uno.
 
@@ -341,8 +333,6 @@ sensible a esa pérdida, porque la evaluación de calidad reporta la exactitud d
 cada sub-modelo por separado y no la del comité agregado.
 \end{remark}
 
-La tercera diferencia afecta al trabajo realizado, y admite una cota cerrada.
-
 \begin{proposition}[Muestras consumidas por época]\label{prop:apx:drop}
 Cuando el paso apila un \emph{minibatch} por sub-modelo, que es la ruta que usan los
 \emph{buckets} cuyos miembros no comparten partición, los $K$ lotes deben
@@ -363,12 +353,14 @@ La igualdad es la definición del resto entero y la desigualdad se sigue de
 $N \bmod B \le B-1$.
 \end{proof}
 
-El descarte no afecta a todas las cargas: en los ensambles los $K$ miembros
+La tercera diferencia, el descarte del último lote, afecta al trabajo realizado y
+admite la cota de la Proposición~\ref{prop:apx:drop}, pero no afecta a todas las
+cargas: en los ensambles los $K$ miembros
 comparten partición y reciben el mismo \emph{minibatch}, de modo que el
 \emph{loader} no descarta nada; sí se descarta donde se apila un lote por
 sub-modelo, como en validación cruzada, y donde los trabajos se reparten en varios
 \emph{buckets}. El déficit real es $N \bmod B$ y no la cota, que es holgada: el
-máximo de la serie es un $0{,}16$\,\% en el par LeNet--MNIST de E16, y en cinco de
+máximo de la serie es un $0.16$\,\% en el par LeNet--MNIST de E16, y en cinco de
 los once experimentos afectados es exactamente cero porque $B$ divide a $N$. La
 contabilidad de muestras del Capítulo~\ref{sec:experiments} descuenta ese resto,
 de modo que el \emph{throughput} reportado no se ve favorecido por lo que no se
@@ -383,7 +375,11 @@ hipótesis que es necesario asegurar en cada caso y dónde queda asegurada en el
 repositorio \emph{fugue} (Capítulo~\ref{sec:publications}). \emph{Construcción}
 significa que el diseño no admite el caso que rompería la hipótesis, y
 \emph{Prueba}, que una prueba automatizada la comprueba contra la ejecución
-aislada.
+aislada. Las dos filas de igualdad en distribución explican por qué la comparación de
+calidad del Capítulo~\ref{sec:experiments} se plantea contra la dispersión del
+propio \emph{baseline} y no como una igualdad punto a punto: hay fuentes de
+variación que la concurrencia introduce de manera inherente y que no constituyen
+degradación.
 
 \begin{table}[!htbp]
 \renewcommand{\arraystretch}{1.2}
@@ -432,7 +428,7 @@ Congelamiento de sub-modelos terminados \newline Prop.~\ref{prop:apx:freeze}
 \addlinespace[3pt]
 Orden de las reducciones
   & La diferencia queda en los últimos bits y no crece con los pasos
-  & Medido: $0{,}08$ puntos de $R^2$ en los dos experimentos deterministas,
+  & Medido: $0.08$ puntos de $R^2$ en los dos experimentos deterministas,
     donde las otras tres estrategias coinciden al décimo decimal
     (Sección~\ref{sec:exp:quality}) \\
 \addlinespace[6pt]
@@ -461,14 +457,9 @@ Factor de escalado de pérdida \newline Obs.~\ref{rem:apx:scaler}
 Muestras por época \newline Prop.~\ref{prop:apx:drop}
   & El descarte del último \emph{minibatch} se descuenta del \emph{throughput}
   & Verificación: las muestras consumidas se registran
-    (Sección~\ref{sec:method:metrics}); el máximo de la serie es $0{,}16$\,\% (E16),
-    contra el 18--30\,\% que descarta la poda de Ray (Sección~\ref{sec:exp:hpo}) \\
+    (Sección~\ref{sec:method:metrics}); el máximo de la serie es $0.16$\,\% (E16),
+    contra el 21--33\,\% que descarta la poda de Ray (Sección~\ref{sec:exp:hpo}) \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-Las dos filas de igualdad en distribución explican por qué la comparación de
-calidad del Capítulo~\ref{sec:experiments} se plantea contra la dispersión del
-propio \emph{baseline} y no como una igualdad punto a punto: hay fuentes de
-variación que la concurrencia introduce de manera inherente y que no constituyen
-degradación.

@@ -135,7 +135,7 @@ lanza un \emph{kernel} forma su \emph{grilla}. Dentro del bloque, el SM
 ejecuta los hilos en \emph{warps}, y en ese punto el plano de software se
 vincula con el físico (Figura~\ref{fig:prev:cuda}). El tamaño del bloque se
 establece en el momento del lanzamiento del \emph{kernel} y no puede superar
-los 1024 hilos. Además, conviene que sea múltiplo de 32 para evitar que el
+los 1024 hilos. Además, es recomendable que sea múltiplo de 32 para evitar que el
 último \emph{warp} contenga carriles inactivos.
 
 El \emph{host}, es decir, el programa que se ejecuta en la CPU, lanza
@@ -153,8 +153,7 @@ de contexto permite sustituir ese \emph{stream} dentro de un bloque de código.
 
 La \emph{ocupación} de un SM es la cantidad de \emph{warps} residentes en él
 sobre el máximo que admite. La \emph{utilización de GPU} que reporta NVML (\emph{NVIDIA Management
-Library})
-(\texttt{gpu\_util}) mide otra magnitud: la fracción de una ventana de muestreo propia de NVML, de
+Library}), el indicador \texttt{gpu\_util}, mide otra magnitud: la fracción de una ventana de muestreo propia de NVML, de
 entre 1/6 y 1\,s según el dispositivo~\cite{nvml_util}, durante la cual al menos un
 \emph{kernel} estuvo activo en cualquier SM. Una
 GPU puede tener alta utilización NVML y baja ocupación si los \emph{kernels}
@@ -245,7 +244,7 @@ subconjunto de datos que el modelo procesa antes de actualizar sus pesos.
 
 La huella se reduce con el entrenamiento en \emph{precisión
 mixta}~\cite{micikevicius2018mixed}, que aprovecha que buena parte de las
-operaciones admite media precisión sin pérdida de calidad: ejecuta esas operaciones en \texttt{fp16} y
+operaciones admite media precisión sin pérdida de calidad. Ejecuta esas operaciones en \texttt{fp16} y
 conserva en \texttt{fp32} las que necesitan mayor rango: la acumulación de
 gradientes, los estadísticos de normalización y la actualización de pesos. Con
 ello, las activaciones, que son el término dominante de la huella, pasan a
@@ -318,8 +317,8 @@ modo que el paso completo se reproduce con una sola llamada. La captura no es
 automática: debe solicitarse con este modo, y sólo funciona si el paso cumple
 la condición de grafo estático. En los dos modos la compilación ocurre en
 tiempo de ejecución y las guardas siguen vigentes. El modo determina qué se
-hace con el grafo una vez trazado, pero no el momento en que se traza. A cambio
-de reducir el costo de lanzamiento, \texttt{reduce-overhead} conserva la memoria
+hace con el grafo una vez trazado, pero no el momento en que se traza. El modo
+\texttt{reduce-overhead} reduce el costo de lanzamiento, pero conserva la memoria
 de trabajo entre pasos para reproducir el grafo, por lo que puede aumentar el
 consumo de memoria~\cite{pytorch_compile}.
 
@@ -692,7 +691,7 @@ del dispositivo en lugar de alternarse temporalmente.
   usa todos los SMs mientras es su turno; lo que impide es el solapamiento
   \emph{entre} procesos. Con MPS~(b) los clientes no crean contexto propio en el
   dispositivo: reenvían sus llamadas al del servidor, único y activo toda la
-  corrida, y recién entonces sus \emph{kernels} pueden coexistir en el
+  corrida, y sólo entonces sus \emph{kernels} pueden coexistir en el
   planificador de SMs. La compartición pasa así de temporal a espacial.}
   \label{fig:prev:mps}
 \end{figure}
@@ -700,8 +699,8 @@ del dispositivo en lugar de alternarse temporalmente.
 En la arquitectura de MPS, un proceso servidor es el propietario exclusivo del
 contexto CUDA de la GPU y recibe las llamadas a la API de todos sus clientes,
 más un \emph{daemon} de control que gestiona su ciclo de vida~\cite{nvidia_mps}.
-Un cliente no se conecta al servidor directamente: se conecta al \emph{daemon},
-que inicia un servidor, con el mismo usuario que el cliente, si no hay ninguno
+El cliente se conecta al \emph{daemon}, y no al servidor, y el \emph{daemon}
+inicia un servidor, con el mismo usuario que el cliente, si no hay ninguno
 activo, o conecta al cliente con el servidor existente si el usuario coincide.
 El servidor abre entonces un hilo de trabajo por cliente para atender sus
 comandos, y lo destruye cuando el cliente termina.
@@ -723,7 +722,7 @@ cliente~B otro 40\,\%, ambos ejecutan al mismo tiempo y entre los dos llegan al
 utilización temporal que reporta NVML (Sección~\ref{sec:prev:gpu}): con un solo
 cliente que mantenga algún \emph{kernel} en ejecución en todo momento, esa
 utilización ya es del 100\,\%. Del mismo modo, un 50\,\% indica que durante la
-mitad de esa ventana no hubo ningún \emph{kernel} activo, y no que se usara la
+mitad de la ventana de muestreo no hubo ningún \emph{kernel} activo, y no que se usara la
 mitad del dispositivo.
 
 En arquitecturas Volta y posteriores (incluida la T4~Turing utilizada en
@@ -789,7 +788,7 @@ modelos pequeños ocupan juntos los SMs que uno solo dejaría ociosos. En
 contrapartida, MPS no aísla los fallos entre clientes. Como todos comparten el
 contexto, un error irrecuperable en uno de ellos termina la ejecución de todos.
 Además, MPS es un mecanismo de software, disponible desde la arquitectura
-Kepler, mientras que MIG requiere una partición por hardware que recién aparece
+Kepler, mientras que MIG requiere una partición por hardware que se introdujo
 con Ampere (Sección~\ref{sec:related}). La Figura~\ref{fig:prev:arqs}
 sitúa ambos mecanismos en la línea de arquitecturas de NVIDIA. Ninguna de las
 dos GPU utilizadas en esta tesina ofrece MIG, por lo que MPS es el único
@@ -813,9 +812,7 @@ ejecución de antemano.
 
 Una \emph{tarea} (\emph{task}) es una función que se envía a ejecutar sin
 estado asociado: recibe sus argumentos, devuelve un resultado y no sobrevive a
-la llamada, de modo que dos invocaciones no comparten nada.
-
-Un \emph{actor} es una clase de Python que Ray ejecuta de
+la llamada, de modo que dos invocaciones no comparten nada. Un \emph{actor} es una clase de Python que Ray ejecuta de
 forma remota: cada instancia es un proceso del sistema operativo aislado, con
 su propio intérprete y su propio contexto CUDA. El actor conserva entre
 llamadas lo que haya cargado; los métodos se encolan y se ejecutan en serie
@@ -833,9 +830,9 @@ En esta tesina, el estimador de concurrencia es el que acota el consumo
 agregado de memoria (Sección~\ref{sec:method:estimator}).
 
 Sobre esas primitivas Ray construye Ray
-Tune~\cite{raytune}, la biblioteca de experimentación que esta tesina usa para la
+Tune~\cite{raytune}, la biblioteca de Ray para la búsqueda de hiperparámetros que esta tesina usa para la
 carga de HPO: recibe un espacio de configuraciones, lanza cada una como un
-\emph{trial} sobre un actor y le pide al planificador (Sección~\ref{sec:prev:hpo}) una
+\emph{trial} sobre un actor y le solicita al planificador (Sección~\ref{sec:prev:hpo}) una
 decisión al final de cada época: continuar, detener, o pausar guardando un
 \emph{checkpoint}. La época es, por lo tanto, la granularidad con la que
 Ray puede interrumpir un \emph{trial}, y es lo único que distingue a Ray Tune
@@ -979,7 +976,6 @@ fusionada es
   \mathcal{L} = \sum_{i=1}^{K} \ell\bigl(\hat{y}_i,\, y_i\bigr)
   \label{eq:prev:fused}
 \end{equation}
-
 Se ahorran así $K-1$ recorridos del grafo (Figura~\ref{fig:prev:loss}). La pérdida fusionada debe
 ser la suma de las $K$ pérdidas, y no su promedio, para preservar la
 equivalencia con los $K$ entrenamientos por separado; el
@@ -1062,7 +1058,7 @@ memoria, interrumpe a todos.
 
 El consumo energético de una GPU durante el entrenamiento se mide a través de
 la interfaz NVML, que expone la potencia
-instantánea del dispositivo en vatios. Un hilo de fondo la muestrea cada 0,5
+instantánea del dispositivo en vatios. Un hilo de fondo la muestrea cada 0.5
 segundos y la energía del intervalo $[t_0, t_1]$ se obtiene de la potencia media de las
 muestras por la duración medida:
 

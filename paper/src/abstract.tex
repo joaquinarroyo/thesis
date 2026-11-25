@@ -47,8 +47,8 @@ estrategias por rendimiento: Ray puede mantener el dispositivo casi saturado y a
 terminar después que MPS. Una estrategia que termina antes con menor utilización deja
 capacidad libre, de modo que la utilización y la memoria indican en conjunto cuánto
 trabajo adicional admite la misma GPU cuando los trabajos llegan de forma continua. La
-calidad del entrenamiento no muestra una degradación sistemática: 36 de 39
-comparaciones quedan dentro de la variabilidad entre repeticiones.
+calidad del entrenamiento no muestra una degradación sistemática respecto de la
+ejecución secuencial.
 
 La compilación del modelo interactúa con la estrategia de concurrencia: modifica el
 orden entre las estrategias y sólo reduce el tiempo cuando el entrenamiento supera una
@@ -56,8 +56,8 @@ duración mínima, mucho menor en el Modelo Unificado. Por último, un estudio d
 componentes del Modelo Unificado muestra que la compilación es la extensión de mayor
 beneficio, aunque su efecto depende de la duración: acelera las corridas largas, también
 en las cargas heterogéneas, y penaliza las más cortas. El aporte de la
-vectorización con \texttt{vmap} fue mayor en los grupos con más sub-modelos, y escaso o
-nulo en los de menor tamaño; los \emph{streams} CUDA mejoran el tiempo y la energía en una de las dos
+vectorización con \texttt{vmap} fue mayor en los grupos con más sub-modelos, y en
+los de menor tamaño llegó a aumentar el tiempo; los \emph{streams} CUDA mejoran el tiempo y la energía en una de las dos
 cargas heterogéneas, y la pérdida fusionada no tiene un efecto medible.
 
 \medskip

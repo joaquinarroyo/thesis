@@ -19,12 +19,12 @@ es la más estable: sin compilar, reduce el tiempo en todos los experimentos y n
 requiere modificar el código de entrenamiento, a costa de alrededor del doble de
 memoria. Ray tiene el mismo costo de memoria, consume más tiempo de acelerador
 que la ejecución secuencial y obtiene el menor tiempo en la búsqueda de
-hiperparámetros gracias a la poda, que puede costar calidad; es, además, la única
-que aísla los fallos entre trabajos. El Modelo Unificado ocupa la menor memoria
-en todos los experimentos, un recurso cada vez más costoso, deja más capacidad
-libre, porque consume menos tiempo de acelerador para el mismo trabajo, y obtiene
-las mayores reducciones de tiempo, aunque es también la estrategia que más varía:
-su ventaja crece con la cantidad de modelos y con lo que estos comparten, y con
+hiperparámetros gracias a la poda, que puede reducir la calidad; es, además, la
+única que aísla los fallos entre trabajos. El Modelo Unificado ocupa, sin
+compilar, la menor memoria en todos los experimentos, un recurso cada vez más
+costoso, y obtiene las mayores reducciones de tiempo. Además, deja más capacidad
+libre, porque consume menos tiempo de acelerador para el mismo trabajo. Es
+también la estrategia que más varía: su ventaja crece con la cantidad de modelos y con lo que estos comparten, y con
 pocos modelos grandes puede ser más lenta que la ejecución secuencial.
 
 La evaluación conjunta de las cinco dimensiones permite, además, tres
@@ -44,16 +44,15 @@ La segunda observación es que la utilización de la GPU que reportan las
 herramientas habituales no permite ordenar las estrategias. Esa métrica indica
 qué fracción del tiempo hubo algún \emph{kernel} en ejecución, pero no cuánto
 trabajo se completó, y su relación con el tiempo depende también del modelo, de
-los datos y del hardware. En esta serie, Ray mantuvo la utilización más alta y
-fue, aun así, más lento que MPS en la mayoría de los experimentos a igual
-trabajo. Una utilización baja
+los datos y del hardware. Una estrategia puede mantener la utilización más alta y
+terminar, aun así, después que otra. Una utilización baja
 tampoco indica, por sí sola, un aprovechamiento deficiente, y puede reflejar
 capacidad disponible para otros trabajos.
 
 La tercera observación es que la compilación no mejora a todas las estrategias
 por igual. Compilar tiene un costo inicial que sólo se recupera si el
-entrenamiento dura lo suficiente, y esa duración mínima es menor con lotes más
-chicos y mucho menor en el Modelo Unificado. En MPS y en Ray cada proceso compila
+entrenamiento dura lo suficiente, y esa duración mínima es mucho menor en el
+Modelo Unificado. En MPS y en Ray cada proceso compila
 su propio modelo. El Modelo Unificado compila un grafo por \emph{bucket}, en un
 modo que además reduce el costo de cada paso, y con ambas diferencias, que el
 diseño no separa, recupera ese costo con entrenamientos mucho más breves.
@@ -95,15 +94,12 @@ repeticiones. Las relaciones entre experimentos son asociaciones, porque el dise
 sólo aísla el tamaño del grupo.
 La capacidad de admitir más trabajos que se atribuye a la memoria
 libre del Modelo Unificado es una proyección a partir de los picos medidos, que
-no considera la competencia por los recursos internos de la GPU. Los clientes
-de MPS se ejecutaron, además, con un límite de multiprocesadores por cliente en
-lugar de la configuración por defecto. Una corrida de control descartó un
-efecto grande de ese límite, pero no uno pequeño.
+no considera la competencia por los recursos internos de la GPU.
 
 Los experimentos se realizaron en una GPU dedicada, con un único usuario, y
 abarcan entrenamiento supervisado con arquitecturas de visión, conjuntos de
 datos de escala media y espacios de búsqueda acotados. En un entorno compartido,
-la contención de memoria y la presencia de otros usuarios podrían modificar los
+la competencia por la memoria y la presencia de otros usuarios podrían modificar los
 resultados. La carga heterogénea se evaluó sólo en su caso extremo, con modelos
 que difieren a la vez en arquitectura y en conjunto de datos. Los casos
 intermedios, como varias arquitecturas sobre un mismo conjunto de datos, no se
@@ -119,7 +115,7 @@ otros fabricantes requiere una evaluación adicional~\cite{nvidia_mps}.
 \section{Trabajo futuro}
 \label{sec:conclusions:future}
 
-Las líneas siguientes parten de las conclusiones anteriores. La mayoría pueden
+Las líneas siguientes parten de las conclusiones anteriores. La mayoría puede
 evaluarse con las mismas cargas y métricas del banco de pruebas. La tercera, en
 cambio, requiere extenderlo para modelar la llegada continua de trabajos, y la
 quinta, para lanzar varios grupos en simultáneo.
@@ -177,13 +173,6 @@ quinta, para lanzar varios grupos en simultáneo.
     la memoria y del tiempo de acelerador, y MPS es el mecanismo que permite que
     varios procesos ocupen la capacidad libre de una misma GPU. Ejecutar varios
     grupos del Modelo Unificado como clientes de MPS podría sumar las dos
-    ventajas. Evaluarlo requiere el mismo banco de pruebas, con grupos lanzados
-    en simultáneo.
-
-    \item \textbf{Verificación automática de la vectorización.} La corrección de
-    la vectorización se verificó capa por capa sobre los modelos evaluados. Una
-    verificación dinámica, que al construir cada \emph{bucket} compare el estado
-    que modifica un paso vectorizado con el que modifica un paso sin vectorizar,
-    y que recurra a la ejecución sin vectorizar cuando difieran, permitiría
-    incorporar modelos nuevos sin repetir ese análisis.
+    ventajas. Evaluarlo requiere extender el banco de pruebas para lanzar varios
+    grupos en simultáneo.
 \end{enumerate}

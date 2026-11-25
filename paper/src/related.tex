@@ -70,7 +70,7 @@ contexto de ejecución. HFTA~\cite{hfta} introduce la \emph{fusión horizontal}.
 Como los trabajos de búsqueda de hiperparámetros suelen entrenar el mismo modelo
 con distintas configuraciones, HFTA reemplaza las $K$ operaciones equivalentes
 de los $K$ modelos por una única operación que las ejecuta en conjunto, y
-reporta aceleraciones de hasta $11{,}5\times$ frente a dedicar un acelerador a
+reporta aceleraciones de hasta $11.5\times$ frente a dedicar un acelerador a
 cada trabajo. Su principal limitación es de integración, porque exige reescribir
 el modelo sobre una biblioteca de capas fusionadas. Además, la fusión sólo es
 posible si los $K$ modelos coinciden en tipo y dimensiones.
@@ -82,7 +82,7 @@ pérdida, pero todos comparten un único contexto y un mismo asignador de memori
 El trabajo reporta reducciones de hasta el 81\,\% en tiempo de entrenamiento y
 del 53\,\% en memoria con respecto a PyTorch. La cifra de tiempo corresponde a uno
 solo de los modelos, el más pequeño de tres, al que esa corrida asignó la
-prioridad más alta; el conjunto de los tres terminó un 7{,}6\,\% antes. Como esta
+prioridad más alta; el conjunto de los tres terminó un 7.6\,\% antes. Como esta
 tesina mide el tiempo hasta que terminan todos los entrenamientos, la cifra
 comparable es la segunda. UnifiedNN presenta, no obstante,
 varias limitaciones que motivan la evaluación independiente de esta tesina. En
