@@ -5,14 +5,18 @@ que este documento incluye. La copia de trabajo vive en el banco
 (`fugue/runs/`), es la que leen `gen` y el `--resume` del banco, y puede migrar
 de esquema cuando la herramienta cambie. Ésta no.
 
+Se actualizó una sola vez, el 2026-11-25, para incluir las dos re-mediciones
+que describe `fugue/runs/README.md` (el HPO del Modelo Unificado en la T4 y la
+ablación en la L4).
+
 | | |
 | --- | --- |
-| Grupos | 504 (`master_groups.csv`) |
-| Trabajos individuales | 3078 (`master_individual.csv`) |
+| Grupos | 540 (`master_groups.csv`) |
+| Trabajos individuales | 3312 (`master_individual.csv`) |
 | Experimentos | 17 (E01--E17) |
 | Estrategias | `seq`, `mp`, `ray`, `unified_model` |
 | GPUs | Tesla T4 (16 GB) y NVIDIA L4 (24 GB), en GCP |
-| Medido | 2026-08-04 a 2026-08-16 |
+| Medido | 2026-08-04 a 2026-09-08, y 2026-11-24 a 2026-11-25 |
 
 ## Procedencia
 
@@ -21,8 +25,8 @@ alguien tiene enfrente son los que produjeron las figuras del documento.
 
 | | |
 | --- | --- |
-| `master_groups.csv` | `sha256:dcd0772701f83aedbe74cceae6104c309acbd6b287e7963d25b34a8cba225285` |
-| `master_individual.csv` | `sha256:3cc6e07b9482533e7a527a866409838b3be434b71093b6f34509f82ec118b7b6` |
+| `master_groups.csv` | `sha256:f1469a3f0254a82111730c957c4c675fec391190e19e514ee35984cf11b9370e` |
+| `master_individual.csv` | `sha256:29ad49e53059d0e79357db4fc118bbc259973adc4e4ab30afa099deefeaa6536` |
 
 Para regenerar una figura o una tabla de este documento: clonar el banco al
 lado de este repositorio (o indicar su ubicación con `FUGUE_DIR`), comprobar
