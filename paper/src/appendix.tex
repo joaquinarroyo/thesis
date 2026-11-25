@@ -246,9 +246,9 @@ su gradiente es nulo, con tasa de aprendizaje $\eta$. Entonces:
         serlo en cuanto interviene el decaimiento acoplado: $\lambda\theta$ se
         suma al gradiente \emph{antes} de las recurrencias, de modo que los
         parámetros de un sub-modelo enmascarado siguen reduciéndose sin
-        gradiente alguno. El decaimiento de pesos es uno de los hiperparámetros
-        que explora la búsqueda (Sección~\ref{sec:prev:workloads}), de modo que
-        el caso puede presentarse.
+        gradiente alguno. El decaimiento de pesos puede ser uno de los
+        hiperparámetros de una búsqueda (Sección~\ref{sec:prev:workloads}), de
+        modo que el caso puede presentarse.
   \item \textbf{SGD con momento $\mu$}: el \emph{buffer} de velocidad decae como
         $\mu^k$ y el desplazamiento acumulado posterior es
         $-\eta\, b_{t_0}\,\mu/(1-\mu)$, que para $\mu = 0.9$ equivale a nueve
@@ -271,8 +271,7 @@ los estadísticos acumulados de las capas de normalización se escriben en el
 \emph{forward}, que sigue ejecutándose (Sección~\ref{sec:method:unified}).
 Por eso la implementación también detiene, por sub-modelo, la actualización de
 esos estadísticos cuando el sub-modelo termina, de modo que se evalúa con los
-que tenía al terminar de entrenar. En la serie no hubo sub-modelos que
-terminaran antes que su \emph{bucket}.
+que tenía al terminar de entrenar.
 \end{remark}
 
 Las cuatro afirmaciones se obtienen sustituyendo gradiente nulo en las
@@ -289,7 +288,7 @@ sub-modelos de un \emph{bucket} comparten presupuesto de épocas, y en las
 heterogéneas cada par modelo--\emph{dataset} forma su propio \emph{bucket}, de
 modo que la máscara nunca toma un valor distinto de uno y ningún número
 publicado depende de ella. El mecanismo es parte del diseño (la clave de
-\emph{bucketing} deja \texttt{epochs} afuera precisamente para admitir
+\emph{bucketing} deja el número de épocas afuera precisamente para admitir
 presupuestos mixtos), y por eso la propiedad se verifica al margen de la
 serie, con casos construidos sobre las cuatro familias de la
 Proposición~\ref{prop:apx:freeze}
@@ -305,8 +304,8 @@ degradación. La primera diferencia es la única que el
 Capítulo~\ref{sec:experiments} llega a medir, y es una perturbación sin signo: la diferencia en los últimos bits
 se acumula con los pasos, y en los dos experimentos de regresión, los únicos
 deterministas bit a bit porque corren en precisión simple, separa al Modelo
-Unificado de las otras tres por $0.08$ puntos de $R^2$, mientras esas tres
-coinciden hasta el décimo decimal (Sección~\ref{sec:exp:quality}). La segunda
+Unificado del \emph{baseline}, de MPS y de Ray por hasta $0.08$ puntos de $R^2$
+sin compilar, mientras esos tres coinciden hasta el décimo decimal (Sección~\ref{sec:exp:quality}). La segunda
 diferencia es consecuencia de compartir recursos dentro del
 \emph{bucket}, y altera la dependencia entre los sub-modelos sin modificar la
 distribución de la que entrena cada uno.
@@ -427,9 +426,9 @@ Congelamiento de sub-modelos terminados \newline Prop.~\ref{prop:apx:freeze}
   orden de las sumas cambia los últimos bits.}\\
 \addlinespace[3pt]
 Orden de las reducciones
-  & La diferencia queda en los últimos bits y no crece con los pasos
-  & Medido: $0.08$ puntos de $R^2$ en los dos experimentos deterministas,
-    donde las otras tres estrategias coinciden al décimo decimal
+  & La diferencia nace en los últimos bits y se acumula con los pasos
+  & Medido: hasta $0.08$ puntos de $R^2$ sin compilar en los dos experimentos
+    deterministas, donde el \emph{baseline}, MPS y Ray coinciden al décimo decimal
     (Sección~\ref{sec:exp:quality}) \\
 \addlinespace[6pt]
 \multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{Igual en

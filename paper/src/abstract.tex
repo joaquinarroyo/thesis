@@ -32,7 +32,7 @@ caracterización de escenarios que se propone al final del trabajo describe en q
 de carga y con qué recurso escaso se destacó cada estrategia.
 
 En tiempo de ejecución, MPS es la estrategia más robusta. Ray obtiene el menor
-tiempo en la optimización de hiperparámetros,
+tiempo medio en la optimización de hiperparámetros,
 porque sus planificadores descartan antes de completarlas las configuraciones menos
 prometedoras y, por lo tanto, ejecutan menos trabajo. El Modelo Unificado es claramente
 superior cuando la carga agrupa muchos modelos pequeños que comparten arquitectura y
@@ -57,7 +57,7 @@ componentes del Modelo Unificado muestra que la compilación es la extensión de
 beneficio, aunque su efecto depende de la duración: acelera las corridas largas, también
 en las cargas heterogéneas, y penaliza las más cortas. El aporte de la
 vectorización con \texttt{vmap} fue mayor en los grupos con más sub-modelos, y en
-los de menor tamaño llegó a aumentar el tiempo; los \emph{streams} CUDA mejoran el tiempo y la energía en una de las dos
+los grupos con menos sub-modelos llegó a aumentar el tiempo; los \emph{streams} CUDA mejoran el tiempo y la energía en una de las dos
 cargas heterogéneas, y la pérdida fusionada no tiene un efecto medible.
 
 \medskip

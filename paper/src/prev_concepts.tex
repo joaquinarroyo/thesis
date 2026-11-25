@@ -316,7 +316,7 @@ CPU. El modo \texttt{reduce-overhead} agrega la captura en un CUDA Graph, de
 modo que el paso completo se reproduce con una sola llamada. La captura no es
 automática: debe solicitarse con este modo, y sólo funciona si el paso cumple
 la condición de grafo estático. En los dos modos la compilación ocurre en
-tiempo de ejecución y las guardas siguen vigentes. El modo determina qué se
+tiempo de ejecución. El modo determina qué se
 hace con el grafo una vez trazado, pero no el momento en que se traza. El modo
 \texttt{reduce-overhead} reduce el costo de lanzamiento, pero conserva la memoria
 de trabajo entre pasos para reproducir el grafo, por lo que puede aumentar el
@@ -585,7 +585,7 @@ sobre el que se describió por primera vez.} Un \emph{trial} se detiene en el
 paso $t$ si su mejor métrica hasta ese paso es peor que la mediana de los promedios
 acumulados de los \emph{trials} ya completados. No exige definir tandas ni
 presupuestos y es bastante menos agresivo que ASHA, porque sólo elimina lo que
-está claramente por debajo del promedio.
+está claramente por debajo de la mediana.
 
 Los cuatro planificadores deciden \emph{cuántos} recursos recibe cada
 configuración; la elección de \emph{qué} configuraciones probar es una
@@ -1081,6 +1081,6 @@ muestras procesadas por julio consumido. Se calcula para cada grupo como
 
 \noindent donde $N$ es la cantidad total de muestras que procesaron los $K$
 trabajos del grupo y $E$ es la energía medida durante su ejecución. Esta
-métrica indica cuánto trabajo entregó el dispositivo por unidad de energía. Por
-eso, una estrategia más lenta puede ser más eficiente que una más
+métrica indica cuánto trabajo entregó el dispositivo por unidad de energía. Como
+la energía depende también de la potencia, una estrategia más lenta puede ser más eficiente que una más
 rápida~\cite{mlperfpower}.

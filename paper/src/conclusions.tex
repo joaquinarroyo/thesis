@@ -18,7 +18,7 @@ ni en todos los tipos de carga, y cada una reúne ventajas y costos distintos. M
 es la más estable: sin compilar, reduce el tiempo en todos los experimentos y no
 requiere modificar el código de entrenamiento, a costa de alrededor del doble de
 memoria. Ray tiene el mismo costo de memoria, consume más tiempo de acelerador
-que la ejecución secuencial y obtiene el menor tiempo en la búsqueda de
+que la ejecución secuencial y obtiene el menor tiempo medio en la búsqueda de
 hiperparámetros gracias a la poda, que puede reducir la calidad; es, además, la
 única que aísla los fallos entre trabajos. El Modelo Unificado ocupa, sin
 compilar, la menor memoria en todos los experimentos, un recurso cada vez más
@@ -54,10 +54,10 @@ por igual. Compilar tiene un costo inicial que sólo se recupera si el
 entrenamiento dura lo suficiente, y esa duración mínima es mucho menor en el
 Modelo Unificado. En MPS y en Ray cada proceso compila
 su propio modelo. El Modelo Unificado compila un grafo por \emph{bucket}, en un
-modo que además reduce el costo de cada paso, y con ambas diferencias, que el
-diseño no separa, recupera ese costo con entrenamientos mucho más breves.
+modo que además reduce el costo de cada paso, y el diseño no separa cuál de las
+dos diferencias explica que recupere antes ese costo.
 
-Las tres observaciones responden a un mismo criterio: las estrategias se ordenan
+Las tres observaciones son compatibles con un mismo criterio: las estrategias se ordenan
 según cuánto de su trabajo pueden compartir. La ejecución secuencial no comparte
 recursos ni ejecuta trabajos en simultáneo. Ray ejecuta los trabajos en
 simultáneo, pero en procesos independientes que no comparten recursos. MPS comparte el contexto
@@ -83,7 +83,7 @@ cinco dimensiones y con y sin compilación, de la que se desprende una
 caracterización de los escenarios en los que se destaca cada estrategia, según el
 tipo de carga y el recurso que limita la ejecución. La
 tercera es la implementación independiente del Modelo Unificado, acompañada de
-un estudio de ablación que cuantifica el aporte de cada componente y que motivó
+un estudio de ablación que cuantifica el aporte de cada componente y que evaluó
 una extensión ausente en el diseño original: la ejecución de cada
 \emph{bucket} en su propio \emph{stream} de CUDA.
 
@@ -97,8 +97,7 @@ libre del Modelo Unificado es una proyección a partir de los picos medidos, que
 no considera la competencia por los recursos internos de la GPU.
 
 Los experimentos se realizaron en una GPU dedicada, con un único usuario, y
-abarcan entrenamiento supervisado con arquitecturas de visión, conjuntos de
-datos de escala media y espacios de búsqueda acotados. En un entorno compartido,
+abarcan entrenamiento supervisado con conjuntos de datos de escala media y espacios de búsqueda acotados. En un entorno compartido,
 la competencia por la memoria y la presencia de otros usuarios podrían modificar los
 resultados. La carga heterogénea se evaluó sólo en su caso extremo, con modelos
 que difieren a la vez en arquitectura y en conjunto de datos. Los casos

@@ -532,8 +532,8 @@ mecanismos que se describen a continuación.
   \begin{equation}
     \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i),
   \end{equation}
-  su tasa de aprendizaje se congela, y el sub-modelo sigue consumiendo lotes para
-  que la forma del tensor despachado no cambie. La máscara sola no basta para
+  y el sub-modelo sigue consumiendo lotes para que la forma del tensor despachado
+  no cambie. La máscara sola no basta para
   dejar sin cambios a un sub-modelo terminado: aun con gradiente nulo, los
   optimizadores con momento o con decaimiento de pesos siguen modificando sus
   parámetros. Por eso también se congela la tasa de aprendizaje; el
@@ -560,10 +560,9 @@ mecanismos que se describen a continuación.
 
   La máscara se incluye por completitud del mecanismo: sólo se activa si los
   sub-modelos de un \emph{bucket} tienen distinto presupuesto de épocas, como
-  ocurre al explorar el número de épocas como hiperparámetro o al usar un
-  planificador con poda. De ella dependen dos de las cuatro extensiones que se
-  describen más abajo: la pérdida fusionada, que la usa en su suma, y la rama
-  \emph{compile}, que necesita la forma estática que la máscara preserva.
+  ocurre al explorar el número de épocas como hiperparámetro. De ella depende una
+  de las cuatro extensiones que se describen más abajo, la rama \emph{compile},
+  que necesita la forma estática que la máscara preserva.
 
   \item \emph{\emph{DataLoader} compartido.} Dentro de un \emph{bucket}, todos los trabajos
   comparten el mismo objeto \emph{DataLoader} cuando sus configuraciones de partición
@@ -739,7 +738,7 @@ operación por su regla de \emph{batching} cuando existe
 (Sección~\ref{sec:prev:pytorch}). La vectorización se configura además para que cada sub-modelo
 consuma su propia secuencia de números aleatorios, de modo que sus máscaras de
 \emph{dropout} son independientes entre sí y no una misma máscara replicada $K$
-veces. Eso garantiza el \emph{valor devuelto}, no los \emph{efectos
+veces. La regla de \emph{batching} garantiza el \emph{valor devuelto}, no los \emph{efectos
 laterales}: una función que además escribe sobre memoria que no le pertenece
 tiene un segundo canal de salida, y la regla de \emph{batching} puede reemplazar
 el \emph{kernel}, plegar dimensiones o reconciliar tipos e interponer un tensor
@@ -944,7 +943,7 @@ anfitrión realiza todos los lanzamientos, y ese hilo limita el solapamiento
     \emph{paper} serializa todos los \emph{kernels} en el default \emph{stream}; esta
     implementación asigna un \emph{stream} propio a cada \emph{bucket}, que el planificador
     de la GPU \emph{puede} solapar. El dibujo muestra la condición favorable; cuánto
-    solapamiento se obtiene en la práctica, y sobre qué cargas, se mide en
+    solapamiento se obtiene en la práctica, y sobre qué cargas, se mide en la
     Sección~\ref{sec:exp:ablation}.}
   \label{fig:diag-streams}
 \end{figure}
@@ -1114,7 +1113,7 @@ Sub-modelos terminados $(\star)$
 
 La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el \emph{paper}
 original y esta implementación, e identifica con~$(\star)$ las dos
-limitaciones de esta implementación respecto del \emph{paper} original. La primera de las dos limitaciones marcadas con $(\star)$ es una decisión
+limitaciones de esta implementación respecto del \emph{paper} original. La limitación de los sub-modelos terminados es una decisión
 deliberada: el \emph{offload} a CPU cobra sentido en el contexto \emph{cloud} del
 diseño original, donde sub-modelos de distintos usuarios terminan en momentos
 muy dispares, y en las cargas homogéneas que abarca esta tesina todos terminan
@@ -1148,7 +1147,8 @@ colapse por exceso de demanda de VRAM o de núcleos de CPU. El estimador modela 
     proceso (Sección~\ref{sec:prev:fusion}).
 
     \item \textbf{Restricción de CPU}: cada trabajo ocupa su bucle principal
-    y lanza $w$ procesos \emph{worker} del \emph{DataLoader}. Al bucle, casi siempre
+    y lanza $w$ procesos \emph{worker} en cada uno de sus dos \emph{DataLoaders},
+    el de entrenamiento y el de validación. Al bucle, casi siempre
     bloqueado esperando a la GPU, se le imputa medio núcleo, y a cada
     \emph{worker} un cuarto, con una sobresuscripción de $2\times$ porque
     ninguno ocupa su núcleo de forma continua: el máximo queda en
