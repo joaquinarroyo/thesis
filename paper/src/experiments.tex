@@ -634,7 +634,8 @@ corridas, \emph{Median Stopping} no descartó ningún \emph{trial}.
 Ray con su planificador más rápido, elegido sobre las corridas sin compilar, es la
 configuración de menor tiempo en tres de los cuatro experimentos
 (Figura~\ref{fig:speedup_hpo}): sin compilar en E12 y E15, con $1.86$ y
-$2.83\times$, y compilado en E13, con $1.99\times$. En E15, la diferencia con el
+$2.83\times$, y compilado en E13, con $1.99\times$, a una distancia de ASHA
+compilado ($2.01\times$) menor que la variabilidad. En E15, la diferencia con el
 Modelo Unificado compilado ($2.75\times$) queda dentro de la variabilidad entre
 corridas. En E14, el Modelo Unificado es más rápido que todas las configuraciones
 de Ray, con $2.56\times$ compilado y $2.44\times$ sin compilar, contra
@@ -1310,8 +1311,9 @@ E15, ninguno se distingue de FIFO. \emph{Median Stopping} no descartó ningún
 puntos por debajo, lo que muestra el ruido del propio criterio con tres
 repeticiones. El costo de la poda queda establecido, por eso, sólo en E13. Con
 compilación, el mismo criterio lo detecta en E12, con 6.9 y 8.2 puntos, y no en
-E13, donde la dispersión de FIFO es mayor: en las dos configuraciones, el costo
-aparece en las búsquedas de seis configuraciones. La configuración ganadora, en
+E13, donde la dispersión de FIFO es mayor; marca también a HyperBand en E14, con
+0.7 puntos, y deja a \emph{Median Stopping} en el límite en E12, lo que muestra de
+nuevo el ruido del criterio. La configuración ganadora, en
 cambio, no sirve como criterio: cambia entre repeticiones aun sin poda, con FIFO
 y con \emph{Median Stopping}, porque las mejores configuraciones quedan a menos de
 un punto entre sí. Sólo en E12 la poda la cambia de forma sistemática: ASHA y
@@ -1654,8 +1656,8 @@ completarlas, de modo que en esa fila el grupo entrena menos que bajo MPS o el
 Modelo Unificado. La poda apenas mueve la mediana de Ray, porque sólo actúa en los
 cuatro experimentos de HPO: el \emph{speedup} pasa de $1.42$ a $1.48$, y la
 energía relativa de $0.76$ a $0.71$.
-Es, en cambio, la fila con el mayor costo en \emph{accuracy}, establecido en las
-búsquedas de seis configuraciones
+Es, en cambio, la fila con el mayor costo en \emph{accuracy}, establecido en E13
+sin compilar y en E12 con compilación
 (Tabla~\ref{tab:pruning-cost}). El Modelo Unificado compilado queda tercero en tiempo
 ($1.47\times$, detrás de MPS y de Ray con poda, ambos sin compilar) y segundo en
 energía ($0.66$), detrás de MPS sin compilar.
