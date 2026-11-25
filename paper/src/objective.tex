@@ -5,15 +5,15 @@ evaluando su impacto en el rendimiento, la utilización del acelerador y el
 consumo energético. En este trabajo, el \emph{banco de pruebas} es el conjunto
 fijo de experimentos, hardware, métricas y protocolo de ejecución que se aplica
 sin cambios a todas las estrategias, de modo que las diferencias medidas sólo
-puedan atribuirse a la estrategia.
+puedan atribuirse a la estrategia y a su configuración, como compilar o no el
+modelo.
 
 Para alcanzarlo, se plantean los siguientes objetivos específicos:
 
 \begin{itemize}
     \item Construir un \emph{benchmark} extensible que desacople las
-    \emph{cargas de trabajo} (ensamble, validación cruzada, optimización de
-    hiperparámetros y entrenamiento multi-modelo heterogéneo) de las
-    \emph{estrategias de ejecución}. El \emph{benchmark} incluye un estimador de
+    \emph{cargas de trabajo}, como un ensamble o una búsqueda de
+    hiperparámetros, de las \emph{estrategias de ejecución}. El \emph{benchmark} incluye un estimador de
     concurrencia que determina cuántos entrenamientos y cuántos procesos de carga de
     datos ejecutar en simultáneo, a partir de los recursos disponibles y del
     perfilado de memoria de cada par (modelo, conjunto de datos).

@@ -1,10 +1,26 @@
 Este capítulo describe el \emph{framework} de \emph{benchmarking} construido para
-esta tesina. Las Secciones~\ref{sec:method:seq} a~\ref{sec:method:unified}
-presentan la ejecución secuencial, que funciona como \emph{baseline}, y las tres
-estrategias de ejecución concurrente. La Sección~\ref{sec:method:transversal}
-describe los dos componentes que comparten todas las estrategias: el estimador
-de concurrencia, que decide cuántos trabajos se ejecutan a la vez, y el esquema
-de métricas con el que se comparan.
+esta tesina, cuya organización presenta la Sección~\ref{sec:method:arch}.
+La \emph{ejecución secuencial} (Sección~\ref{sec:method:seq}) es el
+\emph{baseline}: un trabajo por vez, en un solo proceso y sin ningún mecanismo
+de concurrencia. Las tres estrategias concurrentes se comparan contra ella. La
+estrategia \emph{MPS} (Sección~\ref{sec:method:mps}) reparte los SMs entre
+procesos a través del servidor de NVIDIA. La estrategia \emph{Ray}
+(Sección~\ref{sec:method:ray}) orquesta esos procesos desde la capa de
+planificación, sin modificar la forma en que el \emph{driver} los alterna. El
+\emph{Modelo Unificado} (Sección~\ref{sec:method:unified}) aloja los $K$
+entrenamientos en un único proceso y un único contexto CUDA.
+
+Las estrategias difieren también en lo que esta tesina aporta a cada una. MPS y
+Ray son herramientas existentes que se configuran: el aporte de este trabajo es
+el criterio con el que se parametrizan y una instrumentación que mide todas las
+estrategias de la misma manera. El Modelo Unificado se implementó desde cero,
+porque no existe una implementación pública del enfoque que reconstruye. El
+\emph{framework} que ejecuta las cuatro estrategias bajo el mismo protocolo
+también es propio, incluidos el estimador de concurrencia y el esquema de
+métricas.
+La Sección~\ref{sec:method:transversal} describe los dos componentes que
+comparten todas las estrategias: el estimador de concurrencia, que decide cuántos
+trabajos se ejecutan a la vez, y el esquema de métricas con el que se comparan.
 
 % -----------------------------------------------------------------------
 \section{Organización del \texorpdfstring{\emph{framework}}{\emph{framework}}}
@@ -28,25 +44,6 @@ Cada trabajo se especifica por un conjunto fijo de parámetros: modelo,
 cada trabajo, el \emph{framework} registra el conjunto de métricas descrito en la
 Sección~\ref{sec:method:metrics}.
 
-La \emph{ejecución secuencial} (Sección~\ref{sec:method:seq}) es el
-\emph{baseline}: un trabajo por vez, en un solo proceso y sin ningún mecanismo
-de concurrencia. Las tres estrategias concurrentes se comparan contra ella. La
-estrategia \emph{MPS} (Sección~\ref{sec:method:mps}) reparte los SMs entre
-procesos a través del servidor de NVIDIA. La estrategia \emph{Ray}
-(Sección~\ref{sec:method:ray}) orquesta esos procesos desde la capa de
-planificación, sin modificar la forma en que el \emph{driver} los alterna. El
-\emph{Modelo Unificado} (Sección~\ref{sec:method:unified}) aloja los $K$
-entrenamientos en un único proceso y un único contexto CUDA.
-
-Las estrategias difieren también en lo que esta tesina aporta a cada una. MPS y
-Ray son herramientas existentes que se configuran: el aporte de este trabajo es
-el criterio con el que se parametrizan y una instrumentación que mide todas las
-estrategias de la misma manera. El Modelo Unificado se implementó desde cero,
-porque no existe una implementación pública del enfoque que reconstruye. El
-\emph{framework} que ejecuta las cuatro estrategias bajo el mismo protocolo
-también es propio, incluidos el estimador de concurrencia y el esquema de
-métricas.
-
 % -----------------------------------------------------------------------
 \section{Ejecución secuencial}
 \label{sec:method:seq}
@@ -68,21 +65,17 @@ trabajos, mientras se arma el \emph{dataset}, se construye el modelo y se
 desarma el anterior.
 
 Su utilidad como \emph{baseline} reside en que establece el punto de referencia
-contra el que se comparan todas las estrategias concurrentes: cualquier
-\emph{speedup} reportado en los capítulos siguientes se calcula como
-$T_{\text{seq}} / T_{\text{ejec}}$, donde $T_{\text{seq}}$ es el tiempo total
-de esta estrategia. El \emph{baseline} no es una cota del tiempo: una estrategia
-concurrente puede tardar más que la ejecución secuencial.
+contra el que se comparan todas las estrategias concurrentes.
 
-\textbf{Interacción con \texttt{torch.compile}.} La ejecución secuencial es el
+La ejecución secuencial es el
 único caso en que las compilaciones no compiten entre sí: cada trabajo
 compila al inicio de su entrenamiento y lo hace en solitario, sin contención de
-CPU ni de GPU con otras compilaciones en curso. El costo de compilación tampoco
-se repite en cada trabajo: los $K$ trabajos de un grupo homogéneo, con el mismo
-modelo y las mismas formas, se ejecutan en el mismo proceso, de modo que el
-primero compila y los $K-1$ siguientes reutilizan lo que el compilador ya generó
-para un grafo equivalente. Cada corrida, en cambio, comienza sin compilaciones
-previas, porque se ejecuta en un proceso nuevo. Esto convierte a la ejecución
+CPU ni de GPU con otras compilaciones en curso. Además, se compila una sola vez
+por corrida, y no $K$ veces: los $K$ trabajos de un grupo homogéneo, con el
+mismo modelo y las mismas formas, se ejecutan en el mismo proceso, de modo que
+el primero compila y los $K-1$ siguientes reutilizan lo que el compilador ya
+generó para un grafo equivalente. Cada corrida, en cambio, se ejecuta en un
+proceso nuevo y vuelve a compilar desde cero. Esto convierte a la ejecución
 secuencial en el punto de referencia para interpretar el costo de compilar bajo
 las demás estrategias, donde varios procesos compilan de forma simultánea.
 
@@ -96,12 +89,12 @@ bajo un servidor MPS activo. Gracias a MPS, los \emph{kernels} CUDA de distintos
 procesos pueden ejecutarse de forma concurrente en los SMs del dispositivo
 (véase Sección~\ref{sec:prev:mps}), en lugar de multiplexarse temporalmente.
 
-\textbf{Ciclo de vida del servidor MPS.} El servidor se inicia antes del primer
+El servidor MPS se inicia antes del primer
 trabajo y se detiene al terminar el grupo, de modo que la ejecución concurrente
 de \emph{kernels} está disponible desde el primer trabajo y no hay un costo de
 activación por trabajo.
 
-\textbf{\emph{Pool} de \emph{slots} con ventana deslizante.} El número de procesos activos
+El número de procesos activos
 simultáneamente se determina mediante el estimador de concurrencia
 (Sección~\ref{sec:method:estimator}), que establece un límite $k^*$ en función de
 la VRAM, la CPU y la RAM disponibles. La estrategia mantiene un \emph{pool} de
@@ -204,14 +197,14 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   \label{fig:mps-pool}
 \end{figure}
 
-\textbf{Memoria bajo MPS.} MPS no asigna una cuota de memoria a cada proceso:
+MPS no asigna una cuota de memoria a cada proceso:
 la VRAM del dispositivo es un \emph{pool} común sin partición, y un proceso que
 reserva de más deja sin memoria a los demás. MPS permite fijar a cada cliente un
 límite de memoria anclada, pero esta implementación no lo utiliza: el reparto lo
 decide el estimador de concurrencia, cuyo factor de seguridad $\alpha$ reserva
 el margen (Sección~\ref{sec:method:estimator}).
 
-\textbf{Partición de SMs por proceso.} MPS permite limitar la fracción máxima de
+MPS permite limitar la fracción máxima de
 los SMs que puede ocupar cada cliente~\cite{nvidia_mps}. Por omisión no impone
 ningún tope, y cada cliente puede solicitar la totalidad de los SMs, que el
 planificador reparte de forma dinámica. Esta implementación fija, en cambio, un
@@ -235,14 +228,7 @@ ocupación de los SMs (Sección~\ref{sec:prev:gpu}), por lo que las métricas
 registradas no permiten determinar si este límite afecta el tiempo de ejecución;
 la Sección~\ref{sec:exp:setup} reporta una corrida de control sin tope.
 
-\textbf{Recolección de métricas.} Cada proceso hijo registra sus propias
-métricas de entrenamiento (\emph{throughput}, utilización de GPU, energía) y las
-devuelve al proceso coordinador al finalizar. La monitorización de GPU
-durante la ejecución concurrente se realiza desde el proceso coordinador
-mediante un hilo de fondo que muestrea la interfaz NVML a intervalos
-regulares.
-
-\textbf{Interacción con \texttt{torch.compile}.} Cada proceso hijo compila
+Cada proceso hijo compila
 su modelo de forma independiente. El \emph{warm-up} de compilación se solapa
 temporalmente con el de los otros procesos activos, por lo que su costo se
 amortiza de manera diferente que en la ejecución secuencial: la GPU puede
@@ -262,7 +248,7 @@ concurrencia se controla explícitamente mediante el \emph{pool} de \emph{slots}
 Ray decide de forma autónoma cuántos trabajos ejecutar a la vez, en función de
 los recursos que declara cada uno.
 
-\textbf{Dos modos de operación.} La estrategia opera de dos maneras según el
+La estrategia Ray opera de dos modos según el
 tipo de carga (Figura~\ref{fig:ray-modes}):
 \begin{figure}[!htbp]
   \centering
@@ -352,14 +338,11 @@ tipo de carga (Figura~\ref{fig:ray-modes}):
     agoten sus épocas, concentrando los recursos en los más prometedores.
 \end{itemize}
 
-\textbf{Fuentes de \emph{overhead} de Ray.} Ray introduce un proceso
+Ray introduce un proceso
 coordinador cuyo costo en RAM y CPU el estimador descuenta
-(Secciones~\ref{sec:prev:ray} y~\ref{sec:method:estimator}). En cargas de
-ensamble y validación cruzada con pocos trabajos, ese \emph{overhead} puede
-superar el beneficio de Ray frente a MPS. En HPO, en cambio, la detención
-anticipada de \emph{trials} que ofrecen sus planificadores puede compensarlo.
+(Secciones~\ref{sec:prev:ray} y~\ref{sec:method:estimator}).
 
-\textbf{Declaración de recursos y concurrencia.} Cada trabajo declara una
+Cada trabajo declara una
 fracción de GPU y un número de núcleos de CPU, y Ray usa esas declaraciones para
 decidir cuántos trabajos pueden coexistir con los recursos del nodo. Declarar
 fracciones pequeñas para maximizar la concurrencia no evita los fallos: como la
@@ -379,7 +362,7 @@ la fracción de GPU $g$ que declara cada trabajo es
 de modo que el planificador de Ray admite a lo sumo $k^*$ trabajos simultáneos,
 que es el límite que impone la memoria.
 
-\textbf{Una asimetría de arranque frente a MPS.} Las dos estrategias reparten
+Ray y MPS reparten
 los trabajos entre procesos, pero no los crean igual. Bajo MPS cada
 trabajo se ejecuta en un proceso nuevo, de modo que realiza por separado el arranque
 del intérprete, la inicialización de CUDA, la conexión al servidor y la
@@ -393,19 +376,17 @@ de actores, y es mayor cuando el grupo tiene muchos trabajos cortos. Esta
 ventaja no se descuenta: la comparación es entre despliegues completos, cada uno
 con su forma natural de uso.
 
-\textbf{Planificadores de HPO.} El planificador se selecciona por experimento
-entre los cuatro de la Sección~\ref{sec:prev:hpo}, y sólo en la carga de HPO: ensamble y
-validación cruzada no pasan por Ray Tune, de modo que no hay planificador que
-elegir y sus trabajos corren hasta el final sobre el \emph{pool} de actores.
+El planificador de HPO se selecciona por experimento
+entre los cuatro de la Sección~\ref{sec:prev:hpo}, y sólo en la carga de HPO.
 Ninguna de las otras tres estrategias evaluadas ofrece un equivalente, y es la
 única capacidad de Ray que no proviene de su mecanismo de concurrencia.
 
-\textbf{Interacción con \texttt{torch.compile}.} Cada actor o \emph{trial} compila
+Cada actor o \emph{trial} compila
 su modelo de forma independiente, al igual que en la estrategia MPS. El
 \emph{overhead} de compilación queda incluido en el tiempo de cada \emph{trial} y se
 solapa con el de los demás actores activos al mismo tiempo.
 
-\textbf{Compartición del dispositivo.} Los experimentos con Ray dejan la GPU en
+Los experimentos con Ray dejan la GPU en
 modo \emph{default} y sin MPS, de manera que cada actor abre su propio
 contexto y el \emph{driver} los multiplexa en el tiempo. La comparación con MPS
 contrasta entonces dos combinaciones completas de orquestador y mecanismo de
@@ -432,7 +413,6 @@ capas fusionadas como la de HFTA~\cite{hfta}. Cuarto, del lado del anfitrión,
 los sub-modelos que consumen los mismos datos comparten un único
 \emph{pipeline} de carga, en lugar de mantener uno cada uno.
 
-\textbf{El trabajo original: UnifiedNN (Taki \emph{et al.}, 2024).}
 UnifiedNN~\cite{unifiednn} propone entrenar $K$ redes neuronales de forma
 concurrente en un solo proceso PyTorch, fusionando los sub-modelos en un único
 \emph{modelo híbrido} que comparte el contexto CUDA, el \emph{dataset} y el
@@ -536,9 +516,9 @@ mecanismos que se describen a continuación.
   precisión y configuración del optimizador. Con esta clave, todos los trabajos del \emph{bucket}
   tienen la misma forma de tensores de entrada y salida. Un \emph{bucket} puede
   contener trabajos con distintos hiperparámetros (tasa de aprendizaje, semilla)
-  siempre que la forma de los tensores no varíe. En cargas homogéneas
-  ---ensambles, validación cruzada, y búsquedas que no barran el tamaño de
-  \emph{minibatch}--- todos los trabajos forman un único \emph{bucket}. Barrer el
+  siempre que la forma de los tensores no varíe. En cargas homogéneas,
+  como los ensambles, la validación cruzada y las búsquedas que no barren el
+  tamaño de \emph{minibatch}, todos los trabajos forman un único \emph{bucket}. Barrer el
   tamaño de \emph{minibatch} los divide en un \emph{bucket} por valor aunque la
   arquitectura sea la misma, porque cambia la forma de los tensores de entrada.
   En cargas heterogéneas, cada par modelo-\emph{dataset} forma su propio
@@ -572,7 +552,8 @@ mecanismos que se describen a continuación.
   nulos. Eliminarlo exigiría reconstruir el grafo en cada finalización, que es
   justamente lo que impediría capturar el CUDA~Graph. Este costo es proporcional
   a la dispersión de los presupuestos de épocas dentro del \emph{bucket}, y es
-  nulo cuando todos los sub-modelos tienen el mismo presupuesto. La máscara opera
+  nulo cuando todos los sub-modelos tienen el mismo presupuesto, como en todos los
+  experimentos de esta tesina (Apéndice~\ref{sec:apx:algebra}). La máscara opera
   dentro del \emph{bucket}, que es la unidad sobre la que se apilan los
   parámetros, se construye el optimizador y se compila el \emph{forward}.
   Mantener la forma es un requisito de la rama compilada y no del mecanismo: sin
@@ -591,12 +572,14 @@ mecanismos que se describen a continuación.
 
   \item \emph{\emph{DataLoader} compartido.} Dentro de un \emph{bucket}, todos los trabajos
   comparten el mismo objeto \emph{DataLoader} cuando sus configuraciones de partición
-  coinciden. Esto elimina la duplicación de procesos de carga de datos: en lugar
-  de $K$ \emph{DataLoaders} corriendo en paralelo ---cada uno con sus propios
-  \emph{workers} de prefetch---, un único \emph{DataLoader} alimenta a todos los
-  sub-modelos del \emph{bucket}. La reducción en el uso de CPU y RAM del sistema es
-  proporcional a $K$, aliviando una de las principales fuentes de presión de
-  recursos en cargas con muchos trabajos pequeños.
+  coinciden. Esto evita replicar la carga de datos: en lugar de $K$
+  \emph{DataLoaders}, cada uno con sus propios \emph{workers}, que leen y
+  transforman los mismos ejemplos, un único \emph{DataLoader} prepara cada lote
+  una sola vez, lo copia una sola vez a la GPU y \texttt{vmap} lo entrega a todos
+  los sub-modelos del \emph{bucket}. Los \emph{workers} disponibles, además, no se
+  reparten entre $K$ \emph{loaders}. El ahorro de CPU es proporcional a $K$, y pesa
+  más cuanto más breve es el paso de cada modelo en la GPU, porque entonces la
+  carga de datos es la que limita.
 
   La condición no se cumple en todas las cargas: en ensambles y en
   HPO los $K$ sub-modelos ven la misma partición y el \emph{loader} se comparte,
@@ -628,19 +611,24 @@ mecanismos que se describen a continuación.
   \item \emph{Gestión de optimizadores.} Cada sub-modelo conserva su tasa de
   aprendizaje y su configuración; en el diseño base eso es un optimizador por
   sub-modelo, y al terminar el \emph{backward} se llama al paso de cada uno de los
-  activos.
+  activos. La ruta vectorizada de esta implementación lo reemplaza por un único
+  optimizador sobre los parámetros apilados (Extensión~1).
 \end{itemize}
 
-Sobre este diseño, esta
-implementación agrega cuatro extensiones. Dos de ellas
----la vectorización por \texttt{vmap} y la pérdida fusionada--- se aplican
-siempre; las otras dos no pueden coexistir, por lo que definen dos
-configuraciones alternativas a las que este trabajo llama \emph{rama streams}
-y \emph{rama compile} y que se contrastan en la ablación
-(Sección~\ref{sec:exp:ablation}). El motivo de la exclusión: la captura de CUDA~Graphs
-no tolera la asignación dinámica de \emph{streams}.
+Sobre este diseño, esta implementación agrega cuatro extensiones. Dos de ellas,
+la vectorización por \texttt{vmap} y la pérdida fusionada, se aplican siempre.
+Las otras dos, los \emph{streams} por \emph{bucket} y la compilación, no pueden
+coexistir, porque la captura de CUDA~Graphs no tolera la asignación dinámica de
+\emph{streams}. Por eso definen dos configuraciones alternativas, a las que este
+trabajo llama \emph{ramas}. La rama \emph{streams} suma los \emph{streams} a las
+dos extensiones fijas, y es la que la estrategia usa cuando no compila. La rama
+\emph{compile} suma la compilación, y es la que usa cuando compila. Estas dos
+ramas son las que la comparación de estrategias
+(Sección~\ref{sec:exp:results}) rotula como el Modelo Unificado sin y con
+compilación, y el estudio de ablación (Sección~\ref{sec:exp:ablation})
+descompone el aporte de cada extensión por separado.
 
-\subsection*{Extensión 1 --- vmap (\emph{intra-bucket})}
+\subsection*{Extensión 1: vmap (\emph{intra-bucket})}
 
 Para $K > 1$ dentro de un \emph{bucket},
 los parámetros de los $K$ sub-modelos se apilan y el \emph{forward} despacha
@@ -663,8 +651,8 @@ propio \emph{bucket} y $K{=}1$, y no hay nada que vectorizar. La ganancia de
 vmap depende, entonces, de cuántos sub-modelos comparten arquitectura dentro de
 un \emph{bucket}, y no de si la carga es homogénea en abstracto.
 La ventaja de vmap es proporcional al \emph{overhead} de \emph{dispatching} Python
-relativo al tiempo de cómputo del \emph{kernel}: modelos pequeños (MLP, SimpleCNN)
-con pasos cortos se benefician más que modelos grandes (ResNet-50) cuyos
+relativo al tiempo de cómputo del \emph{kernel}: los modelos pequeños, con pasos
+cortos, se benefician más que los modelos grandes como ResNet-50, cuyos
 \emph{kernels} dominan el tiempo. El Apéndice~\ref{sec:apx:algebra} demuestra
 que cada fila del tensor apilado permanece emparejada con sus etiquetas.
 
@@ -753,7 +741,7 @@ que cada fila del tensor apilado permanece emparejada con sus etiquetas.
 Compartir un mismo despacho impone condiciones sobre las dos mitades del
 paso, el \emph{forward} y la actualización.
 
-\textbf{La condición que impone \texttt{vmap}.} \texttt{vmap} no itera:
+\texttt{vmap} no itera:
 sustituye cada operación por su regla de \emph{batching}
 (Sección~\ref{sec:prev:pytorch}). La vectorización se configura además para que cada sub-modelo
 consuma su propia secuencia de números aleatorios, de modo que sus máscaras de
@@ -766,9 +754,9 @@ temporal entre esa escritura y su destino~\cite{functorch_ux}.
 
 En los modelos de este trabajo la única construcción que cae fuera de esa
 cobertura es la normalización por lotes, y la causa es la precisión mixta (Sección~\ref{sec:prev:training}). BatchNorm mantiene dos estadísticos
-acumulados por canal que escribe en cada paso y lee únicamente en evaluación
----durante el entrenamiento normaliza con la media y la varianza del propio
-\emph{minibatch}---, y bajo precisión mixta esos \emph{buffers} se conservan en \texttt{fp32}
+acumulados por canal que escribe en cada paso y lee únicamente en evaluación (durante el
+entrenamiento normaliza con la media y la varianza del propio \emph{minibatch}),
+y bajo precisión mixta esos \emph{buffers} se conservan en \texttt{fp32}
 mientras las activaciones son \texttt{fp16}, una combinación que el \emph{kernel}
 nativo admite sin problema fuera de \texttt{vmap}. Con los \emph{buffers} apilados en
 $(K, C)$, en cambio, la regla de \emph{batching} pliega la dimensión de modelo dentro
@@ -779,11 +767,11 @@ Convertir los \emph{buffers} al tipo de las activaciones resolvería el conflict
 en apariencia, pero la conversión crea un tensor nuevo: la actualización caería
 sobre esa copia y se perdería al descartarla, dejando los estadísticos
 acumulados en su inicialización. La consecuencia no sería visible durante el
-entrenamiento ---que no los lee--- sino en cualquier evaluación posterior.
+entrenamiento, que no los lee, sino en cualquier evaluación posterior.
 Esta implementación evita esa vía llamando al \emph{kernel} \emph{sin} los
-estadísticos acumulados ---con lo que no hay \emph{dtypes} que reconciliar y la
-operación corre entera en la precisión de la activación--- y aplicando después
-la actualización de momento de forma explícita sobre los \emph{buffers} reales.
+estadísticos acumulados y aplicando después la actualización de momento de forma
+explícita sobre los \emph{buffers} reales. Así no hay \emph{dtypes} que
+reconciliar, y la operación corre entera en la precisión de la activación.
 
 La función sigue modificando los \emph{buffers} en el lugar (\emph{in place}),
 pero esa escritura ya no ocurre dentro de un \emph{kernel} cuya implementación
@@ -793,12 +781,12 @@ ellas la dimensión $K$ equivale simplemente a más elementos.
 
 El tratamiento se aplica por sustitución recursiva a las capas de BatchNorm y
 LayerNorm, y con eso queda cubierta la totalidad de lo evaluado: de los cinco
-modelos que alcanzan la ruta vectorizada, dos ---el MLP y SimpleCNN--- no
+modelos que alcanzan la ruta vectorizada, dos no
 declaran \emph{buffer} alguno y son puros por construcción, y los tres restantes
 concentran todos sus \emph{buffers} en capas de normalización. GroupNorm se deja
 deliberadamente sin modificar, ya que no mantiene estadísticos acumulados. Este
 tratamiento tiene un alcance limitado: incorporar un modelo con otras capas con
-estado exigiría repetir el análisis, y el código no lo advierte de forma
+estado exigiría repetir el análisis, y el código actual no lo advierte de forma
 automática.
 
 Las primitivas no son originales de este trabajo: \texttt{vmap} y
@@ -811,7 +799,7 @@ cada sub-modelo con su propia configuración y la actualización de los
 \emph{buffers} con estado, que es el problema que resuelven los párrafos
 anteriores.
 
-\textbf{El optimizador bajo la ruta vectorizada.} En la ruta vectorizada hay un
+En la ruta vectorizada hay un
 único optimizador sobre el tensor apilado, con un grupo de parámetros por cada
 configuración distinta, o uno solo cuando los hiperparámetros coinciden. Cada
 fila avanza como avanzaría aislada porque la regla de actualización opera
@@ -821,7 +809,7 @@ LARS o LAMB, no la cumplen. El Apéndice~\ref{sec:apx:algebra} presenta la
 demostración, junto con las reglas que no cumplen la condición y que, por lo
 tanto, exigirían un optimizador por sub-modelo.
 
-\textbf{Por qué fusionar no acopla a los sub-modelos.} Que los $K$ sub-modelos
+Que los $K$ sub-modelos
 compartan un tensor de parámetros, una única pérdida y un único paso de
 optimización no hace que se influyan entre sí. La pérdida del \emph{bucket} es la
 suma $\mathcal{L} = \sum_i m_i \mathcal{L}_i$, y cada $\mathcal{L}_i$ depende
@@ -838,19 +826,18 @@ preserva. También justifica dos decisiones que se desprenden de ella: sumar las
 pérdidas en lugar de promediarlas, y el orden en que se emparejan predicciones y
 etiquetas al aplanar el tensor apilado.
 
-\subsection*{Extensión 2 --- \emph{Streams} (\emph{inter-bucket}, rama \emph{streams})}
+\subsection*{Extensión 2: \emph{Streams} (\emph{inter-bucket}, rama \emph{streams})}
 
 Como el trabajo original no
 contempla el uso de \emph{streams}, los \emph{kernels} de todos sus sub-modelos se emiten
 al \emph{default CUDA stream} y quedan serializados: aunque los
 \emph{buckets} son matemáticamente independientes, la GPU los procesa uno a la
 vez. Esta extensión asigna un \emph{ambient stream} propio~\cite{pytorch_cuda_semantics}
-a cada \emph{bucket}, de modo que sus \emph{kernels} puedan ejecutarse de
-forma concurrente en los SMs de la GPU cuando los recursos lo permiten.
+a cada \emph{bucket} (Figura~\ref{fig:diag-streams}), de modo que sus
+\emph{kernels} puedan ejecutarse de forma concurrente en los SMs de la GPU cuando los recursos lo permiten.
 Esto permite solapamiento real entre \emph{buckets} independientes, a diferencia
 de las cuatro políticas de época de UnifiedNN~\cite{unifiednn}, que al emitir
-todo al \emph{default stream} logran sólo separación temporal y no espacial
-(Figura~\ref{fig:diag-streams}). Esta extensión se complementa con la pérdida
+todo al \emph{default stream} logran sólo separación temporal y no espacial. Esta extensión se complementa con la pérdida
 fusionada: al reducir a una única llamada el paso de pérdida de cada
 \emph{bucket}, la pérdida fusionada disminuye la cantidad de lanzamientos que
 cada \emph{stream} debe encolar. Esto es relevante porque un único hilo del
@@ -969,7 +956,7 @@ anfitrión realiza todos los lanzamientos, y ese hilo limita el solapamiento
   \label{fig:diag-streams}
 \end{figure}
 
-\subsection*{Extensión 3 --- \emph{Compile} (\emph{intra-bucket}, rama \emph{compile})}
+\subsection*{Extensión 3: \emph{Compile} (\emph{intra-bucket}, rama \emph{compile})}
 
 Se aplica
 \texttt{torch.compile}~\cite{ansel2024pytorch2} sobre el \emph{forward} de cada
@@ -985,29 +972,24 @@ contendría exactamente los mismos \emph{kernels} con más formas que trazar. La
 comparación con las demás estrategias, en cambio, sí es relevante: bajo MPS y
 Ray los procesos comienzan a la vez y compilan en paralelo, de modo que ninguno
 aprovecha lo que compilaron los demás; en el Modelo Unificado se compila una
-sola vez y el grafo cubre los $K$ sub-modelos del \emph{bucket}. Esa diferencia
-es la que explica el comportamiento de la compilación en los resultados
-(Sección~\ref{sec:exp:compile}).
+sola vez y el grafo cubre los $K$ sub-modelos del \emph{bucket}.
 
 La captura del CUDA Graph opera sobre un \emph{stream} fijo con dependencias
 estáticas. La asignación dinámica de ambient \emph{streams} por \emph{bucket}
 (extensión \emph{streams}) es incompatible con estas garantías de ordenamiento,
 razón por la que esta implementación trata \textbf{\emph{streams} y \emph{compile} como
-mutuamente excluyentes}: con \texttt{compile=True}, la estrategia omite la
-creación de ambient \emph{streams} y opera sobre el \emph{stream} ambiente
-global. La exclusión es una restricción del \emph{stack} de software: la
+mutuamente excluyentes}: cuando compila, la estrategia no crea un \emph{stream}
+por \emph{bucket} y emite todo al \emph{ambient stream} del contexto. La exclusión es una restricción del \emph{stack} de software: la
 captura exige que todo el trabajo del paso quede en el grafo
 de dependencias del \emph{stream} que captura, y los \emph{kernels} emitidos en
 un \emph{stream} por \emph{bucket} quedan fuera. PyTorch no los desactiva por su
-cuenta ---la captura simplemente falla---, de modo que omitirlos es lo que
-permite compilar. Esto tiene una consecuencia para los resultados: toda corrida
-compilada del Modelo Unificado se ejecutó sin \emph{streams}, así que lo que la Sección~\ref{sec:exp:compile}
-mide como efecto de compilar incluye la pérdida del solapamiento entre
-\emph{buckets}, y las dos cosas no pueden separarse con estas corridas.
+cuenta, sino que la captura falla, de modo que omitirlos es lo que
+permite compilar. Por lo tanto, toda corrida compilada del Modelo Unificado se
+ejecutó sin \emph{streams}.
 
 Compilar no significa lo mismo en las cuatro estrategias, y la diferencia
 sigue a la del despliegue. El Modelo Unificado reescribe el paso de
-entrenamiento ---parámetros apilados, pérdida vectorizada---, de modo que
+entrenamiento (parámetros apilados, pérdida vectorizada), de modo que
 capturarlo en un grafo es continuo con lo que ya hace: es la única que compila en
 modo \texttt{reduce-overhead} (Sección~\ref{sec:prev:pytorch}), el que agrega la captura
 en un CUDA~Graph. Las otras tres toman los modelos como están y compilan en el
@@ -1016,11 +998,11 @@ optimización. Al comparar configuraciones compiladas se contrastan entonces
 despliegues completos, y no un mismo tratamiento aplicado a cuatro
 estrategias.
 
-\subsection*{Extensión 4 --- Pérdida fusionada (\emph{intra-bucket}, ambas ramas)}
+\subsection*{Extensión 4: pérdida fusionada (\texttt{fl}, \emph{intra-bucket}, ambas ramas)}
 
 Sin esta
-extensión, la pérdida del \emph{bucket} ---la suma de las $K$ individuales, cada
-una pesada por su máscara de época $m_i$--- se obtiene con $K$ llamadas
+extensión, la pérdida del \emph{bucket}, que es la suma de las $K$ individuales, cada
+una pesada por su máscara de época $m_i$, se obtiene con $K$ llamadas
 independientes que se suman; con ella, en un único \emph{kernel} sobre el tensor
 apilado. La diferencia es únicamente cómo se computa esa suma: la extensión no
 cambia el resultado ni interviene en la forma de los tensores, y la máscara se
@@ -1062,44 +1044,29 @@ despachos del paso de pérdida, con un ahorro de \emph{overhead} proporcional a 
       {forma estática $K{\times}B$ aunque $m_i{=}0$ — compatible con CUDA~Graphs};
   \end{tikzpicture}
   \caption{Pérdida fusionada: las $K$ pérdidas se calculan en un único \emph{kernel}.
-    La máscara $m_i$ ---que es independiente de esta extensión--- anula la
+    La máscara $m_i$, que es independiente de esta extensión, anula la
     contribución de los sub-modelos ya terminados sin alterar la forma del
     tensor.}
   \label{fig:diag-loss}
 \end{figure}
 
-Según la configuración de compilación, la estrategia activa automáticamente una de
-las dos ramas, evaluada siempre en su configuración \emph{terminal} ---con todas
-las extensiones aplicables activas---: sin \texttt{torch.compile}, la rama
-\emph{streams} (\texttt{vmap\,+\,streams\,+\,fl}); con él, la rama \emph{compile}
-(\texttt{vmap\,+\,compile\,+\,fl}). Estas dos configuraciones son las que la
-comparación de estrategias (Sección~\ref{sec:exp:results}) rotula como el Modelo
-Unificado sin y con compilación; el estudio de ablación
-(Sección~\ref{sec:exp:ablation}) descompone el aporte de cada extensión por separado.
-En cargas heterogéneas la ganancia proviene exclusivamente de los \emph{streams}.
-
-\textbf{Ventajas potenciales de las extensiones sobre el trabajo original.}
-Dos de las cuatro ---vectorización por \texttt{vmap} y pérdida fusionada---
-solo compensan su costo fijo cuando un \emph{bucket} agrupa varios sub-modelos de la misma
+De las cuatro extensiones, dos, la vectorización por \texttt{vmap} y la pérdida
+fusionada, solo compensan su costo fijo cuando un \emph{bucket} agrupa varios sub-modelos de la misma
 arquitectura, y esa condición es propia del régimen homogéneo que estudia esta
 tesina: en el escenario de nube para el que UnifiedNN fue concebido, las
 solicitudes llegan con arquitecturas distintas, de modo que los \emph{buckets}
 serían pequeños y, en el caso frecuente de que ninguna arquitectura se repita
-entre las solicitudes activas, unitarios. Nada lo impone ---si dos usuarios
-piden la misma red, comparten \emph{bucket}---, pero en el régimen esperable
+entre las solicitudes activas, unitarios. Nada lo impone, porque si dos usuarios
+piden la misma red comparten \emph{bucket}, pero en el régimen esperable
 estas dos extensiones no tendrían margen de mejora en ese contexto. No constituyen,
 por lo tanto, una carencia del trabajo original.
 
 Las otras dos sí. La asignación de un \emph{stream} CUDA propio a cada
-\emph{bucket} ---a cada modelo, en su formulación--- es aplicable tal cual al
+\emph{bucket} (a cada modelo, en su formulación) es aplicable tal cual al
 diseño de Taki \emph{et al.}, cuyos sub-modelos son independientes entre sí; el
 trabajo original no la contempla, y la ablación la evalúa sobre la carga
 heterogénea más parecida al escenario para el que UnifiedNN fue diseñado
-(Sección~\ref{sec:exp:ablation}). Por su parte, la compilación no depende del tamaño del
-\emph{bucket} sino de la duración de la corrida (Sección~\ref{sec:exp:compile}), de
-modo que habría rendido donde el entrenamiento fuera lo bastante largo,
-\emph{buckets} unitarios incluidos ---extrapolando esa ley, que no se midió
-sobre su carga---.
+(Sección~\ref{sec:exp:ablation}).
 
 \begin{table}[!t]
 \renewcommand{\arraystretch}{1.2}
@@ -1139,14 +1106,14 @@ Opciones de \emph{scheduler} $(\star)$
   & FCFS, Prioridad, Shortest \emph{Job} First y Round Robin.
     El \emph{paper} reconoce que Round Robin perjudica a los modelos pequeños ante
     duraciones dispares~\cite{unifiednn}
-  & Solo Round Robin. FCFS, Prioridad y SJF no están implementados \\
+  & Solo Round Robin \\
 \addlinespace
 Sub-modelos terminados $(\star)$
   & Al terminar un sub-modelo, se copia el \emph{modelo híbrido completo}
     a CPU; el Model Separator extrae los pesos de ese sub-modelo y libera
     su porción de VRAM
   & La máscara $m_i{=}0$ anula la contribución al \emph{loss} y congela los
-    pesos (lr\,=\,0), pero los parámetros \textbf{permanecen en VRAM}
+    pesos (lr\,=\,0), pero los parámetros permanecen en VRAM
     hasta que el grupo completo finaliza \\
 \bottomrule
 \end{tabular*}
@@ -1186,9 +1153,9 @@ El estimador modela tres restricciones independientes:
     VRAM libre en el dispositivo $V_{\text{libre}}$, el máximo de trabajos
     paralelos por VRAM es
     $\lfloor V_{\text{libre}} \cdot \alpha / V_{\text{job}} \rfloor$,
-    donde $\alpha = 0{,}95$ reserva un margen de seguridad: lo que no se perfila
-    ---entre otras cosas, las estructuras que el \emph{runtime} CUDA replica por
-    proceso (Sección~\ref{sec:prev:fusion})---.
+    donde $\alpha = 0{,}95$ reserva un margen de seguridad: cubre lo que no se perfila,
+    entre otras cosas las estructuras que el \emph{runtime} CUDA replica por
+    proceso (Sección~\ref{sec:prev:fusion}).
 
     \item \textbf{Restricción de CPU}: cada trabajo ocupa su bucle principal
     y lanza $w$ procesos \emph{worker} del \emph{DataLoader}. Al bucle, casi siempre
@@ -1222,7 +1189,7 @@ trabajo bajan el techo de CPU y suben el de RAM. Por eso el estimador no
 resuelve una ecuación sino que recorre los valores factibles de $w$ y se queda
 con el par $(k^*, w^*)$ que maximiza primero los trabajos simultáneos y después
 los \emph{workers}. Es una heurística con un orden de prioridades declarado
----primero concurrencia de modelos, después de datos---, no un óptimo: nada
+(primero concurrencia de modelos, después de datos), no un óptimo: nada
 garantiza que maximizar $k$ minimice el tiempo del grupo. Cuando el grupo es más pequeño que lo que el
 hardware admite, el límite lo impone el propio $K$: todos los valores factibles
 de $w$ empatan en cantidad de trabajos, y el criterio de desempate asigna la
@@ -1234,8 +1201,8 @@ El perfil de VRAM de cada combinación modelo-dataset se mide entrenándola con
 el \emph{batch size} máximo y registrando el pico que reporta NVML, y de ello se
 sigue el alcance del mecanismo: la garantía de que el grupo entra en el
 dispositivo existe sólo donde existe el perfil. Ante una combinación sin medir
-la herramienta advierte y no estima, y quedan dos salidas ---medirlo, o fijar a
-mano el límite de trabajos simultáneos---. Todos los experimentos de esta tesina corren
+la herramienta advierte y no estima, y quedan dos salidas: medirlo, o fijar a
+mano el límite de trabajos simultáneos. Todos los experimentos de esta tesina corren
 con perfil medido. La restricción de RAM, en cambio, tiene una parte supuesta:
 bajo Ray el estimador descuenta lo que ocupa el nodo de control, medido en vivo,
 más un término fijo por proceso trabajador que no se midió.
@@ -1245,45 +1212,45 @@ más un término fijo por proceso trabajador que no se midió.
 
 El \emph{framework} registra métricas en dos granularidades:
 
-\textbf{Nivel de trabajo individual.} Para cada trabajo se registra: tiempo total de
+\begin{enumerate}
+\item Para cada trabajo individual se registra: tiempo total de
 entrenamiento ($T_{\text{job}}$), muestras procesadas, \emph{throughput} individual
 (\emph{samples}/s), utilización media y máxima de GPU, pico de VRAM en MB, energía
 consumida (\emph{J}), número de épocas ejecutadas y si el entrenamiento terminó por
 \emph{early stopping} (ambos relevantes en HPO). Se registran además las métricas de
-calidad del modelo entrenado ---la pérdida final y la métrica de la tarea,
+calidad del modelo entrenado (la pérdida final y la métrica de la tarea,
 \emph{accuracy} en clasificación y $R^2$ en los dos experimentos de regresión,
-sobre el conjunto de entrenamiento y sobre el de validación---, que son las que permiten
+sobre el conjunto de entrenamiento y sobre el de validación), que son las que permiten
 verificar que la concurrencia no degrada lo que el modelo aprende
 (Sección~\ref{sec:exp:quality}).
 
-Ese segundo conjunto no significa lo mismo en cada tipo de carga: en
-validación cruzada y en HPO es la partición reservada y mide generalización,
-mientras que en los ensambles y en las cargas multi-modelo coincide con el de
-entrenamiento. Allí la cifra verifica que el ajuste alcanzado sea el mismo bajo
-cada estrategia, no la generalización (Sección~\ref{sec:exp:quality}).
-
-\textbf{Nivel de grupo.} Para el grupo completo de trabajos se registra: tiempo
+\item Para el grupo completo de trabajos se registra: tiempo
 de completitud del grupo ($T_{\text{group}}$, desde el inicio del primer trabajo
 hasta el fin del último; el reloj arranca una vez que la estrategia está en pie,
 de modo que ni el arranque del servidor MPS ni el del clúster de Ray se le
 imputan),
-\emph{throughput} agregado ---la suma de muestras por segundo de todos los
-trabajos activos---, energía total consumida,
+\emph{throughput} agregado (la suma de muestras por segundo de todos los
+trabajos activos), energía total consumida,
 utilización media y máxima de GPU, pico de VRAM del dispositivo y el grado de
-concurrencia efectivamente alcanzado ---cuántos trabajos corrieron en simultáneo
-y con cuántos \emph{workers} de \emph{DataLoader} cada uno---. Utilización y memoria sólo son interpretables a
+concurrencia efectivamente alcanzado, es decir, cuántos trabajos corrieron en
+simultáneo y con cuántos \emph{workers} de \emph{DataLoader} cada uno. Utilización y memoria sólo son interpretables a
 este nivel: NVML mide el dispositivo entero, no el proceso, de modo que las
 cifras por trabajo de esas dos coinciden con las del grupo bajo cualquier
 estrategia concurrente y no dicen nada del trabajo. Las de tiempo, muestras y
-energía por trabajo sí son propias bajo la ejecución secuencial ---donde el
-grupo es un trabajo por vez--- y bajo MPS y Ray ---donde cada trabajo tiene su
-propio proceso y su propio reloj---, mientras que bajo el Modelo Unificado los
+energía por trabajo sí son propias bajo la ejecución secuencial, donde el
+grupo es un trabajo por vez, y bajo MPS y Ray, donde cada trabajo tiene su
+propio proceso y su propio reloj, mientras que bajo el Modelo Unificado los
 sub-modelos avanzan en un mismo paso y el reparto entre ellos es una
 convención, no una medición.
+\end{enumerate}
+
+En las cuatro estrategias, las métricas de cada trabajo las registra el propio
+entrenamiento, y las del grupo, un hilo de fondo del proceso que coordina la
+ejecución, que consulta NVML cada 0,5\,s.
 
 Las cinco dimensiones de comparación entre estrategias son el tiempo de
-completitud del grupo $T_{\text{group}}$, la eficiencia energética ---muestras
-procesadas por julio consumido (Sección~\ref{sec:prev:energy})---, el pico de VRAM
+completitud del grupo $T_{\text{group}}$, la eficiencia energética (muestras
+procesadas por julio consumido, Sección~\ref{sec:prev:energy}), el pico de VRAM
 del grupo, la utilización de GPU y la calidad del entrenamiento, medida por la
 métrica de la tarea y la pérdida. Cada una se analiza en su propia sección del
 Capítulo~\ref{sec:experiments}, donde también se discute qué permite concluir

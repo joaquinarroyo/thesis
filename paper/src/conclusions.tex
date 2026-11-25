@@ -14,16 +14,18 @@ Los resultados muestran que ejecutar varios entrenamientos a la vez reduce el
 tiempo y la energía respecto de la ejecución secuencial en la mayoría de los
 escenarios estudiados, sin que se detecte una degradación sistemática de la
 calidad. Ninguna estrategia obtiene el mejor resultado en todas las dimensiones
-ni en todos los tipos de carga. MPS ofrece una mejora estable entre experimentos
-y no requiere modificar el código de entrenamiento. Ray obtiene el menor tiempo
-en la búsqueda de hiperparámetros, pero esa ventaja proviene de sus
-planificadores, que interrumpen las configuraciones menos prometedoras, y en
-uno de los cuatro experimentos tiene un costo en calidad. El Modelo
-Unificado presenta la mayor variación entre experimentos. Su ventaja crece con
-la cantidad de modelos del grupo y con la parte del trabajo que estos comparten.
-Sin compilar, su consumo de memoria es una fracción del de las otras dos
-estrategias, pero con pocos modelos grandes puede resultar más lento que la
-ejecución secuencial.
+ni en todos los tipos de carga, y cada una reúne ventajas y costos distintos. MPS
+es la más estable: sin compilar, reduce el tiempo en todos los experimentos y no
+requiere modificar el código de entrenamiento, a costa de alrededor del doble de
+memoria. Ray tiene el mismo costo de memoria, consume más tiempo de acelerador
+que la ejecución secuencial y obtiene el menor tiempo en la búsqueda de
+hiperparámetros gracias a la poda, que puede costar calidad; es, además, la única
+que aísla los fallos entre trabajos. El Modelo Unificado ocupa la menor memoria
+en todos los experimentos, un recurso cada vez más costoso, deja más capacidad
+libre, porque consume menos tiempo de acelerador para el mismo trabajo, y obtiene
+las mayores reducciones de tiempo, aunque es también la estrategia que más varía:
+su ventaja crece con la cantidad de modelos y con lo que estos comparten, y con
+pocos modelos grandes puede ser más lenta que la ejecución secuencial.
 
 La evaluación conjunta de las cinco dimensiones permite, además, tres
 observaciones que el tiempo por sí solo no muestra. La primera observación es
@@ -41,8 +43,10 @@ erróneas.
 La segunda observación es que la utilización de la GPU que reportan las
 herramientas habituales no permite ordenar las estrategias. Esa métrica indica
 qué fracción del tiempo hubo algún \emph{kernel} en ejecución, pero no cuánto
-trabajo se completó, de modo que una estrategia puede mantener el dispositivo
-ocupado durante más tiempo y terminar después que otra. Una utilización baja
+trabajo se completó, y su relación con el tiempo depende también del modelo, de
+los datos y del hardware. En esta serie, Ray mantuvo la utilización más alta y
+fue, aun así, más lento que MPS en la mayoría de los experimentos a igual
+trabajo. Una utilización baja
 tampoco indica, por sí sola, un aprovechamiento deficiente, y puede reflejar
 capacidad disponible para otros trabajos.
 
@@ -76,8 +80,9 @@ concretaron. La primera es un \emph{benchmark} reutilizable, con su estimador de
 concurrencia, que desacopla las cargas de trabajo de las estrategias de
 ejecución y sobre el cual se ejecutaron todos los experimentos. La segunda es la
 comparación directa de las tres estrategias contra la ejecución secuencial, en
-cinco dimensiones y con y sin compilación, de la que se desprende una guía de
-selección según el tipo de carga y el recurso que limita la ejecución. La
+cinco dimensiones y con y sin compilación, de la que se desprende una
+caracterización de los escenarios en los que se destaca cada estrategia, según el
+tipo de carga y el recurso que limita la ejecución. La
 tercera es la implementación independiente del Modelo Unificado, acompañada de
 un estudio de ablación que cuantifica el aporte de cada componente y que motivó
 una extensión ausente en el diseño original: la ejecución de cada
@@ -114,17 +119,18 @@ otros fabricantes requiere una evaluación adicional~\cite{nvidia_mps}.
 \section{Trabajo futuro}
 \label{sec:conclusions:future}
 
-Las líneas siguientes parten de las conclusiones anteriores. La primera, la
-segunda y la cuarta pueden evaluarse con las mismas cargas y métricas del banco
-de pruebas. La tercera, en cambio, requiere extenderlo para modelar la llegada
-continua de trabajos.
+Las líneas siguientes parten de las conclusiones anteriores. La mayoría pueden
+evaluarse con las mismas cargas y métricas del banco de pruebas. La tercera, en
+cambio, requiere extenderlo para modelar la llegada continua de trabajos, y la
+quinta, para lanzar varios grupos en simultáneo.
 
 \begin{enumerate}
     \item \textbf{Poda de configuraciones en el Modelo Unificado.} La ventaja de
     Ray en la búsqueda de hiperparámetros proviene de interrumpir las
-    configuraciones menos prometedoras. El Modelo Unificado dispone del mecanismo
-    necesario, ya que su máscara de época permite detener un sub-modelo sin
-    afectar a los demás. Sin embargo, en la implementación actual el sub-modelo
+    configuraciones menos prometedoras. Sin poda, el Modelo Unificado ya compite
+    con Ray en las búsquedas con modelos pequeños, de modo que incorporarla podría
+    darle también esa ventaja. El mecanismo necesario existe, ya que su máscara de
+    época permite detener un sub-modelo sin afectar a los demás. Sin embargo, en la implementación actual el sub-modelo
     detenido sigue ejecutando su \emph{forward} y su \emph{backward}, por lo que
     la poda no reduciría el tiempo. Para lograrlo es necesario reorganizar el
     \emph{bucket} sin las configuraciones descartadas, lo que obliga a recompilar
@@ -154,10 +160,25 @@ continua de trabajos.
     \emph{round-robin}. También requiere reemplazar el modelo estático de
     recursos del estimador de concurrencia por un límite medido empíricamente,
     que incluya la competencia entre trabajos por los recursos internos de la
-    GPU. Coordinar las fases de los distintos \emph{buckets}, de modo que uno
-    libere sus activaciones mientras otro las reserva, reduciría además el pico
-    de memoria agregado. Esta línea permitiría comparar la implementación con el
-    trabajo original en el escenario para el que este fue concebido.
+    GPU. Esta línea permitiría comparar la implementación con el trabajo
+    original en el escenario para el que este fue concebido.
+
+    \item \textbf{Coordinar la memoria entre \emph{buckets}.} El consumo de
+    memoria de un entrenamiento sigue un patrón predecible a lo largo de cada
+    paso, y Zico~\cite{zico} lo aprovecha para ejecutar más trabajos de los que
+    cabrían con una asignación fija. El Modelo Unificado es el candidato natural
+    para incorporar esa idea, porque es la única de las estrategias evaluadas que
+    controla toda la memoria desde un solo proceso. Coordinar las fases de los
+    distintos \emph{buckets}, de modo que uno libere sus activaciones mientras
+    otro las reserva, reduciría el pico de memoria agregado y ampliaría la
+    capacidad que la estrategia ya deja libre.
+
+    \item \textbf{Combinar estrategias.} El Modelo Unificado deja libre parte de
+    la memoria y del tiempo de acelerador, y MPS es el mecanismo que permite que
+    varios procesos ocupen la capacidad libre de una misma GPU. Ejecutar varios
+    grupos del Modelo Unificado como clientes de MPS podría sumar las dos
+    ventajas. Evaluarlo requiere el mismo banco de pruebas, con grupos lanzados
+    en simultáneo.
 
     \item \textbf{Verificación automática de la vectorización.} La corrección de
     la vectorización se verificó capa por capa sobre los modelos evaluados. Una

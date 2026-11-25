@@ -58,7 +58,7 @@ del modelo, pero ambos se aplican sin modificaciones a cualquier código PyTorch
 existente. Las cifras de aquellos sistemas, además, miden otra magnitud. Salus
 mide el tiempo medio de completitud de una cola de trabajos que pueden
 interrumpirse, y Zico, la memoria compartida entre trabajos que se alternan.
-Esta tesina, en cambio, mide el tiempo que tarda en completarse un conjunto fijo
+Esta tesina, en cambio, mide principalmente el tiempo que tarda en completarse un conjunto fijo
 de entrenamientos que comienzan juntos, hasta que termina el último. Por eso sus
 resultados no son directamente comparables, y la evaluación de esos sistemas,
 junto con su costo de adopción, queda fuera del alcance de este trabajo.
@@ -129,9 +129,7 @@ el nombre de \emph{energy bloat}, la energía que se consume sin hacer avanzar e
 trabajo porque una parte del sistema espera a otra. Los tres trabajos estudian
 el consumo energético durante entrenamientos que utilizan el acelerador en
 exclusividad; ninguno analiza este consumo bajo concurrencia, que es el eje de
-esta tesina. Sin embargo, el fenómeno de \emph{energy bloat} descrito en Perseus
-encuentra aquí un correlato: el aumento de la potencia media sin un incremento
-proporcional del trabajo completado (Sección~\ref{sec:exp:energy}).
+esta tesina.
 
 Se identifica, por tanto, una doble brecha en la literatura. Por un lado,
 ninguno de los sistemas de compartición y planificación analizados reporta el

@@ -33,8 +33,8 @@ Un relevamiento de 2025 sobre un mes de telemetría del supercomputador
 Perlmutter (NERSC) respalda tanto el régimen como la
 premisa~\cite{sencan2025gpuutil}. El 80\,\% de los trabajos que usan GPU
 solicita un único nodo, conformado por cuatro GPU A100, y el 78\,\% se completa en menos de una
-hora. Para cada trabajo, el relevamiento registra la utilización máxima
-alcanzada durante la ejecución. El 84\,\% de los trabajos nunca supera el
+hora. El relevamiento registra, para cada trabajo, el pico de uso de VRAM y de
+utilización de GPU durante la ejecución. El 84\,\% de los trabajos nunca supera el
 75\,\% de la VRAM, de modo que deja libre al menos una cuarta parte de la
 memoria durante toda su ejecución. El 63\,\% alcanza en algún momento un 75\,\%
 de uso de la GPU, pero ese máximo no indica durante cuánto tiempo se sostiene.
@@ -43,6 +43,10 @@ tesina, por lo que el margen absoluto en la T4 es menor. Ese margen de memoria,
 sumado a los períodos de inactividad de cada trabajo mientras espera datos o se
 sincroniza, queda desaprovechado cuando los entrenamientos se ejecutan de forma
 secuencial.
+
+La memoria del acelerador es, además, uno de los recursos que determinan cuántos
+entrenamientos pueden ejecutarse a la vez, y su costo aumentó recientemente de
+forma marcada, impulsado por la demanda de servidores~\cite{trendforce2026dram}.
 
 El desaprovechamiento es más costoso donde el hardware escasea. Buena parte del
 cómputo disponible en entornos de docencia e investigación son aceleradores de

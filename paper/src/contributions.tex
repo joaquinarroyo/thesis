@@ -21,25 +21,24 @@ Las contribuciones principales de esta tesina son:
     agregar una estrategia o una carga no requiere modificar el resto. Incluye
     un estimador de concurrencia (Sección~\ref{sec:method:estimator}).
 
-    \item \textbf{Una comparación directa} entre multiprocesamiento con MPS,
+    \item \label{contrib:comparacion}\textbf{Una comparación directa} entre multiprocesamiento con MPS,
     orquestación de procesos con Ray y fusión de modelos en un único contexto
     CUDA, evaluada contra un \emph{baseline} secuencial sobre las mismas cargas,
     el mismo hardware y el mismo esquema de métricas. Hasta donde sabemos, es la
     primera comparación de este tipo. Abarca el tiempo de ejecución, el consumo
     energético, la memoria utilizada y la utilización de la GPU, y verifica
     además que ninguna estrategia degrade de forma medible lo que el modelo
-    aprende. Para ello, en cada experimento se comparan la métrica de calidad y
-    la pérdida de la corrida concurrente con las de la secuencial, y sólo se
-    declara detectable una diferencia que supere el ruido propio del
-    \emph{baseline} entre repeticiones de la misma configuración. Por último, se
+    aprende. Por último, se
     analiza el efecto de la compilación en las distintas estrategias de
     concurrencia, una dimensión que, hasta donde alcanza nuestra revisión, no ha
     sido abordada en trabajos previos.
 
     \item \textbf{Una implementación propia del enfoque de UnifiedNN}, el Modelo
-    Unificado, medida sobre los dos escenarios de evaluación del trabajo
-    original, sin pretender reproducir sus cifras, que fueron obtenidas sobre
-    otro acelerador. La implementación se extiende a las cargas homogéneas que
-    el trabajo original no contempla, y se acompaña de un estudio de ablación
-    que cuantifica el aporte de cada extensión sobre el diseño original.
+    Unificado, que participa como tercera estrategia en la comparación de la
+    contribución~\ref{contrib:comparacion} y extiende el enfoque a las cargas
+    homogéneas que el trabajo original no contempla. Se mide además sobre los dos
+    escenarios de evaluación del trabajo original, sin pretender reproducir sus
+    cifras, que fueron obtenidas sobre otro acelerador, y se acompaña de un
+    estudio de ablación que cuantifica el aporte de cada extensión sobre el
+    diseño original.
 \end{enumerate}
