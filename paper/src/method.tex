@@ -54,10 +54,9 @@ desarma el anterior.
 Su utilidad como \emph{baseline} reside en que establece el punto de referencia
 contra el que se comparan todas las estrategias concurrentes. La ejecución
 secuencial es, además, el
-único caso en que las compilaciones no compiten entre sí: cada trabajo
-compila al inicio de su entrenamiento y lo hace en solitario, sin contención de
-CPU ni de GPU con otras compilaciones en curso. Además, dentro de una misma
-ejecución del grupo se compila una sola vez, y no $K$ veces. Los $K$ trabajos se
+único caso en que las compilaciones no compiten entre sí: la compilación ocurre en solitario, sin contención de CPU
+ni de GPU con otras compilaciones en curso. Dentro de una misma ejecución del
+grupo, se compila además una sola vez, y no $K$ veces. Los $K$ trabajos se
 ejecutan en el mismo proceso, de modo que el primero genera los \emph{kernels} y
 los siguientes los reutilizan desde la caché del compilador, aunque cada uno
 construya su propio modelo. Cada repetición del experimento, en cambio, empieza
@@ -210,7 +209,7 @@ crece $k^*$: con tres clientes, cada uno dispone del 33\,\% de los SMs, y con
 quince, del 6\,\%. La utilización que reporta NVML es temporal y no mide la
 ocupación de los SMs (Sección~\ref{sec:prev:gpu}), por lo que las métricas
 registradas no permiten determinar si este límite afecta el tiempo de ejecución;
-la Sección~\ref{sec:exp:results:ens} reporta una corrida de control sin tope.
+la Sección~\ref{sec:exp:setup} reporta una corrida de control sin tope.
 
 Cada proceso hijo compila
 su modelo de forma independiente. El \emph{warm-up} de compilación se solapa
@@ -332,8 +331,8 @@ la VRAM, y el resultado es un fallo por memoria agotada. Por eso las fracciones
 no se fijan a mano: las deriva el estimador de concurrencia
 (Sección~\ref{sec:method:estimator}) en dos pasadas. La primera calcula la
 cantidad máxima de trabajos paralelos $k^*$ a partir de los perfiles empíricos
-de memoria, descontando el \emph{overhead} del proceso coordinador de Ray
-(Sección~\ref{sec:prev:ray}). La
+de memoria, descontando lo que ocupa el nodo de control de Ray, el proceso que coordina la
+asignación de trabajos. La
 segunda ajusta el número de \emph{workers} del \emph{DataLoader} por trabajo,
 para que la concurrencia efectiva coincida con la estimada. A partir de $k^*$,
 la fracción de GPU $g$ que declara cada trabajo es
@@ -560,8 +559,7 @@ mecanismos que se describen a continuación.
   reparten entre $K$ \emph{loaders}. El ahorro de CPU es proporcional a $K$, y es
   mayor cuanto más breve es el paso de cada modelo en la GPU, porque entonces la
   carga de datos es la que limita. Bajo MPS y Ray esto no es posible sin
-  infraestructura adicional: cada trabajo es un proceso distinto, con su propia
-  memoria y su propio contexto CUDA, y un \emph{DataLoader} sólo existe dentro
+  infraestructura adicional: cada trabajo es un proceso distinto, con su propia memoria, y un \emph{DataLoader} sólo existe dentro
   del proceso que lo creó.
 
   La condición no se cumple en todas las cargas: en ensambles y en
@@ -754,10 +752,10 @@ pero esa escritura ya no ocurre dentro de un \emph{kernel} cuya implementación
 elemento, cuya regla de \emph{batching} no puede interponer copias, porque para
 ellas la dimensión $K$ equivale simplemente a más elementos.
 
-El tratamiento se aplica sólo a las capas de BatchNorm y LayerNorm, porque son
-las únicas con estado en los modelos evaluados. Incorporar un modelo con otras
-capas con estado exigiría repetir el análisis, y el código actual no lo advierte
-de forma automática.
+El tratamiento se aplica sólo a BatchNorm, la única capa con estado de los
+modelos evaluados. Cualquier otra capa que escriba sobre sus propios
+\emph{buffers}, o cuyo \emph{kernel} mezcle tipos bajo precisión mixta, puede
+caer en el mismo caso, y el código actual no lo detecta de forma automática.
 
 Las primitivas no son originales de este trabajo: \texttt{vmap} y
 \texttt{functional\_call} son las que la documentación de PyTorch recomienda para

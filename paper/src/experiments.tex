@@ -189,8 +189,8 @@ heterogéneas}, donde cada trabajo del grupo tiene arquitectura, conjunto de dat
 y duración distintos. Como no existe para ellos un \emph{baseline} secuencial
 equivalente, no participan de la comparación entre estrategias. Se utilizan
 únicamente en el estudio de ablación (Sección~\ref{sec:exp:ablation}), donde
-miden el aporte de cada extensión del Modelo Unificado en el escenario para el
-que su diseño fue concebido.
+miden el aporte de cada extensión del Modelo Unificado sobre las cargas
+heterogéneas del trabajo original.
 
 Los dos se ejecutan en la GPU L4, la más próxima a la RTX 4090 del trabajo
 original que ofrece la plataforma (Sección~\ref{sec:exp:setup}). Además, por el
@@ -353,8 +353,9 @@ estrategias ejecutan el mismo trabajo, y la comparación determina cuál lo
 completa antes. En búsqueda de hiperparámetros, en cambio, los planificadores de
 Ray pueden reducir el tiempo ejecutando menos trabajo. Por eso Ray aparece en
 dos filas: una con el planificador FIFO, que completa todos los
-\emph{trials}, y otra con el planificador más rápido de cada experimento
-(Sección~\ref{sec:exp:hpo}).
+\emph{trials}, y otra con el planificador más rápido de cada experimento sin compilar, que se
+mantiene en la configuración compilada para que las dos difieran sólo en la
+compilación (Sección~\ref{sec:exp:hpo}).
 
 \begin{table}[!t]
 \caption{\emph{Speedup} agregado por estrategia, sobre los quince experimentos y
@@ -525,7 +526,8 @@ La ventaja del Modelo Unificado en E06 es compatible con dos rasgos de su diseñ
 El primero es que ejecuta los quince sub-modelos en un único proceso,
 vectorizados con \texttt{vmap}, mientras que MPS y Ray reparten quince procesos
 entre los ocho núcleos del anfitrión. El segundo es el \emph{DataLoader}
-compartido, que MPS y Ray no pueden replicar entre trabajos simultáneos
+compartido, que MPS y Ray no pueden compartir entre trabajos simultáneos sin
+infraestructura adicional
 (Sección~\ref{sec:method:unified}). La estrategia basada en
 Ray reutiliza los \emph{loaders} entre trabajos sucesivos de un mismo actor, lo
 que evita reconstruirlos, pero cada trabajo simultáneo mantiene el suyo. La diferencia
@@ -614,7 +616,7 @@ corridas, \emph{Median Stopping} no descartó ningún \emph{trial}.
     \includegraphics[width=\textwidth]{workload/speedup_hpo.png}
     \caption{\emph{Speedup} en tiempo total de ejecución del grupo en los
     experimentos de HPO, respecto del \emph{baseline}.
-    Ray aparece con el planificador que obtiene el menor tiempo en cada
+    Ray aparece con el planificador más rápido sin compilar de cada
     experimento (ASHA en E12, E14 y E15, HyperBand en E13); la
     Tabla~\ref{tab:hpo} presenta los cuatro. La línea punteada marca $1\times$, el valor del \emph{baseline}.}
     \label{fig:speedup_hpo}
@@ -623,15 +625,15 @@ corridas, \emph{Median Stopping} no descartó ningún \emph{trial}.
 Ray con poda es la configuración de menor tiempo en tres de los cuatro
 experimentos (Figura~\ref{fig:speedup_hpo}): en E12 y E15 sin compilar, con ASHA
 ($1.86$ y $2.83\times$), y en E13 compilado, con ASHA y HyperBand prácticamente
-empatados. En E15, el Modelo Unificado compilado ($2.75\times$) queda dentro de
-la variabilidad, y en E14 es el más rápido de todos ($2.56\times$, contra
+empatados. En E15, la diferencia con el Modelo Unificado compilado ($2.75\times$) queda
+dentro de la variabilidad, y en E14 este es el más rápido de todos ($2.56\times$, contra
 $1.51\times$ de ASHA).
 
 La ventaja de Ray se explica porque \emph{ejecuta menos trabajo}: ASHA y
 HyperBand descartan antes de completarlas las configuraciones cuyo desempeño
 parcial queda por detrás del resto. Con FIFO, que entrena todos los
-\emph{trials} hasta el final, Ray tarda entre $1.1$ y $1.4\times$ más y queda
-detrás de MPS en los cuatro experimentos: sin la poda, no obtendría el menor
+\emph{trials} hasta el final, Ray tarda entre $1.1$ y $1.4\times$ más y queda detrás de MPS en los cuatro experimentos, aunque en E15 sin compilar la
+diferencia queda dentro de la variabilidad. Sin la poda, no obtendría el menor
 tiempo.
 
 La columna \textbf{Thr.} de la Tabla~\ref{tab:hpo} permite comparar las
@@ -712,14 +714,14 @@ aislado, sino el máximo que llegó a reservar el proceso completo. Es una cota
 conservadora, que explica que una estrategia concurrente pueda quedar levemente
 por debajo.
 
-\begin{table}[!htbp]
+\begin{table}[!t]
 \caption{Pico de VRAM agregado por estrategia, sobre los quince experimentos y por
 tipo de carga, como cociente adimensional respecto del pico del \emph{baseline}.}
 \label{tab:summary_vram}
 \input{src/table_summary_vram.tex}
 \end{table}
 
-\begin{figure}[!htbp]
+\begin{figure}[!b]
     \centering
     \includegraphics[width=\textwidth]{workload/vram_peak_ensemble.png}
     \caption{Pico de VRAM por estrategia, en los seis experimentos de
@@ -739,7 +741,7 @@ de memoria y el estado de las bibliotecas CUDA, de varios cientos de MB cada uno
 su pico se mantiene entre el 76 y el 181\,\% del pico del \emph{baseline},
 incluso con quince sub-modelos residentes.
 
-\begin{figure}[!htbp]
+\begin{figure}[!t]
     \centering
     \includegraphics[width=\textwidth]{workload/vram_peak_cv.png}
     \caption{Pico de VRAM por estrategia, en los cinco experimentos de
@@ -763,13 +765,12 @@ optimizador quedan fuera del grafo, en un \emph{pool} de memoria
 separado~\cite{pytorch_cudagraph_trees}. En cuatro experimentos (E07, E08, E10 y
 E12), ese aumento lo lleva por encima del pico de MPS compilado.
 
-
-\begin{figure}[!htbp]
+\begin{figure}[!b]
     \centering
     \includegraphics[width=\textwidth]{workload/vram_peak_hpo.png}
     \caption{Pico de VRAM en los experimentos de HPO. Ray aparece, como en las
-    demás figuras de esta carga, con el planificador que obtiene el menor tiempo
-    en cada experimento (Tabla~\ref{tab:hpo}).}
+    demás figuras de esta carga, con el planificador más rápido sin compilar de
+    cada experimento (Tabla~\ref{tab:hpo}).}
     \label{fig:vram_peak_hpo}
 \end{figure}
 
@@ -857,7 +858,7 @@ satura el acelerador (Capítulo~\ref{sec:introduction}), y permite comprobar que
 utilización no sirve como métrica de rendimiento: es un diagnóstico de ociosidad
 y no un criterio para ordenar las estrategias (Sección~\ref{sec:exp:setup}).
 
-\begin{table}[!htbp]
+\begin{table}[!t]
 \caption{Utilización de GPU agregada por estrategia, sobre los quince
 experimentos y por tipo de carga.}
 \label{tab:summary_util}
@@ -879,7 +880,7 @@ tiempo. El Modelo Unificado obtiene el menor tiempo en los dos ensambles de MLP
 con la utilización más baja, y Ray, que tiene la utilización más alta en las tres
 cargas, obtiene el menor tiempo sólo en una.
 
-\begin{figure}[!htbp]
+\begin{figure}[!b]
     \centering
     \includegraphics[width=\textwidth]{workload/gpu_util_ensemble.png}
     \caption{Utilización media de GPU por estrategia, en los seis experimentos
@@ -905,7 +906,6 @@ unos 22\,s de Ray.
     de validación cruzada. La línea punteada marca el 100\,\% del dispositivo.}
     \label{fig:gpu_util_cv}
 \end{figure}
-
 
 La Figura~\ref{fig:scatter_util} grafica, sobre toda la serie, el tiempo relativo
 al \emph{baseline} frente a la utilización, y sus dos ejes no tienen el mismo papel. El
@@ -1052,7 +1052,6 @@ de tiempo.
     \label{fig:energy_law}
 \end{figure}
 
-
 Sin compilar, los dos extremos de la serie corresponden al Modelo Unificado
 (Figura~\ref{fig:energy_eff_ensemble}). En
 E06 consume $\approx 403$\,J, frente a $\approx 1559$\,J de MPS y
@@ -1066,8 +1065,6 @@ Unificado consume $\approx 63\,764$\,J contra $\approx 45\,369$\,J del
 \emph{baseline}, un 41\,\% más, en coherencia con ser también uno de los dos
 casos más lentos que la ejecución secuencial. MPS no alcanza ninguno de los dos extremos:
 consume entre el 56 y el 85\,\% de la energía del \emph{baseline}.
-
-
 
 La configuración más rápida y la de menor consumo coinciden con frecuencia, pero
 no siempre, y E09 muestra los dos casos (Figura~\ref{fig:energy_eff_cv}). El Modelo Unificado compilado es a la vez
@@ -1275,7 +1272,16 @@ cabe esperar un efecto acotado y desfavorable.
 
 La poda puede tener un costo en calidad, que se mide comparando los
 planificadores de Ray entre sí, porque dentro de Ray la única diferencia es la
-poda (Tabla~\ref{tab:pruning-cost}). La poda es en sí misma estocástica: en E12 y
+poda (Tabla~\ref{tab:pruning-cost}).
+\begin{table}[!htbp]
+\centering
+\caption{Costo en calidad de la poda, comparado entre los planificadores de Ray:
+\emph{accuracy} de la mejor configuración encontrada, promediada sobre las tres
+corridas.}
+\label{tab:pruning-cost}
+\input{src/table_pruning_cost.tex}
+\end{table}
+La poda es en sí misma estocástica: en E12 y
 E13, los planificadores que podan varían entre corridas de tres a cinco veces más
 que FIFO. Por eso se usa el mismo umbral de detección que en el resto de la
 sección, con FIFO en el lugar del \emph{baseline}: una diferencia cuenta si supera
@@ -1294,15 +1300,6 @@ cambio, no sirve como criterio: cambia entre repeticiones aun sin poda, con FIFO
 y con \emph{Median Stopping}, porque las mejores configuraciones quedan a menos de
 un punto entre sí. Sólo en E12 la poda la cambia de forma sistemática: ASHA y
 HyperBand eligen el lote de 128 en las tres repeticiones, y FIFO en ninguna.
-
-\begin{table}[!htbp]
-\centering
-\caption{Costo en calidad de la poda, comparado entre los planificadores de Ray:
-\emph{accuracy} de la mejor configuración encontrada, promediada sobre las tres
-corridas.}
-\label{tab:pruning-cost}
-\input{src/table_pruning_cost.tex}
-\end{table}
 
 % -----------------------------------------------------------------------
 \subsection{Impacto de \texttt{torch.compile}}
@@ -1375,10 +1372,9 @@ lo mejora ($p = 0.82$).
 \label{sec:exp:ablation}
 % -----------------------------------------------------------------------
 
-La ablación mide el aporte de cada extensión del Modelo Unificado por separado, y
-para eso necesita experimentos que las pongan a prueba en condiciones opuestas.
-Se limita a seis experimentos, elegidos para poner a prueba cada extensión en
-condiciones opuestas. E01 y E06 son ensambles en los
+La ablación mide el aporte de cada extensión del Modelo Unificado por separado
+sobre seis experimentos, elegidos para ponerlas a prueba en condiciones
+opuestas. E01 y E06 son ensambles en los
 dos extremos del tamaño de grupo ($K{=}3$ sobre un modelo mediano y $K{=}15$
 sobre uno pequeño), la variable de la que depende que \texttt{vmap} pueda
 amortizar su costo fijo. E12 y E15 son búsquedas de hiperparámetros, donde el
@@ -1388,10 +1384,10 @@ solo sub-modelo y no hay nada que vectorizar, de modo que ponen a prueba los
 \emph{streams} y la compilación sin vectorización. La
 validación cruzada y los modelos grandes quedan fuera, de modo que los resultados
 acotan el aporte de cada componente sobre estos seis experimentos y no sobre el
-banco de pruebas completo. En la L4, el pico de E17 llega a $\approx 14.1$\,GB
-sin compilar, con una repetición de 15.3\,GB, y a entre 21.4 y 22.4\,GB
-compilado, por encima de lo que el estimador admite en la T4, el 95\,\% de sus
-15.0\,GB (Sección~\ref{sec:method:estimator}).
+banco de pruebas completo. En la L4, el pico medio de E17 sin compilar, de hasta $\approx 14.1$\,GB según la
+configuración, queda al borde de lo que el estimador admite en la T4, el
+95\,\% de sus 15.0\,GB (Sección~\ref{sec:method:estimator}). Una repetición
+llegó a 15.3\,GB, y compilado el pico sube a entre 21.4 y 22.4\,GB.
 
 La Figura~\ref{fig:ablation-tree} presenta las configuraciones evaluadas y la
 Tabla~\ref{tab:ablation}, su \emph{speedup}. La configuración \emph{Baseline}
@@ -1648,8 +1644,7 @@ la de MPS baja de $1.56$ a $1.24$, y lo mismo ocurre en energía
 (Sección~\ref{sec:exp:energy}). En memoria, compilar deja casi igual el pico de
 MPS y de Ray y eleva el del Modelo Unificado un 41\,\%, por el costo de memoria del
 modo \texttt{reduce-overhead} (Sección~\ref{sec:exp:vram}), sin modificar el
-orden entre sus medianas. Comparadas las ocho configuraciones juntas, la más
-rápida de cada experimento es MPS en seis, el Modelo Unificado en seis y Ray en
+orden entre sus medianas. Comparadas las ocho configuraciones juntas, la de menor tiempo medio en cada experimento es MPS en seis, el Modelo Unificado en seis y Ray en
 tres, y en seis de ellos es una configuración compilada.
 
 Por columnas, la Tabla~\ref{tab:integral} muestra la \emph{dispersión} de cada
@@ -1738,7 +1733,7 @@ admita, Volta o posterior para aislar a los clientes entre sí
 (Sección~\ref{sec:prev:mps}), iniciar el \emph{daemon} del servidor y contar
 con permisos para hacerlo, algo que en un clúster compartido no siempre está
 disponible. Ray requiere instalar el \emph{framework}, gestionar el ciclo de vida
-del clúster y adaptar el código de entrenamiento a su API de actores. El Modelo
+del clúster y adaptar el código de entrenamiento a su API. El Modelo
 Unificado no depende de ninguna infraestructura fuera de PyTorch. En esta
 implementación exige escribir el bucle de entrenamiento contra su interfaz, pero
 esa exigencia corresponde al banco de pruebas con el que se lo midió y no a la
@@ -1796,8 +1791,8 @@ Según el tipo de carga:
   rápido, y con dos modelos grandes, sin compilar (E03), el Modelo Unificado fue
   más lento que la ejecución secuencial.
   \item En la validación cruzada, donde los sub-modelos no comparten los lotes, MPS
-  fue el más rápido sin compilar. Compilando, el Modelo Unificado lo superó en las
-  validaciones más largas, E09 y E11, y empató en E10. En esta serie son también las de más particiones y
+  fue el más rápido sin compilar. Compilando, el Modelo Unificado lo superó en E09 y E11 y empató en E10, las
+tres validaciones más largas. En esta serie son también las de más particiones y
   lotes más pequeños, de modo que no puede atribuirse a una sola de esas
   condiciones.
   \item En la búsqueda de hiperparámetros, Ray obtuvo el menor tiempo medio, por la
