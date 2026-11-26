@@ -292,7 +292,8 @@ def _draw(ax: Axes, table: pd.DataFrame) -> None:
         # Star whatever the interval keeps clear of zero: those are the only
         # differences the data can tell apart from noise, so they are the only
         # ones the text has to account for. Past the end of the error bar, so
-        # the star does not sit on the cap.
+        # the star does not sit on the cap: the glyph rides high in its box,
+        # and at -10 points below a negative bar it touched the cap.
         for xi, v, err in zip(pos, vals, errs):
             if pd.notna(v) and err > 0 and abs(v) > err:
                 tip = v + err if v >= 0 else v - err
@@ -300,7 +301,7 @@ def _draw(ax: Axes, table: pd.DataFrame) -> None:
                     "*",
                     (xi, tip),
                     textcoords="offset points",
-                    xytext=(0, 1 if v >= 0 else -10),
+                    xytext=(0, 3 if v >= 0 else -14),
                     ha="center",
                     fontsize=13,
                     zorder=4,

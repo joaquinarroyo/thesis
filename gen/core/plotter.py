@@ -1305,6 +1305,8 @@ def _draw_metric(
         for ax in flat:
             for text in ax.texts:
                 text.set_fontsize(min(sizes))
+        if reference is not None:
+            _clear_reference(fig, flat, reference)
     else:
         # All or none. `fit_bar_labels` clears the row it could not fit, which
         # on a figure whose other rows did fit ships one row of numbers and two
@@ -1315,6 +1317,26 @@ def _draw_metric(
             for text in list(ax.texts):
                 text.remove()
     return fig, all(sizes)
+
+
+def _clear_reference(fig: Figure, axes: list[Axes], reference: float) -> None:
+    """Lift the reference line out from under the value labels it crosses.
+
+    A bar that ends just under the reference puts its number right on the
+    dashed line, and the dash then strikes the digits through (E14 on the HPO
+    energy figure: 0.82 and 0.77 under the line at 1). Only the labels the line
+    actually crosses get a white ground; the rest stay bare, so the background
+    does not cover the caps of the bars beside them.
+    """
+    renderer = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+    for ax in axes:
+        line_y = ax.transData.transform((0, reference))[1]
+        for text in ax.texts:
+            box = text.get_window_extent(renderer)
+            if box.y0 <= line_y <= box.y1:
+                text.set_bbox(
+                    {"facecolor": "white", "edgecolor": "none", "pad": 0.4}
+                )
 
 
 def _metric_figure(
