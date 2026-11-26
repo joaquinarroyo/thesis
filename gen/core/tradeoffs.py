@@ -63,6 +63,7 @@ from gen.core.plotter import (
     _save,
     best_scheduler,
     build_vram_df,
+    compile_marker_keys,
     compile_slices,
     exp_sizes,
     faceted_scatter,
@@ -673,7 +674,7 @@ def plot_vram_law(
     ax.set_xlabel(pt("vram_law_xlabel"), fontsize=8.5, labelpad=6)
     ax.set_ylabel(pt(ylabel_key), fontsize=8.5, labelpad=6)
     style_axes(ax)
-    keys_above(ax, keys)
+    keys_above(ax, keys + (compile_marker_keys() if has_both else []))
     _save(fig, out_dir, fname)
 
 

@@ -2023,6 +2023,40 @@ def _worth_naming(sub: pd.DataFrame) -> pd.DataFrame:
     return candidates.loc[sorted({outcome.idxmin(), outcome.idxmax()})]
 
 
+def compile_marker_keys() -> list[Any]:
+    """Key entries for the two configurations on a scatter: a plain marker and
+    a hatched one, in white so neither reads as a strategy (grey is the
+    baseline's colour on these figures).
+
+    The bar figures carry this in their key; the scatters said it in the
+    caption instead, and the reader had to leave the figure to learn what the
+    hatch meant. Made by ``scatter`` on a throwaway axes because only a
+    collection carries a hatch into the key, and a bare ``PathCollection``
+    without offsets draws nothing there.
+    """
+    neutral = "white"
+    scratch, ax = plt.subplots()
+    keys = [
+        ax.scatter(
+            [],
+            [],
+            marker="o",
+            s=36,
+            color=neutral,
+            edgecolors=INK,
+            linewidths=0.7,
+            hatch=hatch,
+            label=label,
+        )
+        for label, hatch in (
+            (pt("compile_off"), None),
+            (pt("key_compiled"), _compiled_hatch(True)),
+        )
+    ]
+    plt.close(scratch)
+    return keys
+
+
 def _compiled_hatch(compiled: bool) -> str | None:
     """The pattern a compiled marker carries, as on the law figures.
 
@@ -2275,6 +2309,11 @@ def faceted_scatter(
                 )
             ]
             if baseline_star
+            else []
+        )
+        + (
+            compile_marker_keys()
+            if "compiled" in df.columns and df["compiled"].astype(bool).nunique() > 1
             else []
         )
         + (extra_keys or []),

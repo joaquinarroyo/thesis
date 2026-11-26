@@ -272,11 +272,17 @@ def _draw(ax: Axes, table: pd.DataFrame) -> None:
             color=EXECUTOR_COLORS.get(ex),
             zorder=2,
         )
+        # The tick at the centre marks the difference itself: the interval is
+        # centred on it, not on zero, and without the tick the error bar read
+        # as a threshold drawn off-centre.
         ax.errorbar(
             pos,
             vals,
             yerr=errs,
-            fmt="none",
+            fmt="_",
+            markersize=7,
+            markeredgewidth=1.4,
+            color="#3a3a3a",
             ecolor="#3a3a3a",
             elinewidth=0.8,
             capsize=1.8,
@@ -305,7 +311,10 @@ def _draw(ax: Axes, table: pd.DataFrame) -> None:
         [],
         [],
         yerr=[],
-        fmt="none",
+        fmt="_",
+        markersize=7,
+        markeredgewidth=1.4,
+        color="#3a3a3a",
         ecolor="#3a3a3a",
         elinewidth=0.8,
         capsize=1.8,
