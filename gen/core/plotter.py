@@ -1215,7 +1215,11 @@ def crossed_keys(
     ]
     if levels:
         (off, _), (on, _) = levels
-        keys.append(Patch(facecolor=neutral, label=off, **BAR_OUTLINE))
+        # White and not grey: a solid grey swatch read as the Baseline's
+        # bar, which is the one grey the strategies' row already has.
+        keys.append(
+            Patch(facecolor="white", edgecolor="#3a3a3a", linewidth=0.7, label=off)
+        )
         keys.append(Patch(facecolor=neutral, label=on, **BAR_OUTLINE, **COMPILED_BAR))
     return keys
 

@@ -393,7 +393,10 @@ def gen_integral_tex(
             return "---"
 
         def fmt(x: float) -> str:
-            return f"{x:.2f}" if ratio else f"{x:.1f}"
+            text = f"{x:.2f}" if ratio else f"{x:.1f}"
+            # A median of -0.04 rounds to "-0.0", a sign the number no longer
+            # carries.
+            return text.lstrip("-") if float(text) == 0 else text
 
         mid = fmt(float(v.median()))
         if bold:

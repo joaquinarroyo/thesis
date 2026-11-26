@@ -605,7 +605,12 @@ def plot_vram_law(
     # One call per strategy rather than one for all of them: ``scatter`` takes a
     # list of colours but a single marker, and these points have to carry the
     # same shape as the cloud they are the extremes of.
-    for exc, part in named.groupby("executor"):
+    # Split by configuration as the cloud is: drawn on top of it, a labelled
+    # compiled point without its hatch read as uncompiled (E09 of the Unified
+    # Model at 2.99x came out plain on the time figure).
+    keys_named = ["executor", "compiled"] if has_both else ["executor"]
+    for key, part in named.groupby(keys_named):
+        exc, compiled = (key[0], bool(key[1])) if has_both else (key[0], False)
         ax.scatter(
             part["k_drawn"],
             part[col],
@@ -614,6 +619,7 @@ def plot_vram_law(
             marker=EXECUTOR_MARKERS.get(exc, "o"),
             s=SUMMARY_SIZE,
             linewidths=0.6,
+            hatch=COMPILED_BAR["hatch"] * 2 if compiled else None,
             zorder=4,
         )
     labels = [
@@ -753,7 +759,21 @@ def _profile_figure(
         ax.set_xlabel(title, fontsize=8.5, labelpad=6)
         style_axes(ax)
     axes[0].set_ylabel(pt("profile_ylabel"), fontsize=8.5, labelpad=6)
-    keys_above(axes[0], _exec_keys(df))
+    # Strokes, as the curves are drawn: the scatters' markers in this key
+    # promised points the figure does not have.
+    keys_above(
+        axes[0],
+        [
+            Line2D(
+                [0],
+                [0],
+                color=EXECUTOR_COLORS.get(e, "#999"),
+                lw=2.6,
+                label=EXECUTOR_LABELS.get(e, e),
+            )
+            for e in df["executor"].unique()
+        ],
+    )
     _save(fig, out_dir, f"tradeoff_profile{suffix}.png")
 
 

@@ -56,7 +56,7 @@ _TABLE: dict[str, str] = {
     r"\quad Resaltada, la de menor tiempo del experimento.",
     "legend_vram": r"\quad\textbf{VRAM}\,(GB): pico de memoria de v\'{i}deo del grupo.",
     "legend_n_hpo": r"\textbf{$K$}: n\'{u}mero de \emph{trials} HPO."
-    r"\quad\textbf{Thr.}\,(m/s): miles de muestras por segundo.",
+    r"\quad\textbf{Thr.}\,(m/s): muestras por segundo.",
     # Conjunction used in caption phrases ("MPS y Ray")
     "and_connector": "y",
     # Feature-sweep table strings. The caption is a template: the executor
@@ -136,7 +136,9 @@ _TABLE: dict[str, str] = {
     r" Unificado es fuertemente asim\'{e}trica y la geom\'{e}trica la resume"
     r" peor.\quad Ray aparece dos veces: bajo FIFO, la \'{u}nica fila"
     r" comparable a igual trabajo, y bajo el planificador m\'{a}s r\'{a}pido"
-    r" de cada experimento, que poda y por lo tanto no lo es.",
+    r" sin compilar de cada experimento, el mismo en las dos filas, que poda"
+    r" y por lo tanto no lo es.\quad $\Delta$acc cubre los trece"
+    r" experimentos con \emph{accuracy}: E05 y E06 se miden con $R^2$.",
 }
 
 

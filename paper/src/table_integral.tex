@@ -12,7 +12,7 @@
  & $\checkmark$ & 1.24 \rg{0.51}{2.14} & 0.79 \rg{0.45}{1.97} & 2.27 \rg{1.15}{5.23} & 53.6 & 0.0 \rg{-1.9}{2.1} \\
 \addlinespace[2pt]
 \multirow{2}{*}{Ray (FIFO)} & $\times$ & 1.42 \rg{1.22}{2.46} & 0.76 \rg{0.67}{1.21} & 2.25 \rg{1.57}{4.69} & 89.7 & 0.0 \rg{-1.6}{0.5} \\
- & $\checkmark$ & 1.26 \rg{0.52}{1.99} & 0.82 \rg{0.57}{2.03} & 2.39 \rg{1.72}{4.89} & 70.9 & -0.0 \rg{-2.2}{1.4} \\
+ & $\checkmark$ & 1.26 \rg{0.52}{1.99} & 0.82 \rg{0.57}{2.03} & 2.39 \rg{1.72}{4.89} & 70.9 & 0.0 \rg{-2.2}{1.4} \\
 \addlinespace[2pt]
 \multirow{2}{*}{Ray (mejor plan.)} & $\times$ & 1.48 \rg{1.23}{2.83} & 0.71 \rg{0.53}{0.96} & 2.33 \rg{1.57}{4.69} & 83.6 & -0.9 \rg{-7.1}{0.5} \\
  & $\checkmark$ & 1.29 \rg{0.52}{2.18} & 0.78 \rg{0.47}{2.03} & 2.39 \rg{1.72}{4.89} & 63.4 & -0.5 \rg{-5.7}{1.4} \\
@@ -26,6 +26,6 @@
 
 \vspace{6pt}
 \noindent{\scriptsize
-Cada celda es la \textbf{mediana} y, entre corchetes, el rango m\'{i}nimo--m\'{a}ximo sobre los experimentos. \emph{Spd}, energ\'{i}a y VRAM son relativas al \emph{baseline} secuencial \textbf{sin} compilar de cada experimento.\quad La mediana, y no la media geom\'{e}trica con que se resume el \emph{speedup} agregado, porque la distribuci\'{o}n del Modelo Unificado es fuertemente asim\'{e}trica y la geom\'{e}trica la resume peor.\quad Ray aparece dos veces: bajo FIFO, la \'{u}nica fila comparable a igual trabajo, y bajo el planificador m\'{a}s r\'{a}pido de cada experimento, que poda y por lo tanto no lo es.
+Cada celda es la \textbf{mediana} y, entre corchetes, el rango m\'{i}nimo--m\'{a}ximo sobre los experimentos. \emph{Spd}, energ\'{i}a y VRAM son relativas al \emph{baseline} secuencial \textbf{sin} compilar de cada experimento.\quad La mediana, y no la media geom\'{e}trica con que se resume el \emph{speedup} agregado, porque la distribuci\'{o}n del Modelo Unificado es fuertemente asim\'{e}trica y la geom\'{e}trica la resume peor.\quad Ray aparece dos veces: bajo FIFO, la \'{u}nica fila comparable a igual trabajo, y bajo el planificador m\'{a}s r\'{a}pido sin compilar de cada experimento, el mismo en las dos filas, que poda y por lo tanto no lo es.\quad $\Delta$acc cubre los trece experimentos con \emph{accuracy}: E05 y E06 se miden con $R^2$.
 }
 \endgroup

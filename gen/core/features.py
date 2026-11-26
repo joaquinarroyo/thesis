@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 import pandas as pd
 from matplotlib import patheffects
 
@@ -47,6 +48,7 @@ from gen.core.plotter import (
     filter_by_gpu,
     fit_labels,
     has_feature_signature,
+    keys_above,
     style_axes,
 )
 from gen.core.results import results
@@ -347,7 +349,14 @@ class Declaration:
         out again. These were strings kept here, positional against the sweep:
         rename a rung and the figures kept the old word, add one and it was
         drawn under its predecessor's name."""
-        return [rung.name for rung in self.rungs]
+        return [_RUNG_DISPLAY.get(rung.name, rung.name) for rung in self.rungs]
+
+
+#: Display names that differ from the executor's. The campaign calls the first
+#: rung "Baseline", and the thesis already uses that word for the sequential
+#: run every other figure is divided by: in the ablation it is the Unified
+#: Model with no extension, so it is drawn as "Base".
+_RUNG_DISPLAY: dict[str, str] = {"Baseline": "Base"}
 
 
 def tree_prefix(ladder: Ladder, i: int) -> str:
@@ -637,8 +646,8 @@ _FAMILY_MARGIN = 0.095
 # its definition — indexing this dict directly meant a KeyError the moment
 # somebody swept an experiment of their own.
 SWEPT_EXP_DESC: dict[str, str] = {
-    "E16": r"Multi-modelo heterogéneo\,(K=3)",
-    "E17": r"NLP+CV\,(K=3)",
+    "E16": r"Multi-modelo, CV\,(K=3)",
+    "E17": r"Multi-modelo, NLP+CV\,(K=3)",
     "E15": r"HPO, lote variable\,(K=9)",
     "E12": r"HPO, lote variable\,(K=6)",
     "E06": r"Ensamble\,(K=15)",
@@ -878,6 +887,30 @@ def _plot_speedup(
     # One label for the whole grid: repeated per panel, at page width each
     # copy runs into the neighbouring column, and they all say the same.
     fig.supylabel(_speedup_ylabel(decl), fontsize=8.5)
+
+    # The branches told apart by colour alone, with the key in another
+    # figure's caption: one entry per branch, named by the rung it opens with.
+    entries: dict[str, int] = {}
+    for i, colour in enumerate(colours):
+        if colour != colours[0] and colour not in entries:
+            entries[colour] = i
+    keys_above(
+        axes_flat[0],
+        [
+            Line2D(
+                [0],
+                [0],
+                color=colour,
+                lw=2.6,
+                marker="o",
+                markersize=5.5,
+                markeredgecolor="black",
+                markeredgewidth=0.6,
+                label=f"rama {decl.labels[i].lower()}",
+            )
+            for colour, i in entries.items()
+        ],
+    )
 
     _save(
         fig,
