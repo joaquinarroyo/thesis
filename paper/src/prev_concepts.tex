@@ -143,12 +143,14 @@ El \emph{host}, es decir, el programa que se ejecuta en la CPU, lanza
 en orden. Varios \emph{streams} pueden ejecutarse de forma concurrente si los
 recursos del dispositivo lo permiten (Figura~\ref{fig:prev:streams}). El orden
 entre ellos lo determinan los eventos y no el orden en que el \emph{host} los
-emitió: un \emph{stream} espera a otro cuando registra un evento sobre él. El
+emitió: un \emph{stream} espera a otro cuando se le indica esperar un evento registrado
+en ese otro \emph{stream}. El
 solapamiento también está limitado por el lado del \emph{host}: un único hilo
 realiza los lanzamientos y los \emph{kernels} se envían a las colas de forma
 secuencial. PyTorch envía al \emph{ambient stream} del contexto actual toda
-operación tensorial para la que no se indique otro \emph{stream}, que
-corresponde al carril superior de la figura. Un gestor
+operación tensorial para la que no se indique otro \emph{stream}, que corresponde al carril superior de la figura. Mientras no se lo sustituya, ese
+\emph{ambient stream} es el \emph{default stream} del dispositivo, en el que las
+operaciones quedan serializadas. Un gestor
 de contexto permite sustituir ese \emph{stream} dentro de un bloque de código.
 
 La \emph{ocupación} de un SM es la cantidad de \emph{warps} residentes en él
@@ -313,7 +315,7 @@ La función \texttt{torch.compile} admite varios modos de compilación, que
 determinan el alcance de la optimización; esta tesina usa dos. El modo por
 defecto genera los \emph{kernels} y los sigue despachando uno por uno desde la
 CPU. El modo \texttt{reduce-overhead} agrega la captura en un CUDA Graph, de
-modo que el paso completo se reproduce con una sola llamada: así reduce el costo
+modo que lo compilado se reproduce con una sola llamada: así reduce el costo
 de lanzamiento, pero conserva la memoria de trabajo entre pasos para reproducir
 el grafo, por lo que puede aumentar el consumo de
 memoria~\cite{pytorch_compile}. La captura no es automática: debe solicitarse
@@ -490,7 +492,7 @@ ofrecen un equivalente (Sección~\ref{sec:method:ray}).
 
 % Los tres planificadores en un solo dibujo y no en tres: lo que hay que ver es
 % la diferencia entre ellos, y puestos en paneles separados el lector la
-% reconstruye de memoria. Cada barra es un trial; el eje, su presupuesto.
+% reconstruye de memoria. Cada barra es un trial; el eje, el tiempo.
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[
@@ -510,32 +512,32 @@ ofrecen un equivalente (Sección~\ref{sec:method:ray}).
   \node[ttl] at (1.85, 3.15) {(a)~FIFO};
   \foreach \i in {0,...,3}{ \node[viva, minimum width=2.8cm] at (0.30, 2.55-\i*0.5) {}; }
   \draw[eje] (0.30, 0.62) -- (3.40, 0.62);
-  \node[nota, anchor=north] at (1.85, 0.52) {presupuesto};
+  \node[nota, anchor=north] at (1.85, 0.52) {tiempo};
 
   % ================= (b) HyperBand =================
   \node[ttl] at (5.35, 3.15) {(b)~HyperBand};
-  \node[viva,   minimum width=1.2cm] at (3.80, 2.55) {};
+  % Cada trial llega al nivel en su propio tiempo; los que llegan antes esperan
+  % (el hueco gris) a que toda la tanda lo complete, y sólo entonces se promueve.
+  \node[viva,   minimum width=0.8cm] at (3.80, 2.55) {};
   \node[viva,   minimum width=1.2cm] at (3.80, 2.05) {};
-  \node[podada, minimum width=1.2cm] at (3.80, 1.55) {};
+  \node[podada, minimum width=1.0cm] at (3.80, 1.55) {};
   \node[podada, minimum width=1.2cm] at (3.80, 1.05) {};
-  % los dos que siguen esperan a que toda la tanda complete el nivel
-  \fill[ocio] (5.00, 2.38) rectangle (5.30, 2.72);
-  \fill[ocio] (5.00, 1.88) rectangle (5.30, 2.22);
-  \node[viva, minimum width=1.3cm] at (5.30, 2.55) {};
-  \node[viva, minimum width=1.3cm] at (5.30, 2.05) {};
+  \fill[ocio] (4.60, 2.38) rectangle (5.00, 2.72);
+  \node[viva, minimum width=1.6cm] at (5.00, 2.55) {};
+  \node[viva, minimum width=1.6cm] at (5.00, 2.05) {};
   \draw[corte] (5.00, 0.86) -- (5.00, 2.82);
   \draw[eje] (3.80, 0.62) -- (6.90, 0.62);
-  \node[nota, anchor=north] at (5.35, 0.52) {presupuesto};
+  \node[nota, anchor=north] at (5.35, 0.52) {tiempo};
 
   % ================= (c) ASHA =================
   \node[ttl] at (8.85, 3.15) {(c)~ASHA};
   \node[viva,   minimum width=2.8cm] at (7.30, 2.55) {};
   \node[viva,   minimum width=2.5cm] at (7.30, 2.05) {};
   \node[podada, minimum width=1.1cm] at (7.30, 1.55) {};
-  \node[podada, minimum width=1.4cm] at (7.30, 1.05) {};
+  \node[podada, minimum width=1.2cm] at (7.30, 1.05) {};
   \draw[corte] (8.50, 0.86) -- (8.50, 2.82);
   \draw[eje] (7.30, 0.62) -- (10.40, 0.62);
-  \node[nota, anchor=north] at (8.85, 0.52) {presupuesto};
+  \node[nota, anchor=north] at (8.85, 0.52) {tiempo};
 
   % ================= (d) Median Stopping =================
   % sin línea de corte: cada trial se compara contra la mediana al llegar a su
@@ -546,7 +548,7 @@ ofrecen un equivalente (Sección~\ref{sec:method:ray}).
   \node[viva,   minimum width=2.8cm] at (10.80, 1.55) {};
   \node[podada, minimum width=1.6cm] at (10.80, 1.05) {};
   \draw[eje] (10.80, 0.62) -- (13.90, 0.62);
-  \node[nota, anchor=north] at (12.35, 0.52) {presupuesto};
+  \node[nota, anchor=north] at (12.35, 0.52) {tiempo};
 
   \end{tikzpicture}
   \caption{Los cuatro planificadores que se comparan. La línea punteada marca el nivel de
@@ -555,7 +557,7 @@ ofrecen un equivalente (Sección~\ref{sec:method:ray}).
   forma sincrónica: ningún \emph{trial} se promueve hasta que toda la tanda
   completa el nivel, y los que terminan antes esperan; el hueco gris es ese
   tiempo ocioso. ASHA~(c) aplica el mismo criterio de forma asincrónica,
-  promoviendo en cuanto hay evidencia y sin barrera. \emph{Median stopping}~(d)
+  promoviendo en cuanto hay evidencia y sin barrera. \emph{Median Stopping}~(d)
   no tiene nivel común: compara cada \emph{trial} contra la mediana al llegar a
   su propio paso, de modo que las podas no se alinean. En gris, los
   \emph{trials} podados. Los anchos son ilustrativos.}
@@ -580,8 +582,7 @@ las mejores de las que ya llegaron, sin esperar a los que van más lentos, de mo
 que un \emph{trial} lento no bloquea a los más prometedores.
 
 \textbf{\emph{Median Stopping}~\cite{vizier}.}\footnote{La regla proviene de
-Google Vizier, el servicio interno de optimización de hiperparámetros de Google
-sobre el que se describió por primera vez.} Un \emph{trial} se detiene en el
+Google Vizier, el servicio interno de optimización de hiperparámetros de Google, en cuyo artículo se describió por primera vez.} Un \emph{trial} se detiene en el
 paso $t$ si su mejor métrica hasta ese paso es peor que la mediana de los promedios
 acumulados de los \emph{trials} ya completados. No exige definir tandas ni
 presupuestos y es bastante menos agresivo que ASHA, porque sólo elimina lo que
@@ -696,9 +697,10 @@ del dispositivo en lugar de alternarse temporalmente.
   \label{fig:prev:mps}
 \end{figure}
 
-En la arquitectura de MPS, un proceso servidor es el propietario exclusivo del
-contexto CUDA de la GPU y recibe las llamadas a la API de todos sus clientes,
-más un \emph{daemon} de control que gestiona su ciclo de vida~\cite{nvidia_mps}.
+La arquitectura de MPS tiene dos componentes: un proceso servidor, que es el
+propietario exclusivo del contexto CUDA de la GPU y recibe las llamadas a la API
+de todos sus clientes, y un \emph{daemon} de control que gestiona su ciclo de
+vida~\cite{nvidia_mps}.
 El cliente se conecta al \emph{daemon}, y no al servidor, y el \emph{daemon}
 inicia un servidor, con el mismo usuario que el cliente, si no hay ninguno
 activo, o conecta al cliente con el servidor existente si el usuario coincide.
@@ -716,7 +718,7 @@ llamadas al servidor, de modo que sus \emph{kernels} coexisten en el planificado
 multiplexación temporal. La capacidad del hardware de mantener varias colas de
 trabajo activas a la vez se llama
 \emph{Hyper-Q}~\cite{cuda_programming_guide}. El resultado es
-multiplexado espacial (Figura~\ref{fig:prev:mps}): si el cliente~A ocupa el 40\,\% de los SMs y el
+multiplexación espacial (Figura~\ref{fig:prev:mps}): si el cliente~A ocupa el 40\,\% de los SMs y el
 cliente~B otro 40\,\%, ambos ejecutan al mismo tiempo y entre los dos llegan al
 80\,\% de los SMs. Esta cifra corresponde a la ocupación de los SMs y no a la
 utilización temporal que reporta NVML (Sección~\ref{sec:prev:gpu}): con un solo

@@ -57,17 +57,15 @@ su propio modelo. El Modelo Unificado compila un grafo por \emph{bucket}, en un
 modo que además reduce el costo de cada paso, y el diseño no separa cuál de las
 dos diferencias explica que recupere antes ese costo.
 
-Las tres observaciones son compatibles con un mismo criterio: las estrategias se ordenan
+Las dos primeras observaciones son compatibles con un mismo criterio: las estrategias se ordenan
 según cuánto de su trabajo pueden compartir. La ejecución secuencial no comparte
 recursos ni ejecuta trabajos en simultáneo. Ray ejecuta los trabajos en
 simultáneo, pero en procesos independientes que no comparten recursos. MPS comparte el contexto
 de ejecución de la GPU, que es lo que puede compartirse sin modificar el código.
 El Modelo Unificado comparte, además, la carga de datos y el grafo compilado, en
 la medida en que la carga de trabajo lo permite. Desde este criterio, el consumo
-de energía disminuye cuando se evita repetir trabajo, la utilización mide la
-ocupación del dispositivo y no el trabajo que se evitó repetir, y el Modelo
-Unificado, que comparte un grafo por \emph{bucket}, recupera antes el costo de
-compilar. El mismo
+de energía disminuye cuando se evita repetir trabajo, y la utilización mide la
+ocupación del dispositivo y no el trabajo que se evitó repetir. El mismo
 criterio explica la ventaja en memoria del Modelo Unificado. En el escenario
 evaluado, con un grupo de trabajos fijado de antemano, esa memoria disponible no
 se utiliza. En cambio, en un escenario donde los trabajos llegan de forma

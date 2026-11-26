@@ -32,8 +32,8 @@ de carga y con qué recurso escaso se destacó cada estrategia.
 En tiempo de ejecución, MPS es la estrategia más robusta. Ray obtiene el menor
 tiempo medio en la optimización de hiperparámetros,
 porque sus planificadores descartan antes de completarlas las configuraciones menos
-prometedoras y, por lo tanto, ejecutan menos trabajo. El Modelo Unificado es claramente
-superior cuando la carga agrupa muchos modelos pequeños que comparten arquitectura y
+prometedoras y, por lo tanto, ejecutan menos trabajo. El Modelo Unificado obtiene las mayores
+reducciones de tiempo cuando la carga agrupa muchos modelos pequeños que comparten arquitectura y
 lotes. En
 memoria, es también la estrategia que menos aumenta el pico de VRAM respecto del
 \emph{baseline}, porque ejecuta todos los modelos en un único proceso, sin replicar por

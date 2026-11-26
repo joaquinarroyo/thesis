@@ -83,8 +83,7 @@ simultáneamente se determina mediante el estimador de concurrencia
 la VRAM, la CPU y la RAM disponibles. La estrategia mantiene un \emph{pool} de
 exactamente $k^*$ \emph{slots} activos: cuando un proceso termina, el siguiente trabajo
 en cola ocupa su \emph{slot} de inmediato. Este esquema de ventana deslizante evita
-los períodos de inactividad que surgen cuando se espera a que un lote
-completo de $k^*$ procesos finalice antes de lanzar el siguiente
+los períodos de inactividad que surgen cuando se espera a que una tanda completa de $k^*$ procesos finalice antes de lanzar el siguiente
 (Figura~\ref{fig:mps-pool}).
 \begin{figure}[!htbp]
   \centering
@@ -107,7 +106,7 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   % ===== (a) Lote fijo =====
   % El título arriba de todo; el bracket de T_lote va debajo del eje, como en
   % (b), para que los dos tiempos se comparen a la misma altura de lectura.
-  \node[ttl] at (0.8, 6.6) {(a)~Lote fijo};
+  \node[ttl] at (0.8, 6.6) {(a)~Tanda fija};
 
   \node[lbl] at (0.7, 5.2) {slot 1};
   \node[lbl] at (0.7, 4.2) {slot 2};
@@ -141,7 +140,7 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
 
   % Bracket T_lote DEBAJO del eje, espejando el de (b)
   \draw[<->, line width=0.9pt] (0.8, 2.30) -- (5.2, 2.30);
-  \node[font=\normalsize, below] at (3.0, 2.30) {$T_{\text{lote}}$};
+  \node[font=\normalsize, below] at (3.0, 2.30) {$T_{\text{tanda}}$};
 
   % ===== (b) Ventana deslizante =====
   % Al costado de (a) y sobre sus mismas filas: los dos ejes de tiempo quedan a
@@ -170,10 +169,10 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   % Bracket T_ventana, a la altura del de (a)
   \draw[<->, line width=0.9pt] (8.3, 2.30) -- (12.3, 2.30);
   \node[font=\normalsize, below] at (10.3, 2.30)
-    {$T_{\text{ventana}} < T_{\text{lote}}$};
+    {$T_{\text{ventana}} < T_{\text{tanda}}$};
 
   \end{tikzpicture}
-  \caption{Lote fijo frente a ventana deslizante ($k^*{=}3$). En (a) la
+  \caption{Tanda fija frente a ventana deslizante ($k^*{=}3$). En (a) la
     barrera deja \emph{slots} ociosos esperando al trabajo más lento; en (b) cada \emph{slot}
     toma el siguiente trabajo de inmediato. Cada caja es un trabajo, identificado
     por su número, y su ancho representa su duración.}
@@ -211,7 +210,7 @@ ocupación de los SMs (Sección~\ref{sec:prev:gpu}), por lo que las métricas
 registradas no permiten determinar si este límite afecta el tiempo de ejecución;
 la Sección~\ref{sec:exp:setup} reporta una corrida de control sin tope.
 
-Cada proceso hijo compila
+Cada proceso hi\kern0pt jo compila
 su modelo de forma independiente. El \emph{warm-up} de compilación se solapa
 temporalmente con el de los otros procesos activos, por lo que su costo se
 amortiza de manera diferente que en la ejecución secuencial: la GPU puede
@@ -346,7 +345,7 @@ Ray y MPS reparten
 los trabajos entre procesos, pero no los crean igual. Bajo MPS cada
 trabajo se ejecuta en un proceso nuevo, de modo que realiza por separado el arranque
 del intérprete, la inicialización de CUDA, la conexión al servidor y la
-construcción de su \emph{loader}. Bajo Ray depende del tipo de carga. En
+construcción de su \emph{loader}. Bajo Ray, eso depende del tipo de carga. En
 ensamble y validación cruzada, el \emph{pool} mantiene activos los actores entre
 trabajos sucesivos y reutiliza lo que ya construyeron, incluidos los
 \emph{loaders}. En HPO, cada \emph{trial} inicia su propio actor, porque Ray
@@ -577,7 +576,7 @@ mecanismos que se describen a continuación.
   dejan de contribuir a la pérdida mediante la máscara $m_i = 0$, pero el
   \emph{bucket} sigue avanzando hasta que todos sus sub-modelos completan sus épocas.
   A diferencia del \emph{paper} original, que ofrece cuatro políticas de planificación
-  (FCFS, Prioridad, Shortest \emph{Job} First y Round Robin), esta implementación
+  (FCFS, Prioridad, Shortest \emph{Job} First y \emph{round-robin}), esta implementación
   sólo contempla \emph{round-robin}.
   El propio \emph{paper} reconoce que este esquema perjudica a
   los sub-modelos pequeños cuando existe una gran disparidad en la duración de
@@ -585,7 +584,7 @@ mecanismos que se describen a continuación.
   puede ocurrir: la clave de agrupamiento incluye la arquitectura y el tamaño de
   \emph{minibatch} (Figura~\ref{fig:diag-buckets}), de modo que todos sus
   sub-modelos tardan lo mismo por época; lo que sí varía es el presupuesto de
-  épocas, que queda fuera de la clave y resuelve la máscara. La limitación reaparece entre \emph{buckets}, y por lo
+  épocas, que queda fuera de la clave y que la máscara resuelve. La limitación reaparece entre \emph{buckets}, y por lo
   tanto en escenarios heterogéneos, donde cada par modelo-\emph{dataset} forma el
   suyo y los turnos se reparten entre duraciones dispares.
 \end{itemize}
@@ -708,8 +707,8 @@ que cada fila del tensor apilado permanece emparejada con sus etiquetas.
 
   \end{tikzpicture}
   \caption{\emph{Forward} vectorizado \emph{intra-bucket}: el \emph{paper} original realiza $K$
-    \emph{dispatches} independientes por operación (a); esta implementación despacha uno
-    solo, sobre los $K$ a la vez, mediante \texttt{vmap} (b).}
+    \emph{dispatches} independientes por operación (arriba); esta implementación
+    despacha uno solo, sobre los $K$ a la vez, mediante \texttt{vmap} (abajo).}
   \label{fig:diag-vmap}
 \end{figure}
 
@@ -803,9 +802,12 @@ al \emph{default CUDA stream} y quedan serializados: aunque los
 vez. Esta extensión asigna un \emph{ambient stream} propio~\cite{pytorch_cuda_semantics}
 a cada \emph{bucket} (Figura~\ref{fig:diag-streams}), de modo que sus
 \emph{kernels} puedan ejecutarse de forma concurrente en los SMs de la GPU cuando los recursos lo permiten.
-Esto permite solapamiento real entre \emph{buckets} independientes, a diferencia
-de las cuatro políticas de época de UnifiedNN~\cite{unifiednn}, que al emitir
-todo al \emph{default stream} logran sólo separación temporal y no espacial. Esta extensión se complementa con la pérdida
+Con el \emph{scheduler} \emph{round-robin} por época, sin embargo, los
+\emph{buckets} se turnan: cada uno completa una época antes de ceder el turno, de
+modo que dos \emph{buckets} sólo coinciden en la GPU en el cambio de turno,
+mientras la cola del saliente se vacía y se encolan los primeros \emph{kernels}
+del entrante. Las cuatro políticas de época de UnifiedNN~\cite{unifiednn}, que
+emiten todo al \emph{default stream}, no admiten ni siquiera ese solapamiento. Esta extensión se complementa con la pérdida
 fusionada: al reducir a una única llamada el paso de pérdida de cada
 \emph{bucket}, la pérdida fusionada disminuye la cantidad de lanzamientos que
 cada \emph{stream} debe encolar. Esto es relevante porque un único hilo del
@@ -918,7 +920,8 @@ anfitrión realiza todos los lanzamientos, y ese hilo limita el solapamiento
   \caption{Solapamiento \emph{inter-bucket} mediante \emph{ambient streams}, esquemático: el
     \emph{paper} serializa todos los \emph{kernels} en el default \emph{stream}; esta
     implementación asigna un \emph{stream} propio a cada \emph{bucket}, que el planificador
-    de la GPU \emph{puede} solapar. El dibujo muestra la condición favorable; cuánto
+    de la GPU \emph{puede} solapar. El dibujo muestra la condición favorable, que el
+    \emph{scheduler} por época limita a los cambios de turno entre \emph{buckets}; cuánto
     solapamiento se obtiene en la práctica, y sobre qué cargas, se mide en la
     Sección~\ref{sec:exp:ablation}.}
   \label{fig:diag-streams}
@@ -928,16 +931,16 @@ anfitrión realiza todos los lanzamientos, y ese hilo limita el solapamiento
 
 Se aplica
 \texttt{torch.compile}~\cite{ansel2024pytorch2} sobre el \emph{forward} de cada
-\emph{bucket}, lo que permite a TorchInductor emitir el grafo como un
-CUDA~Graph~\cite{nvidia_cuda_graphs} y pasar a modo \emph{graph replay} a
-partir del segundo paso; el mecanismo y su requisito de formas estáticas se
-describieron en la Sección~\ref{sec:prev:pytorch}.
+\emph{bucket}. El compilador genera con él también su \emph{backward}, y el modo
+\texttt{reduce-overhead} captura ambos como CUDA~Graphs~\cite{nvidia_cuda_graphs}
+que se reproducen a partir del segundo paso; la pérdida y el paso del optimizador
+quedan fuera de la captura. El mecanismo y su requisito de formas estáticas se describieron en la Sección~\ref{sec:prev:pytorch}.
 
 La compilación se aplica por \emph{bucket} y no al grupo completo porque el \emph{bucket} es
 el mayor conjunto que comparte flujo de datos: entre \emph{buckets} no hay tensores
 en común que el compilador pueda fusionar, de modo que un grafo por grupo
-contendría exactamente los mismos \emph{kernels} con más formas que trazar. La
-comparación con las demás estrategias, en cambio, sí es relevante: bajo MPS y
+contendría exactamente los mismos \emph{kernels} con más formas que trazar. Frente a las demás estrategias, en cambio, compilar por \emph{bucket} sí marca
+una diferencia: bajo MPS y
 Ray los procesos comienzan a la vez y compilan en paralelo, de modo que ninguno
 aprovecha lo que compilaron los demás; en el Modelo Unificado se compila una
 sola vez y el grafo cubre los $K$ sub-modelos del \emph{bucket}.
@@ -950,9 +953,8 @@ mutuamente excluyentes}: cuando compila, la estrategia no crea un \emph{stream}
 por \emph{bucket} y emite todo al \emph{ambient stream} del contexto. La exclusión es una restricción del \emph{stack} de software: la
 captura exige que todo el trabajo del paso quede en el grafo
 de dependencias del \emph{stream} que captura, y los \emph{kernels} emitidos en
-un \emph{stream} por \emph{bucket} quedan fuera. PyTorch no los desactiva por su
-cuenta, sino que la captura falla, de modo que omitirlos es lo que
-permite compilar. Por lo tanto, toda corrida compilada del Modelo Unificado se
+un \emph{stream} por \emph{bucket} quedan fuera. PyTorch no desactiva esos \emph{streams} por su cuenta: si existen, la captura
+falla, de modo que omitirlos es lo que permite compilar. Por lo tanto, toda corrida compilada del Modelo Unificado se
 ejecutó sin \emph{streams}.
 
 Compilar no significa lo mismo en las cuatro estrategias, y la diferencia
@@ -970,7 +972,7 @@ estrategias.
 
 Sin esta
 extensión, la pérdida del \emph{bucket}, que es la suma de las $K$ individuales, cada
-una pesada por su máscara de época $m_i$, se obtiene con $K$ llamadas
+una ponderada por su máscara de época $m_i$, se obtiene con $K$ llamadas
 independientes que se suman; con ella, en un único \emph{kernel} sobre el tensor
 apilado. La diferencia es únicamente cómo se computa esa suma: la extensión no
 cambia el resultado ni interviene en la forma de los tensores, y la máscara se
@@ -1043,7 +1045,8 @@ al usuario que la envía.
 \renewcommand{\arraystretch}{1.2}
 \centering
 \small
-\caption{UnifiedNN original~\cite{unifiednn} frente al Modelo Unificado.}
+\caption{UnifiedNN original~\cite{unifiednn} frente al Modelo Unificado. Con
+$(\star)$, las dos limitaciones de esta implementación respecto del original.}
 \label{tab:design-vs-paper}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} p{2.7cm} p{6.0cm} p{6.0cm} @{}}
 \toprule
@@ -1059,7 +1062,7 @@ Escenario objetivo
 \addlinespace
 \emph{Forward} multi-modelo
   & $K$ forwards independientes en serie (sin vectorización)
-  & \emph{Forward} batched via \texttt{vmap} + \texttt{functional\_call}
+  & \emph{Forward} vectorizado vía \texttt{vmap} + \texttt{functional\_call}
     para $K{>}1$; sin \texttt{vmap} para $K{=}1$ \\
 \addlinespace
 Función de pérdida
@@ -1074,8 +1077,8 @@ Concurrencia en el dispositivo
     excluyentes \\
 \addlinespace
 Opciones de \emph{scheduler} $(\star)$
-  & FCFS, Prioridad, Shortest \emph{Job} First y Round Robin.
-    El \emph{paper} reconoce que Round Robin perjudica a los modelos pequeños ante
+  & FCFS, Prioridad, Shortest \emph{Job} First y \emph{round-robin}.
+    El \emph{paper} reconoce que \emph{round-robin} perjudica a los modelos pequeños ante
     duraciones dispares~\cite{unifiednn}
   & Sólo Round Robin \\
 \addlinespace
@@ -1083,7 +1086,7 @@ Sub-modelos terminados $(\star)$
   & Al terminar un sub-modelo, se copia el \emph{modelo híbrido completo}
     a CPU; el Model Separator extrae los pesos de ese sub-modelo y libera
     su porción de VRAM
-  & La máscara $m_i{=}0$ anula la contribución al \emph{loss} y congela los
+  & La máscara $m_i{=}0$ anula la contribución a la pérdida y congela los
     pesos (lr\,=\,0), pero los parámetros permanecen en VRAM
     hasta que el grupo completo finaliza \\
 \bottomrule
@@ -1105,13 +1108,13 @@ Sección~\ref{sec:exp:design}.
 % -----------------------------------------------------------------------
 
 Las dos piezas que siguen pertenecen al \emph{framework} y no a una estrategia en
-particular: todas las estrategias pasan por ellas, el estimador de la concurrencia
-admisible y la recolección de métricas.
+particular: el estimador de la concurrencia admisible, por el que pasan las tres
+estrategias concurrentes, y la recolección de métricas, por la que pasan todas.
 
 \subsection{Estimación de la concurrencia admisible}
 \label{sec:method:estimator}
 
-Un componente transversal al \emph{framework} es el estimador de concurrencia, que
+El estimador de concurrencia
 determina cuántos trabajos pueden ejecutarse simultáneamente sin que el sistema
 colapse por exceso de demanda de VRAM o de núcleos de CPU. El estimador modela tres restricciones independientes:
 
@@ -1169,7 +1172,7 @@ siempre el Modelo Unificado, que declara una sola unidad.
 El perfil de VRAM de cada combinación modelo-dataset se mide entrenándola con
 el \emph{batch size} máximo y registrando el pico que reporta NVML, y de ello se
 sigue el alcance del mecanismo: la garantía de que el grupo entra en el
-dispositivo existe sólo donde existe el perfil. Ante una combinación sin medir
+dispositivo existe sólo donde existe el perfil. Ante una combinación sin medir,
 la herramienta advierte y no estima, y quedan dos salidas: medirlo, o fijar a
 mano el límite de trabajos simultáneos. Todos los experimentos de esta tesina corren
 con perfil medido. La restricción de RAM, en cambio, tiene una parte supuesta:
@@ -1205,10 +1208,12 @@ concurrencia efectivamente alcanzado, es decir, cuántos trabajos corrieron en
 simultáneo y con cuántos \emph{workers} de \emph{DataLoader} cada uno. Utilización y memoria sólo son interpretables a
 este nivel: NVML mide el dispositivo entero, no el proceso, de modo que las
 cifras por trabajo de esas dos coinciden con las del grupo bajo cualquier
-estrategia concurrente y no informan sobre el trabajo. Las de tiempo, muestras y
-energía por trabajo sí son propias bajo la ejecución secuencial, donde el
-grupo es un trabajo por vez, y bajo MPS y Ray, donde cada trabajo tiene su
-propio proceso y su propio reloj, mientras que bajo el Modelo Unificado los
+estrategia concurrente y no informan sobre el trabajo. Las de tiempo y muestras por trabajo sí son propias bajo la ejecución secuencial,
+donde el grupo es un trabajo por vez, y bajo MPS y Ray, donde cada trabajo tiene
+su propio proceso y su propio reloj. La energía por trabajo, en cambio, sólo es
+propia bajo la ejecución secuencial: bajo MPS y Ray sale de la misma lectura de
+dispositivo e incluye la de los trabajos que corren a la vez. Bajo el Modelo
+Unificado, además, los
 sub-modelos avanzan en un mismo paso y el reparto entre ellos es una
 convención, no una medición.
 \end{enumerate}

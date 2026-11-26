@@ -2,8 +2,7 @@ Para alcanzar estos objetivos, se diseñó un banco de pruebas de quince
 experimentos comparables que abarca tres tipos de carga habituales (ensambles,
 validación cruzada y optimización de hiperparámetros) y contempla modelos de
 tres rangos de tamaño. Además, se incorporaron dos cargas multi-modelo, tomadas
-del trabajo de referencia, para realizar el estudio de ablación
-(Sección~\ref{sec:exp:setup}). Se comparan bajo condiciones controladas tres
+del trabajo de referencia, para realizar el estudio de ablación (Sección~\ref{sec:exp:design}). Se comparan bajo condiciones controladas tres
 estrategias de ejecución concurrente, contra la ejecución secuencial como
 \emph{baseline}: el servicio multiproceso de NVIDIA (MPS), la orquestación de
 procesos concurrentes mediante Ray y una implementación propia del enfoque de
@@ -26,8 +25,8 @@ Las contribuciones principales de esta tesina son:
     CUDA, evaluada contra un \emph{baseline} secuencial sobre las mismas cargas,
     el mismo hardware y el mismo esquema de métricas. Hasta donde sabemos, es la
     primera comparación de este tipo. Abarca el tiempo de ejecución, el consumo
-    energético, la memoria utilizada y la utilización de la GPU, y verifica
-    además que ninguna estrategia degrade de forma medible lo que el modelo
+    energético, la memoria utilizada y la utilización de la GPU, y comprueba
+    además si alguna estrategia degrada de forma medible lo que el modelo
     aprende. Por último, se
     analiza el efecto de la compilación en las distintas estrategias de
     concurrencia, una dimensión que, hasta donde alcanza nuestra revisión, no ha

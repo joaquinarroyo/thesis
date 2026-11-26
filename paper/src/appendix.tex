@@ -19,8 +19,8 @@ queda asegurado.
 \section{Notación}
 % -----------------------------------------------------------------------
 
-Un \emph{bucket} agrupa $K$ trabajos que comparten arquitectura, \emph{dataset},
-tamaño de \emph{minibatch}, tarea y familia de optimizador. Como comparten
+Un \emph{bucket} agrupa $K$ trabajos que comparten arquitectura, \emph{dataset}, tamaño de \emph{minibatch}, tarea,
+precisión y familia de optimizador. Como comparten
 arquitectura, sus parámetros pertenecen al mismo espacio: $\theta_i \in
 \mathbb{R}^d$ para $i = 1,\dots,K$. La ruta vectorizada los apila en
 $P \in \mathbb{R}^{K \times d}$ con $P[i] = \theta_i$.\footnote{En la
@@ -142,7 +142,7 @@ que permite fijar $\eta_i = 0$ sobre un sub-modelo terminado
 \section{Suma frente a promedio}
 % -----------------------------------------------------------------------
 
-La ecuación \eqref{eq:apx:fused} suma las pérdidas en lugar de promediarlas.
+La Ecuación~\ref{eq:apx:fused} suma las pérdidas en lugar de promediarlas.
 Promediar dividiría por $K$ el gradiente de cada sub-modelo, y la proposición
 siguiente muestra qué cambia eso en cada optimizador.
 
@@ -193,7 +193,8 @@ $K$ pérdidas no amplifica ningún gradiente por bloque.
 \end{remark}
 
 La serie no registró cuántos pasos omitió el escalador, de modo que es el único
-caso en que lo que falta es una observación y no una prueba. El patrón detrás de los tres puntos es uno solo: la invariancia bajo escalado
+caso en que lo que falta es una observación y no una prueba. El patrón detrás de los tres puntos de la Proposición~\ref{prop:apx:sumavg}
+es uno solo: la invariancia bajo escalado
 del gradiente sobrevive exactamente mientras todos los términos del paso sean
 proporcionales al gradiente, o bien no dependan de él en absoluto. Es la regla
 que determina cuáles de las configuraciones que explora el banco de pruebas
@@ -203,7 +204,7 @@ quedan cubiertas.
 \section{Alineación entre predicciones y etiquetas}
 % -----------------------------------------------------------------------
 
-Que la pérdida fusionada calcule \eqref{eq:apx:fused} es cierto por definición
+Que la pérdida fusionada calcule la Ecuación~\ref{eq:apx:fused} es cierto por definición
 de la reducción sobre el eje de \emph{batch}. Lo que sí merece verificación es que el
 reordenamiento de tensores empareje cada predicción con su etiqueta, porque es
 el punto donde una diferencia mínima produce un entrenamiento silenciosamente
@@ -261,7 +262,7 @@ su gradiente es nulo, con tasa de aprendizaje $\eta$. Entonces:
   \item \textbf{AdamW}: además, el decaimiento desacoplado contrae la norma
         como $(1-\eta\lambda)^k$, término independiente del gradiente.
 \end{enumerate}
-Fijar $\eta_i = 0$, en cambio, congela exactamente en las cuatro familias,
+Fi\kern0pt jar $\eta_i = 0$, en cambio, congela exactamente en las cuatro familias,
 porque $\eta$ aparece como factor en todos los términos anteriores.
 \end{proposition}
 
@@ -333,12 +334,14 @@ cada sub-modelo por separado y no la del comité agregado.
 \end{remark}
 
 \begin{proposition}[Muestras consumidas por época]\label{prop:apx:drop}
-Cuando el paso apila un \emph{minibatch} por sub-modelo, que es la ruta que usan los
-\emph{buckets} cuyos miembros no comparten partición, los $K$ lotes deben
-tener el mismo tamaño, porque el apilado sobre el eje de modelo exige forma
-común; y las particiones de $k$-fold difieren entre sí en una muestra, de modo
-que sin descarte las colas de los $K$ \emph{loaders} no coinciden.
-Descartando el último lote incompleto, cada época consume
+Fuera de la ruta de un único \emph{bucket} con \emph{loader} compartido, el
+\emph{loader} descarta el último lote incompleto. Lo exige el paso que apila un
+\emph{minibatch} por sub-modelo, que usan los \emph{buckets} cuyos miembros no
+comparten partición: los $K$ lotes deben tener el mismo tamaño, porque el apilado
+sobre el eje de modelo exige forma común, y las particiones de $k$-fold difieren
+entre sí en una muestra. Con varios \emph{buckets} se aplica también, por las
+formas estáticas que piden la pérdida vectorizada y la captura. Descartando el
+último lote incompleto, cada época consume
 $\lfloor N/B \rfloor B$ muestras en lugar de $N$, y el déficit relativo está
 acotado por
 \begin{equation}

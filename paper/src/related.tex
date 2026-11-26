@@ -48,7 +48,7 @@ memoria. Observa que el consumo de los trabajos concurrentes sigue un patrón
 temporal predecible durante el entrenamiento, y aprovecha esa información para
 ejecutar más trabajos de los que cabrían con una asignación fija.
 
-Salus y Zico operan \emph{dentro} de la pila de software: gestionan ellos mismos
+Salus y Zico operan \emph{dentro} del \emph{framework}: gestionan ellos mismos
 la memoria y el despacho del cómputo. Esto les permite interrumpir un
 entrenamiento en el límite de una iteración y reasignar memoria entre trabajos
 según su fase. MPS y Ray, en cambio, operan por fuera del \emph{framework}, uno en el
