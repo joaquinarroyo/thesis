@@ -34,11 +34,12 @@ Las contribuciones principales de esta tesina son:
     sido abordada en trabajos previos.
 
     \item \textbf{Una implementación propia del enfoque de UnifiedNN}, el Modelo
-    Unificado, que participa como tercera estrategia en la comparación de la
-    contribución~\ref{contrib:comparacion} y extiende el enfoque a las cargas
-    homogéneas que el trabajo original no contempla. Se mide además sobre los dos
+    Unificado, que reproduce su mecanismo central (los $K$ entrenamientos en un
+    único proceso y un único contexto CUDA) y le agrega extensiones propias, con
+    las que el enfoque se extiende a las cargas homogéneas que el trabajo original
+    no contempla. Participa como tercera estrategia en la comparación de la
+    contribución~\ref{contrib:comparacion}, se mide además sobre los dos
     escenarios de evaluación del trabajo original, sin pretender reproducir sus
-    cifras, que fueron obtenidas sobre otro acelerador, y se acompaña de un
-    estudio de ablación que cuantifica el aporte de cada extensión sobre el
-    diseño original.
+    cifras, y se acompaña de un estudio de ablación que cuantifica el aporte de
+    cada extensión.
 \end{enumerate}

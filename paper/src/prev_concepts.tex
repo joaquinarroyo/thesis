@@ -309,20 +309,20 @@ contrapartida, el grafo debe ser estático. Es la misma condición de formas fij
 que evita recompilar, a la que se suma la de repetir la misma secuencia de
 operaciones en todos los \emph{minibatches}.
 
-\texttt{torch.compile} admite varios modos de compilación, que
+La función \texttt{torch.compile} admite varios modos de compilación, que
 determinan el alcance de la optimización; esta tesina usa dos. El modo por
 defecto genera los \emph{kernels} y los sigue despachando uno por uno desde la
 CPU. El modo \texttt{reduce-overhead} agrega la captura en un CUDA Graph, de
-modo que el paso completo se reproduce con una sola llamada. La captura no es
-automática: debe solicitarse con este modo, y sólo funciona si el paso cumple
-la condición de grafo estático. En los dos modos la compilación ocurre en
-tiempo de ejecución. El modo determina qué se
-hace con el grafo una vez trazado, pero no el momento en que se traza. El modo
-\texttt{reduce-overhead} reduce el costo de lanzamiento, pero conserva la memoria
-de trabajo entre pasos para reproducir el grafo, por lo que puede aumentar el
-consumo de memoria~\cite{pytorch_compile}.
+modo que el paso completo se reproduce con una sola llamada: así reduce el costo
+de lanzamiento, pero conserva la memoria de trabajo entre pasos para reproducir
+el grafo, por lo que puede aumentar el consumo de
+memoria~\cite{pytorch_compile}. La captura no es automática: debe solicitarse
+con este modo, y sólo funciona si el paso cumple la condición de grafo
+estático. En los dos modos la compilación ocurre en tiempo de ejecución: el modo
+determina qué se hace con el grafo una vez trazado, pero no el momento en que
+se traza.
 
-\texttt{torch.func.vmap}~\cite{pytorch_vmap} vectoriza una función sobre un
+La transformación \texttt{torch.func.vmap}~\cite{pytorch_vmap} vectoriza una función sobre un
 \emph{batch} de entradas, y \texttt{torch.func.\allowbreak functional\_call}
 convierte un \texttt{nn.Module} con estado en una función pura que recibe sus
 parámetros como argumento. Un módulo guarda dos clases de estado: los
@@ -805,8 +805,8 @@ Berkeley. Se organiza en dos capas: un motor que distribuye unidades de
 trabajo entre procesos según los recursos que declara cada unidad, y un
 conjunto de bibliotecas construidas sobre ese motor, entre ellas Ray Tune, la
 que utiliza esta tesina. Esta sección describe primero las primitivas del motor
-y después Ray Tune. El motor ofrece dos primitivas de cómputo, las tareas y los
-actores. Registra las dependencias entre ellas en un grafo y asigna los
+y después Ray Tune. El motor ofrece dos primitivas de cómputo, las \emph{tareas} y los
+\emph{actores}. Registra las dependencias entre ellas en un grafo y asigna los
 recursos en tiempo de ejecución, de modo que no es necesario planificar la
 ejecución de antemano.
 
@@ -871,9 +871,9 @@ La alternativa es alojar los $K$ entrenamientos dentro de un único proceso, un
 \emph{fusión de modelos}. Al alojar los $K$ entrenamientos en un mismo
 proceso, la fusión elimina la replicación por proceso descrita en el párrafo
 anterior y habilita optimizaciones que operan sobre los $K$ modelos a la vez.
-Esta sección describe dos de esas optimizaciones, la fusión horizontal y la
-pérdida fusionada, que requieren que los modelos compartan arquitectura, y
-cierra con las limitaciones del enfoque.
+Esta sección describe las dos que dependen de que los modelos compartan
+arquitectura, la fusión horizontal y la pérdida fusionada, y cierra con las
+limitaciones del enfoque.
 
 % Los dos caminos de la fusión en un solo dibujo: es una disyuntiva ---o las
 % formas coinciden o no--- y separarlos en dos figuras obliga a sostener la
@@ -960,7 +960,7 @@ neuronales (convolución, normalización, \emph{pooling}) afinadas para cada
 arquitectura de GPU. XLA es el compilador de álgebra lineal de TensorFlow y JAX,
 que fusiona operaciones del grafo en \emph{kernels} propios.} ya optimizan.
 Para usar HFTA, el modelo debe escribirse con las capas fusionadas de esa
-biblioteca. \texttt{vmap} (Sección~\ref{sec:prev:pytorch}) es otra
+biblioteca. La transformación \texttt{vmap} (Sección~\ref{sec:prev:pytorch}) es otra
 implementación de la fusión horizontal: aplica las reglas de \emph{batching}
 que PyTorch incorpora sobre módulos sin modificar, y es la que utiliza el Modelo
 Unificado. En los dos casos rige la misma restricción: los $K$
@@ -968,7 +968,7 @@ modelos deben compartir estructura.
 
 La vectorización deja $K$ salidas apiladas en un
 mismo tensor, y con ellas se puede calcular una \emph{pérdida fusionada}: en
-lugar de $K$ invocaciones a la función de pérdida y $K$ \emph{backward}, una
+lugar de $K$ invocaciones a la función de pérdida y $K$ \emph{backwards}, una
 sola invocación sobre la dimensión de modelo. Si $\ell$ es la función de pérdida,
 $\hat{y}_i$ la salida del sub-modelo $i$ e $y_i$ sus etiquetas, la pérdida
 fusionada es
@@ -1048,8 +1048,7 @@ implementación: HFTA exige reescribir el modelo con sus capas fusionadas,
 mientras que una fusión basada en \texttt{vmap}, como la del Modelo Unificado,
 deja el modelo sin cambios y sólo adapta la forma de lanzar el entrenamiento.
 Segundo, pierde el aislamiento de fallos: como todos los entrenamientos
-comparten un único proceso, un error en uno de ellos, incluida la falta de
-memoria, interrumpe a todos.
+comparten un único proceso, un error en uno de ellos interrumpe a todos.
 
 % -----------------------------------------------------------------------
 \section{Medición de energía}

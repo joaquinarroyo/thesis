@@ -20,9 +20,7 @@ además dos cargas heterogéneas de referencia en una GPU L4. Las métricas rele
 el tiempo total de ejecución, el \emph{throughput} agregado, la energía consumida, la memoria
 pico en VRAM, la utilización de GPU y, para cada entrenamiento, la métrica de calidad y
 la pérdida. Estas dos últimas se registraron con el fin de verificar que la concurrencia
-no degrada de forma medible lo que el modelo aprende. Las demás magnitudes que se
-reportan, como el \emph{speedup} o la eficiencia energética, se derivan de las
-anteriores.
+no degrada de forma medible lo que el modelo aprende.
 
 Los resultados muestran que ninguna estrategia es superior en todas las métricas, y que
 el resultado central es un compromiso entre tiempo, energía y memoria. MPS y Ray
@@ -54,10 +52,10 @@ La compilación del modelo interactúa con la estrategia de concurrencia: modifi
 orden entre las estrategias y sólo reduce el tiempo cuando el entrenamiento supera una
 duración mínima, mucho menor en el Modelo Unificado. Por último, un estudio de ablación de los
 componentes del Modelo Unificado muestra que la compilación es la extensión de mayor
-beneficio, aunque su efecto depende de la duración: acelera las corridas largas, también
-en las cargas heterogéneas, y penaliza las más cortas. El aporte de la
-vectorización con \texttt{vmap} fue mayor en los grupos con más sub-modelos, y en
-los grupos con menos sub-modelos llegó a aumentar el tiempo; los \emph{streams} CUDA mejoran el tiempo y la energía en una de las dos
+beneficio, aunque su efecto depende de la duración: acelera las corridas largas y
+penaliza las más cortas. El aporte de la
+vectorización con \texttt{vmap} fue mayor en los grupos más numerosos, y en
+los más pequeños llegó a aumentar el tiempo; los \emph{streams} CUDA mejoran el tiempo y la energía en una de las dos
 cargas heterogéneas, y la pérdida fusionada no tiene un efecto medible.
 
 \medskip

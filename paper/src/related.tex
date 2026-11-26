@@ -38,7 +38,7 @@ son las otras dos estrategias que evalúa esta tesina.
 En un nivel superior, otra familia de sistemas decide \emph{cuándo} y \emph{con
 cuánta memoria} se ejecuta cada entrenamiento. Ray~\cite{ray, raytune}
 pertenece a ella: distribuye los trabajos entre procesos según los recursos que
-cada uno declara, sin modificaciones al código de usuario, y es la segunda
+cada uno declara, a cambio de adaptar el código de entrenamiento a su API, y es la segunda
 estrategia que evalúa esta tesina. Salus~\cite{salus} introduce dos primitivas
 de compartición fina: conmutar entre trabajos en el límite de una iteración y
 gestionar un depósito de memoria común entre los trabajos activos. Parte de una
