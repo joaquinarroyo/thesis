@@ -17,7 +17,7 @@ _TABLE: dict[str, str] = {
     "size_large": r"Modelos grandes",
     # A multi-model experiment names its shape: it has no single
     # model or dataset, so these fill the three identity columns.
-    "multi_model": "Multi-modelo",
+    "multi_model": "Heterogéneo",
     "multi_dataset": "varios",
     # Column headers
     "col_exp": "Exp.",
@@ -131,13 +131,7 @@ _TABLE: dict[str, str] = {
     r" corchetes, el rango m\'{i}nimo--m\'{a}ximo sobre los experimentos."
     r" \emph{Spd}, energ\'{i}a y VRAM son relativas al \emph{baseline}"
     r" secuencial \textbf{sin} compilar de cada experimento."
-    r"\quad La mediana, y no la media geom\'{e}trica con que se resume el"
-    r" \emph{speedup} agregado, porque la distribuci\'{o}n del Modelo"
-    r" Unificado es fuertemente asim\'{e}trica y la geom\'{e}trica la resume"
-    r" peor.\quad Ray aparece dos veces: bajo FIFO, la \'{u}nica fila"
-    r" comparable a igual trabajo, y bajo el planificador m\'{a}s r\'{a}pido"
-    r" sin compilar de cada experimento, el mismo en las dos filas, que poda"
-    r" y por lo tanto no lo es.\quad $\Delta$acc cubre los trece"
+    r"\quad $\Delta$acc cubre los trece"
     r" experimentos con \emph{accuracy}: E05 y E06 se miden con $R^2$.",
 }
 

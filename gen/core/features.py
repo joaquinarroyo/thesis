@@ -646,8 +646,8 @@ _FAMILY_MARGIN = 0.095
 # its definition — indexing this dict directly meant a KeyError the moment
 # somebody swept an experiment of their own.
 SWEPT_EXP_DESC: dict[str, str] = {
-    "E16": r"Multi-modelo, CV\,(K=3)",
-    "E17": r"Multi-modelo, NLP+CV\,(K=3)",
+    "E16": r"Heterogéneo, CV\,(K=3)",
+    "E17": r"Heterogéneo, NLP+CV\,(K=3)",
     "E15": r"HPO, lote variable\,(K=9)",
     "E12": r"HPO, lote variable\,(K=6)",
     "E06": r"Ensamble\,(K=15)",

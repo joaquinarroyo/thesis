@@ -748,7 +748,7 @@ def _profile_figure(
                 np.concatenate([share, share[-1:]]),
                 where="post",
                 color=EXECUTOR_COLORS.get(exc, "#999999"),
-                lw=2.6,
+                lw=1.8,
                 solid_joinstyle="round",
             )
         ax.axvline(1.0, color="#d8d8d8", lw=1, zorder=1)
@@ -768,7 +768,7 @@ def _profile_figure(
                 [0],
                 [0],
                 color=EXECUTOR_COLORS.get(e, "#999"),
-                lw=2.6,
+                lw=1.8,
                 label=EXECUTOR_LABELS.get(e, e),
             )
             for e in df["executor"].unique()
