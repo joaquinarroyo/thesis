@@ -16,16 +16,16 @@ hiperparámetros), con el mismo hardware y el mismo esquema de métricas. Hasta 
     además si alguna estrategia degrada de forma medible lo que el modelo
     aprende. Por último, se
     analiza el efecto de la compilación en las distintas estrategias de
-    concurrencia, una dimensión que, hasta donde alcanza nuestra revisión, no ha
-    sido abordada en trabajos previos.
+    concurrencia, que trabajos previos estudiaron sólo para estrategias
+    aisladas~\cite{deeppool, hydro}.
 
     \item \textbf{Una implementación propia del enfoque de UnifiedNN}, cuyo código
     sus autores no publicaron, a la que llamamos \emph{Modelo Unificado}.
     Reproduce su mecanismo central (los $K$ entrenamientos en un
-    único proceso y un único contexto CUDA) y le agrega extensiones propias, con
+    único proceso y un único contexto CUDA) y le agrega extensiones propias, entre ellas la fusión de los
+    sub-modelos con la vectorización de PyTorch, que no exige reescribirlos, con
     las que el enfoque se extiende a las cargas homogéneas que el trabajo original
-    no contempla. Participa como tercera estrategia en la comparación de la
-    contribución~\ref{contrib:comparacion}, se mide además sobre las dos cargas heterogéneas del trabajo original, sin pretender reproducir sus
-    cifras, y se acompaña de un estudio de ablación que cuantifica el aporte de
-    cada extensión.
+    no contempla. Participa como tercera estrategia en la comparación anterior y se
+    acompaña de un estudio de ablación que cuantifica el aporte de cada
+    extensión, también sobre las dos cargas heterogéneas del trabajo original.
 \end{enumerate}

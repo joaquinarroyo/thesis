@@ -952,8 +952,7 @@ estáticas. La asignación de un \emph{stream} por \emph{bucket}
 (extensión \emph{streams}) es incompatible con estas garantías de ordenamiento,
 razón por la que esta implementación trata \textbf{\emph{streams} y \emph{compile} como
 mutuamente excluyentes}: cuando compila, la estrategia no crea un \emph{stream}
-por \emph{bucket} y emite todo al \emph{default stream}. La exclusión es una
-restricción de la pila de software: la
+por \emph{bucket} y emite todo al \emph{default stream}. La exclusión es una restricción de PyTorch: la
 captura exige que todo el trabajo del paso quede en el grafo
 de dependencias del \emph{stream} que captura, y los \emph{kernels} emitidos en
 un \emph{stream} por \emph{bucket} quedan fuera. PyTorch no desactiva esos \emph{streams} por su cuenta: si existen, la captura
@@ -1041,8 +1040,9 @@ ninguna de las dos, y la ablación mide su aporte sobre las cargas heterogéneas
 descritas por sus autores (Sección~\ref{sec:exp:ablation}). La compilación,
 además, tiene un costo inicial que sólo se recupera si reduce el costo de cada paso y el
 entrenamiento dura lo suficiente (Sección~\ref{sec:prev:pytorch}), de modo que aplicarla en ese
-escenario exigiría estimar la duración de cada solicitud, o dejar la decisión
-al usuario que la envía.
+escenario exigiría estimar la duración de cada solicitud, como hace
+Hydro~\cite{hydro}, que compila sólo los entrenamientos cuya duración se conoce
+de antemano, o dejar la decisión al usuario que la envía.
 
 \begin{table}[!t]
 \renewcommand{\arraystretch}{1.2}

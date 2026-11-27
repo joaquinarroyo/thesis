@@ -23,10 +23,8 @@ distintos. De allí proviene su capacidad masivamente paralela, adecuada para el
 típico es el producto matricial. Los datos sobre los que operan esos núcleos son
 \emph{tensores}: arreglos multidimensionales de números, de los que una matriz
 es el caso de dos dimensiones, y que son la unidad con la que un \emph{framework}
-de aprendizaje profundo representa tanto los parámetros de un modelo como los
-lotes de datos que lo atraviesan. En esta tesina ese \emph{framework} es
-PyTorch~\cite{paszke2019pytorch}, una biblioteca de Python para definir y
-entrenar redes neuronales, con diferenciación automática y aceleración en GPU.
+como PyTorch representa tanto los parámetros de un modelo como los lotes de datos
+que lo atraviesan.
 
 % El dibujo va antes del párrafo que lo discute: así LaTeX lo ubica arriba de la
 % página y el texto fluye debajo, en vez de empujarlo a una página propia.
@@ -121,7 +119,7 @@ entrenar redes neuronales, con diferenciación automática y aceleración en GPU
   \caption{Los dos planos del modelo de ejecución CUDA. A la izquierda, lo que define el
   programa: un \emph{kernel} se lanza sobre una \emph{grilla} de bloques, y cada
   bloque agrupa hilos, todos direccionables por un índice de hasta tres
-  dimensiones; la figura muestra dos. A la derecha, lo que lo
+  dimensiones; la figura muestra dos, por simplificación. A la derecha, lo que lo
   ejecuta: una GPU con varios \emph{Streaming Multiprocessors}, cada uno con
   varios \emph{warps} residentes de 32 hilos. Lo que une los dos planos es que
   cada bloque se asigna entero a un SM, y sus hilos se reparten allí en
@@ -142,11 +140,11 @@ los 1024 hilos. Además, es recomendable que sea múltiplo de 32 para evitar que
 último \emph{warp} contenga carriles inactivos.
 
 El \emph{host}, es decir, el programa que se ejecuta en la CPU, lanza
-\emph{kernels} en un \emph{stream}, una cola de operaciones que la GPU ejecuta
-en orden. Varias colas pueden ejecutarse de forma concurrente si los recursos del
-dispositivo lo permiten (Figura~\ref{fig:prev:streams}). El orden entre ellas lo
-determinan los eventos y no el orden en que el \emph{host} las alimentó: una
-cola espera a otra cuando se le indica esperar un evento registrado en ella. El
+\emph{kernels} en un \emph{stream}, una secuencia de operaciones que la GPU ejecuta
+en orden. Varios \emph{streams} pueden ejecutarse de forma concurrente si los
+recursos del dispositivo lo permiten (Figura~\ref{fig:prev:streams}). El orden
+entre ellos no lo determina el orden de emisión, sino los eventos: un
+\emph{stream} puede esperar a que se complete un evento registrado en otro. El
 solapamiento también está limitado por el lado del \emph{host}: un único hilo
 realiza los lanzamientos y los \emph{kernels} se envían a las colas de forma
 secuencial. PyTorch envía al \emph{ambient stream} del contexto actual toda
@@ -267,7 +265,9 @@ cuántos entrenamientos pueden ejecutarse a la vez.
 \label{sec:prev:pytorch}
 % -----------------------------------------------------------------------
 
-PyTorch, el \emph{framework} usado en esta tesina, opera por defecto en modo
+PyTorch~\cite{paszke2019pytorch}, el \emph{framework} usado en esta tesina, es una
+biblioteca de Python para definir y entrenar redes neuronales, con
+diferenciación automática y aceleración en GPU. Opera por defecto en modo
 \emph{eager}: cada operación se ejecuta apenas el programa la invoca. Este
 modo facilita el desarrollo, porque el programa es código Python convencional y
 se puede inspeccionar paso a paso, pero impide las optimizaciones que exigen

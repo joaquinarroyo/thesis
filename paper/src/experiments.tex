@@ -124,7 +124,8 @@ E15 & MobileNetV3-S    & CIFAR-100     & HPO      &  9 & 10 & Pequeño \\
     & XLM-RoBERTa        & SST-2      & &   &   5 & \\
     & VGG16+CBAM         & Imagenette & &   &  10 & \\
 \bottomrule
-\end{tabular*}}
+\end{tabular*}%
+}
 \usebox\tablabox
 
 \vspace{3pt}
@@ -165,7 +166,9 @@ dos configuraciones: sin \texttt{torch.compile} y con él. El resultado es un
 diseño factorial de $4 \times 2 \times 15$ celdas, cada una repetida tres veces.
 Ray agrega además sus otros tres planificadores en los cuatro experimentos de HPO,
 de modo que la serie principal suma 432 corridas: las 360 del diseño factorial y
-72 de los tres planificadores adicionales. Salvo donde se indica lo contrario, los cocientes del capítulo se
+72 de los tres planificadores adicionales. La serie de ablación
+(Sección~\ref{sec:exp:ablation}) suma otras 108: seis experimentos con seis
+configuraciones, repetidas tres veces. Salvo donde se indica lo contrario, los cocientes del capítulo se
 calculan contra la misma referencia, el \emph{baseline} secuencial sin compilar,
 al que el resto del capítulo llama simplemente \emph{baseline}, y el tiempo medido incluye el de la compilación. Por eso cada combinación de estrategia y compilación es una
 configuración comparable con cualquier otra: MPS con compilación, por ejemplo,
@@ -192,19 +195,14 @@ heterogéneas del trabajo original.
 Los dos se ejecutan en la GPU L4, la más próxima a la RTX 4090 del trabajo
 original que ofrece la plataforma (Sección~\ref{sec:exp:setup}). Además, por el
 tamaño de sus modelos, E17 no entraría con holgura en la T4, como muestra la
-Sección~\ref{sec:exp:ablation}. Como los autores de UnifiedNN no publicaron el
-código, ambos se ejecutan con la reimplementación propia, cuyas diferencias con
-el diseño original, en particular la omisión del \emph{Model Separator}, se
-discuten en la Sección~\ref{sec:method:unified}.
+Sección~\ref{sec:exp:ablation}.
 
 Las cinco dimensiones de comparación
 (tiempo, memoria, utilización, energía y calidad) se miden sobre los quince
 experimentos de la serie principal, todos en la T4. La única excepción es la
 ablación (Sección~\ref{sec:exp:ablation}), que forma una serie propia sobre la
 L4. Esa serie incluye E16 y E17 y repite cuatro experimentos de la serie
-principal (E01, E06, E12 y E15) sobre la misma instancia, con seis
-configuraciones repetidas tres veces: 108 corridas, que se suman a las 432 de la
-serie principal. Como el hardware es
+principal (E01, E06, E12 y E15) sobre la misma instancia. Como el hardware es
 otro, sus cifras no se comparan con las del resto del capítulo y se presentan en
 una sección aparte.
 
@@ -315,8 +313,10 @@ mismo proceso, que avanzan juntos dentro de cada \emph{bucket} y se turnan por
 \label{sec:exp:results}
 % -----------------------------------------------------------------------
 
-En infraestructura alquilada, el tiempo de uso es lo que se factura. El tiempo se
-analiza en dos partes. En ensamble y validación cruzada, las cuatro
+Reducir la duración importa en los dos tipos de infraestructura: en la
+alquilada, porque el uso se factura por hora, y en la propia, como una estación
+de trabajo o un entorno de docencia o investigación, porque libera antes el
+equipo y acorta el ciclo de experimentación. El análisis se divide en dos partes. En ensamble y validación cruzada, las cuatro
 estrategias ejecutan el mismo trabajo, y la comparación determina cuál lo
 completa antes. En búsqueda de hiperparámetros, en cambio, los planificadores de
 Ray pueden reducir el tiempo ejecutando menos trabajo. Por eso Ray aparece en
@@ -662,8 +662,10 @@ control capaz de interrumpir procesos, que es justamente lo que Ray aporta.
 % -----------------------------------------------------------------------
 
 La memoria determina si un grupo de trabajos puede ejecutarse en el acelerador,
-y por lo tanto qué GPU hace falta para ejecutarlo, y por eso se analiza por separado del tiempo: una estrategia que excede la memoria
-disponible no tiene \emph{speedup} que reportar. Lo que determina esa condición es
+y por lo tanto qué GPU hace falta: en infraestructura alquilada, la memoria fija
+el tipo de instancia y su precio por hora, y en la propia, el equipo que hay que
+adquirir. Se analiza por separado del tiempo porque una estrategia que excede la
+memoria disponible no tiene \emph{speedup} que reportar. Lo que determina esa condición es
 el máximo, de modo que esta sección reporta el pico de VRAM de cada corrida. La
 medición es muestreada y abarca el dispositivo completo
 (Sección~\ref{sec:method:metrics}), lo que la convierte en una cota
@@ -1259,14 +1261,15 @@ La poda puede costar calidad, porque descarta configuraciones antes de saber có
 terminan. Ese costo se mide comparando los planificadores de Ray entre sí, con
 FIFO, que no poda, en el lugar del \emph{baseline} y el mismo criterio de
 detección (Tabla~\ref{tab:pruning-cost}). Sin compilar, ASHA y HyperBand obtienen
-menos \emph{accuracy} que FIFO en E12 y E13, entre 3.1 y 6.9 puntos, pero la
-diferencia sólo se detecta en E13. En E14 y E15 no se distinguen de FIFO. Con
+menos \emph{accuracy} que FIFO en E12 y E13, entre 3.1 y 6.9 puntos sobre valores
+del 52 al 65\,\%, una pérdida considerable que sólo en E13 supera el criterio,
+porque la poda varía mucho entre corridas. En E14 y E15 no se distinguen de FIFO. Con
 compilación se detecta en E12, con 6.9 y 8.2 puntos, y en E14 sólo marca a
 HyperBand, con 0.7. La poda redujo entonces la calidad de la mejor configuración
 en las búsquedas con modelos mediano y grande (E12 y E13), y casi no la afectó
-con modelos pequeños (E14 y E15). Las búsquedas son además pequeñas, de seis a
-nueve configuraciones, de modo que estos resultados no se extienden a espacios
-más grandes, donde la poda tiene más configuraciones que descartar. La evidencia
+con modelos pequeños (E14 y E15). Las dos búsquedas en las que la poda redujo la calidad son también las de menos
+configuraciones, seis contra ocho y nueve, y las de menos épocas, cinco contra
+diez, de modo que el efecto no puede atribuirse a una sola de esas condiciones. La evidencia
 es acotada: la poda varía entre corridas de tres a cinco veces más que FIFO, y
 \emph{Median Stopping}, que no descartó ningún \emph{trial}, queda en el límite
 del criterio en E13 sin compilar y en E12 compilado, lo que muestra el ruido del
@@ -1788,9 +1791,10 @@ tres validaciones más largas. En esta serie son también las de más particione
   poda de sus planificadores y no por su mecanismo de concurrencia. A igual
   trabajo, sin poda, se repitió lo observado en los ensambles: MPS fue el más
   rápido con modelos medianos y grandes, y el Modelo Unificado compilado, con
-  modelos pequeños, donde llegó a superar incluso a la búsqueda con poda. La poda
-  puede reducir la calidad de la mejor configuración encontrada, como se observó
-  en las búsquedas con menos configuraciones.
+  modelos pequeños, donde llegó a superar incluso a la búsqueda con poda. La poda puede
+  reducir de forma considerable la calidad de la mejor configuración encontrada,
+  hasta 6.9 puntos de \emph{accuracy} en E13, como se observó en las búsquedas
+  con modelos mediano y grande.
 \end{itemize}
 
 Según el recurso que limita:
