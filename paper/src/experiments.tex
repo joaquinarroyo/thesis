@@ -662,9 +662,9 @@ control capaz de interrumpir procesos, que es justamente lo que Ray aporta.
 \label{sec:exp:vram}
 % -----------------------------------------------------------------------
 
-La memoria determina si un grupo de trabajos puede ejecutarse en el acelerador
-y, con ello, qué GPU hace falta: en la nube, una instancia de mayor precio; en
-equipo propio, una GPU de mayor costo. Se analiza por separado del tiempo porque una estrategia que excede la
+La memoria de la GPU fija si un grupo de trabajos entra en el acelerador, cuántos
+de ellos pueden ejecutarse a la vez y qué modelos y tamaños de lote se pueden
+entrenar, y una GPU con más memoria cuesta más. Se analiza por separado del tiempo porque una estrategia que excede la
 memoria disponible no tiene \emph{speedup} que reportar. Lo que determina esa condición es
 el máximo, de modo que esta sección reporta el pico de VRAM de cada corrida. La
 medición es muestreada y abarca el dispositivo completo
