@@ -167,8 +167,9 @@ diseño factorial de $4 \times 2 \times 15$ celdas, cada una repetida tres veces
 Ray agrega además sus otros tres planificadores en los cuatro experimentos de HPO,
 de modo que la serie principal suma 432 corridas: las 360 del diseño factorial y
 72 de los tres planificadores adicionales. La serie de ablación
-(Sección~\ref{sec:exp:ablation}) suma otras 108: seis experimentos con seis
-configuraciones, repetidas tres veces. Salvo donde se indica lo contrario, los cocientes del capítulo se
+(Sección~\ref{sec:exp:ablation}) suma otras 108, seis experimentos con seis
+configuraciones repetidas tres veces, por lo que las dos series suman 540
+corridas y unas 100 horas de ejecución medida. Salvo donde se indica lo contrario, los cocientes del capítulo se
 calculan contra la misma referencia, el \emph{baseline} secuencial sin compilar,
 al que el resto del capítulo llama simplemente \emph{baseline}, y el tiempo medido incluye el de la compilación. Por eso cada combinación de estrategia y compilación es una
 configuración comparable con cualquier otra: MPS con compilación, por ejemplo,
@@ -313,10 +314,10 @@ mismo proceso, que avanzan juntos dentro de cada \emph{bucket} y se turnan por
 \label{sec:exp:results}
 % -----------------------------------------------------------------------
 
-Reducir la duración importa en los dos tipos de infraestructura: en la
-alquilada, porque el uso se factura por hora, y en la propia, como una estación
-de trabajo o un entorno de docencia o investigación, porque libera antes el
-equipo y acorta el ciclo de experimentación. El análisis se divide en dos partes. En ensamble y validación cruzada, las cuatro
+Reducir el tiempo de ejecución importa en dos sentidos. En infraestructura
+alquilada, porque el uso se factura por hora; en infraestructura propia, como
+una estación de trabajo o un entorno de docencia o investigación, porque libera
+antes el equipo y permite avanzar más rápido con la experimentación. El análisis se divide en dos partes. En ensamble y validación cruzada, las cuatro
 estrategias ejecutan el mismo trabajo, y la comparación determina cuál lo
 completa antes. En búsqueda de hiperparámetros, en cambio, los planificadores de
 Ray pueden reducir el tiempo ejecutando menos trabajo. Por eso Ray aparece en
@@ -661,10 +662,9 @@ control capaz de interrumpir procesos, que es justamente lo que Ray aporta.
 \label{sec:exp:vram}
 % -----------------------------------------------------------------------
 
-La memoria determina si un grupo de trabajos puede ejecutarse en el acelerador,
-y por lo tanto qué GPU hace falta: en infraestructura alquilada, la memoria fija
-el tipo de instancia y su precio por hora, y en la propia, el equipo que hay que
-adquirir. Se analiza por separado del tiempo porque una estrategia que excede la
+La memoria determina si un grupo de trabajos puede ejecutarse en el acelerador
+y, con ello, qué GPU hace falta: en la nube, una instancia de mayor precio; en
+equipo propio, una GPU de mayor costo. Se analiza por separado del tiempo porque una estrategia que excede la
 memoria disponible no tiene \emph{speedup} que reportar. Lo que determina esa condición es
 el máximo, de modo que esta sección reporta el pico de VRAM de cada corrida. La
 medición es muestreada y abarca el dispositivo completo
@@ -970,9 +970,9 @@ pueden variar en sentidos distintos. La concurrencia puede acortar la corrida si
 aumentar la potencia, o puede aumentar la potencia y anular en consumo lo que
 ahorró en tiempo. La relevancia de esta dimensión depende de quién asume el costo del
 consumo. En infraestructura alquilada, el costo de la energía ya está
-incluido en el tiempo facturado. En infraestructura propia, como una estación
-de trabajo o un entorno de docencia o investigación, el consumo se costea en forma
-directa e influye en la elección.
+incluido en el tiempo facturado. En
+infraestructura propia, el consumo se costea en forma directa e influye en la
+elección.
 
 En las figuras de barras de esta sección, cada barra representa la
 \emph{eficiencia energética}, es decir las muestras procesadas por julio
@@ -1096,7 +1096,7 @@ muestras. Con FIFO, que entrena todas las configuraciones hasta el final,
 termina en el 82\,\% del tiempo, pero consume $\approx 17\,468$\,J, un 21\,\%
 más: hace el mismo trabajo más rápido, pero con más potencia.
 
-\begin{figure}[!htbp]
+\begin{figure}[!b]
     \centering
     \includegraphics[width=\textwidth]{workload/energy_efficiency_hpo.png}
     \caption{Eficiencia energética en los experimentos de HPO, relativa al
@@ -1123,7 +1123,7 @@ grafica la potencia media frente al tiempo. Como en el perfil de memoria
 compilado o sin compilar, de modo que el costo energético propio de compilar se
 cancela y la figura mide sólo el de la concurrencia.
 
-\begin{figure}[!b]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{tradeoff_power_time.png}
     \caption{Potencia media frente a tiempo, ambos relativos al \emph{baseline} de
@@ -1268,8 +1268,10 @@ compilación se detecta en E12, con 6.9 y 8.2 puntos, y en E14 sólo marca a
 HyperBand, con 0.7. La poda redujo entonces la calidad de la mejor configuración
 en las búsquedas con modelos mediano y grande (E12 y E13), y casi no la afectó
 con modelos pequeños (E14 y E15). Las dos búsquedas en las que la poda redujo la calidad son también las de menos
-configuraciones, seis contra ocho y nueve, y las de menos épocas, cinco contra
-diez, de modo que el efecto no puede atribuirse a una sola de esas condiciones. La evidencia
+configuraciones, seis contra ocho y nueve, y las de menos épocas, cinco contra diez. Con menos épocas, la poda
+decide con menos evidencia, y con menos configuraciones es menos probable que
+sobreviva otra tan buena como la descartada, de modo que el efecto no puede
+atribuirse a una sola de esas condiciones. La evidencia
 es acotada: la poda varía entre corridas de tres a cinco veces más que FIFO, y
 \emph{Median Stopping}, que no descartó ningún \emph{trial}, queda en el límite
 del criterio en E13 sin compilar y en E12 compilado, lo que muestra el ruido del
@@ -1793,8 +1795,8 @@ tres validaciones más largas. En esta serie son también las de más particione
   rápido con modelos medianos y grandes, y el Modelo Unificado compilado, con
   modelos pequeños, donde llegó a superar incluso a la búsqueda con poda. La poda puede
   reducir de forma considerable la calidad de la mejor configuración encontrada,
-  hasta 6.9 puntos de \emph{accuracy} en E13, como se observó en las búsquedas
-  con modelos mediano y grande.
+  hasta 6.9 puntos de \emph{accuracy} en E13, como se observó en E12 y
+  E13, las búsquedas con menos configuraciones y menos épocas.
 \end{itemize}
 
 Según el recurso que limita:
