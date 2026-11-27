@@ -8,10 +8,10 @@ En la capa más cercana al hardware, el \emph{driver} reparte la GPU entre
 procesos por turnos, y NVIDIA ofrece dos mecanismos que reemplazan ese turnado
 por compartición efectiva. Multi-Process Service (MPS)~\cite{nvidia_mps}
 permite que varios procesos ejecuten trabajo sobre el mismo dispositivo al mismo
-tiempo, sin modificar el código de usuario y sin el costo de alternar entre
-ellos. La caracterización de Gilman y Walls~\cite{gilman2021concurrency}
-describe ese costo como lo bastante alto para que el propio \emph{driver} evite
-incurrir en él. \emph{Multi-Instance GPU} (MIG), introducido con la arquitectura
+tiempo, sin modificar el código de usuario y sin el costo de alternar entre sus
+contextos, que según la caracterización de Gilman y
+Walls~\cite{gilman2021concurrency} es lo bastante alto como para que el propio
+\emph{driver} evite hacerlo con frecuencia. \emph{Multi-Instance GPU} (MIG), introducido con la arquitectura
 Ampere~\cite{nvidia_ampere}, divide en cambio la GPU en instancias aisladas con
 cómputo y memoria garantizados por hardware, y no está disponible en ninguna de
 las dos GPU de esta tesina. Dos trabajos recientes combinan ambos mecanismos.
@@ -94,12 +94,10 @@ disponibles para el mismo escenario: ejecutar varios entrenamientos a la vez
 sobre una GPU sin reescribir los modelos. Sin esa comparación no es posible
 saber qué parte de la mejora reportada se debe a la fusión y qué parte se
 obtendría ejecutando los mismos entrenamientos de forma concurrente. En segundo
-lugar, sus experimentos se limitan a cargas heterogéneas, en coherencia con el
-escenario propuesto en el trabajo. Quedan sin explorar los ensambles, la
+lugar, sus experimentos se limitan a cargas heterogéneas, en coherencia con el escenario para el que fue concebido,
+un proveedor en la nube que recibe modelos distintos de varios usuarios. Quedan sin explorar los ensambles, la
 validación cruzada y la optimización de hiperparámetros, que son igualmente
-comunes y donde la fusión tiene más margen, porque los modelos comparten
-arquitectura. En tercer lugar, su planificador no admite interrupciones. Por
-último, los autores no publicaron el código de su implementación, de modo que el
+comunes y donde la fusión tiene más margen, porque los modelos comparten arquitectura. Por último, los autores no publicaron el código de su implementación, de modo que el
 enfoque no puede verificarse ni reutilizarse sin reconstruirlo. Esta tesina
 reconstruye el método a partir de la descripción del artículo, lo compara con
 MPS y Ray en escenarios de cargas homogéneas y utiliza, para el estudio de
@@ -131,10 +129,10 @@ el consumo energético durante entrenamientos que utilizan el acelerador en
 exclusividad; ninguno analiza este consumo bajo concurrencia, que es el eje de
 esta tesina.
 
-Se identifica, por tanto, una doble brecha en la literatura. Por un lado,
-ninguno de los sistemas de compartición y planificación analizados reporta el
-consumo energético; por otro, los trabajos que sí lo optimizan consideran
-ejecuciones en las que el dispositivo se encuentra dedicado a una única tarea.
-Esta tesina aborda ambas limitaciones al adoptar la energía como métrica
-primaria, lo que permite comparar las distintas estrategias en condiciones de
-ejecución concurrente.
+Los trabajos revisados comparan mecanismos de una misma capa. Robroek
+\emph{et al.}~\cite{robroek2024collocation} comparan los del dispositivo, en
+tiempo y en energía, sobre un mismo entrenamiento, y HFTA~\cite{hfta} compara la
+fusión contra MPS, sólo en rendimiento. Ninguno contrasta estrategias de capas
+distintas (el dispositivo, la orquestación de procesos y la fusión en un único
+proceso) sobre las mismas cargas, ni estudia cómo interactúan con la compilación.
+Esta tesina aborda esa comparación, con la energía como métrica primaria.

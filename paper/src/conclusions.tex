@@ -54,8 +54,7 @@ por igual. Compilar tiene un costo inicial que sólo se recupera si el
 entrenamiento dura lo suficiente, y esa duración mínima es mucho menor en el
 Modelo Unificado. En MPS y en Ray cada proceso compila
 su propio modelo. El Modelo Unificado compila un grafo por \emph{bucket}, en un
-modo que además reduce el costo de cada paso, y el diseño no separa cuál de las
-dos diferencias explica que recupere antes ese costo.
+modo que además reduce el costo de cada paso.
 
 Las dos primeras observaciones son compatibles con un mismo criterio: las estrategias se ordenan
 según cuánto de su trabajo pueden compartir. La ejecución secuencial no comparte
@@ -70,7 +69,8 @@ criterio explica la ventaja en memoria del Modelo Unificado. En el escenario
 evaluado, con un grupo de trabajos fijado de antemano, esa memoria disponible no
 se utiliza. En cambio, en un escenario donde los trabajos llegan de forma
 continua, permitiría admitir trabajos que las demás estrategias deberían
-rechazar.
+rechazar, aunque esa capacidad es una proyección a partir de los picos medidos,
+que no considera la competencia por los recursos internos de la GPU.
 
 Las tres contribuciones enunciadas en el Capítulo~\ref{sec:introduction} se
 concretaron. La primera es un \emph{benchmark} reutilizable, con su estimador de
@@ -87,13 +87,13 @@ ejecución de cada \emph{bucket} en su propio \emph{stream} de CUDA y la
 compilación.
 
 Estos resultados deben interpretarse dentro de su contexto experimental. Cada
-configuración se repitió tres veces, por lo que las diferencias menores a unos
-pocos puntos porcentuales no pueden distinguirse de la variación entre
-repeticiones. Las relaciones entre experimentos son asociaciones, porque el diseño
-sólo aísla el tamaño del grupo.
-La capacidad de admitir más trabajos que se atribuye a la memoria
-libre del Modelo Unificado es una proyección a partir de los picos medidos, que
-no considera la competencia por los recursos internos de la GPU.
+configuración se repitió tres veces, y una diferencia se considera detectable
+sólo si supera dos veces el desvío combinado. Con ese criterio, casi todas las
+diferencias de tiempo frente a la ejecución secuencial resultan detectables,
+mientras que las de calidad quedan casi todas dentro de la variabilidad. Las
+comparaciones dentro de un mismo experimento descansan en ese criterio; las
+tendencias entre experimentos, en cambio, son asociaciones, porque el diseño sólo
+aísla el tamaño del grupo.
 
 Los experimentos se realizaron en una GPU dedicada, con un único usuario, y
 abarcan entrenamiento supervisado con conjuntos de datos de escala media y espacios de búsqueda acotados. En un entorno compartido,
@@ -106,7 +106,7 @@ corrección de la vectorización se verificó capa por capa sobre los cinco
 modelos evaluados, de modo que incorporar un modelo con otras capas con estado
 requiere repetir esa verificación. Por último, los resultados son aplicables a
 GPU de NVIDIA con soporte para MPS, y su validez en otras arquitecturas o con
-otros fabricantes requiere una evaluación adicional~\cite{nvidia_mps}.
+otros fabricantes requiere una evaluación adicional.
 
 % -----------------------------------------------------------------------
 

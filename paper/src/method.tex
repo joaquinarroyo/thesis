@@ -376,24 +376,10 @@ compartición, y no dos orquestadores (Sección~\ref{sec:exp:setup}).
 \label{sec:method:unified}
 % -----------------------------------------------------------------------
 
-La tercera estrategia concurrente reimplementa el enfoque propuesto por
-UnifiedNN~\cite{unifiednn} y lo extiende con optimizaciones adicionales. En
-lugar de lanzar un proceso o un actor por trabajo, combina los $K$ modelos del
-grupo, a los que en adelante llamamos \emph{sub-modelos}, en un único proceso y
-un único contexto CUDA. Esto reduce el costo de la ejecución concurrente por
-cuatro vías. Primero, el \emph{driver} no necesita alternar entre contextos,
-porque hay uno solo. Segundo, todos los sub-modelos reservan memoria de un mismo
-\emph{pool} de VRAM, en lugar de que cada proceso fragmente la suya. Tercero,
-cuando los trabajos tienen la misma arquitectura, el Modelo Unificado
-implementa la fusión horizontal (Sección~\ref{sec:prev:fusion}) con
-\texttt{vmap}: las $K$ operaciones equivalentes se despachan como una única
-operación sobre los $K$ sub-modelos, sin reescribirlos sobre una biblioteca de
-capas fusionadas como la de HFTA~\cite{hfta}. Cuarto, del lado del anfitrión,
-los sub-modelos que consumen los mismos datos comparten un único
-\emph{pipeline} de carga, en lugar de mantener uno cada uno.
-
-UnifiedNN~\cite{unifiednn} propone entrenar $K$ redes neuronales de forma
-concurrente en un solo proceso PyTorch, fusionando los sub-modelos en un único
+La tercera estrategia concurrente parte de UnifiedNN~\cite{unifiednn}, que
+propone entrenar $K$ redes neuronales de forma
+concurrente en un solo proceso PyTorch, fusionando los $K$ modelos, a los que en
+adelante llamamos \emph{sub-modelos}, en un único
 \emph{modelo híbrido} que comparte el contexto CUDA, el \emph{dataset} y el
 asignador de memoria de la GPU. El diseño responde al escenario para el que fue
 concebido: un proveedor de servicios en la nube que recibe solicitudes de
@@ -428,7 +414,22 @@ menciona el uso de \emph{streams} CUDA, por lo que los \emph{kernels} de todos
 los sub-modelos se emiten al \emph{default stream} y su ejecución no se solapa.
 Además, el \emph{Model Separator} recibe una copia del modelo híbrido completo
 cada vez que un sub-modelo termina su entrenamiento, con un \emph{overhead} que
-crece con $K$. El diseño base de esta implementación se apoya en los cuatro
+crece con $K$.
+
+El Modelo Unificado reimplementa ese enfoque y lo extiende con optimizaciones
+adicionales. En lugar de lanzar un proceso o un actor por trabajo, combina los $K$ sub-modelos del
+grupo en un único proceso y un único contexto CUDA. Esto reduce el costo de la ejecución concurrente por
+cuatro vías. Primero, el \emph{driver} no necesita alternar entre contextos,
+porque hay uno solo. Segundo, todos los sub-modelos reservan memoria de un mismo
+\emph{pool} de VRAM, en lugar de que cada proceso fragmente la suya. Tercero,
+cuando los trabajos tienen la misma arquitectura, el Modelo Unificado
+implementa la fusión horizontal (Sección~\ref{sec:prev:fusion}) con
+\texttt{vmap}: las $K$ operaciones equivalentes se despachan como una única
+operación sobre los $K$ sub-modelos, sin reescribirlos sobre una biblioteca de
+capas fusionadas como la de HFTA~\cite{hfta}. Cuarto, del lado del anfitrión,
+los sub-modelos que consumen los mismos datos comparten un único
+\emph{pipeline} de carga, en lugar de mantener uno cada uno.
+El diseño base se apoya en los cuatro
 mecanismos que se describen a continuación.
 
 \begin{figure}[!htbp]
@@ -499,9 +500,9 @@ mecanismos que se describen a continuación.
   como los ensambles, la validación cruzada y las búsquedas que no barren el
   tamaño de \emph{minibatch}, todos los trabajos forman un único \emph{bucket}. Barrer el
   tamaño de \emph{minibatch} los divide en un \emph{bucket} por valor aunque la
-  arquitectura sea la misma, porque cambia la forma de los tensores de entrada.
-  En cargas heterogéneas, cada par modelo-\emph{dataset} forma su propio
-  \emph{bucket} (Figura~\ref{fig:diag-buckets}). Como la clave compara
+  arquitectura sea la misma, porque cambia la forma de los tensores de entrada, como muestra la
+  Figura~\ref{fig:diag-buckets}.
+  En cargas heterogéneas, cada par modelo-\emph{dataset} forma su propio \emph{bucket}. Como la clave compara
   identidades y no formas, deja fuera casos que la vectorización sí admitiría.
 
   \item \emph{Máscara de época.} Es el mecanismo que permite que un sub-modelo
@@ -532,7 +533,8 @@ mecanismos que se describen a continuación.
   justamente lo que impediría capturar el CUDA~Graph. Este costo es proporcional
   a la dispersión de los presupuestos de épocas dentro del \emph{bucket}, y es
   nulo cuando todos los sub-modelos tienen el mismo presupuesto, como en todos los
-  experimentos de esta tesina (Apéndice~\ref{sec:apx:algebra}). La máscara opera
+  experimentos de esta tesina, como muestra el Apéndice~\ref{sec:apx:algebra}. La
+máscara opera
   dentro del \emph{bucket}, que es la unidad sobre la que se apilan los
   parámetros, se construye el optimizador y se compila el \emph{forward}.
   Mantener la forma es un requisito de la rama compilada y no del mecanismo: sin
@@ -627,8 +629,7 @@ un \emph{bucket}, y no de si la carga es homogénea en abstracto.
 La ventaja de vmap es proporcional al \emph{overhead} de \emph{dispatching} Python
 relativo al tiempo de cómputo del \emph{kernel}: los modelos pequeños como LeNet,
 con pasos cortos, se benefician más que los modelos grandes como ResNet-50, cuyos
-\emph{kernels} dominan el tiempo. El Apéndice~\ref{sec:apx:algebra} demuestra
-que cada fila del tensor apilado permanece emparejada con sus etiquetas.
+\emph{kernels} dominan el tiempo.
 
 \begin{figure}[!htbp]
   \centering
@@ -745,7 +746,7 @@ estadísticos acumulados y aplicando después la actualización de momento de fo
 explícita sobre los \emph{buffers} reales. Así no hay \emph{dtypes} que
 reconciliar, y la operación corre entera en la precisión de la activación.
 
-La función sigue modificando los \emph{buffers} en el lugar (\emph{in place}),
+La función sigue modificando los \emph{buffers} en el lugar,
 pero esa escritura ya no ocurre dentro de un \emph{kernel} cuya implementación
 \texttt{vmap} no puede inspeccionar. Pasa a expresarse en operaciones elemento a
 elemento, cuya regla de \emph{batching} no puede interponer copias, porque para
@@ -783,7 +784,8 @@ suma $\mathcal{L} = \sum_i m_i \mathcal{L}_i$, y cada $\mathcal{L}_i$ depende
 únicamente de $\theta_i$, los parámetros del sub-modelo $i$. Por eso, el
 gradiente que recibe cada sub-modelo es exactamente el que tendría entrenando
 aislado sobre el mismo lote, y un \emph{backward} fusionado equivale a $K$
-\emph{backwards} independientes (Apéndice~\ref{sec:apx:algebra}).
+\emph{backwards} independientes, como demuestra el
+Apéndice~\ref{sec:apx:algebra}.
 
 Esta propiedad es necesaria para la comparación de tiempos del
 Capítulo~\ref{sec:experiments}, que presupone que todas las estrategias
@@ -797,9 +799,9 @@ etiquetas al aplanar el tensor apilado.
 
 Como el trabajo original no
 contempla el uso de \emph{streams}, los \emph{kernels} de todos sus sub-modelos se emiten
-al \emph{default CUDA stream} y quedan serializados: aunque los
+al \emph{default stream} y quedan serializados: aunque los
 \emph{buckets} son matemáticamente independientes, la GPU los procesa uno a la
-vez. Esta extensión asigna un \emph{ambient stream} propio~\cite{pytorch_cuda_semantics}
+vez. Esta extensión asigna un \emph{stream} propio~\cite{pytorch_cuda_semantics}
 a cada \emph{bucket} (Figura~\ref{fig:diag-streams}), de modo que sus
 \emph{kernels} puedan ejecutarse de forma concurrente en los SMs de la GPU cuando los recursos lo permiten.
 Con el \emph{scheduler} \emph{round-robin} por época, sin embargo, los
@@ -861,7 +863,7 @@ anfitrión realiza todos los lanzamientos, y ese hilo limita el solapamiento
     \draw[->] (0, 1.10) -- (10.3, 1.10) node[right, font=\small]{tiempo};
 
     % ===================== (b) esta impl.: un stream por bucket ===============
-    \node[sectitle] at (-2.30, 0.35) {Esta implementación: un \emph{ambient stream} por \emph{bucket} (solapados)};
+    \node[sectitle] at (-2.30, 0.35) {Esta implementación: un \emph{stream} por \emph{bucket} (solapados)};
     \node[rowlbl]   at (-0.10, -0.55) {stream $A$:};
     \node[rowlbl]   at (-0.10, -1.25) {stream $B$:};
     \node[rowlbl]   at (-0.10, -1.95) {stream $C$:};
@@ -917,8 +919,8 @@ anfitrión realiza todos los lanzamientos, y ese hilo limita el solapamiento
     \node[leg, fill=washgreen]  at (6.50, -4.20) {};
     \node[font=\small, anchor=west, text height=1.6ex, text depth=0.4ex] at (7.10, -4.20) {\emph{Optimization}};
   \end{tikzpicture}
-  \caption{Solapamiento \emph{inter-bucket} mediante \emph{ambient streams}, esquemático: el
-    \emph{paper} serializa todos los \emph{kernels} en el default \emph{stream}; esta
+  \caption{Solapamiento \emph{inter-bucket} mediante un \emph{stream} por \emph{bucket}, esquemático: el
+    \emph{paper} serializa todos los \emph{kernels} en el \emph{default stream}; esta
     implementación asigna un \emph{stream} propio a cada \emph{bucket}, que el planificador
     de la GPU \emph{puede} solapar. El dibujo muestra la condición favorable, que el
     \emph{scheduler} por época limita a los cambios de turno entre \emph{buckets}; cuánto
@@ -946,11 +948,12 @@ aprovecha lo que compilaron los demás; en el Modelo Unificado se compila una
 sola vez y el grafo cubre los $K$ sub-modelos del \emph{bucket}.
 
 La captura del CUDA Graph opera sobre un \emph{stream} fijo con dependencias
-estáticas. La asignación dinámica de ambient \emph{streams} por \emph{bucket}
+estáticas. La asignación de un \emph{stream} por \emph{bucket}
 (extensión \emph{streams}) es incompatible con estas garantías de ordenamiento,
 razón por la que esta implementación trata \textbf{\emph{streams} y \emph{compile} como
 mutuamente excluyentes}: cuando compila, la estrategia no crea un \emph{stream}
-por \emph{bucket} y emite todo al \emph{ambient stream} del contexto. La exclusión es una restricción del \emph{stack} de software: la
+por \emph{bucket} y emite todo al \emph{default stream}. La exclusión es una
+restricción de la pila de software: la
 captura exige que todo el trabajo del paso quede en el grafo
 de dependencias del \emph{stream} que captura, y los \emph{kernels} emitidos en
 un \emph{stream} por \emph{bucket} quedan fuera. PyTorch no desactiva esos \emph{streams} por su cuenta: si existen, la captura
@@ -958,13 +961,13 @@ falla, de modo que omitirlos es lo que permite compilar. Por lo tanto, toda corr
 ejecutó sin \emph{streams}.
 
 Compilar no significa lo mismo en las cuatro estrategias, y la diferencia
-sigue a la del despliegue. El Modelo Unificado reescribe el paso de
+sigue a la del despliegue. El Modelo Unificado es la única estrategia que reescribe su paso de
 entrenamiento (parámetros apilados, pérdida vectorizada), de modo que
 capturarlo en un grafo es continuo con lo que ya hace: es la única que compila en
 modo \texttt{reduce-overhead} (Sección~\ref{sec:prev:pytorch}), el que agrega la captura
-en un CUDA~Graph. Las otras tres toman los modelos como están y compilan en el
-modo por defecto: capturar habría exigido modificarlos para habilitar una
-optimización. Al comparar configuraciones compiladas se contrastan entonces
+en un CUDA~Graph. Las otras tres dejan su paso de entrenamiento como
+está y compilan en el modo por defecto: capturarlo habría exigido modificarlo
+para habilitar una optimización. Al comparar configuraciones compiladas se contrastan entonces
 despliegues completos, y no un mismo tratamiento aplicado a cuatro
 estrategias.
 
@@ -977,8 +980,8 @@ independientes que se suman; con ella, en un único \emph{kernel} sobre el tenso
 apilado. La diferencia es únicamente cómo se computa esa suma: la extensión no
 cambia el resultado ni interviene en la forma de los tensores, y la máscara se
 aplica igual en los dos casos. Sumar las $K$ pérdidas, en lugar de promediarlas,
-preserva la equivalencia con los $K$ entrenamientos por separado
-(Apéndice~\ref{sec:apx:algebra}). Su efecto esperado es reducir de $K$ a $1$ los
+preserva la equivalencia con los $K$ entrenamientos por separado, como demuestra
+el Apéndice~\ref{sec:apx:algebra}. Su efecto esperado es reducir de $K$ a $1$ los
 despachos del paso de pérdida, con un ahorro de \emph{overhead} proporcional a $K$
 (Figura~\ref{fig:diag-loss}).
 
@@ -1036,8 +1039,8 @@ original, porque no dependen de agrupar sub-modelos de la misma arquitectura y
 sus sub-modelos son independientes entre sí. El trabajo original no contempla
 ninguna de las dos, y la ablación mide su aporte sobre las cargas heterogéneas
 descritas por sus autores (Sección~\ref{sec:exp:ablation}). La compilación,
-además, tiene un costo inicial que sólo se recupera si el entrenamiento dura lo
-suficiente (Sección~\ref{sec:prev:pytorch}), de modo que aplicarla en ese
+además, tiene un costo inicial que sólo se recupera si reduce el costo de cada paso y el
+entrenamiento dura lo suficiente (Sección~\ref{sec:prev:pytorch}), de modo que aplicarla en ese
 escenario exigiría estimar la duración de cada solicitud, o dejar la decisión
 al usuario que la envía.
 
@@ -1055,12 +1058,12 @@ $(\star)$, las dos limitaciones de esta implementación respecto del original.}
   & \textbf{Esta implementación} \\
 \midrule
 Escenario objetivo
-  & Entrenamiento heterogéneo multi-modelo en la nube: múltiples
+  & Entrenamiento heterogéneo en la nube: múltiples
     arquitecturas y \emph{datasets} enviados por distintos usuarios
   & Cargas homogéneas naturalmente paralelizables (ensambles, validación
     cruzada, HPO); heterogéneo sólo en el estudio de ablación \\
 \addlinespace
-\emph{Forward} multi-modelo
+\emph{Forward} de varios modelos
   & $K$ forwards independientes en serie (sin vectorización)
   & \emph{Forward} vectorizado vía \texttt{vmap} + \texttt{functional\_call}
     para $K{>}1$; sin \texttt{vmap} para $K{=}1$ \\
@@ -1070,9 +1073,18 @@ Función de pérdida
   & \emph{Kernel} fusionado con máscara de época $m_i$: 1 \emph{dispatch},
     forma de tensor estática a lo largo de todo el entrenamiento \\
 \addlinespace
+Optimizador
+  & Uno por sub-modelo
+  & Uno fusionado por \emph{bucket}, sobre los parámetros apilados \\
+\addlinespace
+Carga de datos
+  & \emph{Dataset} compartido en memoria
+  & Un único \emph{DataLoader} de entrenamiento y uno de validación por
+    \emph{bucket}, cuando las particiones coinciden \\
+\addlinespace
 Concurrencia en el dispositivo
-  & \emph{Kernels} serializados en el default \emph{stream}
-  & Rama \emph{streams}: ambient \emph{stream} por \emph{bucket} (solapamiento \emph{inter-bucket}).
+  & \emph{Kernels} serializados en el \emph{default stream}
+  & Rama \emph{streams}: un \emph{stream} por \emph{bucket} (solapamiento \emph{inter-bucket}).
     Rama \emph{compile}: CUDA~Graph por \emph{bucket} (\emph{graph replay}). Mutuamente
     excluyentes \\
 \addlinespace
@@ -1099,8 +1111,23 @@ limitaciones de esta implementación respecto del \emph{paper} original. La limi
 deliberada: el \emph{offload} a CPU cobra sentido en el contexto \emph{cloud} del
 diseño original, donde sub-modelos de distintos usuarios terminan en momentos
 muy dispares, y en las cargas homogéneas que abarca esta tesina todos terminan
-casi a la vez. Lo que eso sesga, y en qué dirección, se discute en la
-Sección~\ref{sec:exp:design}.
+casi a la vez.
+
+La omisión del \emph{Model Separator} sesga las mediciones en dos direcciones
+opuestas. En el diseño original, cada vez que un sub-modelo termina, el
+separador transfiere el modelo híbrido completo a la CPU, extrae sus pesos y
+libera su memoria en la GPU. Omitirlo evita el tiempo de esa transferencia, que
+el original repite por cada sub-modelo que finaliza, pero retiene la memoria de
+los sub-modelos terminados hasta el final del grupo, de modo que el consumo
+sostenido en el tramo final es mayor. No afecta, en cambio, al pico de VRAM, que
+se alcanza con todos los sub-modelos residentes, antes de que termine el
+primero; además, la reducción de memoria que reporta el trabajo original proviene
+del contexto CUDA único y no del separador. Por eso el
+Capítulo~\ref{sec:experiments} compara picos y no reporta la memoria sostenida.
+La omisión sí importa en E17, una de las cargas heterogéneas
+(Sección~\ref{sec:exp:design}), donde XLM-RoBERTa entrena 5 épocas contra las 10
+de los otros dos modelos: sus $\approx 4.6$ de los $\approx 14$\,GB del grupo
+quedan retenidos sin uso durante la segunda mitad de la corrida.
 
 % -----------------------------------------------------------------------
 \section{Componentes transversales}
@@ -1116,7 +1143,8 @@ estrategias concurrentes, y la recolección de métricas, por la que pasan todas
 
 El estimador de concurrencia
 determina cuántos trabajos pueden ejecutarse simultáneamente sin que el sistema
-colapse por exceso de demanda de VRAM o de núcleos de CPU. El estimador modela tres restricciones independientes:
+colapse por exceso de demanda de VRAM, de núcleos de CPU o de memoria del
+anfitrión. El estimador modela tres restricciones independientes:
 
 \begin{enumerate}
     \item \textbf{Restricción de VRAM}: dado el consumo de memoria de cada
