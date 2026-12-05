@@ -977,7 +977,11 @@ trabajo durante cada compilación. Compilado, el \emph{bucket} usa el formato de
 memoria que el compilador elegiría para un sub-modelo solo, porque \texttt{vmap}
 convierte cada convolución en agrupada y el compilador no elige el formato por
 canales para las agrupadas; sin compilar, todas las estrategias usan el formato
-por defecto.
+por defecto. Esa decisión supone que el formato que conviene a un sub-modelo solo
+conviene también al \emph{bucket}, y no siempre ocurre: en MobileNetV3, cuyo paso
+queda limitado por la carga de datos, como el de otros modelos
+livianos~\cite{mohan2021datastalls}, el cambio de formato no acorta las épocas y
+alarga la compilación.
 
 \subsection*{Extensión 4: pérdida fusionada (\texttt{fl}, \emph{intra-bucket}, ambas ramas)}
 

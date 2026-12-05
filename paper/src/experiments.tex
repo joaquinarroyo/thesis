@@ -519,13 +519,19 @@ El caso opuesto es E03, el único ensamble donde el Modelo Unificado es más len
 que el \emph{baseline} secuencial ($0.80\times$). Con $K = 2$ ResNet-50, el costo
 de agrupar los sub-modelos se reparte entre sólo dos modelos grandes, y el
 resultado es compatible con que ese costo supere la ganancia: con $K = 5$ (E04),
-el mismo modelo alcanza $1.37\times$. Compilar lleva al grupo de E03 a
+el mismo modelo alcanza $1.37\times$. Parte de ese costo proviene de que
+\texttt{vmap} convierte cada convolución en agrupada, y en cuDNN la convolución
+agrupada puede ser más lenta que las mismas convoluciones por
+separado~\cite{pytorch_groupconv}. Compilar lleva al grupo de E03 a
 $1.46\times$. En los cuatro ensambles de modelos medianos y grandes (E01 a E04),
 la configuración más rápida es MPS en tres: sin compilar en E01 ($1.50\times$),
 aunque sólo se distingue del Modelo Unificado sin compilar, y compilado en E03
 y E04 ($2.27$ y $2.54\times$). En E02 lo es el Modelo Unificado compilado
 ($1.95\times$). Ray queda detrás de MPS en E03 y E04, y a una distancia
-indistinguible de la variabilidad en E01 y E02.
+indistinguible de la variabilidad en E01 y E02. Es compatible con la diferencia
+entre ambas: sin MPS, el \emph{driver} alterna entre los contextos de los
+procesos y en cada instante ejecuta los \emph{kernels} de uno solo
+(Sección~\ref{sec:prev:gpu}).
 
 \FloatBarrier
 
@@ -826,7 +832,14 @@ proceso, y BatchNorm guarda además una activación de más por sub-modelo. Lo q
 comparte, una sola vez, es la caché del asignador, los espacios de trabajo de las
 bibliotecas y el lote de entrada, que dominan en un modelo tan pequeño como el
 MLP. Lo que Ray paga además, un contexto por proceso, queda fuera del pico
-estable y aparece en el del dispositivo.
+estable y aparece en el del dispositivo. Con las ResNet, la ventaja del Modelo
+Unificado sobre MPS es mucho menor que la que reporta HFTA
+(Capítulo~\ref{sec:related}). HFTA midió con PyTorch 1.6 y CUDA
+10.2~\cite{hfta}, que cargaban en cada proceso todos los \emph{kernels} de las
+bibliotecas al inicializarse. Desde CUDA 11.7, la carga diferida carga cada
+\emph{kernel} recién al usarlo, y desde CUDA 12.3 es la opción por
+defecto~\cite{cuda_lazy_loading}, de modo que lo que MPS replica por proceso es
+hoy pequeño.
 
 % -----------------------------------------------------------------------
 \subsection{Utilización de GPU}
@@ -881,7 +894,8 @@ Unificado un 13.8\,\%, y sin embargo el segundo es cinco veces más rápido
 \emph{algún} \emph{kernel} activo y no el trabajo útil realizado. MPS ejecuta los
 mismos quince procesos que Ray con un 22.2\,\% de utilización y un tiempo
 similar ($1.70\times$), de modo que la ocupación adicional de Ray no se debe a la
-cantidad de procesos. El Modelo Unificado ejecuta el mismo trabajo con algo más
+cantidad de procesos, y es compatible con la alternancia entre sus contextos
+(Sección~\ref{sec:prev:gpu}). El Modelo Unificado ejecuta el mismo trabajo con algo más
 de 1\,s de dispositivo activo, contra unos 7\,s del \emph{baseline}, 10\,s de MPS
 y 20\,s de Ray.
 
