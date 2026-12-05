@@ -7,47 +7,47 @@
 \toprule
 \textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{$K$} & \textbf{Tipo} & \textbf{Configuración} & \textbf{Tiempo}\,(s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{VRAM} & \textbf{Spd} \\
 \midrule
-E01 & ResNet-18 & CIFAR-10 & 3 & Ens. & Base & 139 & 39.4 & 184 & 0.5 & 1.00$\times$ \\
- & & & & & \tcorner Vmap & 134 & 44.5 & 178 & 0.5 & 1.04$\times$ \\
- & & & & & \hspace{1.0em}\ttee Streams & 134 & 44.5 & 179 & 0.5 & 1.04$\times$ \\
- & & & & & \hspace{1.0em}\tvbar\hspace{1.0em}\tcorner fl & 134 & 44.4 & 179 & 0.5 & 1.04$\times$ \\
- & & & & & \hspace{1.0em}\tcorner Compile & 110 & 53.6 & 245 & 0.7 & 1.26$\times$ \\
- & & & & & \hspace{2.0em}\tcorner fl & \cellcolor{best}\textbf{109} & \cellcolor{best}\textbf{53.9} & \cellcolor{best}\textbf{249} & \cellcolor{best}\textbf{0.7} & \cellcolor{best}\textbf{1.27$\times$} \\
+E01 & ResNet-18 & CIFAR-10 & 3 & Ens. & Base & 139 & 39.4 & 184 & 0.7 & 1.00$\times$ \\
+ & & & & & \tcorner Vmap & 134 & 44.5 & 178 & 0.7 & 1.04$\times$ \\
+ & & & & & \hspace{1.0em}\ttee Streams & 134 & 44.5 & 179 & 0.7 & 1.04$\times$ \\
+ & & & & & \hspace{1.0em}\tvbar\hspace{1.0em}\tcorner fl & 134 & 44.4 & 179 & 0.7 & 1.04$\times$ \\
+ & & & & & \hspace{1.0em}\tcorner Compile & 110 & 53.6 & 245 & 1.0 & 1.26$\times$ \\
+ & & & & & \hspace{2.0em}\tcorner fl & \cellcolor{best}\textbf{109} & \cellcolor{best}\textbf{53.9} & \cellcolor{best}\textbf{249} & \cellcolor{best}\textbf{1.0} & \cellcolor{best}\textbf{1.27$\times$} \\
 \addlinespace[2pt]
-E06 & MLP & Cal.\ Housing & 15 & Ens. & Base & 19.0 & 9.0 & 8.82k & 0.0 & 1.00$\times$ \\
- & & & & & \tcorner Vmap & \cellcolor{best}\textbf{7.8} & \cellcolor{best}\textbf{4.8} & \cellcolor{best}\textbf{22.3k} & \cellcolor{best}\textbf{0.0} & \cellcolor{best}\textbf{2.44$\times$} \\
- & & & & & \hspace{1.0em}\ttee Streams & 7.8 & 4.6 & 22.1k & 0.0 & 2.43$\times$ \\
- & & & & & \hspace{1.0em}\tvbar\hspace{1.0em}\tcorner fl & 7.8 & 4.5 & 22.1k & 0.0 & 2.43$\times$ \\
- & & & & & \hspace{1.0em}\tcorner Compile & 13.6 & 4.1 & 12.9k & 0.1 & 1.40$\times$ \\
- & & & & & \hspace{2.0em}\tcorner fl & 13.6 & 5.0 & 12.9k & 0.1 & 1.40$\times$ \\
+E06 & MLP & Cal.\ Housing & 15 & Ens. & Base & 19.0 & 9.0 & 8.82k & 0.3 & 1.00$\times$ \\
+ & & & & & \tcorner Vmap & \cellcolor{best}\textbf{7.8} & \cellcolor{best}\textbf{4.8} & \cellcolor{best}\textbf{22.3k} & \cellcolor{best}\textbf{0.3} & \cellcolor{best}\textbf{2.44$\times$} \\
+ & & & & & \hspace{1.0em}\ttee Streams & 7.8 & 4.6 & 22.1k & 0.3 & 2.43$\times$ \\
+ & & & & & \hspace{1.0em}\tvbar\hspace{1.0em}\tcorner fl & 7.8 & 4.5 & 22.1k & 0.3 & 2.43$\times$ \\
+ & & & & & \hspace{1.0em}\tcorner Compile & 13.6 & 4.1 & 12.9k & 0.3 & 1.40$\times$ \\
+ & & & & & \hspace{2.0em}\tcorner fl & 13.6 & 5.0 & 12.9k & 0.3 & 1.40$\times$ \\
 \addlinespace[2pt]
-E12 & ResNet-18 & CIFAR-10 & 6 & HPO & Base & 176 & 38.7 & 119 & 1.1 & 1.00$\times$ \\
- & & & & & \tcorner Vmap & 173 & 42.4 & 115 & 1.1 & 1.02$\times$ \\
- & & & & & \hspace{1.0em}\ttee Streams & 175 & 41.2 & 114 & 1.2 & 1.01$\times$ \\
- & & & & & \hspace{1.0em}\tvbar\hspace{1.0em}\tcorner fl & 173 & 41.5 & 115 & 1.2 & 1.02$\times$ \\
- & & & & & \hspace{1.0em}\tcorner Compile & 149 & 54.0 & 144 & 1.4 & 1.18$\times$ \\
- & & & & & \hspace{2.0em}\tcorner fl & \cellcolor{best}\textbf{149} & \cellcolor{best}\textbf{54.0} & \cellcolor{best}\textbf{144} & \cellcolor{best}\textbf{1.4} & \cellcolor{best}\textbf{1.18$\times$} \\
+E12 & ResNet-18 & CIFAR-10 & 6 & HPO & Base & 176 & 38.7 & 119 & 1.4 & 1.00$\times$ \\
+ & & & & & \tcorner Vmap & 173 & 42.4 & 115 & 1.4 & 1.02$\times$ \\
+ & & & & & \hspace{1.0em}\ttee Streams & 175 & 41.2 & 114 & 1.5 & 1.01$\times$ \\
+ & & & & & \hspace{1.0em}\tvbar\hspace{1.0em}\tcorner fl & 173 & 41.5 & 115 & 1.5 & 1.02$\times$ \\
+ & & & & & \hspace{1.0em}\tcorner Compile & 149 & 54.0 & 144 & 1.6 & 1.18$\times$ \\
+ & & & & & \hspace{2.0em}\tcorner fl & \cellcolor{best}\textbf{149} & \cellcolor{best}\textbf{54.0} & \cellcolor{best}\textbf{144} & \cellcolor{best}\textbf{1.6} & \cellcolor{best}\textbf{1.18$\times$} \\
 \addlinespace[2pt]
-E15 & MobileNetV3-S & CIFAR-100 & 9 & HPO & Base & 1587 & 12.6 & 52.5 & 0.3 & 1.00$\times$ \\
- & & & & & \tcorner Vmap & 1349 & 12.0 & 62.2 & 0.3 & 1.18$\times$ \\
- & & & & & \hspace{1.0em}\ttee Streams & 1355 & 11.9 & 62.2 & 0.5 & 1.17$\times$ \\
- & & & & & \hspace{1.0em}\tvbar\hspace{1.0em}\tcorner fl & 1339 & 12.0 & 62.8 & 0.5 & 1.19$\times$ \\
- & & & & & \hspace{1.0em}\tcorner Compile & 530 & 24.7 & 146 & 0.5 & 3.00$\times$ \\
- & & & & & \hspace{2.0em}\tcorner fl & \cellcolor{best}\textbf{519} & \cellcolor{best}\textbf{24.8} & \cellcolor{best}\textbf{148} & \cellcolor{best}\textbf{0.5} & \cellcolor{best}\textbf{3.06$\times$} \\
+E15 & MobileNetV3-S & CIFAR-100 & 9 & HPO & Base & 1587 & 12.6 & 52.5 & 0.7 & 1.00$\times$ \\
+ & & & & & \tcorner Vmap & 1349 & 12.0 & 62.2 & 0.7 & 1.18$\times$ \\
+ & & & & & \hspace{1.0em}\ttee Streams & 1355 & 11.9 & 62.2 & 0.9 & 1.17$\times$ \\
+ & & & & & \hspace{1.0em}\tvbar\hspace{1.0em}\tcorner fl & 1339 & 12.0 & 62.8 & 0.9 & 1.19$\times$ \\
+ & & & & & \hspace{1.0em}\tcorner Compile & 530 & 24.7 & 146 & 0.9 & 3.00$\times$ \\
+ & & & & & \hspace{2.0em}\tcorner fl & \cellcolor{best}\textbf{519} & \cellcolor{best}\textbf{24.8} & \cellcolor{best}\textbf{148} & \cellcolor{best}\textbf{0.9} & \cellcolor{best}\textbf{3.06$\times$} \\
 \addlinespace[2pt]
-E16 & Heterogéneo$^\dag$ & varios & 3 & --- & Base & 3175 & 32.9 & 69.0 & 0.5 & 1.00$\times$ \\
- & & & & & \tcorner Vmap & 3155 & 33.2 & 69.4 & 0.5 & 1.01$\times$ \\
- & & & & & \hspace{1.0em}\ttee Streams & 3155 & 32.8 & 69.4 & 0.6 & 1.01$\times$ \\
- & & & & & \hspace{1.0em}\tvbar\hspace{1.0em}\tcorner fl & 3163 & 32.7 & 69.3 & 0.6 & 1.00$\times$ \\
- & & & & & \hspace{1.0em}\tcorner Compile & \cellcolor{best}\textbf{1200} & \cellcolor{best}\textbf{72.2} & \cellcolor{best}\textbf{154} & \cellcolor{best}\textbf{0.7} & \cellcolor{best}\textbf{2.65$\times$} \\
- & & & & & \hspace{2.0em}\tcorner fl & 1210 & 71.6 & 153 & 0.7 & 2.62$\times$ \\
+E16 & Heterogéneo$^\dag$ & varios & 3 & --- & Base & 3175 & 32.9 & 69.0 & 0.9 & 1.00$\times$ \\
+ & & & & & \tcorner Vmap & 3155 & 33.2 & 69.4 & 0.9 & 1.01$\times$ \\
+ & & & & & \hspace{1.0em}\ttee Streams & 3155 & 32.8 & 69.4 & 1.0 & 1.01$\times$ \\
+ & & & & & \hspace{1.0em}\tvbar\hspace{1.0em}\tcorner fl & 3163 & 32.7 & 69.3 & 1.0 & 1.00$\times$ \\
+ & & & & & \hspace{1.0em}\tcorner Compile & \cellcolor{best}\textbf{1200} & \cellcolor{best}\textbf{72.2} & \cellcolor{best}\textbf{154} & \cellcolor{best}\textbf{1.1} & \cellcolor{best}\textbf{2.65$\times$} \\
+ & & & & & \hspace{2.0em}\tcorner fl & 1210 & 71.6 & 153 & 1.1 & 2.62$\times$ \\
 \addlinespace[2pt]
-E17 & Heterogéneo$^\ddag$ & varios & 3 & --- & Base & 2802 & 86.9 & 3.0 & 9.6 & 1.00$\times$ \\
- & & & & & \tcorner Vmap & 2803 & 86.9 & 3.0 & 9.6 & 1.00$\times$ \\
- & & & & & \hspace{1.0em}\ttee Streams & 2794 & 87.2 & 3.0 & 10.2 & 1.00$\times$ \\
- & & & & & \hspace{1.0em}\tvbar\hspace{1.0em}\tcorner fl & 2798 & 86.9 & 3.0 & 10.3 & 1.00$\times$ \\
- & & & & & \hspace{1.0em}\tcorner Compile & 2450 & 94.7 & 3.4 & 11.3 & 1.14$\times$ \\
- & & & & & \hspace{2.0em}\tcorner fl & \cellcolor{best}\textbf{2448} & \cellcolor{best}\textbf{94.8} & \cellcolor{best}\textbf{3.4} & \cellcolor{best}\textbf{11.3} & \cellcolor{best}\textbf{1.14$\times$} \\
+E17 & Heterogéneo$^\ddag$ & varios & 3 & --- & Base & 2802 & 86.9 & 3.0 & 10.1 & 1.00$\times$ \\
+ & & & & & \tcorner Vmap & 2803 & 86.9 & 3.0 & 10.1 & 1.00$\times$ \\
+ & & & & & \hspace{1.0em}\ttee Streams & 2794 & 87.2 & 3.0 & 10.8 & 1.00$\times$ \\
+ & & & & & \hspace{1.0em}\tvbar\hspace{1.0em}\tcorner fl & 2798 & 86.9 & 3.0 & 10.8 & 1.00$\times$ \\
+ & & & & & \hspace{1.0em}\tcorner Compile & 2450 & 94.7 & 3.4 & 11.9 & 1.14$\times$ \\
+ & & & & & \hspace{2.0em}\tcorner fl & \cellcolor{best}\textbf{2448} & \cellcolor{best}\textbf{94.8} & \cellcolor{best}\textbf{3.4} & \cellcolor{best}\textbf{11.9} & \cellcolor{best}\textbf{1.14$\times$} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}

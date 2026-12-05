@@ -12,7 +12,6 @@ import pandas as pd
 
 from gen.artifacts import code_hash
 from gen.campaign import MAIN_GPU, profiles_dir, runs_dir
-from gen.core import overhead
 from gen.core.plotter import filter_by_gpu, keep_fullest_features
 
 
@@ -55,8 +54,8 @@ def fingerprint() -> str:
 
 #: The memory every figure and table reads: the steady peak, from the end of
 #: the first epoch to the end of training, summed over concurrent processes. It
-#: holds what each process holds outside PyTorch's allocator -- its CUDA context
-#: -- added by ``gen.core.overhead`` for runs recorded before fugue measured it.
+#: holds what each process holds outside PyTorch's allocator, its CUDA context
+#: included, and under MPS the server once (see fugue's runs/README.md).
 #: It leaves out cuDNN's first-step search, whose size depends on the memory
 #: left free and does not bound what a job needs; the device-wide peak
 #: (``vram_peak_mb``) holds it.
@@ -67,11 +66,10 @@ VRAM_FIELD = "vram_steady_mb"
 def results() -> Results:
     groups_csv, individual_csv, _ = inputs()
     contents = _contents()
-    groups, individual = overhead.apply(
+    return Results(
         pd.read_csv(io.BytesIO(contents[groups_csv])),
         pd.read_csv(io.BytesIO(contents[individual_csv])),
     )
-    return Results(groups, individual)
 
 
 @cache
