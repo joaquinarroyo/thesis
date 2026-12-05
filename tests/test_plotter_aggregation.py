@@ -37,7 +37,7 @@ def _groups() -> pd.DataFrame:
             "T_group": [20.0, 10.0, 12.0, 8.0],
             "gpu_util_mean": [np.nan, 90.0, 80.0, np.nan],
             "gpu_util_max": [np.nan, 95.0, 88.0, np.nan],
-            "vram_peak_mb": [np.nan, 1000.0, 1200.0, np.nan],
+            "vram_steady_mb": [np.nan, 1000.0, 1200.0, np.nan],
             "gpu_name": ["Tesla T4"] * 4,
         }
     )
@@ -52,7 +52,7 @@ def _individual() -> pd.DataFrame:
             "compile": [False, False, False],
             "gpu_util_mean": [40.0, 60.0, 30.0],
             "gpu_util_max": [55.0, 70.0, 40.0],
-            "vram_peak_mb": [500.0, 700.0, 400.0],
+            "vram_steady_mb": [500.0, 700.0, 400.0],
             "total_time_s": [1.0, 1.0, 1.0],
         }
     )
@@ -84,7 +84,7 @@ def test_speedup_baseline_averages_repeated_sequential_runs() -> None:
         "scheduler": None,
         "T_group": 30.0,
         "gpu_util_mean": np.nan,
-        "vram_peak_mb": np.nan,
+        "vram_steady_mb": np.nan,
         "gpu_name": "Tesla T4",
     }
     out = compute_speedup(df)

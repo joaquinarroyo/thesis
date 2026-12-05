@@ -118,7 +118,7 @@ def _absolute(compile_: bool) -> tuple[pd.DataFrame, pd.DataFrame]:
     vram = build_vram_df(gdf, idf, executors)
     col = "series_key" if "series_key" in vram.columns else "executor"
     vram = (
-        vram.groupby(["exp_id", col])["vram_peak_mb"]
+        vram.groupby(["exp_id", col])["vram_steady_mb"]
         .mean()
         .reset_index()
         .rename(columns={col: "executor"})
@@ -155,8 +155,8 @@ def build_long(compile_: bool, common_reference: bool = False) -> pd.DataFrame:
         for e, j in zip(df["exp_id"], df["energy_group"])
     ]
     df["v_rel"] = [
-        v / base.loc[e, "vram_peak_mb"]
-        for e, v in zip(df["exp_id"], df["vram_peak_mb"])
+        v / base.loc[e, "vram_steady_mb"]
+        for e, v in zip(df["exp_id"], df["vram_steady_mb"])
     ]
     # Average power: the factor by which energy and time differ. Everything
     # this pair of figures says that the time figures do not is in here.
@@ -814,11 +814,10 @@ def vram_profile(out_dir: Path) -> None:
 _LAWS: dict[str, tuple[str, str, str, str]] = {
     "time": ("s_rel", "time_law_ylabel", "tradeoff_time_law.png", "time_law"),
     "energy": ("f_rel", "energy_law_ylabel", "tradeoff_energy_law.png", "energy_law"),
-    "vram": ("v_rel", "vram_law_ylabel", "tradeoff_vram_law.png", "vram_law"),
 }
 
 
-def law(out_dir: Path, dimension: Literal["time", "energy", "vram"]) -> None:
+def law(out_dir: Path, dimension: Literal["time", "energy"]) -> None:
     """How a dimension grows with the group size K, fitted as ``K^b``.
 
     Against the uncompiled sequential run in both slices, like the tables: the

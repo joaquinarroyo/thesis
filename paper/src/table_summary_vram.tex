@@ -7,20 +7,20 @@
 \toprule
 \textbf{Estrategia} & \textbf{Compilado} & \textbf{Todos} & \textbf{Ens.} & \textbf{CV} & \textbf{HPO} \\
 \midrule
-\multirow{2}{*}{MPS} & $\times$ & 2.20 & 2.07 & 2.07 & 2.61 \\
- & $\checkmark$ & 2.26 & 2.35 & 1.85 & 2.74 \\
-\multirow{2}{*}{Ray (FIFO)} & $\times$ & 2.50 & 2.39 & 2.33 & 2.92 \\
- & $\checkmark$ & 2.59 & 2.62 & 2.30 & 2.96 \\
-\multirow{2}{*}{Ray (mejor plan.)} & $\times$ & 2.51 & 2.39 & 2.33 & 2.98 \\
- & $\checkmark$ & 2.56 & 2.62 & 2.30 & 2.84 \\
-\multirow{2}{*}{Modelo Unificado} & $\times$ & \cellcolor{best}\textbf{1.22} & \cellcolor{best}\textbf{1.08} & \cellcolor{best}\textbf{1.24} & \cellcolor{best}\textbf{1.46} \\
- & $\checkmark$ & 1.74 & 1.42 & 1.83 & 2.21 \\
+\multirow{2}{*}{MPS} & $\times$ & 4.99 & 4.84 & 4.00 & 6.86 \\
+ & $\checkmark$ & 8.30 & 7.54 & 6.98 & 11.90 \\
+\multirow{2}{*}{Ray (FIFO)} & $\times$ & 4.99 & 4.84 & 4.00 & 6.86 \\
+ & $\checkmark$ & 8.30 & 7.54 & 6.97 & 11.90 \\
+\multirow{2}{*}{Ray (mejor plan.)} & $\times$ & 5.00 & 4.84 & 4.00 & 6.93 \\
+ & $\checkmark$ & 8.51 & 7.54 & 6.97 & 13.11 \\
+\multirow{2}{*}{Modelo Unificado} & $\times$ & \cellcolor{best}\textbf{3.50} & \cellcolor{best}\textbf{2.60} & \cellcolor{best}\textbf{3.50} & \cellcolor{best}\textbf{5.45} \\
+ & $\checkmark$ & 5.16 & 3.71 & 6.11 & 6.81 \\
 \bottomrule
 \end{tabularx}
 \end{adjustbox}
 
 \vspace{6pt}
 \noindent{\scriptsize
-Media geom\'{e}trica del pico de VRAM sobre el del \emph{baseline} secuencial \textbf{sin} compilar. \textbf{Menor es mejor}; resaltado el mejor de cada columna.\quad Ray aparece dos veces: bajo FIFO, la \'{u}nica fila comparable a igual trabajo, y bajo el planificador m\'{a}s r\'{a}pido de cada experimento, que poda y por lo tanto no lo es.
+Media geom\'{e}trica del pico estable de VRAM sobre el del \emph{baseline} secuencial \textbf{sin} compilar. \textbf{Menor es mejor}; resaltado el mejor de cada columna. Con HyperBand, Ray toma el pico estable de FIFO: HyperBand detiene \emph{trials} en la primera \'{e}poca y no registra uno propio.\quad Ray aparece dos veces: bajo FIFO, la \'{u}nica fila comparable a igual trabajo, y bajo el planificador m\'{a}s r\'{a}pido de cada experimento, que poda y por lo tanto no lo es.
 }
 \endgroup

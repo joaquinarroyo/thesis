@@ -1,4 +1,6 @@
-"""The exponent b of each strategy's K^b law, in time, energy and memory.
+"""The exponent b of each strategy's K^b law, in time and energy.
+
+Memory has its own law, a + b·K, and its own table (:mod:`gen.tables.memory_law`).
 
 The same fits the three law figures draw, so the table and the keys of those
 figures cannot disagree.
@@ -11,7 +13,7 @@ from gen.campaign import parallel_slugs
 
 ARTIFACTS = tables("table_exponents")
 
-_COLUMNS = (("time", "Tiempo"), ("energy", "Energía"), ("vram", "Memoria"))
+_COLUMNS = (("time", "Tiempo"), ("energy", "Energía"))
 
 
 def fragment() -> str:
@@ -21,7 +23,7 @@ def fragment() -> str:
     found = exponents()
     heads = " & ".join(rf"\textbf{{{head}}}" for _, head in _COLUMNS)
     lines = [
-        r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c c c @{}}",
+        r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c c @{}}",
         r"\toprule",
         rf"& {heads} \\",
         r"\midrule",

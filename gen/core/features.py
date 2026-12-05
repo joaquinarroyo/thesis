@@ -25,9 +25,9 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
 import pandas as pd
 from matplotlib import patheffects
+from matplotlib.lines import Line2D
 
 from gen.campaign import (
     CATALOGUE,
@@ -583,8 +583,8 @@ def _build_agg(df: pd.DataFrame) -> Cells:
     that came back from CSV as an object does not miss its own key.
     """
     cols = ["throughput_group", "T_group", "gpu_util_mean"]
-    if "vram_peak_mb" in df.columns:
-        cols.append("vram_peak_mb")
+    if "vram_steady_mb" in df.columns:
+        cols.append("vram_steady_mb")
     # Energy efficiency is a ratio of two aggregated columns, so both have to
     # survive the groupby. Averaging the ratio per run instead would weight a
     # short run the same as a long one within the same cell.
@@ -1097,7 +1097,7 @@ def gen_sweep_table(
             is_best = best_cfg.get(exp) == cfg_idx
             t_str = fmt_T(t_val)
             u_str = fmt_util(u_val)
-            vram_val = _get_metric(agg, decl, exp, cfg_idx, "vram_peak_mb")
+            vram_val = _get_metric(agg, decl, exp, cfg_idx, "vram_steady_mb")
             vram_str = fmt_vram(vram_val)
             eff_str = fmt_eff(_get_eff(agg, decl, exp, cfg_idx))
             spd_str = fmt_spd(spd)

@@ -1,187 +1,192 @@
 {
   "ablation/ablation_speedup": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "fe8e0b6cddfa4539b1bd66900d74398c26310c637a74688d97c4e05d0d292a44"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "1c8d2b3db5755c0f1b0d3234f6aaf69560f6c1d6650f06d0e7a2c28072a2c418"
   },
   "interaction/compile_effect": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "38c2ec69a10951844a65a9ac643e792298f7e71440e0d890167c4e9c69fc9797"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "9dbaa81fce64ae5f923933553f1d9ddcb94008394aed8b7ad8b657606f2218c9"
   },
   "quality_accuracy": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "d00e31ec45157ff36b67f654c4a6151cb3e06d2309b70aa4d621b33f999c21ed"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "0d9634e1f5d5aaeda0092c8c31584d784132503dcc5aa7f40ce39cddf16948de"
   },
   "quality_accuracy_compile": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "f9513d87d501c711ff10ba424f053458512e4a3f488a2e806a69755dd49653c2"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "70de1cf0087619f838e41da3cdb8df344f9dba6551a309ebebd2b03ed0498878"
   },
   "quality_loss": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "9ca2f9364488987080276d0b677d9cbe1adc10b46bf07a3be646d6086dc13879"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "490e2d4e914559f0ca15da391eb47534925c8ab457e3ba12b86c9ca3562c0929"
   },
   "quality_loss_compile": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "0e0bafb4a6c677b5b7233b78ed6f5bc397599c4c7235fb84647475926f5e12bf"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "eee2c57cf10ead9869dfdba99b4e0ca292f92b95d6d2c6880f96ecfac85a6a94"
   },
   "table_ablation": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "98ae6f45c11364204124920b4841974f47af7325ae8d41173d8067b36892857f"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "9658c2f5ad74cec014125621e14e30d32f91f5993e2bdec9994a101d1cdd4569"
   },
   "table_base_cv": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "7b2eb037f35746b8ab2230a29665a2fe25d808dbcdc924eaf2ee0c8abf82d82a"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "75d88104c76e3f8a2459e950262e143ff4f019eba0688c1d355983833ba7bbf3"
   },
   "table_base_ensemble": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "635c929c1bd110cafb85908921bdaf6e647070a21107a3ed90f01a3c9efcbead"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "ae59d474f0baa834178d131b85a5e81b86faba84b5ddf2f0e21fb91d5e471070"
   },
   "table_exponents": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "e550544188035b32abe8b11e49d94e13d3f87b3e4dc5d8f49df220ef13153137"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "6a3d7de390c853c8b8d5cd27e201649f2fdf7d5e923215947aa23291385c46e6"
   },
   "table_hpo": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "a0dc87cbce4690423f94c2e79379bbe27e95082d18d868430bcb8fa47421e264"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "ed02d8fca50052a574bab57446eca1a4de36a669d6b6209546274525972b26af"
   },
   "table_integral": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "778dd41c0492a457e3f5c3235ce02793b9e229647179055eb6f9e7e32655e163"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "8876e596a887e40e9802b7c72fc53da60221420b2a088d25fbf7d6af5b921b9c"
+  },
+  "table_memory_law": {
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "da117fe72d094606fa57c3743923909f7b83c7958698a8f1bec870e8547e4dff"
   },
   "table_pruning_cost": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "2f8eb873bbffd7c492d8e87d28e53e34f3af7e16f4b439cb21fe450d92716730"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "8db9835914f3e97ca4e1f7f4e2d815e2ed9fea3d54848c6419bde48fc07e46c5"
   },
   "table_summary_energy": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "e104d7a2ac28b9be14c96f40e90fba3a805e8a02084bfaae972208a6e62bb5fc"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "360852832a051871503458084f11acabab16e1aec2867eee1c66357b7c148bcf"
   },
   "table_summary_speedup": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "548294223454b505400ee5ef9952b5354201b9efba429dd39097eb27a6604baa"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "e9489042d8b4a036e4befbeef8b78826d54c4ded407da49ff6f7d7b8a81c02cc"
   },
   "table_summary_util": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "ab174ad958d3857bec2015ea715ab0fed462903fb2b8d1a751aa0156e807de49"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "0b93cfdaf5f96306e8f5779239c4a35b74b71d15f7fdda904b2c6a83d9e5ee44"
   },
   "table_summary_vram": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "cdc965c687f976ee422b8c657680d2200b9205aeac66cf16d517ca82dcae8b9a"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "7b4b87a8a01a7812b222ad0188ddde3eb7f05e586a17a0d61acf424b865c1041"
   },
   "table_thresholds": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "8d34d512c22f16aea32c9f70fb96c12c29f5ea4a1e7fa8892a150cd6eb95a9b9"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "c60593e3dc0f2af2f841f67a0bfb798a1efab3c0f3c173a5755db63dd005a187"
   },
   "tradeoff_energy_law": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "341f01d3e9566161fbf5fa00171ce1f6a3536b39ab7811322d943a8e24ff827f"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "b9cce260fa3f26b35f38e255243a3750470bc29c6ae511ce846add60f643cabc"
   },
   "tradeoff_power_time": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "c418444b5d649e28d76a415a07b51362cb8ae202c94d1a46f89587dd79794756"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "2c6bd96af429e5522d6acde14718520ad9bf7b7fe1d18aa74a6d2501c4832adf"
   },
   "tradeoff_profile_vram": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "ce8e0aecb6ba8c9432c1f3267ce267e57508f38849eae82c0ac6c615d66f0dfb"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "7a98f875e158fea90e7a02c4cfb6862368557a8660ee66217ab8a3bd79647a41"
   },
   "tradeoff_time_law": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "58965454746bc23f20b4df624814d4ad92f5d940ffe02ea57f037e700f02cecd"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "abfc5ed88318cacb1d8d8b9d9a46db1050e9f0e58d9c5829117133353b1232fd"
   },
   "tradeoff_vram_law": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "503874618c7ebc59d544d7504f15a67ade328d893fc94d7beab6ecc70e7775a3"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "68589cdbbcd22eeffe8d4e9163868158b0c8d38f8fb608718f9bc0551b71cd29"
   },
   "workload/energy_efficiency_cv": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "aaf66c1edd07a836f1725f55b411d8684b5d08923a7a3d6b2c3d587344199914"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "8d89bea151a95b589c370fcab8abd8befdbbc9f12b0ef81f0718798a33ef212b"
   },
   "workload/energy_efficiency_ensemble": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "fe95854372323db53769246fa1d2227bc09582336516738bc39b7040c3f80ac3"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "44f591f49ec0fd883ae6ffd1ecedb3bba667142c95b3ccd97858e4e5a2357870"
   },
   "workload/energy_efficiency_hpo": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "46815169046ba1a5f4e8b045e55d4357b8f009b655539c10e9a44c8ef52d8084"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "2a412d956011e45e1fc73ea084c06fd6d05fb06612f4998274db37d2956dd1f7"
   },
   "workload/gpu_util_cv": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "39033e5a49ddf9a70abe09528f33e058cf21f86c86806caa51eeb10adf8755f6"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "4f76bd2b0728e213f2a4c81f90ab998231156b956b4c1796d98296e0b8ebed1e"
   },
   "workload/gpu_util_ensemble": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "bd88659f307992baaa135fa7b8e0b194c33021176cbf3111c1dbacb48277e0ea"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "7d9a761fcee5cf6e70c23d4c6f5648cab5deaf03646c0afbb4373a5db6f3683a"
   },
   "workload/gpu_util_hpo": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "61a6f8e3dbc4bde6e32f60370abeb63e40f491b7739180ea82fe0d3ac1aa4314"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "757ee073fca3c911690d920ad23baa07473cbeb98e3123e539ccd7a8ac129025"
   },
   "workload/speedup_cv": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "0a45b6005f81ebcf02f323331ef4d7fda3279a708934322dba8846ecff3c6713"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "67a48f06242d3bf868e05353d56bfe74759fd0940b05307329b14fd8296676cd"
   },
   "workload/speedup_ensemble": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "a0315ea613eec852af0f77b88eea59efb47948c3db2306524a39eeb4eeefaead"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "b7f93345a8290e11fd7ed5ece16117e04b45a5a79c4fded3cc8fd1e5617d067e"
   },
   "workload/speedup_hpo": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "18462f286807278f6024afbce99745250848f102f7acdbb30e757d7be7617e84"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "6bde9a2d79d6ccb9bc6eb052217da3989e6dbef451ffb7ce698d4788299e7e69"
   },
   "workload/vram_peak_cv": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "431ccfeb5e512d782b2efd4e1754a968dcfe5b9268e5569da93aa93e4ac81cde"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "f3b033169e44f23db6d7b1b7b7eb9e0a6c801492bf5b53e232f3e630117d4b9b"
   },
   "workload/vram_peak_ensemble": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "dbfc4f510abb37ab3c994aec99044a948e7ee9c618f8f1486865e9c84ed868f9"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "aba6870749723b027964fe928e886ce996128054b3678c4d587f0598567b1670"
   },
   "workload/vram_peak_hpo": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "09a38c736408c442ac403a030ad198dcd28689f750e1c776acc2aadb89c38291"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "4e8d24e78eb6245025a22dddf2e712822a847fb75f3cd4b5233f6f49bf55b2d8"
   },
   "workload_nocompile/energy_vs_vram": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "081062fb44d892ba1988dcdc70598d985fb0a7e566a027328081a7d3c53099b8"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "8bd2127bd0ca34e67f4b850fad9d367c3252e8e816249fad82df5160358d3101"
   },
   "workload_nocompile/scatter_util_vs_time": {
-    "render": "41d638f9b94d0fc2",
-    "code": "bbd9773410029b2e",
-    "sha256": "59f91baa7a0683cb0aa144a0d15f31c240a9779bb1ecf92790ceae0ff7971d3b"
+    "render": "b0f423d35d6b1aa7",
+    "code": "70863c8dc9071d18",
+    "sha256": "cf7adbefba72789269421ac9e69be7b7a2a849e9e1fc7b87cca528953f67f611"
   }
 }

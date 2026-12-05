@@ -52,7 +52,7 @@ def _rows(**over: Any) -> pd.DataFrame:
         "throughput_group": [100.0, 200.0, 300.0, 400.0],
         "T_group": [10.0, 5.0, 3.0, 2.0],
         "gpu_util_mean": [50.0, 60.0, 70.0, 80.0],
-        "vram_peak_mb": [1000.0, 1100.0, 1200.0, 1300.0],
+        "vram_steady_mb": [1000.0, 1100.0, 1200.0, 1300.0],
         "gpu_name": ["NVIDIA L4"] * 4,
     }
     base.update(over)
@@ -160,7 +160,7 @@ def test_the_order_is_by_identifier() -> None:
         throughput_group=[1.0] * 6,
         T_group=[1.0] * 6,
         gpu_util_mean=[1.0] * 6,
-        vram_peak_mb=[1.0] * 6,
+        vram_steady_mb=[1.0] * 6,
         gpu_name=["NVIDIA L4"] * 6,
     )
     assert sweep_experiments(DECL, df) == _EXPECTED_ORDER
@@ -194,14 +194,14 @@ def test_repeated_runs_of_a_config_are_averaged() -> None:
             "throughput_group": [100.0, 300.0],
             "T_group": [10.0, 20.0],
             "gpu_util_mean": [50.0, 70.0],
-            "vram_peak_mb": [1000.0, 2000.0],
+            "vram_steady_mb": [1000.0, 2000.0],
         }
     )
     agg = _build_agg(df)
     assert len(agg) == 1
     cell = agg[("E16", False, "vf:1,s:0,fl:0")]
     assert cell["throughput_group"] == pytest.approx(200.0)
-    assert cell["vram_peak_mb"] == pytest.approx(1500.0)
+    assert cell["vram_steady_mb"] == pytest.approx(1500.0)
 
 
 def test_lookup_matches_the_exact_config_of_the_ladder() -> None:

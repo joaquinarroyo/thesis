@@ -687,7 +687,7 @@ def build_vram_df(
     executors: list[str],
 ) -> pd.DataFrame:
     """
-    Return DataFrame with [exp_id, series_key, vram_peak_mb]:
+    Return DataFrame with [exp_id, series_key, vram_steady_mb]:
       - seq : the peak of each run — the largest of its jobs — averaged over
         the runs.
       - mp/ray/unified_model: the device-wide peak each run recorded, averaged
@@ -713,12 +713,15 @@ def build_vram_df(
     ind_executors = [e for e in executors if e not in _GROUP_GPU_EXECUTORS]
     if ind_executors and not individual_df.empty:
         ind_sub = individual_df[individual_df["executor"].isin(ind_executors)].copy()
-        if "vram_peak_mb" in ind_sub.columns and ind_sub["vram_peak_mb"].notna().any():
+        if (
+            "vram_steady_mb" in ind_sub.columns
+            and ind_sub["vram_steady_mb"].notna().any()
+        ):
             keys = ["exp_id", ind_series_col]
             per_run = (
-                ind_sub.groupby([*keys, "group_id"])["vram_peak_mb"].max()
+                ind_sub.groupby([*keys, "group_id"])["vram_steady_mb"].max()
                 if "group_id" in ind_sub.columns
-                else ind_sub.groupby(keys)["vram_peak_mb"].max()
+                else ind_sub.groupby(keys)["vram_steady_mb"].max()
             )
             agg = (
                 per_run.groupby(keys).mean().reset_index()
@@ -731,11 +734,11 @@ def build_vram_df(
     if grp_executors:
         grp_sub = groups_df[
             groups_df["executor"].isin(grp_executors)
-            & groups_df["vram_peak_mb"].notna()
-        ][["exp_id", series_col, "vram_peak_mb"]].copy()
+            & groups_df["vram_steady_mb"].notna()
+        ][["exp_id", series_col, "vram_steady_mb"]].copy()
         if not grp_sub.empty:
             agg = (
-                grp_sub.groupby(["exp_id", series_col])["vram_peak_mb"]
+                grp_sub.groupby(["exp_id", series_col])["vram_steady_mb"]
                 .mean()
                 .reset_index()
                 .rename(columns={series_col: "series_key"})
@@ -743,7 +746,7 @@ def build_vram_df(
             rows.append(agg)
 
     if not rows:
-        return pd.DataFrame(columns=["exp_id", "series_key", "vram_peak_mb"])
+        return pd.DataFrame(columns=["exp_id", "series_key", "vram_steady_mb"])
     return pd.concat(rows, ignore_index=True)
 
 
@@ -1338,9 +1341,7 @@ def _clear_reference(fig: Figure, axes: list[Axes], reference: float) -> None:
         for text in ax.texts:
             box = text.get_window_extent(renderer)
             if box.y0 <= line_y <= box.y1:
-                text.set_bbox(
-                    {"facecolor": "white", "edgecolor": "none", "pad": 0.4}
-                )
+                text.set_bbox({"facecolor": "white", "edgecolor": "none", "pad": 0.4})
 
 
 def _metric_figure(
@@ -1505,12 +1506,12 @@ def _agg_gpu_util(mi: MetricInput) -> pd.DataFrame:
 
 def _agg_vram(mi: MetricInput) -> pd.DataFrame:
     vram_df = build_vram_df(mi.groups, mi.individual, mi.executors)
-    if vram_df.empty or vram_df["vram_peak_mb"].isna().all():
+    if vram_df.empty or vram_df["vram_steady_mb"].isna().all():
         return pd.DataFrame()
 
     series_col = "series_key" if "series_key" in vram_df.columns else "executor"
     return (
-        vram_df.groupby(["exp_id", series_col])["vram_peak_mb"]
+        vram_df.groupby(["exp_id", series_col])["vram_steady_mb"]
         .agg(mean="mean", std="std")
         .reset_index()
         .rename(columns={series_col: "series_key"})
@@ -2375,7 +2376,7 @@ def plot_energy_vs_vram(
         return
     col = "series_key" if "series_key" in vram.columns else "executor"
     vram = (
-        vram.groupby(["exp_id", col])["vram_peak_mb"]
+        vram.groupby(["exp_id", col])["vram_steady_mb"]
         .mean()
         .reset_index()
         .rename(columns={col: "executor"})
@@ -2383,7 +2384,7 @@ def plot_energy_vs_vram(
     energy = grp.groupby(["exp_id", "executor"])["energy_group"].mean().reset_index()
     df = vram.merge(energy, on=["exp_id", "executor"], how="inner")
     df = df[df["exp_id"].isin(experiments) & df["executor"].isin(executors)]
-    df = df.dropna(subset=["vram_peak_mb", "energy_group"])
+    df = df.dropna(subset=["vram_steady_mb", "energy_group"])
 
     base = df[df["executor"] == BASELINE].set_index("exp_id")
     if base.empty:
@@ -2391,8 +2392,8 @@ def plot_energy_vs_vram(
         return
     df = df[df["exp_id"].isin(base.index) & (df["executor"] != BASELINE)].copy()
     df["x"] = [
-        v / base.loc[e, "vram_peak_mb"]
-        for e, v in zip(df["exp_id"], df["vram_peak_mb"])
+        v / base.loc[e, "vram_steady_mb"]
+        for e, v in zip(df["exp_id"], df["vram_steady_mb"])
     ]
     df["y"] = [
         j / base.loc[e, "energy_group"]
@@ -2465,9 +2466,7 @@ def plot_scatter_util_vs_time(
             chosen_from=uncompiled_groups,
         )
         ind = (
-            idf.drop(columns=["series_key"], errors="ignore")
-            if not idf.empty
-            else idf
+            idf.drop(columns=["series_key"], errors="ignore") if not idf.empty else idf
         )
         gpu_df = build_gpu_util_df(grp, ind, executors)
         if gpu_df.empty or gpu_df["gpu_util_mean"].isna().all():

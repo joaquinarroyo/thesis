@@ -113,7 +113,7 @@ def cells(groups: pd.DataFrame, individual: pd.DataFrame) -> pd.DataFrame:
         .agg(
             T_group=("T_group", "mean"),
             energy_group=("energy_group", "mean"),
-            vram_peak_mb=("vram_peak_mb", "mean"),
+            vram_steady_mb=("vram_steady_mb", "mean"),
             gpu_util_mean=("gpu_util_mean", "mean"),
         )
         .reset_index()
@@ -129,18 +129,18 @@ def cells(groups: pd.DataFrame, individual: pd.DataFrame) -> pd.DataFrame:
     # maximum over every job of every repetition inflated the denominator
     # (1.75x on E11) and made these tables disagree with the figures.
     seq_vram = (
-        ind.groupby(["exp_id", "group_id"])["vram_peak_mb"]
+        ind.groupby(["exp_id", "group_id"])["vram_steady_mb"]
         .max()
         .groupby("exp_id")
         .mean()
         if "group_id" in ind.columns
-        else ind.groupby("exp_id")["vram_peak_mb"].max()
+        else ind.groupby("exp_id")["vram_steady_mb"].max()
     )
     seq_util = ind.groupby("exp_id")["gpu_util_mean"].mean()
 
     per["r_time"] = per.exp_id.map(seq["T_group"]) / per["T_group"]
     per["r_energy"] = per["energy_group"] / per.exp_id.map(seq["energy_group"])
-    per["r_vram"] = per["vram_peak_mb"] / per.exp_id.map(seq_vram)
+    per["r_vram"] = per["vram_steady_mb"] / per.exp_id.map(seq_vram)
     # The baseline's own utilisation is a per-job reading; every other series
     # has a group-level one, and mixing them in one column is only sound
     # because the baseline never has two jobs resident.

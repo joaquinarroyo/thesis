@@ -7,65 +7,65 @@
 \toprule
 \textbf{Exp.} & \textbf{Modelo} & \textbf{Dataset} & \textbf{Tam.} & \textbf{$K$} & \textbf{Estrategia} & \textbf{Compilado} & \textbf{Tiempo}\,(s) & \textbf{Thr.}\,(m/s) & \textbf{$U$\,(\%)} & \textbf{Ef.}\,(m/J) & \textbf{Spd} \\
 \midrule
-E12 & ResNet-18 & CIFAR-10 & Med. & 6 & \multirow{2}{*}{Baseline} & $\times$ & 249\,\sd{7} & 4.8k & 59.8 & 78.4 & --- \\
- &  &  &  &  &  & $\checkmark$ & 289\,\sd{4} & 4.2k & 49.8 & 73.5 & 0.86$\times$ \\
- &  &  &  &  & \multirow{2}{*}{MPS} & $\times$ & 165\,\sd{2} & 7.3k & 90.6 & 115 & 1.51$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 217\,\sd{3} & 5.5k & 60.6 & 96.4 & 1.15$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Ray (FIFO)} & $\times$ & 190\,\sd{0.2} & 6.3k & 89.7 & 100 & 1.31$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 229\,\sd{2} & 5.2k & 69.3 & 91.8 & 1.09$\times$ \\
- &  &  &  &  & \multirow{2}{*}{\textbf{Ray (ASHA)}} & \cellcolor{best}\textbf{$\times$} & \cellcolor{best}\textbf{134\,\sd{15}} & \cellcolor{best}\textbf{6.0k} & \cellcolor{best}\textbf{83.1} & \cellcolor{best}\textbf{96.7} & \cellcolor{best}\textbf{1.86$\times$} \\
- &  &  &  &  &  & $\checkmark$ & 197\,\sd{21} & 4.6k & 63.4 & 83.0 & 1.27$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Ray (Median)} & $\times$ & 189\,\sd{1} & 6.3k & 89.9 & 100 & 1.32$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 231\,\sd{4} & 5.2k & 68.9 & 91.0 & 1.08$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Ray (HB)} & $\times$ & 138\,\sd{5} & 5.8k & 84.6 & 93.9 & 1.80$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 200\,\sd{3} & 4.0k & 56.1 & 73.5 & 1.25$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Modelo Unificado} & $\times$ & 221\,\sd{4} & 5.4k & 58.6 & 84.4 & 1.13$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 213\,\sd{4} & 5.6k & 53.6 & 103 & 1.17$\times$ \\
+E12 & ResNet-18 & CIFAR-10 & Med. & 6 & \multirow{2}{*}{Baseline} & $\times$ & 242\,\sd{2} & 4.9k & 46.3 & 80.6 & --- \\
+ &  &  &  &  &  & $\checkmark$ & 193\,\sd{1} & 6.2k & 64.3 & 117 & 1.25$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{MPS} & $\times$ & 143\,\sd{1} & 8.4k & 91.1 & 132 & 1.70$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 156\,\sd{1} & 7.7k & 65.0 & 143 & 1.56$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (FIFO)} & $\times$ & 152\,\sd{0.4} & 7.9k & 85.1 & 126 & 1.59$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 160\,\sd{0.4} & 7.5k & 64.8 & 137 & 1.52$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{\textbf{Ray (ASHA)}} & \cellcolor{best}\textbf{$\times$} & \cellcolor{best}\textbf{113\,\sd{19}} & \cellcolor{best}\textbf{7.3k} & \cellcolor{best}\textbf{76.9} & \cellcolor{best}\textbf{121} & \cellcolor{best}\textbf{2.14$\times$} \\
+ &  &  &  &  &  & $\checkmark$ & 134\,\sd{8} & 6.7k & 55.8 & 129 & 1.81$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (Median)} & $\times$ & 152\,\sd{1} & 7.9k & 85.7 & 127 & 1.60$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 158\,\sd{2} & 7.6k & 64.8 & 138 & 1.53$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (HB)} & $\times$ & 116\,\sd{2} & 6.9k & 75.9 & 114 & 2.08$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 131\,\sd{7} & 6.1k & 52.6 & 118 & 1.85$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Modelo Unificado} & $\times$ & 180\,\sd{3} & 6.7k & 70.5 & 103 & 1.35$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 172\,\sd{1} & 7.0k & 60.0 & 126 & 1.41$\times$ \\
 \addlinespace[2pt]
-E13 & ResNet-50 & CIFAR-10 & Gr. & 6 & \multirow{2}{*}{Baseline} & $\times$ & 915\,\sd{49} & 1.3k & 62.7 & 20.2 & --- \\
- &  &  &  &  &  & $\checkmark$ & 903\,\sd{29} & 1.3k & 59.4 & 21.6 & 1.01$\times$ \\
- &  &  &  &  & \multirow{2}{*}{MPS} & $\times$ & 581\,\sd{2} & 2.1k & 97.6 & 31.7 & 1.57$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 515\,\sd{6} & 2.3k & 83.7 & 38.1 & 1.78$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Ray (FIFO)} & $\times$ & 688\,\sd{1} & 1.7k & 97.3 & 26.6 & 1.33$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 612\,\sd{2} & 2.0k & 87.3 & 31.5 & 1.50$\times$ \\
- &  &  &  &  & \multirow{2}{*}{\textbf{Ray (ASHA)}} & $\times$ & 506\,\sd{48} & 1.7k & 94.2 & 25.9 & 1.81$\times$ \\
- &  &  &  &  &  & \cellcolor{best}\textbf{$\checkmark$} & \cellcolor{best}\textbf{456\,\sd{57}} & \cellcolor{best}\textbf{1.8k} & \cellcolor{best}\textbf{77.1} & \cellcolor{best}\textbf{30.4} & \cellcolor{best}\textbf{2.01$\times$} \\
- &  &  &  &  & \multirow{2}{*}{Ray (Median)} & $\times$ & 690\,\sd{1} & 1.7k & 97.2 & 26.6 & 1.33$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 615\,\sd{5} & 2.0k & 86.9 & 31.4 & 1.49$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Ray (HB)} & $\times$ & 480\,\sd{13} & 1.7k & 91.0 & 25.6 & 1.91$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 459\,\sd{18} & 1.7k & 77.6 & 28.8 & 1.99$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Modelo Unificado} & $\times$ & 970\,\sd{7} & 1.2k & 52.9 & 19.3 & 0.94$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 624\,\sd{2} & 1.9k & 67.9 & 33.2 & 1.47$\times$ \\
+E13 & ResNet-50 & CIFAR-10 & Gr. & 6 & \multirow{2}{*}{Baseline} & $\times$ & 871\,\sd{6} & 1.4k & 48.6 & 21.6 & --- \\
+ &  &  &  &  &  & $\checkmark$ & 559\,\sd{2} & 2.1k & 81.6 & 36.1 & 1.56$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{MPS} & $\times$ & 434\,\sd{2} & 2.8k & 97.1 & 41.9 & 2.01$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 379\,\sd{10} & 3.2k & 77.7 & 53.8 & 2.30$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (FIFO)} & $\times$ & 515\,\sd{0.5} & 2.3k & 96.0 & 35.1 & 1.69$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 458\,\sd{6} & 2.6k & 82.4 & 42.8 & 1.90$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (ASHA)} & $\times$ & 419\,\sd{39} & 2.2k & 90.1 & 34.0 & 2.08$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 379\,\sd{51} & 2.6k & 78.7 & 43.5 & 2.30$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (Median)} & $\times$ & 513\,\sd{2} & 2.3k & 95.9 & 35.3 & 1.70$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 453\,\sd{4} & 2.7k & 82.6 & 43.4 & 1.93$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{\textbf{Ray (HB)}} & $\times$ & 380\,\sd{7} & 2.1k & 85.9 & 32.4 & 2.29$\times$ \\
+ &  &  &  &  &  & \cellcolor{best}\textbf{$\checkmark$} & \cellcolor{best}\textbf{341\,\sd{1}} & \cellcolor{best}\textbf{2.3k} & \cellcolor{best}\textbf{76.5} & \cellcolor{best}\textbf{40.0} & \cellcolor{best}\textbf{2.56$\times$} \\
+ &  &  &  &  & \multirow{2}{*}{Modelo Unificado} & $\times$ & 768\,\sd{6} & 1.6k & 64.5 & 24.4 & 1.13$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 539\,\sd{2} & 2.2k & 69.3 & 39.0 & 1.62$\times$ \\
 \addlinespace[2pt]
-E14 & SimpleCNN & CIFAR-10 & Peq. & 8 & \multirow{2}{*}{Baseline} & $\times$ & 393\,\sd{17} & 8.1k & 33.9 & 222 & --- \\
- &  &  &  &  &  & $\checkmark$ & 453\,\sd{19} & 7.1k & 23.3 & 202 & 0.87$\times$ \\
- &  &  &  &  & \multirow{2}{*}{MPS} & $\times$ & 279\,\sd{1} & 11.5k & 34.9 & 285 & 1.41$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 317\,\sd{3} & 10.1k & 31.2 & 263 & 1.24$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Ray (FIFO)} & $\times$ & 321\,\sd{12} & 10.0k & 44.9 & 183 & 1.22$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 359\,\sd{5} & 8.9k & 39.8 & 177 & 1.09$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Ray (ASHA)} & $\times$ & 260\,\sd{23} & 9.7k & 42.1 & 182 & 1.51$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 273\,\sd{9} & 8.3k & 35.9 & 172 & 1.44$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Ray (Median)} & $\times$ & 322\,\sd{14} & 9.9k & 44.9 & 182 & 1.22$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 365\,\sd{11} & 8.8k & 39.9 & 174 & 1.07$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Ray (HB)} & $\times$ & 261\,\sd{12} & 8.7k & 43.2 & 164 & 1.51$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 294\,\sd{15} & 7.8k & 37.1 & 158 & 1.34$\times$ \\
- &  &  &  &  & \multirow{2}{*}{\textbf{Modelo Unificado}} & $\times$ & 161\,\sd{1} & 19.9k & 38.4 & 354 & 2.44$\times$ \\
- &  &  &  &  &  & \cellcolor{best}\textbf{$\checkmark$} & \cellcolor{best}\textbf{154\,\sd{1}} & \cellcolor{best}\textbf{20.8k} & \cellcolor{best}\textbf{27.9} & \cellcolor{best}\textbf{442} & \cellcolor{best}\textbf{2.56$\times$} \\
+E14 & SimpleCNN & CIFAR-10 & Peq. & 8 & \multirow{2}{*}{Baseline} & $\times$ & 376\,\sd{2} & 8.5k & 34.9 & 244 & --- \\
+ &  &  &  &  &  & $\checkmark$ & 378\,\sd{3} & 8.5k & 27.0 & 251 & 0.99$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{MPS} & $\times$ & 271\,\sd{1} & 11.8k & 66.8 & 209 & 1.39$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 288\,\sd{1} & 11.1k & 46.1 & 225 & 1.30$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (FIFO)} & $\times$ & 288\,\sd{6} & 11.1k & 45.3 & 209 & 1.31$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 303\,\sd{2} & 10.6k & 32.7 & 247 & 1.24$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (ASHA)} & $\times$ & 254\,\sd{20} & 10.5k & 42.2 & 199 & 1.48$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 254\,\sd{14} & 9.5k & 31.6 & 233 & 1.48$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (Median)} & $\times$ & 306\,\sd{6} & 10.4k & 44.2 & 196 & 1.23$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 320\,\sd{4} & 10.0k & 32.9 & 237 & 1.17$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (HB)} & $\times$ & 250\,\sd{9} & 9.1k & 42.0 & 175 & 1.50$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 271\,\sd{8} & 8.4k & 31.1 & 210 & 1.39$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{\textbf{Modelo Unificado}} & $\times$ & 134\,\sd{2} & 23.8k & 44.6 & 385 & 2.80$\times$ \\
+ &  &  &  &  &  & \cellcolor{best}\textbf{$\checkmark$} & \cellcolor{best}\textbf{121\,\sd{1}} & \cellcolor{best}\textbf{26.5k} & \cellcolor{best}\textbf{34.8} & \cellcolor{best}\textbf{506} & \cellcolor{best}\textbf{3.11$\times$} \\
 \addlinespace[2pt]
-E15 & MobileNetV3-S & CIFAR-100 & Peq. & 9 & \multirow{2}{*}{Baseline} & $\times$ & 1819\,\sd{73} & 2.0k & 35.2 & 53.9 & --- \\
- &  &  &  &  &  & $\checkmark$ & 1747\,\sd{50} & 2.1k & 29.6 & 56.4 & 1.04$\times$ \\
- &  &  &  &  & \multirow{2}{*}{MPS} & $\times$ & 745\,\sd{50} & 4.8k & 40.8 & 89.7 & 2.44$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 882\,\sd{16} & 4.1k & 32.1 & 91.2 & 2.06$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Ray (FIFO)} & $\times$ & 789\,\sd{28} & 4.6k & 95.3 & 73.1 & 2.31$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 916\,\sd{3} & 3.9k & 71.4 & 71.2 & 1.99$\times$ \\
- &  &  &  &  & \multirow{2}{*}{\textbf{Ray (ASHA)}} & \cellcolor{best}\textbf{$\times$} & \cellcolor{best}\textbf{643\,\sd{7}} & \cellcolor{best}\textbf{4.0k} & \cellcolor{best}\textbf{77.6} & \cellcolor{best}\textbf{73.0} & \cellcolor{best}\textbf{2.83$\times$} \\
- &  &  &  &  &  & $\checkmark$ & 833\,\sd{30} & 3.3k & 60.1 & 62.7 & 2.18$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Ray (Median)} & $\times$ & 787\,\sd{23} & 4.6k & 95.1 & 73.4 & 2.31$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 915\,\sd{18} & 3.9k & 71.5 & 71.1 & 1.99$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Ray (HB)} & $\times$ & 716\,\sd{71} & 3.7k & 86.7 & 62.8 & 2.54$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 825\,\sd{9} & 3.2k & 63.4 & 59.8 & 2.21$\times$ \\
- &  &  &  &  & \multirow{2}{*}{Modelo Unificado} & $\times$ & 1735\,\sd{24} & 2.1k & 31.5 & 62.9 & 1.05$\times$ \\
- &  &  &  &  &  & $\checkmark$ & 661\,\sd{10} & 5.4k & 30.5 & 119 & 2.75$\times$ \\
+E15 & MobileNetV3-S & CIFAR-100 & Peq. & 9 & \multirow{2}{*}{Baseline} & $\times$ & 1756\,\sd{6} & 2.0k & 35.1 & 60.5 & --- \\
+ &  &  &  &  &  & $\checkmark$ & 758\,\sd{2} & 4.7k & 35.9 & 99.1 & 2.32$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{MPS} & $\times$ & 690\,\sd{6} & 5.2k & 86.0 & 91.3 & 2.55$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 530\,\sd{6} & 6.8k & 56.7 & 136 & 3.31$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (FIFO)} & $\times$ & 722\,\sd{4} & 5.0k & 94.9 & 81.6 & 2.43$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 884\,\sd{3} & 4.1k & 33.2 & 104 & 1.99$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (ASHA)} & $\times$ & 663\,\sd{21} & 4.3k & 77.5 & 80.3 & 2.65$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 776\,\sd{36} & 3.5k & 31.9 & 92.1 & 2.26$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (Median)} & $\times$ & 756\,\sd{6} & 4.8k & 95.3 & 77.9 & 2.32$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 962\,\sd{5} & 3.7k & 33.2 & 95.4 & 1.83$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{Ray (HB)} & $\times$ & 660\,\sd{53} & 4.0k & 89.8 & 68.7 & 2.66$\times$ \\
+ &  &  &  &  &  & $\checkmark$ & 805\,\sd{26} & 3.3k & 31.5 & 84.3 & 2.18$\times$ \\
+ &  &  &  &  & \multirow{2}{*}{\textbf{Modelo Unificado}} & $\times$ & 1310\,\sd{10} & 2.7k & 36.4 & 77.3 & 1.34$\times$ \\
+ &  &  &  &  &  & \cellcolor{best}\textbf{$\checkmark$} & \cellcolor{best}\textbf{517\,\sd{1}} & \cellcolor{best}\textbf{7.0k} & \cellcolor{best}\textbf{29.9} & \cellcolor{best}\textbf{151} & \cellcolor{best}\textbf{3.40$\times$} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
