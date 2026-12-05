@@ -77,11 +77,12 @@ WikiText~\cite{wikitext} & modelado de lenguaje       & texto continuo de artíc
 \end{minipage}
 \end{center}
 
-La métrica de calidad es el \emph{accuracy} sobre el conjunto de prueba de cada
-\emph{dataset}, o sobre el \emph{fold} reservado en la validación cruzada, y el
-$R^2$ en los dos experimentos de regresión, junto con la pérdida correspondiente
-a cada tarea. California Housing no trae un conjunto de prueba propio, de modo
-que E05 y E06 se evalúan sobre los mismos datos con los que entrenan. Las métricas de ejecución (tiempo, energía,
+La métrica de calidad es el \emph{accuracy} sobre el conjunto de validación de
+cada trabajo, y el $R^2$ en los dos experimentos de regresión, junto con la
+pérdida correspondiente a cada tarea. El conjunto de validación es la partición
+de prueba del \emph{dataset} en los ensambles, una fracción reservada del
+entrenamiento en la búsqueda de hiperparámetros y el \emph{fold} reservado en la
+validación cruzada. Las métricas de ejecución (tiempo, energía,
 memoria y utilización) son las que define la Sección~\ref{sec:method:metrics}.
 
 \begin{table}[!htbp]
@@ -164,7 +165,8 @@ conjunto.
 
 La compilación es el segundo factor del diseño. Cada uno de los quince experimentos
 de la serie principal se ejecuta con las cuatro estrategias y, para cada una, en
-dos configuraciones: sin \texttt{torch.compile} y con él. El resultado es un
+dos configuraciones: sin \texttt{torch.compile} y con él, en el modo
+\texttt{reduce-overhead} (Sección~\ref{sec:prev:pytorch}), el mismo para las cuatro. El resultado es un
 diseño factorial de $4 \times 2 \times 15$ celdas, cada una repetida tres veces.
 Ray agrega además sus otros tres planificadores en los cuatro experimentos de HPO,
 de modo que la serie principal suma 432 corridas: las 360 del diseño factorial y
@@ -186,10 +188,7 @@ ResNet-18 sobre CIFAR-10 y ResNet-50 sobre CIFAR-100. El grupo B (E17) reúne
 tres modalidades: un Transformer de modelado de lenguaje sobre WikiText,
 XLM-RoBERTa para clasificación de texto sobre SST-2 y VGG16+CBAM para
 clasificación de imágenes sobre Imagenette. Cada sub-modelo conserva el número de
-épocas que le asignan los autores, distinto para cada uno. El Transformer usa
-además la configuración del trabajo original (SGD sin momento, tasa de
-aprendizaje 5.0), con recorte de gradiente a 0.5 y la inicialización uniforme del
-\emph{embedding} de la que proviene esa tasa, porque sin recorte diverge. Estos dos
+épocas que le asignan los autores, distinto para cada uno. Estos dos
 experimentos son el único punto de contacto directo con el trabajo de referencia
 y cubren un régimen que la serie principal no incluye: cargas heterogéneas, donde cada trabajo del grupo tiene arquitectura, conjunto de datos
 y duración distintos. Como no existe para ellos un \emph{baseline} secuencial
@@ -258,7 +257,12 @@ Python~3.13.15, PyTorch~2.11.0 (\emph{build} \texttt{cu130}), CUDA~13.0,
 (\texttt{pynvml}, Sección~\ref{sec:prev:energy}). El entrenamiento utiliza
 precisión mixta (Sección~\ref{sec:prev:training}), la configuración que recomienda
 PyTorch~\cite{pytorch_amp_blog}, en todos los experimentos salvo E05 y E06, cuyo MLP es demasiado pequeño para
-que la precisión mixta lo acelere~\cite{nvidia_gpu_perf}.
+que la precisión mixta lo acelere~\cite{nvidia_gpu_perf}. En las cuatro
+estrategias, el optimizador usa la misma implementación, la que aplica la
+actualización en un solo \emph{kernel} (\texttt{fused}), y cada época descarta el
+último lote incompleto, que el Modelo Unificado necesita descartar para apilar
+los lotes de sus sub-modelos con forma fija. Todas evalúan en la precisión del
+trabajo y sin la búsqueda de algoritmos de cuDNN.
 
 Cada estrategia se ejecuta con la
 configuración de GPU que le corresponde. MPS utiliza el servidor de MPS, iniciado por el \emph{daemon}
@@ -285,12 +289,7 @@ ejecutó tres veces de forma independiente, y se reporta la media. El $\pm$ de l
 tablas y las barras de error de las figuras marcan el desvío estándar entre esas
 tres repeticiones. Una diferencia entre dos configuraciones se considera
 detectable si supera dos veces su desvío combinado, $\sqrt{s_a^2 + s_b^2}$; por
-debajo de ese umbral, queda dentro de la variabilidad. La T4 varió además su
-velocidad por tramos, hasta un 10\,\% y por igual en todas las estrategias que
-corrían en ese tramo: los segundos absolutos de una celda varían entre un 4 y un
-10\,\% entre repeticiones, y los cocientes contra el \emph{baseline}, una mediana
-del 4\,\%. Por eso los cocientes se calculan con las medias de las tres
-repeticiones, y no repetición por repetición.
+debajo de ese umbral, queda dentro de la variabilidad.
 
 La utilización que reporta NVML mide tiempo y
 no ocupación (Sección~\ref{sec:prev:gpu}), y esta serie no la complementa con
@@ -312,12 +311,7 @@ Las subsecciones siguientes reportan una dimensión de comparación cada una:
 tiempo, memoria, utilización, energía y calidad. Luego se analizan el efecto de la compilación y
 la ablación del Modelo Unificado, y la última subsección integra los resultados.
 En todos los experimentos, las tres estrategias concurrentes tuvieron los $K$
-trabajos en curso a la vez. La concurrencia se fijó en $K$ en cada celda, que es
-lo que admite el estimador de concurrencia (Sección~\ref{sec:method:estimator})
-en todas salvo Ray compilado en E06, al borde de su presupuesto, que corrió igual
-con los quince, de modo que el estimador no limitó la comparación. El estimador
-presupuesta la memoria con el perfil sin compilar, también para las corridas
-compiladas. En MPS y Ray eso
+trabajos en curso a la vez. En MPS y Ray eso
 significa $K$ procesos simultáneos. En el Modelo Unificado, $K$ sub-modelos en un
 mismo proceso, que avanzan juntos dentro de cada \emph{bucket} y se turnan por
 época entre \emph{buckets}.
@@ -524,10 +518,10 @@ el mismo modelo alcanza $1.37\times$. Parte de ese costo proviene de que
 agrupada puede ser más lenta que las mismas convoluciones por
 separado~\cite{pytorch_groupconv}. Compilar lleva al grupo de E03 a
 $1.46\times$. En los cuatro ensambles de modelos medianos y grandes (E01 a E04),
-la configuración más rápida es MPS en tres: sin compilar en E01 ($1.50\times$),
-aunque sólo se distingue del Modelo Unificado sin compilar, y compilado en E03
-y E04 ($2.27$ y $2.54\times$). En E02 lo es el Modelo Unificado compilado
-($1.95\times$). Ray queda detrás de MPS en E03 y E04, y a una distancia
+la configuración más rápida es MPS en tres, sin compilar en E01 ($1.50\times$)
+y compilado en E03 y E04 ($2.27$ y $2.54\times$), y el Modelo Unificado
+compilado en E02 ($1.95\times$). En E01, MPS sólo se distingue del Modelo
+Unificado sin compilar, y con las demás configuraciones empata. Ray queda detrás de MPS en E03 y E04, y a una distancia
 indistinguible de la variabilidad en E01 y E02. Es compatible con la diferencia
 entre ambas: sin MPS, el \emph{driver} alterna entre los contextos de los
 procesos y en cada instante ejecuta los \emph{kernels} de uno solo
@@ -561,7 +555,7 @@ $0.59$ y $0.76\times$, y en E08 las deja entre $0.93$ y $1.10\times$.
 
 De los dos rasgos que explican la ventaja del Modelo Unificado en los ensambles,
 en validación cruzada le queda sólo la vectorización, que no alcanza para
-superar a MPS en ningún experimento, ni sin compilar ni compilado. Compilar lo
+superar a MPS en ningún experimento. Compilar lo
 acerca en las tres validaciones más largas, de $1.84$, $1.57$ y $1.63\times$ a
 $2.68$, $2.25$ y $2.33\times$, pero MPS mejora también y queda por delante. En
 E07 y E08, las más cortas, con unos 80\,s, el costo inicial de compilar no llega
@@ -1024,16 +1018,12 @@ aparecen por tipo de carga. MPS sin compilar obtiene valores parecidos en las
 tres cargas, mientras que el Modelo Unificado sin compilar recorre un rango
 amplio, del 50\,\% del ensamble al 76\,\% de la búsqueda de hiperparámetros.
 
-Compilar reduce el consumo de todas las estrategias, incluido el propio
-\emph{baseline}, que compilado consume un 32\,\% menos. MPS pasa del 63 al
-59\,\%, Ray con su mejor planificador, del 68 al 62\,\%, y el Modelo Unificado,
-del 64 al 52\,\%, la mayor reducción, por lo que su configuración compilada
-encabeza la columna. Compilar reduce el consumo en 12 de los 15 experimentos en
-el Modelo Unificado y en el \emph{baseline}, en 11 en MPS y en 10 en Ray. La
-explicación está en los dos factores de la energía: compilar acorta la corrida
-en la mayoría de los experimentos mientras la potencia media cambia poco
-(Sección~\ref{sec:exp:compile}), y en los más cortos (E05 a E07), donde la
-alarga, el consumo sube.
+Compilar reduce el consumo de todas las estrategias, también el del
+\emph{baseline}, que baja un 32\,\%. El Modelo Unificado obtiene la mayor
+reducción, del 64 al 52\,\%, y por eso su configuración compilada encabeza la
+columna; MPS pasa del 63 al 59\,\%, y Ray, del 68 al 62\,\%. La causa es el
+tiempo: compilar acorta la mayoría de las corridas sin cambiar mucho la potencia
+media, y en las más cortas (E05 a E07), donde las alarga, el consumo sube.
 
 Para analizar cómo varía la eficiencia con el tamaño del grupo, se ajustó la
 misma ley de potencia de la Ecuación~\ref{eq:ley-k}, con la eficiencia en lugar
@@ -1371,7 +1361,7 @@ Los dos son coherentes con el mismo mecanismo: una corrida más larga y un lote 
 pequeño dan más pasos sobre los que recuperar el costo inicial.
 
 Las cuatro estrategias compilan en el mismo modo
-(Sección~\ref{sec:method:unified}), y el orden de los puntos de equilibrio es
+(Sección~\ref{sec:exp:design}), y el orden de los puntos de equilibrio es
 compatible con cuántas veces compila cada una. La ejecución secuencial compila
 una sola vez por grupo, porque los $K$ trabajos reutilizan la caché del
 compilador (Sección~\ref{sec:method:seq}). El Modelo Unificado compila una vez por

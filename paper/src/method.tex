@@ -27,12 +27,7 @@ cada uno, en la Sección~\ref{sec:exp:design}.
 
 Cada trabajo se especifica por un conjunto fijo de parámetros: modelo,
 \emph{dataset}, número de épocas, tamaño de \emph{minibatch}, número de
-\emph{workers} del \emph{DataLoader} y semilla de aleatoriedad. En las cuatro
-estrategias, el optimizador usa la misma implementación, la que aplica la
-actualización en un solo \emph{kernel} (\texttt{fused}), y cada época descarta el
-último lote incompleto, que el Modelo Unificado necesita descartar para apilar
-los lotes de sus sub-modelos con forma fija. Todas evalúan en la precisión del
-trabajo y sin la búsqueda de algoritmos de cuDNN. Al finalizar
+\emph{workers} del \emph{DataLoader} y semilla de aleatoriedad. Al finalizar
 cada trabajo, el \emph{framework} registra el conjunto de métricas descrito en la
 Sección~\ref{sec:method:metrics}.
 
@@ -966,22 +961,11 @@ un \emph{stream} por \emph{bucket} quedan fuera. PyTorch no desactiva esos \emph
 falla, de modo que omitirlos es lo que permite compilar. Por lo tanto, toda corrida compilada del Modelo Unificado se
 ejecutó sin \emph{streams}.
 
-Las cuatro estrategias compilan en el mismo modo, \texttt{reduce-overhead}
-(Sección~\ref{sec:prev:pytorch}), de modo que al comparar configuraciones
-compiladas el tratamiento es el mismo y lo que cambia es sobre qué se aplica: el
-paso de cada trabajo en la ejecución secuencial, MPS y Ray, y el del
-\emph{bucket} en el Modelo Unificado. Cuando un grupo tiene varios
-\emph{buckets}, el Modelo Unificado compila el siguiente en un proceso auxiliar
-mientras entrena el actual, porque compilarlos en serie dejaría la GPU sin
-trabajo durante cada compilación. Compilado, el \emph{bucket} usa el formato de
-memoria que el compilador elegiría para un sub-modelo solo, porque \texttt{vmap}
-convierte cada convolución en agrupada y el compilador no elige el formato por
-canales para las agrupadas; sin compilar, todas las estrategias usan el formato
-por defecto. Esa decisión supone que el formato que conviene a un sub-modelo solo
-conviene también al \emph{bucket}, y no siempre ocurre: en MobileNetV3, cuyo paso
-queda limitado por la carga de datos, como el de otros modelos
-livianos~\cite{mohan2021datastalls}, el cambio de formato no acorta las épocas y
-alarga la compilación.
+Cuando un grupo tiene varios \emph{buckets}, cada uno compila su propio grafo. Para
+que esas compilaciones no se hagan una detrás de otra, con la GPU sin trabajo
+mientras tanto, al comenzar el grupo cada \emph{bucket} a partir del segundo se
+compila en su propio proceso auxiliar, en paralelo con el primero, y el proceso
+principal toma esos grafos de la caché del compilador.
 
 \subsection*{Extensión 4: pérdida fusionada (\texttt{fl}, \emph{intra-bucket}, ambas ramas)}
 
@@ -1136,8 +1120,8 @@ sostenido en el tramo final es mayor. No afecta, en cambio, al pico de VRAM, que
 se alcanza con todos los sub-modelos residentes, antes de que termine el
 primero; además, la reducción de memoria que reporta el trabajo original proviene
 del contexto CUDA único y no del separador. Por eso el
-Capítulo~\ref{sec:experiments} compara el pico estable
-(Sección~\ref{sec:method:metrics}) y no la memoria del tramo final.
+Capítulo~\ref{sec:experiments} compara la memoria con todos los sub-modelos
+residentes y no la del tramo final.
 La omisión sí importa en E17, una de las cargas heterogéneas
 (Sección~\ref{sec:exp:design}), donde XLM-RoBERTa entrena 5 épocas contra las 10
 de los otros dos modelos: sus $\approx 4.6$ de los $\approx 14$\,GB del grupo
@@ -1177,7 +1161,7 @@ anfitrión. El estimador modela tres restricciones independientes:
     \emph{worker} un cuarto, con una sobresuscripción de $2\times$ porque
     ninguno ocupa su núcleo de forma continua: el máximo queda en
     $\lfloor 2\,C_{\text{disponibles}} / (0.5 + 0.5\,w) \rfloor$, y $w$ no
-    supera la cantidad de núcleos, como sugiere PyTorch. Los pesos
+    supera la cantidad de núcleos, como sugiere PyTorch~\cite{pytorch_dataloader}. Los pesos
     son fijos y no se midieron: son la parte más aproximada de la heurística.
 
     \item \textbf{Restricción de RAM del sistema}: la RAM requerida por los
@@ -1235,7 +1219,7 @@ consumida (\emph{J}), número de épocas ejecutadas y si el entrenamiento termin
 \emph{early stopping} (ambos relevantes en HPO). Se registran además las métricas de
 calidad del modelo entrenado (la pérdida final y la métrica de la tarea,
 \emph{accuracy} en clasificación y $R^2$ en los dos experimentos de regresión,
-sobre el conjunto de entrenamiento y sobre el de prueba), que son las que permiten
+sobre el conjunto de entrenamiento y sobre el de validación), que son las que permiten
 verificar que la concurrencia no degrada lo que el modelo aprende
 (Sección~\ref{sec:exp:quality}).
 
@@ -1248,7 +1232,7 @@ imputan),
 $T_{\text{group}}$), energía total consumida,
 utilización media y máxima de GPU, pico de VRAM del dispositivo, pico estable
 de VRAM (lo máximo que PyTorch reserva desde el fin de la primera época, sumado
-sobre los procesos; Sección~\ref{sec:exp:vram}) y el grado de
+sobre los procesos) y el grado de
 concurrencia efectivamente alcanzado, es decir, cuántos trabajos corrieron en
 simultáneo y con cuántos \emph{workers} de \emph{DataLoader} cada uno. Utilización y memoria sólo son interpretables a
 este nivel: NVML mide el dispositivo entero, no el proceso, de modo que las

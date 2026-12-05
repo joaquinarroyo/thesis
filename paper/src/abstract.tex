@@ -26,12 +26,12 @@ Los resultados muestran que ninguna estrategia es superior en todas las métrica
 el resultado central es un compromiso entre tiempo, energía y memoria. MPS y Ray
 reducen el tiempo y la energía a costa de multiplicar el pico de memoria por el número
 de trabajos. El Modelo Unificado, en cambio, los reduce con un aumento de memoria menor,
-mucho menor con modelos pequeños. Por eso, la
+sobre todo con modelos pequeños. Por eso, la
 caracterización de escenarios que se propone al final del trabajo describe en qué tipo
 de carga y con qué recurso escaso se destacó cada estrategia.
 
 En tiempo de ejecución, MPS es la estrategia más robusta. Ray obtiene el menor
-tiempo en dos de las cuatro búsquedas de hiperparámetros,
+tiempo en las búsquedas de hiperparámetros con modelos mediano y grande,
 porque sus planificadores descartan antes de completarlas las configuraciones menos
 prometedoras y, por lo tanto, ejecutan menos trabajo. El Modelo Unificado obtiene las mayores
 reducciones de tiempo cuando la carga agrupa muchos modelos pequeños que comparten arquitectura y
