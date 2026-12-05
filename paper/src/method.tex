@@ -1230,9 +1230,7 @@ de modo que ni el arranque del servidor MPS ni el del clúster de Ray se le
 imputan),
 \emph{throughput} agregado (las muestras totales del grupo sobre
 $T_{\text{group}}$), energía total consumida,
-utilización media y máxima de GPU, pico de VRAM del dispositivo, pico estable
-de VRAM (lo máximo que PyTorch reserva desde el fin de la primera época, sumado
-sobre los procesos) y el grado de
+utilización media y máxima de GPU, pico de VRAM del dispositivo, pico estable de VRAM (la mayor memoria que ocupa cada proceso desde el fin de la primera época, con su contexto CUDA, sumada sobre los procesos) y el grado de
 concurrencia efectivamente alcanzado, es decir, cuántos trabajos corrieron en
 simultáneo y con cuántos \emph{workers} de \emph{DataLoader} cada uno. Utilización y memoria sólo son interpretables a
 este nivel: NVML mide el dispositivo entero, no el proceso, de modo que las

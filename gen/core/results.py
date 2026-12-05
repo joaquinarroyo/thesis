@@ -12,6 +12,7 @@ import pandas as pd
 
 from gen.artifacts import code_hash
 from gen.campaign import MAIN_GPU, profiles_dir, runs_dir
+from gen.core import overhead
 from gen.core.plotter import filter_by_gpu, keep_fullest_features
 
 
@@ -52,47 +53,25 @@ def fingerprint() -> str:
     return digest.hexdigest()[:16]
 
 
-#: The memory every figure and table reads: the peak PyTorch reserved from the
-#: end of the first epoch to the end of training, summed over concurrent
-#: processes. The device-wide peak (``vram_peak_mb``) also holds the CUDA
-#: contexts and the first step's cuDNN search, whose size depends on the memory
-#: left free and does not bound what a job needs.
+#: The memory every figure and table reads: the steady peak, from the end of
+#: the first epoch to the end of training, summed over concurrent processes. It
+#: holds what each process holds outside PyTorch's allocator -- its CUDA context
+#: -- added by ``gen.core.overhead`` for runs recorded before fugue measured it.
+#: It leaves out cuDNN's first-step search, whose size depends on the memory
+#: left free and does not bound what a job needs; the device-wide peak
+#: (``vram_peak_mb``) holds it.
 VRAM_FIELD = "vram_steady_mb"
-
-
-def _steady_from_fifo(groups: pd.DataFrame) -> pd.DataFrame:
-    """Give a pruning run without a steady peak the FIFO run's.
-
-    A steady peak needs every job past its first epoch, and HyperBand stops
-    trials after one, so its runs have none. Its search starts with the same K
-    trials resident as FIFO, which keeps all of them to the end: the FIFO
-    figure of the same experiment and compile slice is the upper bound, and the
-    table notes say so.
-    """
-    if VRAM_FIELD not in groups.columns or "scheduler" not in groups.columns:
-        return groups
-    sched = groups["scheduler"].fillna("").str.lower()
-    fifo = groups[(groups["executor"] == "ray") & sched.isin(["fifo", ""])]
-    ref = fifo.groupby(["exp_id", "compile", "gpu_name"])[VRAM_FIELD].mean()
-    missing = (groups["executor"] == "ray") & groups[VRAM_FIELD].isna()
-    keys = zip(
-        groups.loc[missing, "exp_id"],
-        groups.loc[missing, "compile"],
-        groups.loc[missing, "gpu_name"],
-    )
-    groups = groups.copy()
-    groups.loc[missing, VRAM_FIELD] = [ref.get(k) for k in keys]
-    return groups
 
 
 @cache
 def results() -> Results:
     groups_csv, individual_csv, _ = inputs()
     contents = _contents()
-    return Results(
-        _steady_from_fifo(pd.read_csv(io.BytesIO(contents[groups_csv]))),
+    groups, individual = overhead.apply(
+        pd.read_csv(io.BytesIO(contents[groups_csv])),
         pd.read_csv(io.BytesIO(contents[individual_csv])),
     )
+    return Results(groups, individual)
 
 
 @cache

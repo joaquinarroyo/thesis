@@ -103,9 +103,8 @@ _TABLE: dict[str, str] = {
     r" \textbf{Menor es mejor}; resaltado el mejor de cada columna.",
     "legend_summary_vram": r"Media geom\'{e}trica del pico estable de VRAM sobre"
     r" el del \emph{baseline} secuencial \textbf{sin} compilar. \textbf{Menor es"
-    r" mejor}; resaltado el mejor de cada columna. Con HyperBand, Ray toma el"
-    r" pico estable de FIFO: HyperBand detiene \emph{trials} en la primera"
-    r" \'{e}poca y no registra uno propio.",
+    r" mejor}; resaltado el mejor de cada columna. Con HyperBand, Ray suma los"
+    r" \emph{trials} que siguieron despu\'{e}s de la primera \'{e}poca.",
     "legend_summary_util": r"Mediana de la utilizaci\'{o}n media del"
     r" dispositivo. Sin resaltado: la utilizaci\'{o}n no ordena"
     r" estrategias, de modo que ninguna columna tiene una mejor.",
@@ -164,9 +163,7 @@ _PLOT: dict[str, str] = {
     "memory_law_note": r"$b$\,(MB): memoria que agrega cada modelo;"
     r" $a$\,(MB): base del grupo, $a + b\,K$ el pico estable. Una recta por"
     r" par de ensambles que s\'{o}lo difieren en $K$: E01--E02, E03--E04 y"
-    r" E05--E06. El pico estable no incluye el contexto CUDA, as\'{i} que MPS y"
-    r" Ray coinciden; lo que Ray paga de m\'{a}s, un contexto por proceso, est\'{a}"
-    r" en el pico del dispositivo.",
+    r" E05--E06. El pico estable incluye el contexto CUDA de cada proceso.",
     "vram_law_ylabel": "Pico estable de VRAM (MB)",
     "time_law_ylabel": "Speedup, relativo al Baseline",
     "energy_law_ylabel": "Eficiencia energética, relativa al Baseline",

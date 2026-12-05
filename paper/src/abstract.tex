@@ -24,8 +24,7 @@ no degrada de forma medible lo que el modelo aprende.
 
 Los resultados muestran que ninguna estrategia es superior en todas las métricas, y que
 el resultado central es un compromiso entre tiempo, energía y memoria. MPS y Ray
-reducen el tiempo y la energía a costa de multiplicar el pico de memoria por el número
-de trabajos. El Modelo Unificado, en cambio, los reduce con un aumento de memoria menor,
+reducen el tiempo y la energía a costa de un pico de memoria que crece con el número de trabajos. El Modelo Unificado, en cambio, los reduce con un aumento de memoria menor,
 sobre todo con modelos pequeños. Por eso, la
 caracterización de escenarios que se propone al final del trabajo describe en qué tipo
 de carga y con qué recurso escaso se destacó cada estrategia.
@@ -37,8 +36,7 @@ prometedoras y, por lo tanto, ejecutan menos trabajo. El Modelo Unificado obtien
 reducciones de tiempo cuando la carga agrupa muchos modelos pequeños que comparten arquitectura y
 lotes. En
 memoria, es también la estrategia que menos aumenta el pico de VRAM respecto del
-\emph{baseline}, porque ejecuta todos los modelos en un único proceso, sin replicar por
-trabajo la memoria que reserva cada proceso. En energía, la
+\emph{baseline}, porque ejecuta todos los modelos en un único proceso, sin replicar por trabajo el contexto CUDA ni la memoria que reserva cada proceso. En energía, la
 estrategia más rápida no siempre es la de menor consumo, y el Modelo Unificado obtiene
 las mayores reducciones respecto de la ejecución secuencial. La utilización de GPU
 indica durante cuánto tiempo el dispositivo tuvo trabajo, pero no permite ordenar las

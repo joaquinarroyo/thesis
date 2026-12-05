@@ -13,10 +13,8 @@ E03/E04, E05/E06), so each pair gives the line through its two means. The
 other workloads change the batch, the folds or the search together with K and
 cannot isolate it.
 
-The memory is the steady peak (``VRAM_FIELD``): what PyTorch reserved after the
-first epoch, summed over concurrent processes. It leaves the CUDA context out,
-so MPS and Ray coincide here; what Ray pays on top, one context per process, is
-in the device-wide peak, and the text gives it from there.
+The memory is the steady peak (``VRAM_FIELD``): what each process held after the
+first epoch, its CUDA context included, summed over concurrent processes.
 """
 
 from __future__ import annotations

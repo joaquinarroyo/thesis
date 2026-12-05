@@ -16,8 +16,8 @@ escenarios estudiados, sin que se detecte una degradación sistemática de la
 calidad. Ninguna estrategia obtiene el mejor resultado en todas las dimensiones
 ni en todos los tipos de carga, y cada una reúne ventajas y costos distintos. MPS
 es la más estable: sin compilar, reduce el tiempo en todos los experimentos y no
-requiere modificar el código de entrenamiento, a costa de una memoria que crece con el número de trabajos. Ray tiene el mismo costo de memoria y, sin compilar, ocupa el acelerador más tiempo que la ejecución secuencial; obtiene el menor tiempo en las búsquedas con modelos mediano y grande gracias a la poda, que puede reducir la calidad de forma considerable; es, además, la
-única que aísla los fallos entre trabajos. El Modelo Unificado no ocupa, sin compilar, más memoria que las otras dos y, con modelos pequeños, ocupa mucho menos, un recurso cada vez más costoso. Obtiene también las mayores reducciones de tiempo. Además, deja más capacidad
+requiere modificar el código de entrenamiento, a costa de una memoria que crece con el número de trabajos. Ray tiene un costo de memoria mayor aún, porque repite el contexto CUDA en cada proceso, y, sin compilar, ocupa el acelerador más tiempo que la ejecución secuencial; obtiene el menor tiempo en las búsquedas con modelos mediano y grande gracias a la poda, que puede reducir la calidad de forma considerable; es, además, la
+única que aísla los fallos entre trabajos. El Modelo Unificado ocupa menos memoria que las otras dos en todos los experimentos y, con modelos pequeños, mucho menos, un recurso cada vez más costoso. Obtiene también las mayores reducciones de tiempo. Además, deja más capacidad
 libre, porque consume menos tiempo de acelerador para el mismo trabajo. Es
 también la estrategia que más varía: su ventaja crece con la cantidad de modelos y con lo que estos comparten, y con
 pocos modelos grandes puede ser más lenta que la ejecución secuencial. Estos resultados responden a la premisa de la
