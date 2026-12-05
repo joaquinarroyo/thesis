@@ -312,7 +312,7 @@ que evita recompilar, a la que se suma la de repetir la misma secuencia de
 operaciones en todos los \emph{minibatches}.
 
 La función \texttt{torch.compile} admite varios modos de compilación, que
-determinan el alcance de la optimización; esta tesina usa dos. El modo por
+determinan el alcance de la optimización. El modo por
 defecto genera los \emph{kernels} y los sigue despachando uno por uno desde la
 CPU. El modo \texttt{reduce-overhead} agrega la captura en un CUDA Graph, de
 modo que lo compilado se reproduce con una sola llamada: así reduce el costo
@@ -320,7 +320,7 @@ de lanzamiento, pero conserva la memoria de trabajo entre pasos para reproducir
 el grafo, por lo que puede aumentar el consumo de
 memoria~\cite{pytorch_compile}. La captura no es automática: debe solicitarse
 con este modo, y sólo funciona si el paso cumple la condición de grafo
-estático. En los dos modos la compilación ocurre en tiempo de ejecución: el modo
+estático. Esta tesina compila las cuatro estrategias en este modo. En los dos modos la compilación ocurre en tiempo de ejecución: el modo
 determina qué se hace con el grafo una vez trazado, pero no el momento en que
 se traza.
 

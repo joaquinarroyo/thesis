@@ -24,13 +24,14 @@ no degrada de forma medible lo que el modelo aprende.
 
 Los resultados muestran que ninguna estrategia es superior en todas las métricas, y que
 el resultado central es un compromiso entre tiempo, energía y memoria. MPS y Ray
-reducen el tiempo y la energía a costa de aproximadamente duplicar el pico de memoria.
-El Modelo Unificado, en cambio, los reduce con un aumento de memoria mucho menor. Por eso, la
+reducen el tiempo y la energía a costa de multiplicar el pico de memoria por el número
+de trabajos. El Modelo Unificado, en cambio, los reduce con un aumento de memoria menor,
+mucho menor con modelos pequeños. Por eso, la
 caracterización de escenarios que se propone al final del trabajo describe en qué tipo
 de carga y con qué recurso escaso se destacó cada estrategia.
 
 En tiempo de ejecución, MPS es la estrategia más robusta. Ray obtiene el menor
-tiempo medio en la optimización de hiperparámetros,
+tiempo en dos de las cuatro búsquedas de hiperparámetros,
 porque sus planificadores descartan antes de completarlas las configuraciones menos
 prometedoras y, por lo tanto, ejecutan menos trabajo. El Modelo Unificado obtiene las mayores
 reducciones de tiempo cuando la carga agrupa muchos modelos pequeños que comparten arquitectura y
@@ -48,15 +49,16 @@ trabajo adicional admite la misma GPU cuando los trabajos llegan de forma contin
 calidad del entrenamiento no muestra una degradación sistemática respecto de la
 ejecución secuencial.
 
-La compilación del modelo interactúa con la estrategia de concurrencia: modifica el
-orden entre las estrategias y sólo reduce el tiempo cuando el entrenamiento supera una
-duración mínima, mucho menor en el Modelo Unificado. Por último, un estudio de ablación de los
+La compilación del modelo interactúa con la estrategia de concurrencia: sólo reduce
+el tiempo cuando el entrenamiento supera una duración mínima, menor en el Modelo
+Unificado que en MPS y en Ray, y compilado, el Modelo Unificado obtiene el mayor
+\emph{speedup} medio. Por último, un estudio de ablación de los
 componentes del Modelo Unificado muestra que la compilación es la extensión de mayor
 beneficio, aunque su efecto depende de la duración: acelera las corridas largas y
 penaliza las más cortas. El aporte de la
 vectorización con \texttt{vmap} fue mayor en los grupos más numerosos, y en
-los más pequeños llegó a aumentar el tiempo; los \emph{streams} CUDA mejoran el tiempo y la energía en una de las dos
-cargas heterogéneas, y la pérdida fusionada no tiene un efecto medible.
+los más pequeños, casi nulo; ni los \emph{streams} CUDA ni la pérdida fusionada
+tienen un efecto medible.
 
 \medskip
 \noindent\textbf{Palabras clave:} GPU, concurrencia, compartición de GPU,

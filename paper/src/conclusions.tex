@@ -16,13 +16,14 @@ escenarios estudiados, sin que se detecte una degradación sistemática de la
 calidad. Ninguna estrategia obtiene el mejor resultado en todas las dimensiones
 ni en todos los tipos de carga, y cada una reúne ventajas y costos distintos. MPS
 es la más estable: sin compilar, reduce el tiempo en todos los experimentos y no
-requiere modificar el código de entrenamiento, a costa de alrededor del doble de
-memoria. Ray tiene el mismo costo de memoria, consume más tiempo de acelerador
-que la ejecución secuencial y obtiene el menor tiempo medio en la búsqueda de
+requiere modificar el código de entrenamiento, a costa de multiplicar la memoria
+por el número de trabajos. Ray tiene el mismo costo de memoria, sin compilar
+consume más tiempo de acelerador que la ejecución secuencial en todos los
+experimentos y obtiene el menor tiempo en dos de las cuatro búsquedas de
 hiperparámetros gracias a la poda, que puede reducir la calidad de forma considerable; es, además, la
-única que aísla los fallos entre trabajos. El Modelo Unificado ocupa, sin
-compilar, la menor memoria en todos los experimentos, un recurso cada vez más
-costoso, y obtiene las mayores reducciones de tiempo. Además, deja más capacidad
+única que aísla los fallos entre trabajos. El Modelo Unificado, sin compilar,
+nunca ocupa más memoria que MPS y Ray, y ocupa mucho menos con modelos pequeños,
+un recurso cada vez más costoso, y obtiene las mayores reducciones de tiempo. Además, deja más capacidad
 libre, porque consume menos tiempo de acelerador para el mismo trabajo. Es
 también la estrategia que más varía: su ventaja crece con la cantidad de modelos y con lo que estos comparten, y con
 pocos modelos grandes puede ser más lenta que la ejecución secuencial. Estos resultados responden a la premisa de la
@@ -42,7 +43,7 @@ ambos factores pueden variar en sentidos distintos. La ejecución secuencial
 demanda una potencia similar o menor que las demás, pero su duración la convierte en la
 de mayor consumo en casi todos los experimentos. Con modelos pequeños, MPS y Ray
 aumentan la potencia media,
-mientras que el Modelo Unificado sin compilar la mantiene cerca de la del
+mientras que el Modelo Unificado sin compilar la mantiene más cerca de la del
 \emph{baseline}, de modo que su ahorro de energía sigue al de tiempo. Evaluar una estrategia sólo
 por su potencia o sólo por su duración conduce, por lo tanto, a conclusiones
 erróneas.
@@ -58,10 +59,11 @@ capacidad disponible para otros trabajos.
 
 La tercera observación es que la compilación no mejora a todas las estrategias
 por igual. Compilar tiene un costo inicial que sólo se recupera si el
-entrenamiento dura lo suficiente, y esa duración mínima es mucho menor en el
-Modelo Unificado. En MPS y en Ray cada proceso compila
-su propio modelo. El Modelo Unificado compila un grafo por \emph{bucket}, en un
-modo que además reduce el costo de cada paso.
+entrenamiento dura lo suficiente, y esa duración mínima es menor en el Modelo
+Unificado que en MPS y en Ray, aunque las cuatro estrategias compilan en el mismo
+modo. En MPS y en Ray cada proceso compila su propio modelo, a la vez que los
+demás. El Modelo Unificado compila un grafo por \emph{bucket}, que cubre a todos
+sus sub-modelos.
 
 Las dos primeras observaciones son compatibles con un mismo criterio: las estrategias se ordenan
 según cuánto de su trabajo pueden compartir. La ejecución secuencial no comparte
@@ -100,7 +102,8 @@ diferencias de tiempo frente a la ejecución secuencial resultan detectables,
 mientras que las de calidad quedan casi todas dentro de la variabilidad. Las
 comparaciones dentro de un mismo experimento descansan en ese criterio; las
 tendencias entre experimentos, en cambio, son asociaciones, porque el diseño sólo
-aísla el tamaño del grupo.
+aísla el tamaño del grupo. La T4, además, varió su velocidad hasta un 10\,\% por
+tramos, lo que acota la precisión de las diferencias pequeñas.
 
 Los experimentos se realizaron en una GPU dedicada, con un único usuario, y
 abarcan entrenamiento supervisado con conjuntos de datos de escala media y espacios de búsqueda acotados. En un entorno compartido,

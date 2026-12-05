@@ -187,7 +187,6 @@ _PLOT: dict[str, str] = {
     "compile_effect_ylabel": "Tiempo compilando / tiempo sin compilar",
     "compile_effect_xlabel": "Duración del experimento (Baseline secuencial, sin compilar)",
     "compile_effect_key": "{name}  ({breakeven} s)",
-    "compile_effect_law": "ley común de amortización",
     "compile_effect_even": "compilar no cambia nada",
     # The two levels of the factor, as the key of a bar figure names them.
     "compile_off": "sin compilar",

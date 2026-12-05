@@ -31,13 +31,13 @@ strategies. For the three concurrent strategies it shares no noise with their
 own ratio, and dropping the sequential rows, which are the ones it does share
 noise with, leaves the fit standing (R² = 54 %, p < 0.0001 by permutation).
 
-**What the figure shows.** Four lines of the same slope, about -0.20: ten times
-the training length takes the ratio to two thirds, whatever the strategy.
-Letting each strategy keep its own slope does not fit significantly better,
-F(3,52) = 1.60, p = 0.20, so each strategy is drawn as the common line shifted
-to its own points. What separates the strategies is the
-offset — the fixed cost — and the key names it where it can be read: the
-training length at which compiling starts to pay.
+**What the figure shows.** One line per strategy, each with its own slope.
+With every strategy compiling in the same mode (the campaign of 3-5 December),
+a slope per strategy fits significantly better than one shared slope,
+F(3,52) = 4.85, p = 0.005, so the lines are fitted apart; the shared-slope
+version the August campaign supported (F = 1.60, p = 0.20) would report a
+common law the data no longer carry. The key names where each line crosses 1:
+the training length at which compiling starts to pay.
 
 **The caveat that belongs with the unified model's number.** For that strategy
 ``compile=True`` also drops the ambient streams, because CUDA Graph capture is
@@ -167,17 +167,14 @@ def common_slope(effect: pd.DataFrame) -> float:
 
 
 def fits(effect: pd.DataFrame) -> list[Fit]:
-    """One line per strategy: the common slope, each with its own offset.
+    """One line per strategy, slope and offset its own.
 
-    The text reports the lines as shifted copies of one another, and the
-    break-even each key prints is where its shifted copy crosses 1. A free
-    slope per strategy is not significantly better (F(3,52) = 1.60, p = 0.20)
-    and moves the break-evens: the one of the sequential run goes from about
-    760 s to about 1000 s.
+    A free slope per strategy fits significantly better than a shared one
+    (F(3,52) = 4.85, p = 0.005), so each strategy is fitted on its own points
+    and the break-even each key prints is where its own line crosses 1.
     """
-    slope = common_slope(effect)
     return [
-        _shifted(sub, executor, slope)
+        _fit(sub, executor)
         for executor in executor_slugs()
         if len(sub := effect[effect["executor"] == executor]) >= MIN_POINTS
     ]
@@ -224,18 +221,8 @@ def draw(effect: pd.DataFrame, drawn: list[Fit], law: Fit, out_dir: Path) -> Non
     lo, hi = float(effect["length"].min()), float(effect["length"].max())
     span = np.logspace(np.log10(lo * 0.92), np.log10(hi * 1.08), 64)
 
-    # The two references, drawn before the data and named in the key: one
-    # strategy-independent law, and the line it has to cross for compiling to
-    # be worth doing. Which side of that line means what is the caption's
-    # business — written on the panel it is the axis label said twice.
-    ax.plot(
-        span,
-        np.exp(law.intercept) * span**law.slope,
-        color="#d0d0d0",
-        lw=1.4,
-        ls=(0, (5, 3)),
-        zorder=1,
-    )
+    # The line compiling has to cross to be worth doing, drawn before the data
+    # and named in the key.
     ax.axhline(1.0, color="#d0d0d0", lw=1.1, zorder=1)
 
     keys = []
@@ -314,19 +301,9 @@ def draw(effect: pd.DataFrame, drawn: list[Fit], law: Fit, out_dir: Path) -> Non
     ax.xaxis.set_minor_formatter(NullFormatter())
     log_ratio_axis(ax, "y", effect["ratio"])
 
-    # The references close the key, after the strategies they bound, and carry
-    # the exponent in the same notation the memory law uses for its own.
-    keys += [
-        Line2D(
-            [0],
-            [0],
-            color="#d0d0d0",
-            lw=1.4,
-            ls=(0, (5, 3)),
-            label=f"{pt('compile_effect_law')}  ($T^{{{law.slope:.2f}}}$)",
-        ),
-        Line2D([0], [0], color="#d0d0d0", lw=1.4, label=pt("compile_effect_even")),
-    ]
+    keys.append(
+        Line2D([0], [0], color="#d0d0d0", lw=1.4, label=pt("compile_effect_even"))
+    )
 
     if labels:
         place_labels(
