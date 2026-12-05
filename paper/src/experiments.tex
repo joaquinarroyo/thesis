@@ -344,12 +344,7 @@ En la columna \textbf{Todos} de la Tabla~\ref{tab:summary_speedup}, que reúne l
 medias geométricas del \emph{speedup} sobre los quince experimentos, la media
 más alta corresponde al Modelo Unificado compilado ($1.91\times$), seguido por
 MPS sin compilar ($1.81\times$) y por Ray sin compilar con su mejor planificador
-($1.75\times$). Para elegir una
-configuración, sin embargo, importa el tipo de carga, porque la mejor
-media no corresponde a la misma configuración en todos los tipos: es la del
-Modelo Unificado compilado en ensamble ($2.10\times$) y en búsqueda de
-hiperparámetros ($2.21\times$), y la de MPS sin compilar en validación cruzada
-($2.01\times$).
+($1.75\times$). Para elegir una configuración, sin embargo, importa el tipo de carga. En ensamble y en búsqueda de hiperparámetros, la mejor media es la del Modelo Unificado compilado ($2.10$ y $2.21\times$), y en validación cruzada, la de MPS sin compilar ($2.01\times$).
 
 Una media alta puede provenir de mejoras grandes en dos cargas o de mejoras
 pequeñas en todas, y esa diferencia importa a quien elige una estrategia sin
@@ -513,19 +508,12 @@ El caso opuesto es E03, el único ensamble donde el Modelo Unificado es más len
 que el \emph{baseline} secuencial ($0.80\times$). Con $K = 2$ ResNet-50, el costo
 de agrupar los sub-modelos se reparte entre sólo dos modelos grandes, y el
 resultado es compatible con que ese costo supere la ganancia: con $K = 5$ (E04),
-el mismo modelo alcanza $1.37\times$. Parte de ese costo proviene de que
-\texttt{vmap} convierte cada convolución en agrupada, y en cuDNN la convolución
-agrupada puede ser más lenta que las mismas convoluciones por
-separado~\cite{pytorch_groupconv}. Compilar lleva al grupo de E03 a
-$1.46\times$. En los cuatro ensambles de modelos medianos y grandes (E01 a E04),
+el mismo modelo alcanza $1.37\times$. Parte de ese costo proviene de que \texttt{vmap} convierte cada convolución en agrupada, y en cuDNN la convolución agrupada puede ser más lenta que las mismas convoluciones por separado~\cite{pytorch_groupconv}. Compilar lleva al grupo de E03 a $1.46\times$.
+
+En los cuatro ensambles de modelos medianos y grandes (E01 a E04),
 la configuración más rápida es MPS en tres, sin compilar en E01 ($1.50\times$)
 y compilado en E03 y E04 ($2.27$ y $2.54\times$), y el Modelo Unificado
-compilado en E02 ($1.95\times$). En E01, MPS sólo se distingue del Modelo
-Unificado sin compilar, y con las demás configuraciones empata. Ray queda detrás de MPS en E03 y E04, y a una distancia
-indistinguible de la variabilidad en E01 y E02. Es compatible con la diferencia
-entre ambas: sin MPS, el \emph{driver} alterna entre los contextos de los
-procesos y en cada instante ejecuta los \emph{kernels} de uno solo
-(Sección~\ref{sec:prev:gpu}).
+compilado en E02 ($1.95\times$). En E01, MPS empata con todas las configuraciones salvo el Modelo Unificado sin compilar. Ray queda detrás de MPS en E03 y E04, y empata con él en E01 y E02. Es lo esperable sin MPS: el \emph{driver} alterna entre los contextos de los procesos y en cada instante ejecuta los \emph{kernels} de uno solo (Sección~\ref{sec:prev:gpu}).
 
 \FloatBarrier
 
@@ -533,16 +521,7 @@ procesos y en cada instante ejecuta los \emph{kernels} de uno solo
 
 En validación cruzada, cada \emph{fold} entrena sobre su propia partición, de
 modo que ninguna estrategia puede compartir la carga de datos, que es lo que el
-Modelo Unificado comparte en los ensambles. La configuración más
-rápida es MPS sin compilar en E07 y E08, los dos experimentos más cortos, y MPS
-compilado en E09, E10 y E11 (Figura~\ref{fig:speedup_cv} y
-Tabla~\ref{tab:base_cv}), aunque en E09 Ray compilado queda a una distancia
-indistinguible de la variabilidad. Sin
-compilar, el Modelo Unificado queda por debajo de MPS en los cinco experimentos
-($1.14$--$1.84\times$ contra $1.43$--$2.61\times$), y Ray queda por detrás de MPS en
-los cinco, por poco en E07 y E08. En E07, compilar lleva a las
-tres estrategias concurrentes por debajo del \emph{baseline}, con entre
-$0.59$ y $0.76\times$, y en E08 las deja entre $0.93$ y $1.10\times$.
+Modelo Unificado comparte en los ensambles. MPS es la configuración más rápida (Figura~\ref{fig:speedup_cv} y Tabla~\ref{tab:base_cv}): sin compilar en E07 y E08, los dos experimentos más cortos, y compilado en E10 y E11. En E09, MPS compilado empata con Ray compilado. Sin compilar, el Modelo Unificado queda por debajo de MPS en los cinco ($1.14$--$1.84\times$ contra $1.43$--$2.61\times$), y Ray también, por poco en E07 y E08. En las dos validaciones más cortas, compilar no conviene: en E07 deja a las tres estrategias concurrentes por debajo del \emph{baseline} ($0.59$--$0.76\times$), y en E08, cerca de él ($0.93$--$1.10\times$).
 
 \begin{figure}[!htbp]
     \centering
@@ -610,12 +589,7 @@ contra los ya terminados, y todos corren a la vez.
     \label{fig:speedup_hpo}
 \end{figure}
 
-Ray con poda es la configuración de menor tiempo en dos de los cuatro
-experimentos (Figura~\ref{fig:speedup_hpo}): en E12 sin compilar, con ASHA y
-HyperBand prácticamente empatados ($2.14$ y $2.08\times$), y en E13 compilado,
-con HyperBand ($2.56\times$). En E14 y E15, el más rápido es el Modelo Unificado
-compilado ($3.12$ y $3.40\times$, contra $1.50$ y $2.66\times$ de HyperBand sin
-compilar), en E15 por poco margen sobre MPS compilado ($3.31\times$).
+Ray con poda es la configuración más rápida en E12 y E13 (Figura~\ref{fig:speedup_hpo}). En E12 lo es sin compilar, con ASHA y HyperBand empatados ($2.14$ y $2.08\times$), y en E13, compilado y con HyperBand ($2.56\times$). En E14 y E15, la más rápida es el Modelo Unificado compilado ($3.12$ y $3.40\times$); en E15, por poco margen sobre MPS compilado ($3.31\times$).
 
 La ventaja de Ray se explica porque \emph{ejecuta menos trabajo}. Con FIFO, que entrena todos los
 \emph{trials} hasta el final, Ray tarda entre $1.1$ y $1.4\times$ más y queda detrás de MPS en los cuatro experimentos. Sin la poda, no obtendría el menor
@@ -651,10 +625,7 @@ Las configuraciones de Ray con menor tiempo son las que podan y, por lo tanto,
 ejecutan menos trabajo que las demás. Esto no invalida la comparación, porque los
 planificadores forman parte de Ray y están disponibles sin desarrollo adicional,
 de modo que comparar Ray con ASHA contra MPS es comparar las herramientas tal
-como se usan. Sí obliga a separar dos preguntas. Cuál es la estrategia más
-adecuada para resolver una búsqueda se responde con la comparación completa, y
-en ella Ray con poda obtiene el menor tiempo medio en dos de los cuatro
-experimentos. Si la concurrencia degrada el entrenamiento
+como se usan. Sí obliga a separar dos preguntas. Cuál es la estrategia más adecuada para resolver una búsqueda se responde con la comparación completa, y en ella Ray con poda obtiene el menor tiempo en E12 y E13. Si la concurrencia degrada el entrenamiento
 se responde con todas las estrategias ejecutando el mismo trabajo, y por eso el
 análisis de calidad de la Sección~\ref{sec:exp:quality} considera de Ray sólo las
 corridas con FIFO, que entrenan todos los \emph{trials} hasta el final. El
@@ -869,9 +840,7 @@ alternan la mayor: MPS en ensamble y Ray en validación cruzada
 (Tabla~\ref{tab:summary_util} y
 Figuras~\ref{fig:gpu_util_ensemble} y~\ref{fig:gpu_util_cv}). Ese orden no coincide con el del
 tiempo. El Modelo Unificado obtiene el menor tiempo en los dos ensambles de MLP
-con la utilización más baja, y Ray, que tiene la utilización más alta en
-validación cruzada, sólo empata el menor tiempo en uno de sus cinco
-experimentos (E09, compilado).
+con la utilización más baja, y Ray, con la utilización más alta en validación cruzada, sólo empata el menor tiempo en E09 compilado.
 
 \begin{figure}[!b]
     \centering
@@ -945,10 +914,7 @@ el Modelo Unificado queda por debajo y a la \emph{izquierda} del
 \emph{baseline}: reduce el tiempo un 46\,\% mientras su utilización baja del
 37.3\,\% al 36.0\,\%. El tiempo y la
 utilización pueden variar, entonces, en sentidos opuestos, y la estrategia que
-mejora el resultado es a veces la que menos ocupa el dispositivo. Compilar reduce
-la utilización de MPS y de Ray en los quince experimentos, con medianas de 19.4 y
-15.8 puntos, mientras que en el Modelo Unificado la eleva en cuatro experimentos,
-hasta 19 puntos en E03, y la reduce en los otros once.
+mejora el resultado es a veces la que menos ocupa el dispositivo. Compilar reduce la utilización de MPS y de Ray en los quince experimentos, en una mediana de 19.4 y 15.8 puntos. En el Modelo Unificado la reduce en once y la eleva en cuatro, hasta 19 puntos en E03.
 
 \begin{figure}[!htbp]
     \centering
@@ -1010,10 +976,7 @@ tipo de carga.}
 \end{table}
 
 En media geométrica, todas las configuraciones concurrentes consumen menos energía
-que la ejecución secuencial (Tabla~\ref{tab:summary_energy}). En la columna de los quince experimentos, las mejores
-son el Modelo Unificado compilado (52\,\%) y MPS compilado (59\,\%), seguidas
-por Ray compilado con su mejor planificador (62\,\%) y por MPS y el Modelo
-Unificado sin compilar (63 y 64\,\%). Las diferencias mayores
+que la ejecución secuencial (Tabla~\ref{tab:summary_energy}). Sobre los quince experimentos, el menor consumo es el del Modelo Unificado compilado, el 52\,\% del \emph{baseline}, seguido por MPS compilado, con el 59\,\%. Las diferencias mayores
 aparecen por tipo de carga. MPS sin compilar obtiene valores parecidos en las
 tres cargas, mientras que el Modelo Unificado sin compilar recorre un rango
 amplio, del 50\,\% del ensamble al 76\,\% de la búsqueda de hiperparámetros.
@@ -1027,18 +990,7 @@ media, y en las más cortas (E05 a E07), donde las alarga, el consumo sube.
 
 Para analizar cómo varía la eficiencia con el tamaño del grupo, se ajustó la
 misma ley de potencia de la Ecuación~\ref{eq:ley-k}, con la eficiencia en lugar
-del \emph{speedup} (Figura~\ref{fig:energy_law}). El
-Modelo Unificado obtiene un exponente de $0.70$, cercano al $0.82$ obtenido
-en tiempo (Sección~\ref{sec:exp:results}). MPS y Ray obtienen $-0.06$ y $-0.12$:
-su eficiencia prácticamente no varía con $K$. En
-esta dimensión, la diferencia apareada ordena al Modelo Unificado por encima de
-las otras dos: su exponente supera al de Ray por $+0.82$ $[+0.39;\ +1.25]$
-y al de MPS por $+0.76$ $[+0.26;\ +1.26]$, mientras que la diferencia entre
-MPS y Ray incluye el cero. Sin E06, la diferencia con Ray se mantiene y la
-diferencia con MPS incluye el cero. La cercanía entre sus exponentes de
-tiempo y de energía es coherente con que su potencia media relativa se mantenga,
-sin compilar, cerca de $1\times$ y no varíe con $K$, de modo que su ahorro de energía sigue al
-de tiempo.
+del \emph{speedup} (Figura~\ref{fig:energy_law}). El Modelo Unificado obtiene un exponente de $0.70$, cercano al $0.82$ de tiempo (Sección~\ref{sec:exp:results}). MPS y Ray obtienen $-0.06$ y $-0.12$: su eficiencia casi no varía con $K$. La diferencia apareada ordena al Modelo Unificado por encima de las otras dos: su exponente supera al de Ray por $+0.82$ $[+0.39;\ +1.25]$ y al de MPS por $+0.76$ $[+0.26;\ +1.26]$, y la diferencia entre MPS y Ray incluye el cero. Sin E06, sólo se mantiene la diferencia con Ray. Que sus exponentes de tiempo y de energía sean cercanos es coherente con que su potencia media relativa se mantenga cerca de $1\times$ sin compilar, de modo que su ahorro de energía sigue al de tiempo.
 
 \begin{figure}[!htbp]
     \centering
@@ -1064,10 +1016,7 @@ ejecución secuencial. MPS no alcanza ninguno de los dos extremos:
 consume entre el 42 y el 117\,\% de la energía del \emph{baseline}.
 
 La configuración más rápida y la de menor consumo coinciden con frecuencia, pero
-no siempre, y E09 lo muestra (Figura~\ref{fig:energy_eff_cv}). El Modelo
-Unificado compilado es la configuración de menor consumo, con
-$\approx 10\,019$\,J frente a $\approx 11\,412$\,J de MPS compilado, aunque
-MPS y Ray compilados son más rápidos ($2.92$ y $2.93$ contra $2.68\times$). Sin
+no siempre, y E09 lo muestra (Figura~\ref{fig:energy_eff_cv}). El Modelo Unificado compilado es la configuración de menor consumo ($\approx 10\,019$\,J, contra $\approx 11\,412$\,J de MPS compilado), aunque MPS y Ray compilados son más rápidos ($2.92$ y $2.93$ contra $2.68\times$). Sin
 compilar, MPS es mucho más rápido que el Modelo Unificado ($2.55$ contra
 $1.84\times$) y, sin embargo, consume más ($\approx 15\,353$\,J contra
 $\approx 14\,215$\,J).
@@ -1099,16 +1048,10 @@ ahorro proviene de descartar trabajo y no de realizarlo con menos energía.
 \end{figure}
 
 En la Figura~\ref{fig:energy_eff_hpo}, el orden cambia respecto de ensamble y
-validación cruzada, y sigue al del tiempo a igual trabajo. MPS es la
-configuración más eficiente en E12 y E13: sin compilar, en E12 obtiene
-$1.64\times$ la eficiencia del \emph{baseline}, contra $1.50\times$ de Ray con
-ASHA (132 contra 121 muestras por julio en la Tabla~\ref{tab:hpo}). El Modelo
+validación cruzada, y sigue al del tiempo a igual trabajo. MPS es la configuración más eficiente en E12 y E13. En E12, sin compilar, obtiene $1.64\times$ la eficiencia del \emph{baseline}, contra $1.50\times$ de Ray con ASHA (132 contra 121 muestras por julio en la Tabla~\ref{tab:hpo}). El Modelo
 Unificado compilado lo es en E14 y E15, con $2.08$ y $2.50\times$, contra $0.92$
 y $2.24\times$ de MPS compilado.
-E14 muestra con claridad el efecto de la poda. Con ASHA, Ray termina en el
-68\,\% del tiempo del \emph{baseline} y consume $\approx 13\,430$\,J contra
-$\approx 13\,117$\,J, prácticamente lo mismo, aun procesando un 17\,\% menos de
-muestras. Con FIFO, que entrena todas las configuraciones hasta el final,
+E14 muestra con claridad el efecto de la poda. Con ASHA, Ray termina en el 68\,\% del tiempo del \emph{baseline} y procesa un 17\,\% menos de muestras, pero consume prácticamente lo mismo ($\approx 13\,430$ contra $\approx 13\,117$\,J). Con FIFO, que entrena todas las configuraciones hasta el final,
 termina en el 77\,\% del tiempo, pero consume $\approx 15\,311$\,J, un 17\,\%
 más: hace el mismo trabajo más rápido, pero con más potencia.
 
@@ -1125,10 +1068,7 @@ más: hace el mismo trabajo más rápido, pero con más potencia.
 En HPO deben distinguirse, entonces, dos preguntas. Por muestra procesada, la
 poda reduce la eficiencia, y con esa métrica la mejor estrategia es la misma que
 en tiempo a igual trabajo: MPS con los modelos medianos y grandes, y el Modelo
-Unificado compilado con los pequeños. En energía total, la búsqueda con poda
-consume menos porque ejecuta menos trabajo, salvo en E14 y E15, donde el Modelo
-Unificado compilado consume menos y completa todo el trabajo; en E14, menos de
-la mitad que el \emph{baseline} ($\approx 6\,320$\,J). La métrica adecuada depende de si se compara el costo de un mismo
+Unificado compilado con los pequeños. En energía total, la búsqueda con poda consume menos porque ejecuta menos trabajo. En E14 y E15, en cambio, el Modelo Unificado compilado consume menos aun completando todo el trabajo: en E14, menos de la mitad que el \emph{baseline} ($\approx 6\,320$\,J). La métrica adecuada depende de si se compara el costo de un mismo
 trabajo o el de obtener un resultado, y en el segundo caso debe considerarse
 también la calidad de la configuración que encuentra cada política
 (Sección~\ref{sec:exp:pruning}).
@@ -1228,10 +1168,7 @@ tres, mejor, sin un patrón por carga.
 \end{figure}
 
 Con \texttt{torch.compile}, 34 de las 39 celdas no se distinguen del ruido en
-\emph{accuracy} y 31 en pérdida (Figura~\ref{fig:quality_compile}). De las trece detectadas, siete corresponden al
-Modelo Unificado y van en ambos sentidos: mejor calidad en E01, E02 y E07, y peor
-en E14. MPS suma cuatro, entre ellas E11, con más \emph{accuracy} y más pérdida a
-la vez, y Ray, las dos de E14. En E14 las tres estrategias se detectan con peor
+\emph{accuracy} y 31 en pérdida (Figura~\ref{fig:quality_compile}). De las trece detectadas, siete son del Modelo Unificado, con mejor calidad en E01, E02 y E07 y peor en E14; cuatro son de MPS, y dos de Ray, ambas en E14. En E14 las tres estrategias se detectan con peor
 calidad, por menos de medio punto, lo que puede reflejar un efecto real
 pequeño. Que compilar cambie qué celdas
 se detectan es esperable: compilar cambia los \emph{kernels} que se ejecutan y el
@@ -1251,14 +1188,7 @@ redondeo aun con la misma semilla, y esas diferencias se comportan como ruido.
 \end{figure}
 
 El control más preciso son E05 y E06, que entrenan un MLP en precisión simple y
-repiten su resultado en cada corrida. Sin compilar, el \emph{baseline} y Ray
-obtienen el mismo $R^2$ hasta el décimo decimal, MPS difiere en 0.016 puntos en
-E05 y en 0.001 en E06, y el Modelo Unificado, en 0.11 y 0.30. Lo de MPS es
-compatible con que el tope de SM cambie los \emph{kernels} que se eligen, y lo
-del Modelo Unificado, con que \texttt{vmap} altere el orden de las reducciones en
-punto flotante. Con compilación, Ray sigue obteniendo el mismo $R^2$ en E05 y en
-E06 se aparta 0.07 puntos; MPS difiere en 0.01 y 0.02, y el Modelo Unificado, en
-0.10 y 0.29. En los demás experimentos, la precisión mixta y
+repiten su resultado en cada corrida. Sin compilar, Ray obtiene el mismo $R^2$ que el \emph{baseline} hasta el décimo decimal. MPS difiere en 0.016 puntos en E05 y en 0.001 en E06, lo que es compatible con que el tope de SM cambie los \emph{kernels} que se eligen. El Modelo Unificado difiere en 0.11 y 0.30, compatible con que \texttt{vmap} altere el orden de las reducciones en punto flotante. Con compilación, las diferencias son del mismo orden: Ray se aparta 0.07 puntos en E06, MPS 0.01 y 0.02, y el Modelo Unificado 0.10 y 0.29. En los demás experimentos, la precisión mixta y
 la selección de algoritmos en tiempo de ejecución hacen que ni la ejecución
 secuencial repita su resultado. Por eso este par es el único en el que cualquier
 diferencia puede atribuirse a la estrategia.
@@ -1280,16 +1210,9 @@ cabe esperar un efecto acotado y desfavorable.
 La poda puede costar calidad, porque descarta configuraciones antes de saber cómo
 terminan. Ese costo se mide comparando los planificadores de Ray entre sí, con
 FIFO, que no poda, en el lugar del \emph{baseline} y el mismo criterio de
-detección (Tabla~\ref{tab:pruning-cost}). Sin compilar, ASHA y HyperBand obtienen
-menos \emph{accuracy} que FIFO en E12 y E13, entre 2.0 y 5.7 puntos sobre valores
-del 53 al 63\,\%, una pérdida considerable que sólo supera el criterio con
-HyperBand en E12, porque la poda varía mucho entre corridas. En E14 y E15 la
-diferencia es de un punto o menos. Con compilación, el criterio marca a HyperBand
-en E12, E13 y E14, con 7.9, 4.3 y 1.5 puntos, y a ASHA en ninguno. La poda redujo
-entonces la calidad de la mejor configuración sobre todo en las búsquedas con
-modelos mediano y grande (E12 y E13), y poco con modelos pequeños (E14 y E15).
-HyperBand, que es el que menos muestras entrena, es también el que más calidad
-pierde. Las dos búsquedas en las que la poda redujo la calidad son también las de menos
+detección (Tabla~\ref{tab:pruning-cost}). Sin compilar, ASHA y HyperBand obtienen entre 2.0 y 5.7 puntos menos de \emph{accuracy} que FIFO en E12 y E13, sobre valores del 53 al 63\,\%. Es una pérdida considerable, pero sólo supera el criterio con HyperBand en E12, porque la poda varía mucho entre corridas. En E14 y E15, la diferencia es de un punto o menos. Con compilación, el criterio marca a HyperBand en E12, E13 y E14 (7.9, 4.3 y 1.5 puntos) y a ASHA en ninguno. La poda redujo la calidad de la mejor configuración sobre todo en las búsquedas con modelos mediano y grande, y HyperBand, el que menos muestras entrena, es el que más pierde.
+
+Las dos búsquedas en las que la poda redujo la calidad son también las de menos
 configuraciones, seis contra ocho y nueve, y las de menos épocas, cinco contra diez. Con menos épocas, la poda
 decide con menos evidencia, y con menos configuraciones es menos probable que
 sobreviva otra tan buena como la descartada, de modo que el efecto no puede
@@ -1612,29 +1535,16 @@ principal, en las dos configuraciones de compilación.}
 \input{src/table_integral.tex}
 \end{table}
 
-Por filas, el Modelo Unificado compilado obtiene la mejor mediana de tiempo y de
-energía de todas las configuraciones, $1.95\times$ y el 48\,\% del
-\emph{baseline}, sin pérdida de calidad, seguido en tiempo por Ray compilado con
-su mejor planificador ($1.81\times$) y por MPS sin compilar ($1.70\times$). El
+Por filas, el Modelo Unificado compilado obtiene la mejor mediana de tiempo y de energía, $1.95\times$ y el 48\,\% del \emph{baseline}, sin pérdida de calidad. Le siguen en tiempo Ray compilado con su mejor planificador ($1.81\times$) y MPS sin compilar ($1.70\times$). El
 Modelo Unificado sin compilar tiene la menor mediana de pico de VRAM, $4.27\times$
 el del \emph{baseline}, contra $5.00\times$ de MPS y de Ray, que replican la
-memoria de cada trabajo. Sin compilar, el Modelo Unificado mantiene también la
-utilización media más baja, el 59.9\,\%, contra el 86.5\,\% de MPS y el
-89.4\,\% de Ray con FIFO, y deja así más capacidad libre en el dispositivo.
-Compilado, la utilización de MPS y Ray baja a entre el 56 y el 63\,\%, y la del
-Modelo Unificado queda en el 60\,\%.
+memoria de cada trabajo. Sin compilar, también tiene la utilización media más baja, el 59.9\,\%, contra el 86.5\,\% de MPS y el 89.4\,\% de Ray con FIFO, y deja así más capacidad libre. Compilar baja la utilización de MPS y Ray a entre el 56 y el 63\,\%, cerca del 60\,\% del Modelo Unificado.
 
 Ray aparece en dos filas porque su ventaja en HPO puede provenir de ejecutar menos
 trabajo: una fila lo mide a igual trabajo, con FIFO, y la otra con el planificador
 más rápido de cada experimento. Los demás planificadores descartan configuraciones antes de
 completarlas, de modo que en esa fila el grupo entrena menos que bajo MPS o el
-Modelo Unificado. Sin compilar, la poda no mueve la mediana de Ray, porque sólo
-actúa en los cuatro experimentos de HPO: el \emph{speedup} queda en $1.56$, y la
-energía relativa, en $0.68$. Compilado, el \emph{speedup} pasa de $1.55$ a
-$1.81$, y la energía, de $0.59$ a $0.53$.
-Es, en cambio, la fila con el mayor costo en \emph{accuracy}, establecido con
-HyperBand en E12 sin compilar y en E12, E13 y E14 con compilación
-(Tabla~\ref{tab:pruning-cost} y Sección~\ref{sec:exp:pruning}).
+Modelo Unificado. Como la poda sólo actúa en los cuatro experimentos de HPO, sin compilar no mueve la mediana de Ray ($1.56$ en \emph{speedup} y $0.68$ en energía). Compilado, la mueve de $1.55$ a $1.81$ en \emph{speedup} y de $0.59$ a $0.53$ en energía. Es, en cambio, la fila con el mayor costo en \emph{accuracy} (Sección~\ref{sec:exp:pruning}).
 
 La compilación desplaza a cada estrategia en un sentido distinto. La mediana de
 \emph{speedup} del Modelo Unificado sube de $1.42$ a $1.95\times$ al compilar,
@@ -1660,10 +1570,7 @@ $0.76$.
 
 La columna de energía muestra el mismo patrón. El Modelo Unificado sin compilar
 tiene la mediana de energía más alta de todas las configuraciones, el 71\,\% del
-\emph{baseline} (48\,\% compilado). Al mismo tiempo, registra el valor más bajo
-de la serie: en E06 consume el 11\,\% de la energía del \emph{baseline},
-y en E05, el 32\,\%, mientras que el mínimo de MPS y de Ray, en cualquiera de sus
-configuraciones, es del 32\,\%. En el otro extremo, en E03 consume un 22\,\% más
+\emph{baseline} (48\,\% compilado). Al mismo tiempo, registra el valor más bajo de la serie: en E06 consume el 11\,\% de la energía del \emph{baseline}, cuando el mínimo de MPS y de Ray, en cualquiera de sus configuraciones, es del 32\,\%. En el otro extremo, en E03 consume un 22\,\% más
 que el \emph{baseline}. Su rango, del 11 al 122\,\%, es más amplio que el de MPS y
 el de Ray sin compilar juntos, que va del 42 al 117\,\%. Con muchos modelos
 pequeños, su ahorro de energía es el mayor de la serie, y con dos modelos grandes,
@@ -1717,10 +1624,7 @@ secuencial para el mismo trabajo, y por encima, más tiempo. El Modelo Unificado
 obtiene $1.00\times$ sin compilar y $0.81\times$ con compilación, MPS $1.23$ y
 $0.96$, y Ray con FIFO $1.22$ y $0.92$. El orden coincide con el de memoria y no con el de
 tiempo, como es esperable en las dos dimensiones que determinan la admisión de
-trabajo. El resultado inesperado es el de Ray, que sin compilar, con FIFO, a igual
-trabajo y sin poda, supera $1\times$ en los quince experimentos, con un máximo de
-$3.45$, mientras que MPS lo hace en diez: termina antes que la ejecución
-secuencial, pero ocupa el acelerador durante más tiempo. Es la ocupación sin trabajo útil observada en E06
+trabajo. El resultado inesperado es el de Ray con FIFO: sin compilar, supera $1\times$ en los quince experimentos, con un máximo de $3.45$, y MPS, en diez. Ray termina antes que la ejecución secuencial, pero ocupa el acelerador durante más tiempo. Es la ocupación sin trabajo útil observada en E06
 (Sección~\ref{sec:exp:util}), expresada en la unidad que determina si el
 dispositivo admite un segundo grupo, y explica por qué su utilización alta no se
 traduce en capacidad.
@@ -1794,14 +1698,10 @@ Según el tipo de carga:
   \item En la validación cruzada, donde los sub-modelos no comparten los lotes, MPS
   fue el más rápido en cuatro de los cinco experimentos y empató con Ray en el
   quinto, E09. El Modelo Unificado no lo superó en ninguno.
-  \item En la búsqueda de hiperparámetros, Ray obtuvo el menor tiempo medio en E12
-  y E13, por la poda de sus planificadores y no por su mecanismo de concurrencia. A igual
+  \item En la búsqueda de hiperparámetros, Ray obtuvo el menor tiempo en E12 y E13, por la poda de sus planificadores y no por su mecanismo de concurrencia. A igual
   trabajo, sin poda, se repitió lo observado en los ensambles: MPS fue el más
   rápido con modelos medianos y grandes, y el Modelo Unificado compilado, con
-  modelos pequeños, donde llegó a superar incluso a la búsqueda con poda. La poda puede
-  reducir de forma considerable la calidad de la mejor configuración encontrada,
-  hasta 7.9 puntos de \emph{accuracy} con HyperBand en E12, como se observó en E12 y
-  E13, las búsquedas con menos configuraciones y menos épocas.
+  modelos pequeños, donde llegó a superar incluso a la búsqueda con poda. La poda puede reducir de forma considerable la calidad de la mejor configuración, como en E12 y E13, las búsquedas con menos configuraciones y menos épocas: hasta 7.9 puntos de \emph{accuracy} con HyperBand en E12.
 \end{itemize}
 
 Según el recurso que limita:
@@ -1815,12 +1715,9 @@ Según el recurso que limita:
   \item En energía, el ahorro sigue al tiempo, porque la concurrencia casi no cambia
   la potencia media salvo con modelos pequeños. En media geométrica, el Modelo
   Unificado compilado obtuvo el menor consumo en los ensambles y en la búsqueda de
-  hiperparámetros, y MPS compilado, en la validación cruzada. MPS compilado le
-  sigue en el total, y compilar redujo el consumo de todas las estrategias.
+  hiperparámetros, y MPS compilado, en la validación cruzada. MPS compilado le sigue en el total. Compilar redujo el consumo de todas las estrategias.
   \item Para admitir más trabajo en el mismo acelerador, el Modelo Unificado deja
-  más capacidad libre: ocupa el dispositivo menos tiempo que la ejecución
-  secuencial en la mediana compilado ($0.81\times$), lo mismo que ella sin
-  compilar, y con menos memoria adicional que MPS y Ray. Ray, en cambio, lo ocupa más tiempo que la ejecución
+  más capacidad libre: compilado, ocupa el dispositivo menos tiempo que la ejecución secuencial (una mediana de $0.81\times$) y, sin compilar, lo mismo, con menos memoria adicional que MPS y Ray. Ray, en cambio, lo ocupa más tiempo que la ejecución
   secuencial en todos los experimentos sin compilar, aun terminando antes.
   Esta capacidad se infiere de las mediciones, porque la serie no lanzó un
   segundo grupo.
