@@ -648,7 +648,7 @@ del \emph{baseline}.}
 
 El costo de memoria de la concurrencia depende de la estrategia
 (Figuras~\ref{fig:vram_peak_ensemble}, \ref{fig:vram_peak_cv}
-y~\ref{fig:vram_peak_hpo}). Sin compilar, MPS y Ray suman la memoria de cada trabajo. En Ray, que repite también el contexto en cada proceso, el pico es prácticamente $K$ veces el del \emph{baseline}, entre $2.0$ y $15.0\times$. MPS queda por debajo, entre $1.9$ y $6.8\times$, porque sus clientes comparten el contexto del servidor. El Modelo Unificado nunca supera a MPS, pero la distancia depende del modelo. Con las ResNet queda entre el 75 y el 91\,\% del pico de MPS, porque cada sub-modelo agrega casi la misma memoria que un trabajo propio. Con MobileNetV3 y SimpleCNN baja al 45--76\,\%, y con el MLP, al 17--35\,\%.
+y~\ref{fig:vram_peak_hpo}). Sin compilar, MPS y Ray suman la memoria de cada trabajo. En Ray, que repite también el contexto en cada proceso, el pico es prácticamente $K$ veces el del \emph{baseline}, entre $2.0$ y $15.0\times$. MPS queda por debajo, entre $1.9$ y $6.8\times$, porque sus clientes comparten el contexto del servidor. El Modelo Unificado nunca supera a MPS, pero la distancia depende del modelo. Con modelos medianos y grandes queda entre el 75 y el 91\,\% del pico de MPS, porque cada sub-modelo agrega casi la misma memoria que un trabajo propio. Con MobileNetV3 y SimpleCNN baja al 45--76\,\%, y con el MLP, al 17--35\,\%.
 
 \begin{figure}[!t]
     \centering
@@ -731,7 +731,7 @@ Ray. Compilado, el orden se mantiene, con medianas de $1.00$, $0.87$ y $0.70$.
 Es compatible con lo que comparte cada estrategia. Bajo \texttt{vmap}, el Modelo
 Unificado apila los parámetros, los gradientes, el estado del optimizador y las
 activaciones de cada sub-modelo, de modo que paga por modelo casi lo mismo que un
-proceso, y BatchNorm guarda además una activación de más por sub-modelo. Lo que comparte, una sola vez, es el contexto CUDA, la caché del asignador, los espacios de trabajo de las bibliotecas y el lote de entrada, que dominan en un modelo tan pequeño como el MLP. Con las ResNet, la ventaja del Modelo
+proceso, y BatchNorm guarda además una activación de más por sub-modelo. Lo que comparte, una sola vez, es el contexto CUDA, la caché del asignador, los espacios de trabajo de las bibliotecas y el lote de entrada, que dominan en un modelo tan pequeño como el MLP. Con modelos medianos y grandes, la ventaja del Modelo
 Unificado sobre MPS es mucho menor que la que reporta HFTA
 (Capítulo~\ref{sec:related}). HFTA midió con PyTorch 1.6 y CUDA
 10.2~\cite{hfta}, que cargaban en cada proceso todos los \emph{kernels} de las
@@ -750,7 +750,7 @@ NVML~\cite{nvml_util}. La medida cumple dos funciones. Permite verificar la
 premisa de la que parte este trabajo, que un entrenamiento individual rara vez
 satura el acelerador (Capítulo~\ref{sec:introduction}), y permite comprobar que la
 utilización no sirve como métrica de rendimiento: es un diagnóstico de ociosidad
-y no un criterio para ordenar las estrategias (Sección~\ref{sec:exp:setup}).
+y no un criterio para ordenar las estrategias (Sección~\ref{sec:exp:setup}). La métrica indica cuánto tiempo la GPU pasa sin ningún \emph{kernel}, por ejemplo esperando al anfitrión, pero no cuánto de la GPU ocupa cada \emph{kernel} mientras corre~\cite{jeon2019philly,hfta}.
 
 \begin{table}[!t]
 \caption{Utilización de GPU agregada por estrategia, sobre los quince
@@ -869,11 +869,7 @@ modelo grande, ambas estrategias superan el 96\,\%, y MPS es también más rápi
 Unificado mantiene en HPO utilizaciones de entre el 36.4 y el 70.5\,\%, las más
 bajas salvo en E14, donde Ray con HyperBand queda por debajo.
 
-En síntesis, la baja utilización del Modelo Unificado refleja capacidad libre. En
-E09 reduce el tiempo con una utilización menor que la del \emph{baseline},
-y en E06 la eleva apenas 5 puntos siendo $9.10$ veces más rápido, de modo que
-deja el dispositivo libre en lugar de mantenerlo ocupado durante más tiempo. Junto
-con su bajo consumo de memoria, es capacidad que otro trabajo podría aprovechar.
+En síntesis, la utilización muestra dos caminos hacia el \emph{speedup}. MPS y Ray ocupan la GPU durante los intervalos que la ejecución secuencial deja sin trabajo, y su utilización sube. Con modelos pequeños, el Modelo Unificado completa el mismo trabajo con menos tiempo de \emph{kernels} activos, lo que es compatible con que lance menos \emph{kernels} y más grandes: en E09 reduce el tiempo con una utilización menor que la del \emph{baseline}, y en E06 la eleva apenas 5 puntos siendo $9.10$ veces más rápido. Con modelos medianos y grandes, en cambio, ocupa la GPU durante más tiempo que la ejecución secuencial, como MPS y Ray. Si el tiempo sin trabajo permite admitir otro grupo en la misma GPU depende de que el anfitrión y los SMs lo permitan.
 
 % -----------------------------------------------------------------------
 \subsection{Eficiencia energética}
@@ -1427,8 +1423,7 @@ la misma proporción, con exponentes de $0.82$ y $0.70$. En MPS y Ray, el
 \emph{speedup} crece con $0.07$ y $0.16$, y la eficiencia energética casi no
 varía. Las diferencias de exponente a favor del Modelo Unificado en tiempo
 dependen de E06, el único grupo de quince trabajos: sin él, incluyen el cero.
-En memoria, el Modelo Unificado nunca supera el pico de MPS y Ray, y la ventaja es grande con modelos pequeños y menor con las ResNet
-(Sección~\ref{sec:exp:vram}). La estrategia adecuada depende de cuál de los dos
+En memoria, el Modelo Unificado nunca supera el pico de MPS y Ray, y la ventaja es grande con modelos pequeños y menor con modelos medianos y grandes (Sección~\ref{sec:exp:vram}). La estrategia adecuada depende de cuál de los dos
 recursos sea el escaso.
 
 Para resumir el efecto de cada estrategia en las cinco dimensiones, la
@@ -1506,7 +1501,7 @@ dispositivo una mediana del 60\,\% del tiempo, contra el 87\,\% de MPS y el
 Sección~\ref{sec:exp:util}, da el mismo orden con un rango menor.
 
 Ambas dimensiones indican lo mismo. En E06, el grupo de quince MLP ocupa $\approx 182$\,MB con el Modelo Unificado, $\approx 1078$\,MB con MPS y $\approx 2370$\,MB con Ray. Dividir los 15.0\,GB utilizables de la T4, descontados los 441\,MB que el dispositivo ocupa sin trabajo, por esos picos da lugar a unos ochenta grupos como ese con el Modelo Unificado, contra catorce con MPS, cuyo servidor se comparte entre grupos, y seis con Ray. Es una proyección a
-partir de ese cociente, no verificada experimentalmente: la competencia por los SM y por el ancho de banda de
+partir de ese cociente, no verificada experimentalmente: la competencia por los SMs y por el ancho de banda de
 memoria la reduciría, y antes aún lo haría el anfitrión, cuyos ocho núcleos y su
 RAM tendrían que alimentar ochenta procesos de carga de datos, de modo que
 la cifra indica un orden y no una capacidad. MPS y Ray ocupan una fracción mayor del
@@ -1515,18 +1510,7 @@ que mide esta tesina, con un solo grupo por vez, esa capacidad queda sin
 aprovechar. En un escenario en el que los trabajos llegan de forma continua, es la
 diferencia entre admitir trabajos nuevos y rechazarlos.
 
-La admisión de otro grupo depende también del tiempo de GPU que ocupó cada
-corrida. Se estima multiplicando la utilización media por la duración, lo que da
-los \emph{segundos de dispositivo ocupado}, relativos a los del \emph{baseline} del mismo experimento. Por debajo de
-$1\times$, la estrategia ocupa el acelerador menos tiempo que la ejecución
-secuencial para el mismo trabajo, y por encima, más tiempo. El Modelo Unificado
-obtiene $1.00\times$ sin compilar y $0.81\times$ con compilación, MPS $1.23$ y
-$0.96$, y Ray con FIFO $1.22$ y $0.92$. El orden coincide con el de memoria y no con el de
-tiempo, como es esperable en las dos dimensiones que determinan la admisión de
-trabajo. El resultado inesperado es el de Ray con FIFO: sin compilar, supera $1\times$ en los quince experimentos, con un máximo de $3.45$, y MPS, en diez. Ray termina antes que la ejecución secuencial, pero ocupa el acelerador durante más tiempo. Es la ocupación sin trabajo útil observada en E06
-(Sección~\ref{sec:exp:util}), expresada en la unidad que determina si el
-dispositivo admite un segundo grupo, y explica por qué su utilización alta no se
-traduce en capacidad.
+La utilización media multiplicada por la duración da los segundos con \emph{kernels} activos de cada corrida, relativos a los del \emph{baseline} del mismo experimento: por debajo de $1\times$, la estrategia completa el mismo trabajo con menos tiempo de \emph{kernels} activos que la ejecución secuencial, y por encima, con más. El Modelo Unificado obtiene $1.00\times$ sin compilar y $0.81\times$ con compilación, MPS $1.23$ y $0.96$, y Ray con FIFO $1.22$ y $0.92$. El resultado inesperado es el de Ray con FIFO: sin compilar, supera $1\times$ en los quince experimentos, con un máximo de $3.45$, y MPS, en diez. Ray termina antes que la ejecución secuencial, pero mantiene \emph{kernels} activos durante más tiempo, como en E06 (Sección~\ref{sec:exp:util}), de modo que su utilización alta no refleja más trabajo útil.
 
 Hay tres consideraciones prácticas que la tabla no recoge, que no son
 cuantificables con estos datos y que influyen en la elección:
@@ -1606,18 +1590,20 @@ Según el tipo de carga:
 Según el recurso que limita:
 \begin{itemize}
   \item Cuando la memoria es el límite, el Modelo Unificado nunca
-  supera el pico de MPS y Ray, con una mediana de $2.08\times$ la del \emph{baseline}, contra $4.34$ y $5.00\times$, porque no replica por proceso el contexto ni la reserva de memoria. La ventaja es grande con modelos pequeños y menor con las ResNet, y
-  en la mayoría de los experimentos también reduce el tiempo.
+  supera el pico de MPS y Ray, con una mediana de $2.08\times$ la del \emph{baseline}, contra $4.34$ y $5.00\times$, porque no replica por proceso el contexto ni la reserva de memoria. La ventaja es grande con modelos pequeños y menor con modelos medianos y grandes, y en la mayoría de los experimentos también reduce el tiempo.
   Compilar eleva su pico, aunque sigue por debajo de las otras dos en todos los experimentos.
   \item En energía, el ahorro sigue al tiempo, porque la concurrencia casi no cambia
   la potencia media salvo con modelos pequeños. En media geométrica, el Modelo
   Unificado compilado obtuvo el menor consumo en los ensambles y en la búsqueda de
   hiperparámetros, y MPS compilado, en la validación cruzada. MPS compilado le sigue en el total. Compilar redujo el consumo de todas las estrategias.
-  \item Para admitir más trabajo en el mismo acelerador, el Modelo Unificado deja
-  más capacidad libre: compilado, ocupa el dispositivo menos tiempo que la ejecución secuencial (una mediana de $0.81\times$) y, sin compilar, lo mismo, con menos memoria adicional que MPS y Ray. Ray, en cambio, lo ocupa más tiempo que la ejecución
-  secuencial en todos los experimentos sin compilar, aun terminando antes.
-  Esta capacidad se infiere de las mediciones, porque la serie no lanzó un
-  segundo grupo.
+  \item Para admitir más trabajo en el mismo acelerador, el Modelo Unificado cumple
+  con más margen las condiciones necesarias: ocupa menos memoria que MPS y Ray en
+  los quince experimentos, es la estrategia concurrente que menos tiempo de \emph{kernels} activos necesita para el mismo trabajo, sobre todo con modelos pequeños, y, en los ensambles, comparte la carga de datos entre sus
+  sub-modelos. Ray, en cambio,
+  aunque termina antes que la ejecución secuencial, mantiene \emph{kernels}
+  activos durante más tiempo en todos los experimentos sin compilar. Que esas
+  condiciones sean suficientes depende de cuánto interfieran los \emph{kernels}
+  de los dos grupos~\cite{orion}, algo que esta serie no midió.
 \end{itemize}
 
 La compilación atraviesa todos los escenarios. Redujo el tiempo en las corridas

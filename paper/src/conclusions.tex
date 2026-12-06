@@ -16,9 +16,8 @@ escenarios estudiados, sin que se detecte una degradación sistemática de la
 calidad. Ninguna estrategia obtiene el mejor resultado en todas las dimensiones
 ni en todos los tipos de carga, y cada una reúne ventajas y costos distintos. MPS
 es la más estable: sin compilar, reduce el tiempo en todos los experimentos y no
-requiere modificar el código de entrenamiento, a costa de una memoria que crece con el número de trabajos. Ray tiene un costo de memoria mayor aún, porque repite el contexto CUDA en cada proceso, y, sin compilar, ocupa el acelerador más tiempo que la ejecución secuencial; obtiene el menor tiempo en las búsquedas con modelos medianos y grandes gracias a la poda, que puede reducir la calidad de forma considerable; es, además, la
-única que aísla los fallos entre trabajos. El Modelo Unificado ocupa menos memoria que MPS y Ray en todos los experimentos, con diferencias mayores con modelos pequeños. Obtiene también las mayores reducciones de tiempo. Además, deja más capacidad
-libre, porque consume menos tiempo de acelerador para el mismo trabajo. Es
+requiere modificar el código de entrenamiento, a costa de una memoria que crece con el número de trabajos. Ray tiene un costo de memoria mayor aún, porque repite el contexto CUDA en cada proceso, y, sin compilar, mantiene \emph{kernels} activos durante más tiempo que la ejecución secuencial; obtiene el menor tiempo en las búsquedas con modelos medianos y grandes gracias a la poda, que puede reducir la calidad de forma considerable; es, además, la
+única que aísla los fallos entre trabajos. El Modelo Unificado ocupa menos memoria que MPS y Ray en todos los experimentos, con diferencias mayores con modelos pequeños. Obtiene también las mayores reducciones de tiempo. Además, es la estrategia concurrente que menos tiempo de \emph{kernels} activos necesita para el mismo trabajo, sobre todo con modelos pequeños, de modo que, junto con su menor memoria, cumple con más margen las condiciones necesarias para admitir otro grupo en la misma GPU. Es
 también la estrategia que más varía: su ventaja crece con la cantidad de modelos y con lo que estos comparten, y con
 pocos modelos grandes puede ser más lenta que la ejecución secuencial. Estos resultados responden a la premisa de la
 introducción: en una GPU sin particionamiento por hardware, como las que
@@ -47,9 +46,7 @@ herramientas habituales no permite ordenar las estrategias. Esa métrica indica
 qué fracción del tiempo hubo algún \emph{kernel} en ejecución, pero no cuánto
 trabajo se completó, y su relación con el tiempo depende también del modelo, de
 los datos y del hardware. Una estrategia puede mantener la utilización más alta y
-terminar, aun así, después que otra. Una utilización baja
-tampoco indica, por sí sola, un aprovechamiento deficiente, y puede reflejar
-capacidad disponible para otros trabajos.
+terminar, aun así, después que otra. Una utilización baja indica tiempo sin \emph{kernels}, por ejemplo esperando al anfitrión, pero no cuánto de la GPU ocupan los \emph{kernels} mientras corren~\cite{jeon2019philly}. Lo que sí muestra es cómo obtiene cada estrategia su reducción de tiempo: MPS y Ray, ocupando los intervalos sin trabajo, y el Modelo Unificado, con modelos pequeños, con menos tiempo de \emph{kernels} activos.
 
 La tercera observación es que la compilación no mejora a todas las estrategias
 por igual. Compilar tiene un costo inicial que sólo se recupera si el
@@ -163,12 +160,9 @@ quinta, para lanzar varios grupos en simultáneo.
     para incorporar esa idea, porque es la única de las estrategias evaluadas que
     controla toda la memoria desde un solo proceso. Coordinar las fases de los
     distintos \emph{buckets}, de modo que uno libere sus activaciones mientras
-    otro las reserva, reduciría el pico de memoria agregado y ampliaría la
-    capacidad que la estrategia ya deja libre.
+    otro las reserva, reduciría el pico de memoria agregado y ampliaría el margen de memoria que la estrategia ya deja.
 
-    \item \textbf{Combinar estrategias.} El Modelo Unificado deja libre parte de
-    la memoria y del tiempo de acelerador, y MPS es el mecanismo que permite que
-    varios procesos ocupen la capacidad libre de una misma GPU. Ejecutar varios
+    \item \textbf{Combinar estrategias.} El Modelo Unificado deja libre parte de la memoria y, sobre todo con modelos pequeños, del tiempo de acelerador, y MPS es el mecanismo que permite que varios procesos compartan una misma GPU. Ejecutar varios
     grupos del Modelo Unificado como clientes de MPS podría sumar las dos
     ventajas. Evaluarlo requiere extender el banco de pruebas para lanzar varios
     grupos en simultáneo.

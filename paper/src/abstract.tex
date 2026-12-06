@@ -40,10 +40,7 @@ memoria, es también la estrategia que menos aumenta el pico de VRAM respecto de
 estrategia más rápida no siempre es la de menor consumo, y el Modelo Unificado obtiene
 las mayores reducciones respecto de la ejecución secuencial. La utilización de GPU
 indica durante cuánto tiempo el dispositivo tuvo trabajo, pero no permite ordenar las
-estrategias por rendimiento: Ray puede mantener el dispositivo casi saturado y aun así
-terminar después que MPS. Una estrategia que termina antes con menor utilización deja
-capacidad libre, de modo que la utilización y la memoria indican en conjunto cuánto
-trabajo adicional admite la misma GPU cuando los trabajos llegan de forma continua. La
+estrategias por rendimiento: Ray puede mantenerlo ocupado casi todo el tiempo y aun así terminar después que MPS. Muestra, en cambio, dos caminos hacia la reducción del tiempo: MPS y Ray ocupan los intervalos que la ejecución secuencial deja sin trabajo, mientras que, con modelos pequeños, el Modelo Unificado completa el mismo trabajo con menos tiempo de \emph{kernels} activos. Con su menor memoria, eso le da más margen en las condiciones necesarias para admitir otro grupo en la misma GPU. La
 calidad del entrenamiento no muestra una degradación sistemática respecto de la
 ejecución secuencial.
 
