@@ -23,13 +23,7 @@ Tabla~\ref{tab:experiments} detalla los diecisiete.
 
 Los experimentos homogéneos combinan cinco arquitecturas, de tres órdenes de
 tamaño, con tres conjuntos de datos (Tablas~\ref{tab:modelos}
-y~\ref{tab:datasets}; la segunda incluye también los de E16 y E17). La mayoría de las cargas son de clasificación
-supervisada. La excepción es California Housing, un problema de regresión tabular que acompaña al MLP en E05 y E06, los dos únicos
-experimentos de regresión. Las dos cargas heterogéneas agregan modelos de otras
-familias, LeNet~\cite{lenet}, VGG16~\cite{vgg} con atención
-convolucional (CBAM)~\cite{cbam}, un Transformer~\cite{transformer} y
-XLM-RoBERTa~\cite{xlmroberta}, porque su propósito es que las
-arquitecturas del grupo no coincidan.
+y~\ref{tab:datasets}; la segunda incluye también los de E16 y E17).
 
 \begin{center}\small
 \renewcommand{\arraystretch}{1.2}
@@ -52,6 +46,8 @@ ResNet-50                       & residual profunda, la misma familia         & 
 \end{tabular*}
 \end{minipage}
 \end{center}
+
+Las dos cargas heterogéneas agregan modelos de otras familias, LeNet~\cite{lenet}, VGG16~\cite{vgg} con atención convolucional (CBAM)~\cite{cbam}, un Transformer~\cite{transformer} y XLM-RoBERTa~\cite{xlmroberta}, porque su propósito es que las arquitecturas del grupo no coincidan. La mayoría de las cargas son de clasificación supervisada. La excepción es California Housing, un problema de regresión tabular que acompaña al MLP en E05 y E06, los dos únicos experimentos de regresión.
 
 \begin{center}\small
 \renewcommand{\arraystretch}{1.2}
@@ -533,8 +529,6 @@ misma forma que la Tabla~\ref{tab:base_ensemble}.}
 \end{table}
 
 % -----------------------------------------------------------------------
-\FloatBarrier
-
 \subsubsection{Búsqueda de hiperparámetros}
 \label{sec:exp:hpo}
 % -----------------------------------------------------------------------
@@ -636,8 +630,7 @@ del \emph{baseline}.}
     \label{fig:vram_peak_ensemble}
 \end{figure}
 
-El costo de memoria de la concurrencia depende de la estrategia
-(Figuras~\ref{fig:vram_peak_ensemble}, \ref{fig:vram_peak_cv}
+El costo de memoria de la concurrencia depende de la estrategia (Tabla~\ref{tab:summary_vram} y Figuras~\ref{fig:vram_peak_ensemble}, \ref{fig:vram_peak_cv}
 y~\ref{fig:vram_peak_hpo}). Sin compilar, MPS y Ray suman la memoria de cada trabajo. En Ray, que repite también el contexto en cada proceso, el pico es prácticamente $K$ veces el del \emph{baseline}. MPS queda por debajo, porque sus clientes comparten el contexto del servidor. El Modelo Unificado nunca supera a MPS, pero la distancia depende del modelo. Con modelos medianos y grandes queda entre el 75 y el 91\,\% del pico de MPS, porque cada sub-modelo agrega casi la misma memoria que un trabajo propio. Con MobileNetV3 y SimpleCNN baja al 45--76\,\%, y con el MLP, al 17--35\,\%.
 
 \begin{figure}[!t]
@@ -677,7 +670,7 @@ mismo resultado y con el orden inverso al del tiempo. Con un pico de hasta un
 más clara del capítulo, ya que la curva del Modelo Unificado no se superpone con
 las otras dos.
 
-\begin{figure}[!htbp]
+\begin{figure}[!b]
     \centering
     \includegraphics[width=0.92\textwidth]{tradeoff_profile_vram.png}
     \caption{Perfil acumulado de la memoria: para cada factor del eje
@@ -924,7 +917,7 @@ muestras, y la energía total y la eficiencia por muestra dan resultados
 distintos. En energía total, Ray con ASHA es el de menor consumo en E12, un 25\,\% menos que MPS, pero entrena cerca de un 30\,\% menos de muestras que las demás estrategias: el
 ahorro proviene de descartar trabajo y no de realizarlo con menos energía.
 
-\begin{figure}[!b]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/energy_efficiency_cv.png}
     \caption{Eficiencia energética en los cinco experimentos de validación

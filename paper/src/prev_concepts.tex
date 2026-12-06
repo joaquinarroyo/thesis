@@ -606,6 +606,36 @@ del dispositivo en lugar de alternarse temporalmente.
 
 % Va antes del párrafo que la discute. Dos paneles al costado, no apilados: el
 % eje es el tiempo en los dos, y leerlos a la misma altura es el punto.
+La arquitectura de MPS tiene dos componentes: un proceso servidor, que es el
+propietario exclusivo del contexto CUDA de la GPU y recibe las llamadas a la API
+de todos sus clientes, y un \emph{daemon} de control que gestiona su ciclo de
+vida~\cite{nvidia_mps}.
+El cliente se conecta al \emph{daemon}, y no al servidor, y el \emph{daemon}
+inicia un servidor, con el mismo usuario que el cliente, si no hay ninguno
+activo, o conecta al cliente con el servidor existente si el usuario coincide.
+El servidor abre entonces un hilo de trabajo por cliente para atender sus
+comandos, y lo destruye cuando el cliente termina.
+
+Sin MPS, cada proceso
+CUDA crea su propio contexto, con su espacio de direcciones, sus módulos
+compilados y sus descriptores de cola de trabajo. Alternar entre procesos obliga
+a guardar y restaurar el estado del dispositivo, con un costo que el \emph{driver} prefiere
+evitar manteniendo residente buena parte de ese estado entre los turnos de la
+multiplexación temporal (Sección~\ref{sec:prev:gpu})~\cite{gilman2021concurrency}. Con MPS el servidor crea un único contexto
+compartido, y cada cliente mantiene sólo un contexto proxy que reenvía sus
+llamadas al servidor, de modo que sus \emph{kernels} coexisten en el planificador de SMs sin
+multiplexación temporal. La capacidad del hardware de mantener varias colas de
+trabajo activas a la vez se llama
+\emph{Hyper-Q}~\cite{cuda_programming_guide}. El resultado es
+multiplexación espacial (Figura~\ref{fig:prev:mps}): si el cliente~A ocupa el 40\,\% de los SMs y el
+cliente~B otro 40\,\%, ambos ejecutan al mismo tiempo y entre los dos llegan al
+80\,\% de los SMs. Esta cifra corresponde a la ocupación de los SMs y no a la
+utilización temporal que reporta NVML (Sección~\ref{sec:prev:gpu}): con un solo
+cliente que mantenga algún \emph{kernel} en ejecución en todo momento, esa
+utilización ya es del 100\,\%. Del mismo modo, un 50\,\% indica que durante la
+mitad de la ventana de muestreo no hubo ningún \emph{kernel} activo, y no que se usara la
+mitad del dispositivo.
+
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[
@@ -695,36 +725,6 @@ del dispositivo en lugar de alternarse temporalmente.
   \label{fig:prev:mps}
 \end{figure}
 
-La arquitectura de MPS tiene dos componentes: un proceso servidor, que es el
-propietario exclusivo del contexto CUDA de la GPU y recibe las llamadas a la API
-de todos sus clientes, y un \emph{daemon} de control que gestiona su ciclo de
-vida~\cite{nvidia_mps}.
-El cliente se conecta al \emph{daemon}, y no al servidor, y el \emph{daemon}
-inicia un servidor, con el mismo usuario que el cliente, si no hay ninguno
-activo, o conecta al cliente con el servidor existente si el usuario coincide.
-El servidor abre entonces un hilo de trabajo por cliente para atender sus
-comandos, y lo destruye cuando el cliente termina.
-
-Sin MPS, cada proceso
-CUDA crea su propio contexto, con su espacio de direcciones, sus módulos
-compilados y sus descriptores de cola de trabajo. Alternar entre procesos obliga
-a guardar y restaurar el estado del dispositivo, con un costo que el \emph{driver} prefiere
-evitar manteniendo residente buena parte de ese estado entre los turnos de la
-multiplexación temporal (Sección~\ref{sec:prev:gpu})~\cite{gilman2021concurrency}. Con MPS el servidor crea un único contexto
-compartido, y cada cliente mantiene sólo un contexto proxy que reenvía sus
-llamadas al servidor, de modo que sus \emph{kernels} coexisten en el planificador de SMs sin
-multiplexación temporal. La capacidad del hardware de mantener varias colas de
-trabajo activas a la vez se llama
-\emph{Hyper-Q}~\cite{cuda_programming_guide}. El resultado es
-multiplexación espacial (Figura~\ref{fig:prev:mps}): si el cliente~A ocupa el 40\,\% de los SMs y el
-cliente~B otro 40\,\%, ambos ejecutan al mismo tiempo y entre los dos llegan al
-80\,\% de los SMs. Esta cifra corresponde a la ocupación de los SMs y no a la
-utilización temporal que reporta NVML (Sección~\ref{sec:prev:gpu}): con un solo
-cliente que mantenga algún \emph{kernel} en ejecución en todo momento, esa
-utilización ya es del 100\,\%. Del mismo modo, un 50\,\% indica que durante la
-mitad de la ventana de muestreo no hubo ningún \emph{kernel} activo, y no que se usara la
-mitad del dispositivo.
-
 En arquitecturas Volta y posteriores (incluida la T4~Turing utilizada en
 esta tesina), cada cliente mantiene su propio espacio de direcciones virtual
 en la GPU, lo que proporciona aislamiento de memoria entre procesos a nivel
@@ -735,7 +735,8 @@ modo que no depende de la cooperación del programa.
 % La línea de tiempo que pidió el codirector: ubica las dos GPU del banco entre
 % las arquitecturas y muestra desde cuál está disponible cada mecanismo, que es
 % lo que decide qué se pudo evaluar acá.
-\begin{figure}[!htbp]
+
+\begin{figure}[!b]
   \centering
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
