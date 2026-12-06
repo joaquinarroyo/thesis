@@ -45,8 +45,7 @@ ejecución secuencial.
 La compilación del modelo interactúa con la estrategia de concurrencia: sólo reduce
 el tiempo cuando el entrenamiento supera una duración mínima, menor en el Modelo Unificado que en las demás estrategias concurrentes. Por último, un estudio de ablación de los
 componentes del Modelo Unificado muestra que la compilación es la extensión de mayor
-beneficio, aunque su efecto depende de la duración: acelera las corridas largas y
-penaliza las más cortas. El aporte de la
+beneficio, aunque su efecto depende de la duración: acelera las corridas largas y penaliza la más corta. El aporte de la
 vectorización con \texttt{vmap} fue mayor en los grupos más numerosos, y en
 los más pequeños, casi nulo; ni los \emph{streams} CUDA ni la pérdida fusionada
 tienen un efecto medible.

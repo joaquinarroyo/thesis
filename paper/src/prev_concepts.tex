@@ -826,7 +826,7 @@ simultáneamente dos actores en la misma GPU. Esta asignación es
 \emph{lógica}: Ray no impone cuotas de SMs ni de VRAM en el \emph{driver}. La fracción declarada determina cuántos actores puede
 colocar el planificador en una GPU, pero no restringe el acceso de cada
 proceso a la memoria del dispositivo. Esto distingue a Ray de MIG, que sí
-realiza una partición del hardware con aislamiento garantizado de VRAM y SM.
+realiza una partición del hardware con aislamiento garantizado de VRAM y de SMs.
 En esta tesina, el consumo agregado de memoria lo acota el estimador de
 concurrencia, un componente propio que fija cuántos entrenamientos se lanzan a
 la vez (Sección~\ref{sec:method:estimator}).
