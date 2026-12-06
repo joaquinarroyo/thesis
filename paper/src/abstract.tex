@@ -38,14 +38,12 @@ lotes. En
 memoria, es también la estrategia que menos aumenta el pico de VRAM respecto del
 \emph{baseline}, porque ejecuta todos los modelos en un único proceso, sin replicar por trabajo el contexto CUDA ni la memoria que reserva cada proceso. En energía, la
 estrategia más rápida no siempre es la de menor consumo, y el Modelo Unificado obtiene
-las mayores reducciones respecto de la ejecución secuencial. La utilización de GPU
-indica durante cuánto tiempo el dispositivo tuvo trabajo, pero no permite ordenar las
-estrategias por rendimiento: Ray puede mantenerlo ocupado casi todo el tiempo y aun así terminar después que MPS. Muestra, en cambio, dos caminos hacia la reducción del tiempo: MPS y Ray ocupan los intervalos que la ejecución secuencial deja sin trabajo, mientras que, con modelos pequeños, el Modelo Unificado completa el mismo trabajo con menos tiempo de \emph{kernels} activos. Con su menor memoria, eso le da más margen en las condiciones necesarias para admitir otro grupo en la misma GPU. La
+las mayores reducciones respecto de la ejecución secuencial. La utilización de GPU no permite ordenar las estrategias por rendimiento: Ray puede mantener el dispositivo ocupado casi todo el tiempo y aun así terminar después que MPS. Con modelos pequeños, el Modelo Unificado completa el mismo trabajo con menos tiempo de \emph{kernels} activos, lo que, junto con su menor memoria, le da más margen en las condiciones necesarias para admitir otro grupo en la misma GPU. La
 calidad del entrenamiento no muestra una degradación sistemática respecto de la
 ejecución secuencial.
 
 La compilación del modelo interactúa con la estrategia de concurrencia: sólo reduce
-el tiempo cuando el entrenamiento supera una duración mínima, menor en el Modelo Unificado que en MPS y en Ray. Por último, un estudio de ablación de los
+el tiempo cuando el entrenamiento supera una duración mínima, menor en el Modelo Unificado que en las demás estrategias concurrentes. Por último, un estudio de ablación de los
 componentes del Modelo Unificado muestra que la compilación es la extensión de mayor
 beneficio, aunque su efecto depende de la duración: acelera las corridas largas y
 penaliza las más cortas. El aporte de la

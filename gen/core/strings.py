@@ -159,8 +159,9 @@ _PLOT: dict[str, str] = {
     "tradeoff_ylabel": "Potencia media, relativa al Baseline",
     "tradeoff_iso": "energía {level}",
     "vram_law_xlabel": "Trabajos del grupo (K)",
-    "memory_law_note": r"$s = V / (K\,V_1)$: fracci\'{o}n de un trabajo que ocupa cada"
-    r" trabajo del grupo; 1 si no comparte memoria. $V$, pico del grupo;"
+    "memory_law_note": r"$s = V / (K\,V_1)$: fracci\'{o}n de la memoria de un trabajo solo que agrega"
+    r" cada trabajo del grupo; 1 si el grupo ocupa lo mismo que sus trabajos por"
+    r" separado, y menor cuanto menos memoria agrega. $V$, pico del grupo;"
     r" $V_1$, pico del primer trabajo de la ejecuci\'{o}n secuencial en la misma"
     r" configuraci\'{o}n. Mediana sobre los quince experimentos y, sin compilar, su rango; Ray, con FIFO.",
     "vram_law_ylabel": "Pico de VRAM (MB)",

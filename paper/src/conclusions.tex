@@ -50,7 +50,7 @@ terminar, aun así, después que otra. Una utilización baja indica tiempo sin \
 
 La tercera observación es que la compilación no mejora a todas las estrategias
 por igual. Compilar tiene un costo inicial que sólo se recupera si el
-entrenamiento dura lo suficiente, y esa duración mínima es menor en el Modelo Unificado que en MPS y en Ray. En MPS y en Ray cada proceso compila su propio modelo; el Modelo Unificado compila un grafo por \emph{bucket}, y un \emph{bucket} agrupa varios sub-modelos, de modo que compila menos de $K$ veces.
+entrenamiento dura lo suficiente, y esa duración mínima es menor en el Modelo Unificado que en las demás estrategias concurrentes. En MPS y en Ray cada proceso compila su propio modelo; el Modelo Unificado compila un grafo por \emph{bucket}, y un \emph{bucket} agrupa varios sub-modelos, de modo que compila menos de $K$ veces.
 
 Las dos primeras observaciones son compatibles con un mismo criterio: las estrategias se ordenan
 según cuánto de su trabajo pueden compartir. La ejecución secuencial no comparte

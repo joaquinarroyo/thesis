@@ -156,7 +156,7 @@ de contexto permite sustituir ese \emph{stream} dentro de un bloque de código.
 La \emph{ocupación} de un SM es la cantidad de \emph{warps} residentes en él
 sobre el máximo que admite. La \emph{utilización de GPU} que reporta NVML (\emph{NVIDIA Management
 Library}), con el indicador \texttt{gpu\_util}, mide otra magnitud: la fracción de una ventana de muestreo propia de NVML, de
-entre 1/6 y 1\,s según el dispositivo~\cite{nvml_util}, durante la cual al menos un
+entre 1/6 y 1 segundo según el dispositivo~\cite{nvml_util}, durante la cual al menos un
 \emph{kernel} estuvo activo en cualquier SM. Una
 GPU puede tener alta utilización NVML y baja ocupación si los \emph{kernels}
 son cortos y se suceden sin solapamiento. La utilización NVML es la única

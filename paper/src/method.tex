@@ -1116,12 +1116,8 @@ opuestas. En el diseño original, cada vez que un sub-modelo termina, el
 separador transfiere el modelo híbrido completo a la CPU, extrae sus pesos y
 libera su memoria en la GPU. Omitirlo evita el tiempo de esa transferencia, que
 el original repite por cada sub-modelo que finaliza, pero retiene la memoria de
-los sub-modelos terminados hasta el final del grupo, de modo que el consumo después de que termina el primer sub-modelo es mayor. No afecta, en cambio, al pico de VRAM, que
-se alcanza con todos los sub-modelos residentes, antes de que termine el
-primero; además, la reducción de memoria que reporta el trabajo original proviene
-del contexto CUDA único y no del separador. Por eso el
-Capítulo~\ref{sec:experiments} compara la memoria con todos los sub-modelos
-residentes y no la que queda después de que termina el primero.
+los sub-modelos terminados hasta el final del grupo, de modo que el consumo después de que termina el primer sub-modelo es mayor. No afecta, en cambio, al pico estable de VRAM, que es la memoria que compara el Capítulo~\ref{sec:experiments} y se alcanza con todos los sub-modelos residentes, antes de que termine el primero; además, la reducción de memoria que reporta el trabajo original proviene
+del contexto CUDA único y no del separador. 
 La omisión sí importa en E17, una de las cargas heterogéneas
 (Sección~\ref{sec:exp:design}), donde XLM-RoBERTa entrena 5 épocas contra las 10
 de los otros dos modelos: sus $\approx 4.6$ de los $\approx 14$\,GB del grupo
@@ -1230,7 +1226,7 @@ de modo que ni el arranque del servidor MPS ni el del clúster de Ray se le
 imputan),
 \emph{throughput} agregado (las muestras totales del grupo sobre
 $T_{\text{group}}$), energía total consumida,
-utilización media y máxima de GPU, pico de VRAM del dispositivo (el máximo que registra NVML, incluida la búsqueda de algoritmos de cuDNN), pico de VRAM (la mayor memoria que ocupa cada proceso desde que todos terminaron su primera época, con su contexto CUDA, sumada sobre los procesos) y el grado de
+utilización media y máxima de GPU, pico de VRAM del dispositivo (el máximo que registra NVML, incluida la búsqueda de algoritmos de cuDNN), pico estable de VRAM (la mayor memoria que ocupa cada proceso desde que todos terminaron su primera época, con su contexto CUDA, sumada sobre los procesos) y el grado de
 concurrencia efectivamente alcanzado, es decir, cuántos trabajos corrieron en
 simultáneo y con cuántos \emph{workers} de \emph{DataLoader} cada uno. Utilización y memoria sólo son interpretables a
 este nivel: NVML mide el dispositivo entero, no el proceso, de modo que las
@@ -1247,7 +1243,7 @@ convención, no una medición.
 
 En las cuatro estrategias, las métricas de cada trabajo las registra el propio
 entrenamiento, y las del grupo, un hilo de fondo del proceso que coordina la
-ejecución, que consulta NVML cada 0.5\,s. Las cinco dimensiones de comparación entre estrategias son el tiempo
+ejecución, que consulta NVML cada 0.5 segundos. Las cinco dimensiones de comparación entre estrategias son el tiempo
 total de ejecución del grupo $T_{\text{group}}$, la eficiencia energética (muestras
 procesadas por julio consumido, Sección~\ref{sec:prev:energy}), el pico de VRAM del grupo, la utilización de GPU y la calidad del entrenamiento, medida por la
 métrica de la tarea y la pérdida. Cada una se analiza en su propia sección del
