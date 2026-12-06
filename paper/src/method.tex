@@ -5,8 +5,7 @@ tres estrategias concurrentes, MPS, Ray y el Modelo Unificado
 (Secciones~\ref{sec:method:seq} a~\ref{sec:method:unified}). Las dos primeras son
 herramientas existentes que se configuran; el Modelo Unificado, en cambio, se
 implementó desde cero, porque no existe una implementación pública del enfoque.
-Por último, describe los dos componentes que comparten todas las estrategias, el
-estimador de concurrencia y el esquema de métricas
+Por último, describe los dos componentes transversales, el estimador de concurrencia y el esquema de métricas
 (Sección~\ref{sec:method:transversal}).
 
 % -----------------------------------------------------------------------
@@ -765,7 +764,7 @@ anteriores.
 
 El diseño original mantiene un optimizador por sub-modelo. Con los parámetros
 apilados en un solo tensor, la ruta vectorizada usa en cambio un único
-optimizador, con un grupo de parámetros por cada configuración distinta, o uno solo cuando los hiperparámetros coinciden. Cada
+optimizador, con un grupo de parámetros por sub-modelo cuando sus configuraciones difieren, o uno solo cuando coinciden. Cada
 fila avanza como avanzaría aislada porque la regla de actualización opera
 coordenada por coordenada, sin necesidad de $K$ optimizadores separados. SGD,
 Adam y AdamW cumplen esa condición; las reglas con normalización por capa, como

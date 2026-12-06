@@ -967,16 +967,14 @@ Unificado. En los dos casos rige la misma restricción: los $K$
 modelos deben compartir estructura.
 
 La vectorización deja $K$ salidas apiladas en un
-mismo tensor, y con ellas se puede calcular una \emph{pérdida fusionada}: en
-lugar de $K$ invocaciones a la función de pérdida y $K$ \emph{backwards}, una
-sola invocación sobre la dimensión de modelo. Si $\ell$ es la función de pérdida,
+mismo tensor, y con ellas se puede calcular una \emph{pérdida fusionada}: en lugar de $K$ invocaciones a la función de pérdida, una sola invocación sobre la dimensión de modelo. Si $\ell$ es la función de pérdida,
 $\hat{y}_i$ la salida del sub-modelo $i$ e $y_i$ sus etiquetas, la pérdida
 fusionada es
 \begin{equation}
   \mathcal{L} = \sum_{i=1}^{K} \ell\bigl(\hat{y}_i,\, y_i\bigr)
   \label{eq:prev:fused}
 \end{equation}
-Se ahorran así $K-1$ recorridos del grafo (Figura~\ref{fig:prev:loss}). La pérdida fusionada debe
+Se ahorran así $K-1$ invocaciones de la función de pérdida (Figura~\ref{fig:prev:loss}). La pérdida fusionada debe
 ser la suma de las $K$ pérdidas, y no su promedio, para preservar la
 equivalencia con los $K$ entrenamientos por separado; el
 Apéndice~\ref{sec:apx:algebra} demuestra esta condición.

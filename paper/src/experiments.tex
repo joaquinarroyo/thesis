@@ -47,7 +47,7 @@ ResNet-50                       & residual profunda, la misma familia         & 
 \end{minipage}
 \end{center}
 
-Las dos cargas heterogéneas agregan modelos de otras familias, LeNet~\cite{lenet}, VGG16~\cite{vgg} con atención convolucional (CBAM)~\cite{cbam}, un Transformer~\cite{transformer} y XLM-RoBERTa~\cite{xlmroberta}, porque su propósito es que las arquitecturas del grupo no coincidan. La mayoría de las cargas son de clasificación supervisada. La excepción es California Housing, un problema de regresión tabular que acompaña al MLP en E05 y E06, los dos únicos experimentos de regresión.
+Las dos cargas heterogéneas agregan modelos de otras familias, LeNet~\cite{lenet}, VGG16~\cite{vgg} con atención convolucional (CBAM)~\cite{cbam}, un Transformer~\cite{transformer} y XLM-RoBERTa~\cite{xlmroberta}, porque su propósito es que las arquitecturas del grupo no coincidan. La mayoría de las cargas son de clasificación supervisada. Las excepciones son el modelado de lenguaje sobre WikiText, en E17, y California Housing, un problema de regresión tabular que acompaña al MLP en E05 y E06, los dos únicos experimentos de regresión.
 
 \begin{center}\small
 \renewcommand{\arraystretch}{1.2}
@@ -718,8 +718,7 @@ proceso, y BatchNorm guarda además una activación de más por sub-modelo. Lo q
 Unificado sobre MPS es mucho menor que la que reporta HFTA (Sección~\ref{sec:related}). HFTA midió con PyTorch 1.6 y CUDA
 10.2~\cite{hfta}, que cargaban en cada proceso todos los \emph{kernels} de las
 bibliotecas al inicializarse. Desde CUDA 11.7, la carga diferida carga cada
-\emph{kernel} recién al usarlo, y desde CUDA 12.3 es la opción por
-defecto~\cite{cuda_lazy_loading}, de modo que lo que cada proceso replica es hoy pequeño: entre 136 y 148\,MB por proceso, y entre 48 y 102\,MB por cliente de MPS.
+\emph{kernel} recién al usarlo, y desde CUDA 12.2 es la opción por defecto en Linux~\cite{cuda_lazy_loading}, de modo que lo que cada proceso replica es hoy pequeño: entre 136 y 148\,MB por proceso, y entre 48 y 102\,MB por cliente de MPS.
 
 % -----------------------------------------------------------------------
 \subsection{Utilización de GPU}
