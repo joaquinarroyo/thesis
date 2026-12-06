@@ -289,7 +289,7 @@ tablas y las barras de error de las figuras marcan el desvío estándar entre es
 tres repeticiones. Una diferencia entre dos configuraciones se considera
 detectable si supera dos veces su desvío combinado, $\sqrt{s_a^2 + s_b^2}$; por debajo de ese umbral, queda dentro de la variabilidad.
 
-Para resumir una medida sobre varios experimentos se usan dos estadísticos. Las tablas de resumen de tiempo, energía y memoria usan la media geométrica, porque promedian cocientes contra el \emph{baseline}, en los que una mejora de $2\times$ y una pérdida de $0.5\times$ deben compensarse. El resto usa la mediana, que admite magnitudes que no son cocientes, como la utilización o la diferencia de \emph{accuracy}, y no se desplaza por un experimento extremo como E06.
+Para resumir una medida sobre varios experimentos se usan dos estadísticos. Las tablas de resumen de tiempo, energía y memoria usan la media geométrica, porque promedian cocientes contra el \emph{baseline}, en los que una mejora de $2\times$ y una pérdida de $0.5\times$ deben compensarse. El resto usa la mediana, que admite también magnitudes que no son cocientes y no se desplaza por los valores extremos.
 
 La utilización que reporta NVML mide tiempo y
 no ocupación (Sección~\ref{sec:prev:gpu}), y esta serie no la complementa con
@@ -687,7 +687,12 @@ las otras dos.
     \label{fig:profile_vram}
 \end{figure}
 
-Para comparar cuánta memoria necesita cada estrategia para un mismo grupo, se compara su pico, $V$, con lo que ocuparían los $K$ trabajos ejecutados por separado, $K\,V_1$, donde $V_1$ es el pico de un trabajo solo. El cociente entre los dos, $s = V/(K\,V_1)$, es la fracción de la memoria de un trabajo solo que agrega cada trabajo del grupo. Vale 1 si el grupo ocupa lo mismo que sus trabajos por separado, y es menor cuanto menos memoria agrega cada uno: cuanto menor es $s$, menos memoria necesita la estrategia para el mismo grupo. Despejando,
+Para comparar cuánta memoria necesita cada estrategia para un mismo grupo, se compara su pico, $V$, con lo que ocuparían los $K$ trabajos ejecutados por separado, $K\,V_1$, donde $V_1$ es el pico de un trabajo solo. Su cociente,
+\begin{equation}
+s = \frac{V}{K\,V_1},
+\label{eq:s-memoria}
+\end{equation}
+es la fracción de la memoria de un trabajo solo que agrega cada trabajo del grupo. Vale 1 si el grupo ocupa lo mismo que sus trabajos por separado, y es menor cuanto menos memoria agrega cada uno: cuanto menor es $s$, menos memoria necesita la estrategia para el mismo grupo. Despejando,
 \begin{equation}
 V \approx s\,K\,V_1.
 \label{eq:ley-memoria}
@@ -700,8 +705,8 @@ compartir, 1008\,MB: Ray ocupa 1008\,MB ($s = 1.00$), MPS 850\,MB ($0.84$) y el
 Modelo Unificado 680\,MB ($0.67$).
 
 \begin{table}[!t]
-\caption{Fracción de un trabajo que ocupa cada trabajo del grupo ($s$ en la
-Ecuación~\ref{eq:ley-memoria}), por estrategia.}
+\caption{Fracción de la memoria de un trabajo solo que agrega cada trabajo del
+grupo ($s$ en la Ecuación~\ref{eq:s-memoria}), por estrategia.}
 \label{tab:ley-memoria}
 \input{src/table_memory_law.tex}
 \end{table}
@@ -1134,7 +1139,7 @@ Lo que distingue a esos experimentos es la duración
 (Figura~\ref{fig:compile_effect}). Con el mismo tipo de ajuste que la
 Ecuación~\ref{eq:ley-k}, el cociente decrece con la duración en las cuatro
 estrategias, con exponentes de entre $-0.15$ en Ray y $-0.32$ en el Modelo
-Unificado. Lo que las distingue es el punto de equilibrio: la duración a partir de la cual una estrategia compilada termina antes que esa misma estrategia sin compilar, y no antes que el \emph{baseline}. Es de unos 100 segundos en el secuencial, 250 en el Modelo Unificado, 430 en MPS y 480 en Ray. Como las cifras provienen de quince celdas por
+Unificado. Lo que las distingue es el punto de equilibrio: la duración a partir de la cual una estrategia compilada termina antes que esa misma estrategia sin compilar. Es de unos 100 segundos en el secuencial, 250 en el Modelo Unificado, 430 en MPS y 480 en Ray. Como las cifras provienen de quince celdas por
 estrategia, sostienen el orden y no los segundos exactos. La
 duración varía junto con el tamaño de lote, porque los experimentos con lotes
 pequeños son también los más largos, de modo que el ajuste no separa ambos efectos.
@@ -1265,7 +1270,7 @@ en las dos cargas heterogéneas.
     \label{fig:ablation}
 \end{figure}
 
-La tercera extensión, la compilación con \texttt{torch.compile}, es la de mayor efecto de las cuatro y también la más desigual (Tabla~\ref{tab:ablation}). Sobre la vectorización, reduce el tiempo en todos los experimentos salvo E06, la corrida más corta, de 8 segundos, donde lo aumenta ($0.57\times$), y sus mayores ganancias, de más de $2.5\times$, corresponden a dos de las más largas, E15 y E16. El reparto es coherente con el punto de equilibrio bajo del Modelo Unificado (Sección~\ref{sec:exp:compile}). Las cargas heterogéneas no son
+La tercera extensión, la compilación con \texttt{torch.compile}, es la de mayor efecto de las cuatro y también la más desigual (Tabla~\ref{tab:ablation}). Sobre la vectorización, reduce el tiempo en todos los experimentos salvo E06, la corrida más corta, de 8 segundos, donde lo aumenta, y sus mayores ganancias corresponden a dos de las más largas, E15 y E16. El reparto es coherente con el punto de equilibrio bajo del Modelo Unificado (Sección~\ref{sec:exp:compile}). Las cargas heterogéneas no son
 una excepción: E16 obtiene una de las mayores ganancias aunque cada
 \emph{bucket} contiene un solo sub-modelo.
 
