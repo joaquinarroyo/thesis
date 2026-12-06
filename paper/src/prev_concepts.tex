@@ -8,7 +8,7 @@ mecanismos de compartición sobre los que se construyen las estrategias, en el
 orden de los niveles de la pila de software presentados en la
 Sección~\ref{sec:related}: MPS en el \emph{driver}, Ray en la planificación de
 recursos y la fusión de modelos dentro del \emph{framework}. Para finalizar el
-capítulo, se describe la medición de energía, común a las tres estrategias.
+capítulo, se describe la medición de energía, común a todas las estrategias, incluida la ejecución secuencial.
 
 % -----------------------------------------------------------------------
 \section{GPU y modelo de ejecución CUDA}
@@ -283,8 +283,7 @@ Desde PyTorch~2.0~\cite{ansel2024pytorch2},
 \texttt{torch.compile} realiza esta compilación: extrae el grafo del
 \emph{bytecode} de la función y genera \emph{kernels} CUDA optimizados. Las optimizaciones son de tres clases: fusionar operadores contiguos
 en un único \emph{kernel}, eliminar los tensores intermedios que sólo existían
-para pasar un resultado al operador siguiente, y emitir el cómputo sobre las
-\emph{Tensor Cores}, las unidades del SM dedicadas a multiplicar matrices
+para pasar un resultado al operador siguiente, y emitir el cómputo sobre los \emph{Tensor Cores}, las unidades del SM dedicadas a multiplicar matrices
 pequeñas en una sola instrucción. El grafo compilado es válido sólo para los
 tipos y las formas de las entradas con las que se trazó. Si una forma cambia
 durante el entrenamiento, el compilador debe volver a compilar el grafo, de
@@ -570,8 +569,7 @@ completar el número máximo de épocas sin eliminación anticipada. Opera como
 \textbf{HyperBand~\cite{hyperband}.} Parte de una idea simple: entrenar muchas
 configuraciones con un presupuesto pequeño, conservar la fracción con mejor
 desempeño, multiplicar su presupuesto y repetir. Cada repetición es un \emph{nivel de
-recurso}, y en cada uno sobreviven menos configuraciones con más presupuesto
-cada una. El descarte es \emph{sincrónico}: todos los \emph{trials} de una tanda
+recurso}, y en cada uno sobreviven menos configuraciones con más presupuesto cada una. Este procedimiento se llama \emph{successive halving}, y HyperBand lo ejecuta en varias tandas que parten de distinto presupuesto inicial. El descarte es \emph{sincrónico}: todos los \emph{trials} de una tanda
 deben completar un nivel antes de que alguno sea promovido, lo que deja tiempo
 ocioso cuando sus duraciones son heterogéneas.
 

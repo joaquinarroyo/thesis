@@ -304,9 +304,7 @@ diferencias, enunciadas con la misma precisión para que no se confundan con
 degradación. La primera diferencia es la única que el
 Capítulo~\ref{sec:experiments} llega a medir, y es una perturbación sin signo: la diferencia en los últimos bits
 se acumula con los pasos, y en los dos experimentos de regresión, los únicos
-deterministas bit a bit porque corren en precisión simple, separa al Modelo
-Unificado del \emph{baseline}, de MPS y de Ray por hasta $0.08$ puntos de $R^2$
-sin compilar, mientras esos tres coinciden hasta el décimo decimal (Sección~\ref{sec:exp:quality}). La segunda
+deterministas bit a bit porque corren en precisión simple, separa al Modelo Unificado del \emph{baseline} por hasta $0.30$ puntos de $R^2$ sin compilar, mientras Ray coincide con él hasta el décimo decimal y MPS difiere en a lo sumo $0.016$ (Sección~\ref{sec:exp:quality}). La segunda
 diferencia es consecuencia de compartir recursos dentro del
 \emph{bucket}, y altera la dependencia entre los sub-modelos sin modificar la
 distribución de la que entrena cada uno.
@@ -430,8 +428,7 @@ Congelamiento de sub-modelos terminados \newline Prop.~\ref{prop:apx:freeze}
 \addlinespace[3pt]
 Orden de las reducciones
   & La diferencia nace en los últimos bits y se acumula con los pasos
-  & Medido: hasta $0.08$ puntos de $R^2$ sin compilar en los dos experimentos
-    deterministas, donde el \emph{baseline}, MPS y Ray coinciden al décimo decimal
+  & Medido: hasta $0.30$ puntos de $R^2$ sin compilar en los dos experimentos deterministas, donde Ray coincide con el \emph{baseline} al décimo decimal
     (Sección~\ref{sec:exp:quality}) \\
 \addlinespace[6pt]
 \multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{Igual en
@@ -460,7 +457,7 @@ Muestras por época \newline Prop.~\ref{prop:apx:drop}
   & El descarte del último \emph{minibatch} se descuenta del \emph{throughput}
   & Verificación: las muestras consumidas se registran
     (Sección~\ref{sec:method:metrics}); el máximo de la serie es $0.16$\,\% (E16),
-    contra el 21--33\,\% que descarta la poda de Ray (Sección~\ref{sec:exp:hpo}) \\
+    contra el 17--33\,\% que descarta la poda de Ray (Sección~\ref{sec:exp:hpo}) \\
 \bottomrule
 \end{tabular*}
 \end{table}

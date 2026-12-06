@@ -62,8 +62,7 @@ pasando por tecnologías como Multi-Process Service (MPS) de
 NVIDIA~\cite{nvidia_mps} o marcos de cómputo distribuido como Ray
 Tune~\cite{raytune}, hasta esquemas que fusionan varios modelos dentro de un
 mismo contexto de ejecución. Estos últimos se distinguen por lo que fusionan.
-HFTA~\cite{hfta} reemplaza las operaciones equivalentes de $K$ modelos
-idénticos por una única operación que las ejecuta en conjunto.
+HFTA~\cite{hfta} reemplaza las operaciones equivalentes de $K$ modelos con la misma arquitectura por una única operación que las ejecuta en conjunto.
 UnifiedNN~\cite{unifiednn}, en cambio, concatena los grafos de los $K$ modelos
 en uno solo, en el que cada sub-modelo conserva sus operadores, su optimizador y
 su pérdida, y comparte con el resto el contexto CUDA y el asignador de

@@ -6,11 +6,8 @@ reproducible tres estrategias de ejecución concurrente sobre una única GPU, ev
 contra un \emph{baseline} de ejecución secuencial que ejecuta los mismos trabajos uno a
 continuación del otro. Dos de ellas son herramientas existentes: CUDA MPS, un componente
 del \emph{driver} de NVIDIA que permite que varios procesos ejecuten \emph{kernels} de forma
-simultánea, y Ray, que orquesta esos procesos desde una capa de planificación de
-recursos. La tercera, el Modelo Unificado, es una implementación propia del enfoque de
-UnifiedNN, cuyos autores no publicaron el código. Esta estrategia fusiona múltiples
-modelos en un único contexto CUDA y comparte entre los entrenamientos la memoria
-intermedia y las operaciones de cómputo.
+simultánea, y Ray, que reparte los trabajos entre procesos desde una capa de planificación de recursos, sin MPS. La tercera, el Modelo Unificado, es una implementación propia del enfoque de
+UnifiedNN, cuyos autores no publicaron el código. Esta estrategia fusiona múltiples modelos en un único proceso y un único contexto CUDA, comparte entre los entrenamientos el asignador de memoria y, cuando los modelos tienen la misma arquitectura, ejecuta cada operación una sola vez para todos.
 
 Para la comparación se diseñó e implementó un \emph{benchmark}, que se aplicó a quince
 experimentos en una GPU NVIDIA T4. Los experimentos abarcan modelos de distintos tamaños
@@ -22,8 +19,7 @@ pico en VRAM, la utilización de GPU y, para cada entrenamiento, la métrica de 
 la pérdida. Estas dos últimas se registraron con el fin de verificar que la concurrencia
 no degrada de forma medible lo que el modelo aprende.
 
-Los resultados muestran que ninguna estrategia es superior en todas las métricas, y que
-el resultado central es un compromiso entre tiempo, energía y memoria. MPS y Ray
+Ninguna estrategia es superior en todas las métricas: el resultado central es un compromiso entre tiempo, energía y memoria. MPS y Ray
 reducen el tiempo y la energía a costa de un pico de memoria que crece con el número de trabajos. El Modelo Unificado, en cambio, los reduce con un aumento de memoria menor,
 sobre todo con modelos pequeños. Por eso, la
 caracterización de escenarios que se propone al final del trabajo describe en qué tipo
@@ -43,8 +39,7 @@ calidad del entrenamiento no muestra una degradación sistemática respecto de l
 ejecución secuencial.
 
 La compilación del modelo interactúa con la estrategia de concurrencia: sólo reduce
-el tiempo cuando el entrenamiento supera una duración mínima, menor en el Modelo Unificado que en las demás estrategias concurrentes. Por último, un estudio de ablación de los
-componentes del Modelo Unificado muestra que la compilación es la extensión de mayor
+el tiempo cuando el entrenamiento supera una duración mínima, menor en el Modelo Unificado que en las demás estrategias concurrentes. Por último, un estudio de ablación de los componentes del Modelo Unificado, ejecutado en la L4, muestra que la compilación es la extensión de mayor
 beneficio, aunque su efecto depende de la duración: acelera las corridas largas y penaliza la más corta. El aporte de la
 vectorización con \texttt{vmap} fue mayor en los grupos más numerosos, y en
 los más pequeños, casi nulo; ni los \emph{streams} CUDA ni la pérdida fusionada

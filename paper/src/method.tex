@@ -330,12 +330,7 @@ fracción de GPU es una unidad lógica de planificación y no una cuota de memor
 (Sección~\ref{sec:prev:ray}), Ray puede admitir más trabajos de los que caben en
 la VRAM, y el resultado es un fallo por memoria agotada. Por eso las fracciones
 no se fijan a mano: las deriva el estimador de concurrencia
-(Sección~\ref{sec:method:estimator}) en dos pasadas. La primera calcula la
-cantidad máxima de trabajos paralelos $k^*$ a partir de los perfiles empíricos
-de memoria, descontando lo que ocupa el nodo de control de Ray, el proceso que coordina la
-asignación de trabajos. La
-segunda ajusta el número de \emph{workers} del \emph{DataLoader} por trabajo,
-para que la concurrencia efectiva coincida con la estimada. A partir de $k^*$,
+(Sección~\ref{sec:method:estimator}) en dos pasadas. La primera estima una concurrencia preliminar a partir de los perfiles empíricos de memoria, descontando de la RAM lo que ocupa el nodo de control de Ray, el proceso que coordina la asignación de trabajos. La segunda suma a ese descuento un término fijo por actor, calculado con la concurrencia preliminar, y vuelve a elegir juntos $k^*$ y el número de \emph{workers} del \emph{DataLoader} por trabajo, con $K$ como tope. A partir de $k^*$,
 la fracción de GPU $g$ que declara cada trabajo es
 \begin{equation}
   g = \frac{1}{k^*},
@@ -549,8 +544,7 @@ máscara opera
   La máscara se incluye para completar el mecanismo: sólo se activa si los
   sub-modelos de un \emph{bucket} tienen distinto presupuesto de épocas, como
   ocurre al explorar el número de épocas como hiperparámetro. De ella depende una
-  de las cuatro extensiones que se describen más abajo, la rama \emph{compile},
-  que necesita la forma estática que la máscara preserva.
+  de las cuatro extensiones que se describen más abajo, la compilación (Extensión~3), que necesita la forma estática que la máscara preserva.
 
   \item \emph{\emph{DataLoader} compartido.} Dentro de un \emph{bucket}, todos los trabajos
   comparten sus dos \emph{DataLoaders}, el de entrenamiento y el de validación,
@@ -1028,7 +1022,7 @@ solicitudes llegan con arquitecturas distintas, de modo que los \emph{buckets}
 serían pequeños y, en el caso frecuente de que ninguna arquitectura se repita
 entre las solicitudes activas, unitarios. Nada impide que dos usuarios soliciten
 la misma red y compartan \emph{bucket}, pero en el régimen esperable
-estas dos extensiones no tendrían margen de mejora en ese contexto. No constituyen,
+estas dos extensiones no tendrían margen de mejora. No constituyen,
 por lo tanto, una carencia del trabajo original.
 
 Los \emph{streams} y la compilación, en cambio, sí son aplicables al trabajo
@@ -1090,7 +1084,7 @@ Opciones de \emph{scheduler} $(\star)$
   & FCFS, Prioridad, Shortest \emph{Job} First y \emph{round-robin}.
     El \emph{paper} reconoce que \emph{round-robin} perjudica a los modelos pequeños ante
     duraciones dispares~\cite{unifiednn}
-  & Sólo Round Robin \\
+  & Sólo \emph{round-robin} \\
 \addlinespace
 Sub-modelos terminados $(\star)$
   & Al terminar un sub-modelo, se copia el \emph{modelo híbrido completo}
@@ -1138,7 +1132,7 @@ estrategias concurrentes, y la recolección de métricas, por la que pasan todas
 El estimador de concurrencia
 determina cuántos trabajos pueden ejecutarse simultáneamente sin que el sistema
 colapse por exceso de demanda de VRAM, de núcleos de CPU o de memoria del
-anfitrión. El estimador modela tres restricciones independientes:
+anfitrión. El estimador modela tres restricciones:
 
 \begin{enumerate}
     \item \textbf{Restricción de VRAM}: dado el consumo de memoria de cada
@@ -1146,9 +1140,7 @@ anfitrión. El estimador modela tres restricciones independientes:
     VRAM libre en el dispositivo $V_{\text{libre}}$, el máximo de trabajos
     paralelos por VRAM es
     $\lfloor V_{\text{libre}} \cdot \alpha / V_{\text{job}} \rfloor$,
-    donde $\alpha = 0.95$ reserva un margen de seguridad: cubre lo que no se perfila,
-    entre otras cosas las estructuras que el \emph{runtime} CUDA replica por
-    proceso (Sección~\ref{sec:prev:fusion}).
+    donde $\alpha = 0.95$ es un margen de seguridad sobre la VRAM libre.
 
     \item \textbf{Restricción de CPU}: cada trabajo ocupa su bucle principal
     y lanza $w$ procesos \emph{worker} en cada uno de sus dos \emph{DataLoaders},
@@ -1160,27 +1152,23 @@ anfitrión. El estimador modela tres restricciones independientes:
     supera la cantidad de núcleos, como sugiere PyTorch~\cite{pytorch_dataloader}. Los pesos
     son fijos y no se midieron: son la parte más aproximada de la heurística.
 
-    \item \textbf{Restricción de RAM del sistema}: la RAM requerida por los
-    \emph{DataLoaders} de los trabajos activos no debe superar la memoria del sistema
+    \item \textbf{Restricción de RAM del sistema}: la RAM que requieren los trabajos activos, la de cada proceso según su perfil más la de los \emph{workers} de sus \emph{DataLoaders}, no debe superar la memoria del sistema
     disponible, lo que añade un tercer límite independiente de la VRAM.
 \end{enumerate}
 
 El estimador es uno solo y las tres estrategias concurrentes pasan por él; lo que cambia
 es qué le declara cada una. MPS y Ray solicitan varios trabajos simultáneos, de
-modo que el modelo de CPU les cuenta un bucle principal por trabajo. Ray agrega
-además el descuento de su nodo de control (Sección~\ref{sec:method:ray}). El Modelo
+modo que el modelo de CPU les cuenta un bucle principal por trabajo. Ray agrega además el descuento de su nodo de control (Sección~\ref{sec:method:ray}) y, en la VRAM, un contexto CUDA medido por actor, porque cada actor crea el suyo. El Modelo
 Unificado corre en un solo proceso y por lo tanto solicita una sola unidad. La
 ejecución secuencial no lo consulta: su concurrencia es uno por definición.
 
-Ninguna de las tres acota por sí misma el consumo agregado de VRAM: MPS aísla
-los espacios de direcciones pero no limita cuánta memoria reserva cada cliente, Ray declara
+Ninguna de las tres acota por sí misma el consumo agregado de VRAM: MPS no limita cuánta memoria reserva cada cliente, Ray declara
 fracciones que el planificador usa para colocar actores sin restringir su acceso
 a la memoria del dispositivo, y el Modelo Unificado corre en un único proceso sin
 techo propio. El estimador es el único punto donde ese límite se impone.
 
 El número efectivo de trabajos paralelos es el mínimo de las tres
-restricciones, y las dos últimas están acopladas por $w$: más \emph{workers} por
-trabajo reducen el techo de CPU y elevan el de RAM. Por eso el estimador no
+restricciones, y las dos últimas están acopladas por $w$: más \emph{workers} por trabajo reducen tanto el techo de CPU como el de RAM. Por eso el estimador no
 resuelve una ecuación sino que recorre los valores factibles de $w$ y se queda
 con el par $(k^*, w^*)$ que maximiza primero los trabajos simultáneos y después
 los \emph{workers}. Es una heurística con un orden de prioridades declarado
@@ -1192,15 +1180,8 @@ capacidad sobrante a la carga de datos. Es el régimen en el que se ejecutan los
 experimentos con $K$ pequeño bajo MPS y Ray, y en el que corre
 siempre el Modelo Unificado, que declara una sola unidad.
 
-El perfil de VRAM de cada combinación modelo-dataset se mide entrenándola con
-el \emph{batch size} máximo y registrando el pico que reporta NVML, y de ello se
-sigue el alcance del mecanismo: la garantía de que el grupo entra en el
-dispositivo existe sólo donde existe el perfil. Ante una combinación sin medir,
-la herramienta advierte y no estima, y quedan dos salidas: medirlo, o fijar a
-mano el límite de trabajos simultáneos. Todos los experimentos de esta tesina corren
-con perfil medido. La restricción de RAM, en cambio, tiene una parte supuesta:
-bajo Ray el estimador descuenta lo que ocupa el nodo de control, medido durante la ejecución,
-más un término fijo por proceso trabajador que no se midió.
+El perfil de VRAM de cada combinación modelo-dataset se mide entrenándola con el mayor tamaño de \emph{minibatch} con que se usa el par en los experimentos y registrando la memoria que PyTorch asigna a tensores, y de ello se sigue el alcance del mecanismo: el estimador sólo acota el grupo donde existe el perfil. Ante una combinación sin medir, la herramienta advierte y lanza los $K$ trabajos a la vez, sin chequeo de memoria; para evitar un fallo por memoria, se puede medir la combinación o fijar a mano el máximo de trabajos simultáneos. Ese máximo manual tiene prioridad también cuando hay perfil, de modo que permite acotar la concurrencia por debajo de lo que admite el estimador. Todos los experimentos de esta tesina corren
+con perfil medido. La restricción de RAM, en cambio, tiene partes supuestas: un costo fijo por \emph{worker} de \emph{DataLoader} en todas las estrategias y, bajo Ray, un término fijo por actor, ninguno de los dos medido; el nodo de control de Ray, en cambio, se mide durante la ejecución.
 
 \subsection{Métricas de evaluación}
 \label{sec:method:metrics}
@@ -1226,7 +1207,7 @@ de modo que ni el arranque del servidor MPS ni el del clúster de Ray se le
 imputan),
 \emph{throughput} agregado (las muestras totales del grupo sobre
 $T_{\text{group}}$), energía total consumida,
-utilización media y máxima de GPU, pico de VRAM del dispositivo (el máximo que registra NVML, incluida la búsqueda de algoritmos de cuDNN), pico estable de VRAM (la mayor memoria que ocupa cada proceso desde que todos terminaron su primera época, con su contexto CUDA, sumada sobre los procesos) y el grado de
+utilización media y máxima de GPU, pico de VRAM del dispositivo (el máximo que registra NVML, incluida la búsqueda de algoritmos de cuDNN), pico estable de VRAM (la mayor memoria que ocupa cada proceso después de su primera época, con su contexto CUDA, sumada sobre los procesos) y el grado de
 concurrencia efectivamente alcanzado, es decir, cuántos trabajos corrieron en
 simultáneo y con cuántos \emph{workers} de \emph{DataLoader} cada uno. La utilización y el pico del dispositivo sólo son interpretables a este nivel: NVML los mide para el dispositivo entero, no para el proceso, de modo que las cifras por trabajo de esas dos coinciden con las del grupo bajo cualquier
 estrategia concurrente y no informan sobre el trabajo; el pico estable, en cambio, se mide por proceso y se suma. Las de tiempo y muestras por trabajo sí son propias bajo la ejecución secuencial,
