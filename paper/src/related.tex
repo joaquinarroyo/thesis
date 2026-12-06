@@ -75,8 +75,7 @@ de los $K$ modelos por una única operación que las ejecuta en conjunto, y
 reporta aceleraciones de hasta $11.5\times$ frente a dedicar un acelerador a
 cada trabajo, y en la misma GPU la compara además contra procesos concurrentes,
 MPS y MIG. Como los procesos concurrentes, MPS y MIG replican en cada proceso la memoria que reserva la pila
-del \emph{framework}, HFTA reporta que en la misma GPU caben entre $1.50$ y
-$9.43$ veces más trabajos que con MPS. Su principal limitación es de integración, porque exige reescribir
+del \emph{framework}, HFTA reporta que en la misma GPU caben entre $1.50$ y $9.43$ veces más trabajos que con MPS, porque los procesos concurrentes, MPS y MIG replican en cada proceso la memoria que reserva la pila del \emph{framework}. Su principal limitación es de integración, porque exige reescribir
 el modelo sobre una biblioteca de capas fusionadas. Además, la fusión sólo es
 posible si los $K$ modelos coinciden en tipo y dimensiones.
 

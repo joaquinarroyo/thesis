@@ -30,7 +30,7 @@ caracterización de escenarios que se propone al final del trabajo describe en q
 de carga y con qué recurso escaso se destacó cada estrategia.
 
 En tiempo de ejecución, MPS es la estrategia más robusta. Ray obtiene el menor
-tiempo en las búsquedas de hiperparámetros con modelos mediano y grande,
+tiempo en las búsquedas de hiperparámetros con modelos medianos y grandes,
 porque sus planificadores descartan antes de completarlas las configuraciones menos
 prometedoras y, por lo tanto, ejecutan menos trabajo. El Modelo Unificado obtiene las mayores
 reducciones de tiempo cuando la carga agrupa muchos modelos pequeños que comparten arquitectura y
@@ -48,9 +48,7 @@ calidad del entrenamiento no muestra una degradación sistemática respecto de l
 ejecución secuencial.
 
 La compilación del modelo interactúa con la estrategia de concurrencia: sólo reduce
-el tiempo cuando el entrenamiento supera una duración mínima, menor en el Modelo
-Unificado que en MPS y en Ray, y compilado, el Modelo Unificado obtiene el mayor
-\emph{speedup} medio. Por último, un estudio de ablación de los
+el tiempo cuando el entrenamiento supera una duración mínima, menor en el Modelo Unificado que en MPS y en Ray. Por último, un estudio de ablación de los
 componentes del Modelo Unificado muestra que la compilación es la extensión de mayor
 beneficio, aunque su efecto depende de la duración: acelera las corridas largas y
 penaliza las más cortas. El aporte de la

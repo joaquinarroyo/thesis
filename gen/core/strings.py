@@ -103,8 +103,7 @@ _TABLE: dict[str, str] = {
     r" \textbf{Menor es mejor}; resaltado el mejor de cada columna.",
     "legend_summary_vram": r"Media geom\'{e}trica del pico estable de VRAM sobre"
     r" el del \emph{baseline} secuencial \textbf{sin} compilar. \textbf{Menor es"
-    r" mejor}; resaltado el mejor de cada columna. Con HyperBand, Ray suma los"
-    r" \emph{trials} que siguieron despu\'{e}s de la primera \'{e}poca.",
+    r" mejor}; resaltado el mejor de cada columna.",
     "legend_summary_util": r"Mediana de la utilizaci\'{o}n media del"
     r" dispositivo. Sin resaltado: la utilizaci\'{o}n no ordena"
     r" estrategias, de modo que ninguna columna tiene una mejor.",

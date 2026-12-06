@@ -1115,13 +1115,12 @@ opuestas. En el diseño original, cada vez que un sub-modelo termina, el
 separador transfiere el modelo híbrido completo a la CPU, extrae sus pesos y
 libera su memoria en la GPU. Omitirlo evita el tiempo de esa transferencia, que
 el original repite por cada sub-modelo que finaliza, pero retiene la memoria de
-los sub-modelos terminados hasta el final del grupo, de modo que el consumo
-sostenido en el tramo final es mayor. No afecta, en cambio, al pico de VRAM, que
+los sub-modelos terminados hasta el final del grupo, de modo que el consumo después de que termina el primer sub-modelo es mayor. No afecta, en cambio, al pico de VRAM, que
 se alcanza con todos los sub-modelos residentes, antes de que termine el
 primero; además, la reducción de memoria que reporta el trabajo original proviene
 del contexto CUDA único y no del separador. Por eso el
 Capítulo~\ref{sec:experiments} compara la memoria con todos los sub-modelos
-residentes y no la del tramo final.
+residentes y no la que queda después de que termina el primero.
 La omisión sí importa en E17, una de las cargas heterogéneas
 (Sección~\ref{sec:exp:design}), donde XLM-RoBERTa entrena 5 épocas contra las 10
 de los otros dos modelos: sus $\approx 4.6$ de los $\approx 14$\,GB del grupo
