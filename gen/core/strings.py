@@ -54,7 +54,7 @@ _TABLE: dict[str, str] = {
     r" $T_{\text{base}}$ el secuencial \textbf{sin} compilar en las dos filas, de"
     r" modo que un n\'{u}mero mayor siempre es menos tiempo."
     r"\quad Resaltada, la de menor tiempo del experimento.",
-    "legend_vram": r"\quad\textbf{VRAM}\,(GB): pico estable de memoria de v\'{i}deo del grupo.",
+    "legend_vram": r"\quad\textbf{VRAM}\,(GB): pico de memoria de v\'{i}deo del grupo.",
     "legend_n_hpo": r"\textbf{$K$}: n\'{u}mero de \emph{trials} HPO."
     r"\quad\textbf{Thr.}\,(m/s): muestras por segundo.",
     # Conjunction used in caption phrases ("MPS y Ray")
@@ -90,7 +90,7 @@ _TABLE: dict[str, str] = {
     "caption_summary_energy": r"Energ\'{i}a consumida por estrategia, relativa"
     r" al \emph{baseline} secuencial sin compilar: media geom\'{e}trica sobre"
     r" los quince experimentos y sobre cada tipo de carga.",
-    "caption_summary_vram": r"Pico estable de VRAM por estrategia, relativo al"
+    "caption_summary_vram": r"Pico de VRAM por estrategia, relativo al"
     r" \emph{baseline} secuencial sin compilar: media geom\'{e}trica sobre los"
     r" quince experimentos y sobre cada tipo de carga.",
     "caption_summary_util": r"Utilizaci\'{o}n media de GPU por estrategia:"
@@ -101,7 +101,7 @@ _TABLE: dict[str, str] = {
     "legend_summary_energy": r"Media geom\'{e}trica de la energ\'{i}a consumida"
     r" sobre la del \emph{baseline} secuencial \textbf{sin} compilar."
     r" \textbf{Menor es mejor}; resaltado el mejor de cada columna.",
-    "legend_summary_vram": r"Media geom\'{e}trica del pico estable de VRAM sobre"
+    "legend_summary_vram": r"Media geom\'{e}trica del pico de VRAM sobre"
     r" el del \emph{baseline} secuencial \textbf{sin} compilar. \textbf{Menor es"
     r" mejor}; resaltado el mejor de cada columna.",
     "legend_summary_util": r"Mediana de la utilizaci\'{o}n media del"
@@ -159,11 +159,11 @@ _PLOT: dict[str, str] = {
     "tradeoff_ylabel": "Potencia media, relativa al Baseline",
     "tradeoff_iso": "energía {level}",
     "vram_law_xlabel": "Trabajos del grupo (K)",
-    "memory_law_note": r"$b$\,(MB): memoria que agrega cada modelo;"
-    r" $a$\,(MB): base del grupo, $a + b\,K$ el pico estable. Una recta por"
-    r" par de ensambles que s\'{o}lo difieren en $K$: E01--E02, E03--E04 y"
-    r" E05--E06. El pico estable incluye el contexto CUDA de cada proceso.",
-    "vram_law_ylabel": "Pico estable de VRAM (MB)",
+    "memory_law_note": r"$s = V / (K\,V_1)$: fracci\'{o}n de un trabajo que ocupa cada"
+    r" trabajo del grupo; 1 si no comparte memoria. $V$, pico del grupo;"
+    r" $V_1$, pico del primer trabajo de la ejecuci\'{o}n secuencial en la misma"
+    r" configuraci\'{o}n. Mediana sobre los quince experimentos y, sin compilar, su rango; Ray, con FIFO.",
+    "vram_law_ylabel": "Pico de VRAM (MB)",
     "time_law_ylabel": "Speedup, relativo al Baseline",
     "energy_law_ylabel": "Eficiencia energética, relativa al Baseline",
     "energy_law_upper": "escala proporcional al grupo",
@@ -171,7 +171,7 @@ _PLOT: dict[str, str] = {
     "time_law_upper": "escala proporcional al grupo",
     "time_law_lower": "no escala con el grupo",
     "profile_time": "Tiempo, relativo al Baseline",
-    "profile_vram": "Pico estable de VRAM, relativo al Baseline",
+    "profile_vram": "Pico de VRAM, relativo al Baseline",
     "profile_ylabel": "Corridas que alcanzan el factor",
     # Shared axis
     "xlabel_experiment": "Experimento",
@@ -193,12 +193,12 @@ _PLOT: dict[str, str] = {
     # GPU utilization
     "gpu_util_ylabel": "Utilización GPU (%)",
     # VRAM
-    "vram_ylabel": "Pico estable de VRAM (MB)",
+    "vram_ylabel": "Pico de VRAM (MB)",
     # Scatter
     "scatter_xlabel": "Utilización Media de GPU (%)",
     "scatter_ylabel": "Tiempo relativo al Baseline secuencial",
     # Energy vs VRAM
-    "evram_xlabel": "Pico estable de VRAM, relativo al Baseline",
+    "evram_xlabel": "Pico de VRAM, relativo al Baseline",
     "evram_ylabel": "Energía consumida, relativa al Baseline",
     "evram_baseline": "Baseline",
     # Feature-sweep plots, keyed on no sweep in particular: whoever

@@ -1,4 +1,4 @@
-"""The megabytes one more model adds (b) and the base (a), per strategy and model."""
+"""The share of a job each job of the group holds (s), per strategy."""
 
 from pathlib import Path
 
@@ -16,7 +16,7 @@ def render(out_dir: Path) -> None:
         "table_memory_law",
         table_fragment(),
         Standalone(
-            "Ley de memoria a + b K por estrategia y modelo.",
+            "Ley de memoria V = s K V1 por estrategia.",
             "tab:ley-memoria",
             "160mm",
             "70mm",

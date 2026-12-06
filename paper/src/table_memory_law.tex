@@ -1,24 +1,19 @@
 \begingroup
 \small
 \renewcommand{\arraystretch}{1.2}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c rr rr rr @{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c c c @{}}
 \toprule
-\textbf{Estrategia} & \textbf{Compilado} & \multicolumn{2}{c}{\textbf{ResNet-18}} & \multicolumn{2}{c}{\textbf{ResNet-50}} & \multicolumn{2}{c}{\textbf{MLP}} \\
- & & $b$ & $a$ & $b$ & $a$ & $b$ & $a$ \\
+\textbf{Estrategia} & \multicolumn{2}{c}{\textbf{Sin compilar}} & \textbf{Compilado} \\
+ & Mediana & Rango & Mediana \\
 \midrule
-\multirow{2}{*}{Baseline} & $\times$ & 0 & 356 & 0 & 516 & 0 & 158 \\
- & $\checkmark$ & 86 & 434 & 134 & 680 & 0 & 182 \\
-\multirow{2}{*}{MPS} & $\times$ & 236 & 144 & 423 & 121 & 62 & 148 \\
- & $\checkmark$ & 420 & 144 & 713 & 121 & 86 & 148 \\
-\multirow{2}{*}{Ray} & $\times$ & 336 & 0 & 516 & 0 & 158 & 0 \\
- & $\checkmark$ & 520 & 0 & 806 & 0 & 182 & 0 \\
-\multirow{2}{*}{Modelo Unificado} & $\times$ & 166 & 184 & 343 & 185 & 2 & 149 \\
- & $\checkmark$ & 392 & 192 & 537 & 191 & 0 & 180 \\
+MPS & 0.80 & 0.45--0.94 & 0.87 \\
+Ray & 1.00 & 0.99--1.03 & 1.00 \\
+Modelo Unificado & 0.64 & 0.08--0.84 & 0.70 \\
 \bottomrule
 \end{tabular*}
 
 \vspace{6pt}
 \noindent{\scriptsize
-$b$\,(MB): memoria que agrega cada modelo; $a$\,(MB): base del grupo, $a + b\,K$ el pico estable. Una recta por par de ensambles que s\'{o}lo difieren en $K$: E01--E02, E03--E04 y E05--E06. El pico estable incluye el contexto CUDA de cada proceso.
+$s = V / (K\,V_1)$: fracci\'{o}n de un trabajo que ocupa cada trabajo del grupo; 1 si no comparte memoria. $V$, pico del grupo; $V_1$, pico del primer trabajo de la ejecuci\'{o}n secuencial en la misma configuraci\'{o}n. Mediana sobre los quince experimentos y, sin compilar, su rango; Ray, con FIFO.
 }
 \endgroup

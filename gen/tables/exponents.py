@@ -1,6 +1,6 @@
 """The exponent b of each strategy's K^b law, in time and energy.
 
-Memory has its own law, a + b·K, and its own table (:mod:`gen.tables.memory_law`).
+Memory has its own law, V ≈ s·K·V1, and its own table (:mod:`gen.tables.memory_law`).
 
 The same fits the three law figures draw, so the table and the keys of those
 figures cannot disagree.

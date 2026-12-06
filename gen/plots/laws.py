@@ -1,6 +1,6 @@
 """How time and energy grow with the group size K, each fitted as K^b.
 
-Memory is fitted as a + b·K instead: see :mod:`gen.plots.memory_law`.
+Memory has its own law, V ≈ s·K·V1, in :mod:`gen.tables.memory_law`.
 """
 
 from pathlib import Path

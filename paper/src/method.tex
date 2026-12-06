@@ -961,11 +961,12 @@ un \emph{stream} por \emph{bucket} quedan fuera. PyTorch no desactiva esos \emph
 falla, de modo que omitirlos es lo que permite compilar. Por lo tanto, toda corrida compilada del Modelo Unificado se
 ejecutó sin \emph{streams}.
 
-Cuando un grupo tiene varios \emph{buckets}, cada uno compila su propio grafo. Para
-que esas compilaciones no se hagan una detrás de otra, con la GPU sin trabajo
-mientras tanto, al comenzar el grupo cada \emph{bucket} a partir del segundo se
-compila en su propio proceso auxiliar, en paralelo con el primero, y el proceso
-principal toma esos grafos de la caché del compilador.
+Cuando un grupo tiene varios \emph{buckets}, cada uno compila su propio grafo.
+Para no compilarlos uno detrás de otro, el proceso principal compila el primero
+y, en paralelo, cada uno de los demás se compila en su propio proceso auxiliar,
+que deja el resultado en la caché del compilador. El principal lo carga cuando
+a ese \emph{bucket} le toca su primer paso, y sólo espera si el auxiliar
+todavía no terminó.
 
 \subsection*{Extensión 4: pérdida fusionada (\texttt{fl}, \emph{intra-bucket}, ambas ramas)}
 
@@ -1000,7 +1001,7 @@ despachos del paso de pérdida, con un ahorro de \emph{overhead} proporcional a 
     \node[inp] (yall)  at (0,  0.05) {$y \in \mathbb{R}^{K\times B}$};
     \node[inp] (mall)  at (0, -0.75) {$m \in \{0,1\}^K$};
 
-    \node[op] (lk) at (4.8, 0.05) {fused\\loss};
+    \node[op] (lk) at (4.8, 0.05) {pérdida\\fusionada};
 
     \node[outn] (Lours) at (9.6, 0.05) {$\mathcal{L} = \sum_i m_i \mathcal{L}_i$};
 
@@ -1229,7 +1230,7 @@ de modo que ni el arranque del servidor MPS ni el del clúster de Ray se le
 imputan),
 \emph{throughput} agregado (las muestras totales del grupo sobre
 $T_{\text{group}}$), energía total consumida,
-utilización media y máxima de GPU, pico de VRAM del dispositivo, pico estable de VRAM (la mayor memoria que ocupa cada proceso desde el fin de la primera época, con su contexto CUDA, sumada sobre los procesos) y el grado de
+utilización media y máxima de GPU, pico de VRAM del dispositivo (el máximo que registra NVML, incluida la búsqueda de algoritmos de cuDNN), pico de VRAM (la mayor memoria que ocupa cada proceso desde que todos terminaron su primera época, con su contexto CUDA, sumada sobre los procesos) y el grado de
 concurrencia efectivamente alcanzado, es decir, cuántos trabajos corrieron en
 simultáneo y con cuántos \emph{workers} de \emph{DataLoader} cada uno. Utilización y memoria sólo son interpretables a
 este nivel: NVML mide el dispositivo entero, no el proceso, de modo que las
@@ -1248,8 +1249,7 @@ En las cuatro estrategias, las métricas de cada trabajo las registra el propio
 entrenamiento, y las del grupo, un hilo de fondo del proceso que coordina la
 ejecución, que consulta NVML cada 0.5\,s. Las cinco dimensiones de comparación entre estrategias son el tiempo
 total de ejecución del grupo $T_{\text{group}}$, la eficiencia energética (muestras
-procesadas por julio consumido, Sección~\ref{sec:prev:energy}), el pico estable
-de VRAM del grupo, la utilización de GPU y la calidad del entrenamiento, medida por la
+procesadas por julio consumido, Sección~\ref{sec:prev:energy}), el pico de VRAM del grupo, la utilización de GPU y la calidad del entrenamiento, medida por la
 métrica de la tarea y la pérdida. Cada una se analiza en su propia sección del
 Capítulo~\ref{sec:experiments}, donde también se discute qué permite concluir
 cada métrica.
