@@ -1,0 +1,50 @@
+% La paleta del documento, en un solo lugar: Okabe-Ito en su versión pastel,
+% apta para daltonismo, con un único tono por color en todo el documento.
+%
+% La leen dos lados: el preámbulo, para los diagramas tikz, y `gen/campaign.py`,
+% que toma de acá el color de cada estrategia para los gráficos (las líneas
+% `\colorlet{strategy...}`) y el de las ramas de la ablación. Por eso cada
+% color va en HTML: es lo que el generador sabe leer. Un color que se cambia acá
+% cambia en los diagramas, en los gráficos y en la ablación a la vez, con el
+% mismo hexadecimal.
+%
+% Los tres tonos son Okabe-Ito al 30-35 % (azul, naranja, verde azulado). El
+% gris del Baseline es más oscuro que ellos a propósito: con el gris claro de
+% las cajas de dato (#BFBFBF), el Baseline y el Modelo Unificado quedaban a ΔE 8
+% en deuteranopía; con #A6A6A6, la distancia mínima de la paleta es 14 en
+% deuteranopía y 16 en protanopía (CIELAB, simulación de Machado).
+\definecolor{pastelblue}{HTML}{B2D5E8}
+\definecolor{pastelorange}{HTML}{F6DDA6}
+\definecolor{pastelgreen}{HTML}{B2E2D5}
+\definecolor{baselinegray}{HTML}{A6A6A6}
+% El único color saturado: los trazos de corte y descarte de los diagramas, que
+% son líneas y no rellenos.
+\definecolor{okvermilion}{HTML}{D55E00}
+
+% Una estrategia, un color: el mismo en los gráficos y donde un diagrama la
+% nombre.
+\colorlet{strategyseq}{baselinegray}
+\colorlet{strategymp}{pastelblue}
+\colorlet{strategyray}{pastelorange}
+\colorlet{strategyunified_model}{pastelgreen}
+
+% Los rellenos de los diagramas tikz, con los mismos tres tonos.
+\colorlet{washblue}{pastelblue}
+\colorlet{washgreen}{pastelgreen}
+\colorlet{washorange}{pastelorange}
+\colorlet{washbluelight}{pastelblue}
+\colorlet{washorangelight}{pastelorange}
+
+% Las dos ramas del estudio de ablación, con los mismos tonos que todo lo
+% demás: el relleno de los nodos del árbol (`fig:ablation-tree`) y las líneas y
+% puntos del gráfico (`fig:ablation`), que `gen` lee de `branchstreams` y
+% `branchcompile`. Los rótulos de rama van en gris oscuro, porque un pastel no se
+% lee como texto.
+\colorlet{branchstreams}{pastelblue}
+\colorlet{branchstreamsfill}{pastelblue}
+\colorlet{branchcompile}{pastelgreen}
+\colorlet{branchcompilefill}{pastelgreen}
+\colorlet{branchtrunk}{black!67}
+% El tronco (Baseline y Vmap) en el gris del Baseline, el mismo del gráfico.
+\colorlet{branchtrunkfill}{baselinegray}
+\colorlet{branchlabel}{black!75}

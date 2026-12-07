@@ -1,12 +1,12 @@
 # The gates on the figure and table generators, on every push to main and every
 # pull request.
 #
-# None of them draws anything: the results live in the fugue repository, and
-# the official copies are drawn on the author's machine and promoted from
-# there. What CI can answer without the results is whether the code is sound
-# and whether the official copies are still what was promoted — `gen check`
-# fails on a figure edited by hand, on copies promoted from two different
-# renders, and on a generated artifact the document stopped including.
+# None of them draws anything: the official copies are drawn from data/ on the
+# author's machine, where the fonts are, and promoted from there. What CI
+# answers is whether the code is sound and whether the official copies are
+# still what was promoted — `gen check` fails on a figure edited by hand, on
+# copies promoted from two different renders, and on a generated artifact the
+# document stopped including.
 #
 # Structurally a mirror of fugue's ci.yml, minus everything torch.
 name: CI

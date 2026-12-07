@@ -1,34 +1,58 @@
-"""The exponent b of each strategy's K^b law, in time, energy and memory.
+"""One row per strategy with the fitted parameter of each of the chapter's laws.
 
-The same fits the three law figures draw, so the table and the keys of those
-figures cannot disagree.
+Time and energy follow ``K^b``; memory follows ``V ≈ s·K·V1`` and is summarised
+by the median ``s`` uncompiled; the compile effect follows ``c = a·T^b`` and is
+summarised by its exponent and the length where it crosses 1. Every number is
+taken from the same fits the law figures and the memory table draw, so the
+synthesis table cannot disagree with them.
 """
 
 from pathlib import Path
 
 from gen.artifacts import tables
-from gen.campaign import parallel_slugs
 
 ARTIFACTS = tables("table_exponents")
 
-_COLUMNS = (("time", "Tiempo"), ("energy", "Energía"), ("vram", "Memoria"))
-
 
 def fragment() -> str:
+    from gen.campaign import baseline_slug, executor_slugs
+    from gen.core import memory_law
+    from gen.core.interaction import compile_effect, crossed, fits
     from gen.core.plotter import EXECUTOR_LABELS
+    from gen.core.results import main_runs
     from gen.core.tradeoffs import exponents
 
     found = exponents()
-    heads = " & ".join(rf"\textbf{{{head}}}" for _, head in _COLUMNS)
+    memory = memory_law.summary()
+    groups = main_runs().groups
+    effect = compile_effect(
+        groups[groups["exp_id"].isin(crossed(groups))], executor_slugs()
+    )
+    compiled = {fit.executor: fit for fit in fits(effect)}
+
     lines = [
-        r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c c c @{}}",
+        r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c c c c @{}}",
         r"\toprule",
-        rf"& {heads} \\",
+        r"& \textbf{Tiempo} & \textbf{Energía} & \textbf{Memoria}"
+        r" & \textbf{Compilación} \\",
+        r"& $K^{b}$ & $K^{b}$ & $s$ & $T^{b}$ (equilibrio) \\",
         r"\midrule",
     ]
-    for slug in parallel_slugs():
-        cells = " & ".join(f"$K^{{{found[dim][slug]:.2f}}}$" for dim, _ in _COLUMNS)
-        lines.append(rf"{EXECUTOR_LABELS[slug]} & {cells} \\")
+    for slug in executor_slugs():
+        is_base = slug == baseline_slug()
+        time = "--" if is_base else f"$K^{{{found['time'][slug]:.2f}}}$"
+        energy = "--" if is_base else f"$K^{{{found['energy'][slug]:.2f}}}$"
+        share = memory.get((slug, False))
+        mem = "--" if is_base or share is None else f"{share[0]:.2f}"
+        fit = compiled.get(slug)
+        comp = (
+            "--"
+            if fit is None
+            else rf"$T^{{{fit.slope:.2f}}}$ ($\approx {fit.breakeven:.0f}$\,s)"
+        )
+        lines.append(
+            rf"{EXECUTOR_LABELS[slug]} & {time} & {energy} & {mem} & {comp} \\"
+        )
     lines += [r"\bottomrule", r"\end{tabular*}"]
     return "\n".join(lines) + "\n"
 
@@ -36,15 +60,14 @@ def fragment() -> str:
 def render(out_dir: Path) -> None:
     from gen.core.tables import Standalone, emit_table
 
-    body = fragment()
     emit_table(
         out_dir,
         "table_exponents",
-        body,
+        fragment(),
         Standalone(
-            "Exponente del ajuste por estrategia.",
+            "Parámetro del ajuste de cada ley, por estrategia.",
             "tab:exponentes",
-            "160mm",
+            "180mm",
             "60mm",
         ),
     )

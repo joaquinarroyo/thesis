@@ -27,6 +27,7 @@ from typing import Any
 import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib import patheffects
+from matplotlib.lines import Line2D
 
 from gen.campaign import (
     CATALOGUE,
@@ -34,6 +35,7 @@ from gen.campaign import (
     Rung,
     Sweep,
     declared_sweeps,
+    document_colour,
     job_count,
     model_dataset_pairs,
     scheduled_modes,
@@ -46,6 +48,7 @@ from gen.core.plotter import (
     filter_by_gpu,
     fit_labels,
     has_feature_signature,
+    keys_above,
     style_axes,
 )
 from gen.core.results import results
@@ -168,18 +171,15 @@ class Ladder:
 # branches the same way and neither marks the terminal on its own.
 #
 # Blue and green, and specifically the ones the thesis already uses for its own
-# two-way split: ``blue!55`` and ``green!50!black``, the colours its branch
-# labels carry. The document's TikZ figures are drawn in that
-# washed blue/orange/green grammar, and a pair invented outside it reads as a
-# different document. The washes are far enough from the saturated executor
-# palette (``gen/campaign.py``) that neither says "MPS" or "unified
-# model" the way the old saturated green and orange did.
+# two-way split: ``branchstreams`` and ``branchcompile``, the colours its branch
+# labels carry, read from ``paper/colors.tex`` like the executors' — so the
+# tree beside this figure and the figure cannot drift apart.
 #
-# The thesis mirrors these values in ``paper/preamble.tex`` (``\definecolor``
-# ``branchstreams`` and friends) so the TikZ tree beside this figure encodes the
-# same branch with the same colour. Changing one without the other is what put
-# the two figures out of step in the first place.
-_TRUNK_SHADES: tuple[str, ...] = ("#AAAAAA", "#555555")
+#: Text and outlines on the ablation figure: the pastels fill, this writes.
+LABEL_INK = "#3a3a3a"
+#: The trunk in the Baseline's grey, flat like the branches: a dark ramp
+#: outweighed the pastel branches beside it.
+_TRUNK_SHADES: tuple[str, ...] = (document_colour("baselinegray"),) * 2
 # The first two are the pair the document mirrors; a ladder with more
 # branches than the thesis draws gets hues that are only this figure's, kept
 # clear of the executor palette the same way. Past the fourth they wrap, and
@@ -189,8 +189,8 @@ _BRANCH_SHADES: tuple[tuple[str, ...], ...] = (
     # stopped marking the terminal rung apart —the dark shade said twice what
     # the fill and the position already say— and a ramp here set it apart
     # again, which is what put the two figures out of step.
-    ("#7373FF", "#7373FF"),  # blue!55
-    ("#008000", "#008000"),  # green!50!black
+    (document_colour("branchstreams"),) * 2,
+    (document_colour("branchcompile"),) * 2,
     # The ones with no counterpart in the document keep the ramp: with no TikZ
     # beside them, the gradient is the only thing that orders the rungs.
     ("#B07AA1", "#6B4166"),  # mauve
@@ -349,7 +349,14 @@ class Declaration:
         out again. These were strings kept here, positional against the sweep:
         rename a rung and the figures kept the old word, add one and it was
         drawn under its predecessor's name."""
-        return [rung.name for rung in self.rungs]
+        return [_RUNG_DISPLAY.get(rung.name, rung.name) for rung in self.rungs]
+
+
+#: Display names that differ from the executor's. The campaign calls the first
+#: rung "Baseline", and the thesis already uses that word for the sequential
+#: run every other figure is divided by: in the ablation it is the Unified
+#: Model with no extension, so it is drawn as "Base".
+_RUNG_DISPLAY: dict[str, str] = {"Baseline": "Base"}
 
 
 def tree_prefix(ladder: Ladder, i: int) -> str:
@@ -576,8 +583,8 @@ def _build_agg(df: pd.DataFrame) -> Cells:
     that came back from CSV as an object does not miss its own key.
     """
     cols = ["throughput_group", "T_group", "gpu_util_mean"]
-    if "vram_peak_mb" in df.columns:
-        cols.append("vram_peak_mb")
+    if "vram_steady_mb" in df.columns:
+        cols.append("vram_steady_mb")
     # Energy efficiency is a ratio of two aggregated columns, so both have to
     # survive the groupby. Averaging the ratio per run instead would weight a
     # short run the same as a long one within the same cell.
@@ -639,12 +646,12 @@ _FAMILY_MARGIN = 0.095
 # its definition — indexing this dict directly meant a KeyError the moment
 # somebody swept an experiment of their own.
 SWEPT_EXP_DESC: dict[str, str] = {
-    "E16": r"Multi-model hetero.\,(K=3)",
-    "E17": r"NLP+CV\,(K=3)",
-    "E15": r"HPO bs\,variable\,(K=9)",
-    "E12": r"HPO bs\,variable\,(K=6)",
-    "E06": r"Ensemble\,(K=15)",
-    "E01": r"Ensemble\,(K=3)",
+    "E16": r"Heterogéneo, CV\,(K=3)",
+    "E17": r"Heterogéneo, NLP+CV\,(K=3)",
+    "E15": r"HPO, lote variable\,(K=9)",
+    "E12": r"HPO, lote variable\,(K=6)",
+    "E06": r"Ensamble\,(K=15)",
+    "E01": r"Ensamble\,(K=3)",
 }
 
 
@@ -800,8 +807,13 @@ def _plot_speedup(
                 [spd[i] for i in chain],
                 color=colours[chain[1] if len(chain) > 1 else chain[0]],
                 marker="o",
-                markersize=4.5,
-                linewidth=1.4,
+                markersize=5.5,
+                # The branch colours are the document's pastels, the same
+                # hex as the tree's nodes: a thick line and an outlined marker
+                # are what keep a pastel legible on white.
+                linewidth=2.6,
+                markeredgecolor="black",
+                markeredgewidth=0.6,
             )
 
         # Where a value sits relative to its own line. Beside it — which is
@@ -822,7 +834,7 @@ def _plot_speedup(
                     ha="center",
                     va="baseline" if offset > 0 else "top",
                     fontsize=6.5,
-                    color=colours[i],
+                    color=LABEL_INK,
                     path_effects=_LABEL_HALO,
                 )
 
@@ -843,7 +855,7 @@ def _plot_speedup(
                     ha="center",
                     va="top",
                     fontsize=7,
-                    color=colours[rung],
+                    color=LABEL_INK,
                 )
 
         ax.set_xlim(-0.3, max(depths) + 0.3)
@@ -875,6 +887,30 @@ def _plot_speedup(
     # One label for the whole grid: repeated per panel, at page width each
     # copy runs into the neighbouring column, and they all say the same.
     fig.supylabel(_speedup_ylabel(decl), fontsize=8.5)
+
+    # The branches told apart by colour alone, with the key in another
+    # figure's caption: one entry per branch, named by the rung it opens with.
+    entries: dict[str, int] = {}
+    for i, colour in enumerate(colours):
+        if colour != colours[0] and colour not in entries:
+            entries[colour] = i
+    keys_above(
+        axes_flat[0],
+        [
+            Line2D(
+                [0],
+                [0],
+                color=colour,
+                lw=2.6,
+                marker="o",
+                markersize=5.5,
+                markeredgecolor="black",
+                markeredgewidth=0.6,
+                label=f"rama {decl.labels[i].lower()}",
+            )
+            for colour, i in entries.items()
+        ],
+    )
 
     _save(
         fig,
@@ -1015,12 +1051,15 @@ def gen_sweep_table(
         r"\begingroup",
         r"\scriptsize",
         r"\renewcommand{\arraystretch}{1.2}",
-        # 6.2 pt of gutter brings the eleven columns to the 16 cm measure.
-        r"\setlength{\tabcolsep}{6.2pt}",
+        # 5.9 pt of gutter brings the eleven columns to the 16 cm measure, with
+        # the right padding kept (no trailing @{}): colortbl paints
+        # \cellcolor over \tabcolsep, so without it the shaded Spd cell ran
+        # past the measure.
+        r"\setlength{\tabcolsep}{5.9pt}",
         # Centred like every other generated table: a fragment that centres
         # itself lands the same way wherever it is input.
         r"\begin{adjustbox}{center}",
-        r"\begin{tabular}{@{} l l l c l l r r r c r @{}}",
+        r"\begin{tabular}{@{} l l l c l l r r r c r}",
         r"\toprule",
         (
             f"\\textbf{{{tt('col_exp')}}} & \\textbf{{{tt('col_model')}}} &"
@@ -1058,7 +1097,7 @@ def gen_sweep_table(
             is_best = best_cfg.get(exp) == cfg_idx
             t_str = fmt_T(t_val)
             u_str = fmt_util(u_val)
-            vram_val = _get_metric(agg, decl, exp, cfg_idx, "vram_peak_mb")
+            vram_val = _get_metric(agg, decl, exp, cfg_idx, "vram_steady_mb")
             vram_str = fmt_vram(vram_val)
             eff_str = fmt_eff(_get_eff(agg, decl, exp, cfg_idx))
             spd_str = fmt_spd(spd)

@@ -1,9 +1,11 @@
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c c c @{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c c c c @{}}
 \toprule
-& \textbf{Tiempo} & \textbf{Energía} & \textbf{Memoria} \\
+& \textbf{Tiempo} & \textbf{Energía} & \textbf{Memoria} & \textbf{Compilación} \\
+& $K^{b}$ & $K^{b}$ & $s$ & $T^{b}$ (equilibrio) \\
 \midrule
-MPS & $K^{0.12}$ & $K^{0.05}$ & $K^{0.70}$ \\
-Ray & $K^{0.25}$ & $K^{-0.03}$ & $K^{0.57}$ \\
-Modelo Unificado & $K^{0.64}$ & $K^{0.59}$ & $K^{0.21}$ \\
+Baseline & -- & -- & -- & $T^{-0.29}$ ($\approx 99$\,s) \\
+MPS & $K^{0.07}$ & $K^{-0.06}$ & 0.80 & $T^{-0.21}$ ($\approx 426$\,s) \\
+Ray & $K^{0.16}$ & $K^{-0.12}$ & 1.00 & $T^{-0.15}$ ($\approx 476$\,s) \\
+Modelo Unificado & $K^{0.82}$ & $K^{0.70}$ & 0.64 & $T^{-0.32}$ ($\approx 250$\,s) \\
 \bottomrule
 \end{tabular*}

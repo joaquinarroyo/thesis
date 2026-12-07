@@ -10,10 +10,13 @@ noise.
 Three deliberate choices, all of which have to travel with the figure or the
 numbers cannot be read:
 
-* **Best trial for HPO, mean for ensemble and CV.** In HPO the answer is the
-  best configuration found, not the average over configurations -- averaging
-  would reward a search that never explores. In ensembles and CV every member
-  is part of the answer, so the mean is what matters.
+* **Every job counts, in HPO too.** The question is whether a model trained
+  under a strategy learns what the same model learns alone, and every trial of
+  a search is such a model. The trials are the same configurations under every
+  executor (same learning rate, batch size and seed), so the mean over them is
+  the mean of per-configuration differences. The best trial used to stand in
+  for the search; whether the best configuration *coincides* is a separate
+  question, printed by ``best_config_agreement`` for the text.
 * **Ray under FIFO in HPO.** Ray runs four schedulers there, but only FIFO
   trains every trial to the end, which is what the other three executors do.
   Comparing against a pruning scheduler would be comparing different amounts
@@ -32,7 +35,7 @@ carry. The pairs share y limits, because the document stacks them:
                                    baseline's band, uncompiled
   quality_loss.png              -- the same for loss, as a relative change.
                                    Loss is more sensitive than accuracy -- it
-                                   marks 7 cells against 5 -- because it moves
+                                   marks 4 cells against 3 -- because it moves
                                    without a prediction having to cross to the
                                    other side.
   quality_accuracy_compile.png  -- the accuracy panel on the compiled cut
@@ -116,27 +119,13 @@ def _csv_metrics(
     return accs, losses
 
 
-def _best_trial(individual: pd.DataFrame, group_id: str) -> tuple[float, float]:
-    """Accuracy and loss of a search's best trial: the one with the highest
-    accuracy, as the pruning-cost table picks it. Both come from that one
-    trial, because the result of a search is a configuration, and the lowest
-    loss of the search may belong to another one."""
-    rows = individual[individual["group_id"] == group_id].dropna(
-        subset=["final_val_acc"]
-    )
-    best = rows.loc[rows["final_val_acc"].astype(float).idxmax()]
-    loss = best.get("final_val_loss", float("nan"))
-    return float(best["final_val_acc"]), float(loss)
-
-
 def collect(
     groups: pd.DataFrame,
     individual: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """One row per (experiment, executor, run) with the run's quality score.
 
-    HPO keeps its best trial, accuracy and loss both from it; everything else
-    averages its jobs. See module docstring for why.
+    Every workload averages its jobs, HPO included. See module docstring.
     """
     individual = pd.DataFrame() if individual is None else individual
     rows = []
@@ -144,10 +133,7 @@ def collect(
         accs, losses = _csv_metrics(individual, r.group_id)
         if not accs:
             continue
-        if r.mode == "hpo":
-            acc, loss = _best_trial(individual, r.group_id)
-        else:
-            acc, loss = mean(accs), (mean(losses) if losses else float("nan"))
+        acc, loss = mean(accs), (mean(losses) if losses else float("nan"))
         rows.append(
             {
                 "exp_id": r.exp_id,
@@ -187,64 +173,96 @@ def deltas(df: pd.DataFrame, column: str, relative: bool) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
+#: What identifies a configuration of a search across executors: the two
+#: hyperparameters the sweeps vary. The seed follows the trial index, so it is
+#: the same under every executor and adds nothing to the key.
+CONFIG_KEY = ("lr", "batch_size")
+
+
+def best_configs(groups: pd.DataFrame, individual: pd.DataFrame) -> pd.DataFrame:
+    """The best configuration of each search, per (experiment, executor,
+    scheduler, compile): the one with the highest accuracy averaged over the
+    three runs, so that one lucky run does not pick it."""
+    meta = groups[["group_id", "exp_id", "executor", "scheduler", "compile", "mode"]]
+    jobs = individual.drop(
+        columns=[c for c in ("exp_id", "executor", "compile") if c in individual]
+    ).merge(meta, on="group_id")
+    jobs = jobs[jobs["mode"] == "hpo"].dropna(subset=["final_val_acc"])
+    by = ["exp_id", "executor", "scheduler", "compile"]
+    acc = jobs.groupby([*by, *CONFIG_KEY], dropna=False)["final_val_acc"].mean()
+    best = acc.groupby(level=by, dropna=False).idxmax()
+    return pd.DataFrame(
+        {
+            "config": [tuple(ix[len(by) :]) for ix in best],
+            "acc": acc.loc[best.tolist()].to_numpy(),
+        },
+        index=best.index,
+    ).reset_index()
+
+
+def best_config_agreement(groups: pd.DataFrame, individual: pd.DataFrame) -> None:
+    """Print, for the text, whether each search lands on the configuration the
+    sequential baseline lands on, and whether each pruning scheduler of Ray
+    lands on the one FIFO does."""
+    best = best_configs(groups, individual)
+    if best.empty:
+        return
+    for (exp_id, compiled), sub in best.groupby(["exp_id", "compile"]):
+        seq = sub[sub.executor == baseline_slug()]
+        fifo = sub[(sub.executor == "ray") & (sub.scheduler == "fifo")]
+        ref = seq.config.iloc[0] if not seq.empty else None
+        ref_fifo = fifo.config.iloc[0] if not fifo.empty else None
+        for r in sub.itertuples():
+            against = ref_fifo if r.scheduler in pruning_schedulers() else ref
+            print(
+                f"    [best-config] {exp_id} compile={bool(compiled)} "
+                f"{r.executor:14s} {str(r.scheduler):10s} {r.config} "
+                f"acc={100 * r.acc:.1f} "
+                f"{'=' if r.config == against else '≠'} reference {against}"
+            )
+
+
+def _threshold(by: dict[tuple[str, str], list[float]], e: str, ex: str) -> float:
+    """Half-width of one cell's error bar: the detection threshold.
+
+    A difference of two means has the variance of both, so the threshold is
+    ``2·sqrt(sb² + sx²)`` and not ``2·sb``. Using the baseline alone made the
+    criterion too tight and starred cells that a proper interval covers -- in
+    the compiled branch, half of them.
+
+    A baseline that returns the same number on all three runs makes ``sb = 0``.
+    That is not an interval of width zero to be compared against, it is an
+    estimate the three runs cannot produce: with no scatter to measure,
+    nothing is distinguishable from it. Such a cell gets no bar and no star,
+    rather than starring on any deviation at all, which is what a zero
+    threshold did -- one of them for 0.08 points.
+    """
+    sb = stdev(by[(e, baseline_slug())])
+    sx = stdev(by[(e, ex)]) if (e, ex) in by and len(by[(e, ex)]) > 1 else 0.0
+    return float(BAND_SIGMAS * (sb**2 + sx**2) ** 0.5)
+
+
 def _draw(ax: Axes, table: pd.DataFrame) -> None:
-    """One bar per executor over the baseline's own run-to-run band.
+    """One bar per executor, each with its own detection interval.
 
     Bars rather than one dot per repetition: with nine experiments and four
-    executors the dot version drew 108 marks and stopped being readable. The
-    spread it showed is already summarised by the band, which is what the
-    reader has to compare against anyway.
+    executors the dot version drew 108 marks and stopped being readable.
+
+    The interval is drawn on the bar it judges. It used to be a grey band of
+    the baseline's scatter behind each experiment, which the pastel bars hid
+    and which was not the test anyway: the test is the bar's own threshold,
+    and a bar is starred exactly when its error bar does not cross zero.
     """
     exps = sorted(table.exp_id.unique())
     x = list(range(len(exps)))
     by = {(r.exp_id, r.executor): r.vals for r in table.itertuples()}
 
-    band = [BAND_SIGMAS * stdev(by[(e, baseline_slug())]) for e in exps]
-
-    def _detectable(e: str, ex: str, delta: float) -> bool:
-        """Whether one bar leaves the noise, tested against the right spread.
-
-        The shaded band is the baseline's own scatter, which is what a reader
-        needs to judge magnitude. The *test* needs something else: a difference
-        of two means has the variance of both, so the threshold is
-        ``2·sqrt(sb² + sx²)`` and not ``2·sb``. Using the baseline alone made
-        the criterion too tight and starred cells that a proper interval
-        covers -- in the compiled branch, half of them.
-
-        A baseline that returns the same number on all three runs makes
-        ``sb = 0``. That is not a band of width zero to be compared against, it
-        is an estimate the three runs cannot produce: with no scatter to
-        measure, nothing is distinguishable from it. Those cells go unstarred
-        rather than starring on any deviation at all, which is what a zero
-        threshold did -- one of them for 0.08 points.
-        """
-        sb = stdev(by[(e, baseline_slug())])
-        sx = stdev(by[(e, ex)]) if (e, ex) in by and len(by[(e, ex)]) > 1 else 0.0
-        pooled = (sb**2 + sx**2) ** 0.5
-        return bool(pooled > 0 and abs(delta) > BAND_SIGMAS * pooled)
-
-    # Pad both ends by half a step: with ``step="mid"`` the first and last
-    # steps start *at* their point, so without this the leftmost and rightmost
-    # experiments end up with the band covering only half their slot.
-    # A whole slot past each end, not half: with `step="mid"` the last value
-    # only reaches the midpoint, so half a slot left the band short of the
-    # frame on the right while the left one filled it.
-    xs = [x[0] - 1.0, *x, x[-1] + 1.0]
-    bs = [band[0], *band, band[-1]]
-    ax.fill_between(
-        xs,
-        bs,
-        [-b for b in bs],
-        step="mid",
-        color="0.85",
-        zorder=0,
-        label=pt("quality_band").format(sigmas=f"{BAND_SIGMAS:.0f}"),
-    )
     ax.axhline(0, color="0.4", lw=1, zorder=1)
 
     width = 0.26
     for i, ex in enumerate(COMPARED):
         vals = [mean(by[(e, ex)]) if (e, ex) in by else float("nan") for e in exps]
+        errs = [_threshold(by, e, ex) if (e, ex) in by else 0.0 for e in exps]
         pos = [xi + (i - 1) * width for xi in x]
         ax.bar(
             pos,
@@ -254,21 +272,55 @@ def _draw(ax: Axes, table: pd.DataFrame) -> None:
             color=EXECUTOR_COLORS.get(ex),
             zorder=2,
         )
-        # Star whatever leaves the band: those are the only differences the
-        # data can tell apart from noise, so they are the only ones the text
-        # has to account for.
-        for xi, v, e in zip(pos, vals, exps):
-            if pd.notna(v) and _detectable(e, ex, v):
+        # The tick at the centre marks the difference itself: the interval is
+        # centred on it, not on zero, and without the tick the error bar read
+        # as a threshold drawn off-centre.
+        ax.errorbar(
+            pos,
+            vals,
+            yerr=errs,
+            fmt="_",
+            markersize=7,
+            markeredgewidth=1.4,
+            color="#3a3a3a",
+            ecolor="#3a3a3a",
+            elinewidth=0.8,
+            capsize=1.8,
+            capthick=0.8,
+            zorder=3,
+        )
+        # Star whatever the interval keeps clear of zero: those are the only
+        # differences the data can tell apart from noise, so they are the only
+        # ones the text has to account for. Past the end of the error bar, so
+        # the star does not sit on the cap: the glyph rides high in its box,
+        # and at -10 points below a negative bar it touched the cap.
+        for xi, v, err in zip(pos, vals, errs):
+            if pd.notna(v) and err > 0 and abs(v) > err:
+                tip = v + err if v >= 0 else v - err
                 ax.annotate(
                     "*",
-                    (xi, v),
+                    (xi, tip),
                     textcoords="offset points",
-                    xytext=(0, 3 if v >= 0 else -11),
+                    xytext=(0, 3 if v >= 0 else -14),
                     ha="center",
                     fontsize=13,
-                    zorder=3,
+                    zorder=4,
                 )
 
+    # The key entry for the intervals, drawn the way they are drawn.
+    ax.errorbar(
+        [],
+        [],
+        yerr=[],
+        fmt="_",
+        markersize=7,
+        markeredgewidth=1.4,
+        color="#3a3a3a",
+        ecolor="#3a3a3a",
+        elinewidth=0.8,
+        capsize=1.8,
+        label=pt("quality_band").format(sigmas=f"{BAND_SIGMAS:.0f}"),
+    )
     ax.set_xticks(x)
     ax.set_xticklabels(exps)
     ax.set_xlim(-0.6, len(exps) - 0.4)
@@ -279,20 +331,23 @@ def _span(tables: list[pd.DataFrame]) -> tuple[float, float] | None:
     """Y limits wide enough for every table, or None if there is nothing to draw.
 
     The compiled and uncompiled cuts are drawn as two figures the document
-    stacks, so they are sized on the union of their points: read one above the
-    other on separate scales, a taller bar in the lower panel would look like a
-    larger deviation when it is a smaller one.
+    stacks, so they are sized on the union of their marks, error bars
+    included: read one above the other on separate scales, a taller bar in the
+    lower panel would look like a larger deviation when it is a smaller one.
     """
-    vals = [
-        v
-        for t in tables
-        if not t.empty and "vals" in t.columns
-        for row in t["vals"]
-        for v in row
-    ]
-    if not vals:
+    ends: list[float] = []
+    for t in tables:
+        if t.empty or "vals" not in t.columns:
+            continue
+        by = {(r.exp_id, r.executor): r.vals for r in t.itertuples()}
+        for (e, ex), vals in by.items():
+            if ex == baseline_slug() or (e, baseline_slug()) not in by:
+                continue
+            m, err = mean(vals), _threshold(by, e, ex)
+            ends += [m - err, m + err]
+    if not ends:
         return None
-    lo, hi = min(vals), max(vals)
+    lo, hi = min(ends), max(ends)
     pad = 0.12 * (hi - lo) if hi > lo else 1.0
     return lo - pad, hi + pad
 
@@ -338,6 +393,7 @@ def generate(out_dir: Path) -> None:
     """
     individual_raw = results().individual
     df = main_runs().groups
+    best_config_agreement(df, main_runs().individual)
     # A pruning scheduler stops trials early, so its run did less work than
     # the executors it would be compared against. It trades accuracy for time
     # on purpose; that belongs with the HPO timing results, not in a figure

@@ -113,7 +113,7 @@ def cells(groups: pd.DataFrame, individual: pd.DataFrame) -> pd.DataFrame:
         .agg(
             T_group=("T_group", "mean"),
             energy_group=("energy_group", "mean"),
-            vram_peak_mb=("vram_peak_mb", "mean"),
+            vram_steady_mb=("vram_steady_mb", "mean"),
             gpu_util_mean=("gpu_util_mean", "mean"),
         )
         .reset_index()
@@ -124,12 +124,23 @@ def cells(groups: pd.DataFrame, individual: pd.DataFrame) -> pd.DataFrame:
     ind = individual[
         (individual.executor == base_slug) & (~individual.compile.astype(bool))
     ]
-    seq_vram = ind.groupby("exp_id")["vram_peak_mb"].max()
+    # The peak of each run (its largest job), averaged over the runs: the same
+    # estimator as ``build_vram_df``, which the VRAM figures and laws use. The
+    # maximum over every job of every repetition inflated the denominator
+    # (1.75x on E11) and made these tables disagree with the figures.
+    seq_vram = (
+        ind.groupby(["exp_id", "group_id"])["vram_steady_mb"]
+        .max()
+        .groupby("exp_id")
+        .mean()
+        if "group_id" in ind.columns
+        else ind.groupby("exp_id")["vram_steady_mb"].max()
+    )
     seq_util = ind.groupby("exp_id")["gpu_util_mean"].mean()
 
     per["r_time"] = per.exp_id.map(seq["T_group"]) / per["T_group"]
     per["r_energy"] = per["energy_group"] / per.exp_id.map(seq["energy_group"])
-    per["r_vram"] = per["vram_peak_mb"] / per.exp_id.map(seq_vram)
+    per["r_vram"] = per["vram_steady_mb"] / per.exp_id.map(seq_vram)
     # The baseline's own utilisation is a per-job reading; every other series
     # has a group-level one, and mixing them in one column is only sound
     # because the baseline never has two jobs resident.
@@ -241,7 +252,10 @@ def gen_summary_tex(
         r"\begin{adjustbox}{center}",
         r"\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X c "
         + "r" * (1 + len(types))
-        + r" @{}}",
+        # No trailing @{}: colortbl paints \cellcolor over the column's
+        # \tabcolsep on both sides, so with the right padding suppressed the
+        # winner's shading in the last column ran past the measure.
+        + r"}",
         r"\toprule",
         " & ".join(
             [rf"\textbf{{{tt('col_executor')}}}", rf"\textbf{{{tt('col_compile')}}}"]
@@ -379,7 +393,10 @@ def gen_integral_tex(
             return "---"
 
         def fmt(x: float) -> str:
-            return f"{x:.2f}" if ratio else f"{x:.1f}"
+            text = f"{x:.2f}" if ratio else f"{x:.1f}"
+            # A median of -0.04 rounds to "-0.0", a sign the number no longer
+            # carries.
+            return text.lstrip("-") if float(text) == 0 else text
 
         mid = fmt(float(v.median()))
         if bold:
@@ -537,10 +554,9 @@ def gen_pruning_cost_tex(
     scheduler improves by abandoning the bad ones.
     """
     per = cells(groups, individual)
-    ray = per[(per.executor == "ray") & (~per.compile.astype(bool))].copy()
+    ray = per[per.executor == "ray"]
     if ray.empty or "d_acc" not in ray.columns:
         return ""
-    ray["scheduler"] = ray.series.str.split(":").str[-1]
 
     # Absolute accuracy, not the delta against seq that `cells` carries: this
     # table is read inside Ray and its reference is FIFO.
@@ -554,17 +570,21 @@ def gen_pruning_cost_tex(
         if "scheduler" not in individual.columns
         else individual
     )
-    acc = acc[(acc.executor == "ray") & (~acc.compile.astype(bool))]
+    acc = acc[acc.executor == "ray"].assign(compile=lambda d: d.compile.astype(bool))
     # The best of each run, averaged over runs — not the best over all runs
     # pooled. A search reports the configuration it found, and repeating the
     # search three times gives three answers whose mean is the expected one;
-    # the pooled maximum reports the luckiest of the three.
-    per_run = acc.groupby(["exp_id", "scheduler", "group_id"])["final_val_acc"].max()
-    best = per_run.groupby(level=["exp_id", "scheduler"]).mean() * 100.0
+    # the pooled maximum reports the luckiest of the three. Compiled and
+    # uncompiled are kept apart, as in every other table: compiling changes
+    # what pruning costs, and an average would hide the larger of the two.
+    per_run = acc.groupby(["exp_id", "compile", "scheduler", "group_id"])[
+        "final_val_acc"
+    ].max()
+    best = per_run.groupby(level=["exp_id", "compile", "scheduler"]).mean() * 100.0
 
-    exps = sorted({e for e, _s in best.index})
+    exps = sorted({e for e, _c, _s in best.index})
     scheds = [_PRUNING_REFERENCE] + sorted(
-        {s for _e, s in best.index} - {_PRUNING_REFERENCE}
+        {s for _e, _c, s in best.index} - {_PRUNING_REFERENCE}
     )
     reg = CATALOGUE
 
@@ -574,31 +594,38 @@ def gen_pruning_cost_tex(
         r"\renewcommand{\arraystretch}{1.2}",
         r"\setlength{\tabcolsep}{20pt}",
         r"\begin{adjustbox}{center}",
-        r"\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X "
+        r"\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X c "
         + "r" * len(scheds)
         + r" @{}}",
         r"\toprule",
         " & ".join(
-            [rf"\textbf{{{tt('col_exp')}}}"]
+            [rf"\textbf{{{tt('col_exp')}}}", rf"\textbf{{{tt('col_compile')}}}"]
             + [rf"\textbf{{{_SCHEDULER_HEADS.get(s, s.upper())}}}" for s in scheds]
         )
         + r" \\",
         r"\midrule",
     ]
-    for e in exps:
+    for n, e in enumerate(exps):
         k = job_count(reg.get(e, {}))
-        row = [rf"{e} ($K={k}$)"]
-        ref = best.get((e, _PRUNING_REFERENCE), float("nan"))
-        for s in scheds:
-            v = best.get((e, s), float("nan"))
-            if np.isnan(v):
-                row.append("---")
-            elif s == _PRUNING_REFERENCE:
-                row.append(f"{v:.1f}")
-            else:
-                d = v - ref
-                row.append(f"${d:+.1f}$" if not np.isnan(d) else "---")
-        body.append(" & ".join(row) + r" \\")
+        if n:
+            body.append(r"\midrule")
+        for compiled in (False, True):
+            label = rf"\multirow{{2}}{{*}}{{{e} ($K={k}$)}}" if not compiled else ""
+            mark = r"$\checkmark$" if compiled else r"$\times$"
+            row = [label, mark]
+            ref = best.get((e, compiled, _PRUNING_REFERENCE), float("nan"))
+            for s in scheds:
+                v = best.get((e, compiled, s), float("nan"))
+                if np.isnan(v):
+                    row.append("---")
+                elif s == _PRUNING_REFERENCE:
+                    row.append(f"{v:.1f}")
+                else:
+                    d = v - ref
+                    row.append(
+                        f"${round(d, 1) + 0.0:+.1f}$" if not np.isnan(d) else "---"
+                    )
+            body.append(" & ".join(row) + r" \\")
 
     body += [
         r"\bottomrule",

@@ -14,8 +14,8 @@ Autor: Joaquín Arroyo · Director: Dr. Matías Gerard · Codirector: Dr. Leandr
 Vignolo.
 
 **Acá no hay código de la herramienta.** Esto es LaTeX, figuras, bibliografía y
-los generadores de las figuras y tablas del documento (`gen/`), que leen los
-resultados de fugue pero no importan fugue.
+los generadores de las figuras y tablas del documento (`gen/`), que leen una
+copia de los resultados de fugue guardada en `data/` y no importan fugue.
 La herramienta experimental es [fugue](https://github.com/joaquinarroyo/fugue) y
 la librería que salió de la tesina es
 [chorus](https://github.com/joaquinarroyo/chorus), cada una en su repo.
@@ -36,6 +36,7 @@ analizar resultados acumulados y escribir, no lanzar experimentos nuevos.
 | `paper/main.pdf` | El compilado, al lado de sus fuentes. |
 | `figs/` | Figuras que compila el documento. Oficiales: las escribe `gen promote`. |
 | `gen/` | Generadores. `plots/` y `tables/`, un módulo por figura o familia; `core/` es el dibujo y el cálculo; `campaign.py`, lo que la campaña fijó y los CSV no dicen. |
+| `data/` | Los resultados que lee `gen`, copiados de fugue. El README dice de qué commit. |
 | `gen/promoted.json` | Qué se promovió y de qué resultados. Lo escribe `promote`, lo lee `check`. |
 | `preview/` | Lo que dibuja `gen preview`. Gitignoreado. |
 | `tests/` | Tests de `gen/`, con datos sintéticos: no necesitan los CSV. |
@@ -83,10 +84,11 @@ uv run pytest
 `TARGET` es un generador (`plots.speedup`), un artefacto
 (`workload/speedup_cv`) o un tipo (`plots`, `tables`).
 
-**De dónde leen.** De una copia de fugue: `runs/master_*.csv` y
-`registry/ram_profiles.json`. Por defecto la carpeta `fugue/` al lado de este
-repo o de cualquier directorio de arriba, lo que también la encuentra desde un
-worktree bajo `.claude/`; `FUGUE_DIR` la fija. No se importa fugue: lo que la
+**De dónde leen.** De `data/`, en este repo: `master_groups.csv`,
+`master_individual.csv` y `ram_profiles.json`, copiados de fugue
+(`runs/master_*.csv` y `registry/ram_profiles.json`) en el commit que dice
+`data/README.md`. Un render no lee nada de fuera del repo: no hay `FUGUE_DIR`
+ni se busca una copia de fugue al lado. No se importa fugue: lo que la
 campaña fijó y los CSV no registran ---qué estrategia es el baseline, qué
 planificadores podan, la escalera de la ablación, en qué GPU corrió cada
 estudio--- está escrito en `gen/campaign.py`. Hubo un script que importaba

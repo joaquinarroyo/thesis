@@ -51,16 +51,19 @@ from gen.campaign import (
 )
 from gen.core.comparison import every_workload
 from gen.core.plotter import (
+    COMPILED_BAR,
     EXECUTOR_COLORS,
     EXECUTOR_LABELS,
     EXECUTOR_MARKERS,
     FIG_HEIGHT_IN,
     FIG_WIDTH_IN,
+    INK,
     RATIO_TICKS,
     SUMMARY_SIZE,
     _save,
     best_scheduler,
     build_vram_df,
+    compile_marker_keys,
     compile_slices,
     exp_sizes,
     faceted_scatter,
@@ -86,21 +89,20 @@ EDP_LEVELS = RATIO_TICKS
 POWER_TICKS = (0.5, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 3.0)
 
 
-def build_long(compile_: bool) -> pd.DataFrame:
-    """One row per (experiment, executor), every metric relative to its baseline.
-
-    The baseline is each experiment's own sequential run, so the ratios are
-    comparable across workloads that differ by two orders of magnitude in
-    absolute time.
-    """
-
-    baseline = baseline_slug()
+def _absolute(compile_: bool) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Per (experiment, executor) means of one compile slice, and its groups."""
     executors = executor_slugs()
     data = every_workload()
     gdf, idf = slice_by_compile(
         data.groups, data.individual, data.experiments, compile_
     )
-    gdf = best_scheduler(gdf[gdf["executor"].isin(executors)])
+    # Ray's scheduler is chosen once, on the uncompiled runs, and kept for both
+    # slices, as the tables do: otherwise a compiled HPO point could be another
+    # scheduler than the one the table prints for the same experiment.
+    uncompiled, _ = slice_by_compile(
+        data.groups, data.individual, data.experiments, False
+    )
+    gdf = best_scheduler(gdf[gdf["executor"].isin(executors)], chosen_from=uncompiled)
     idf = idf[idf["executor"].isin(executors)] if not idf.empty else idf
 
     # Samples per joule per run, averaged like the time: the work a run did is
@@ -116,13 +118,34 @@ def build_long(compile_: bool) -> pd.DataFrame:
     vram = build_vram_df(gdf, idf, executors)
     col = "series_key" if "series_key" in vram.columns else "executor"
     vram = (
-        vram.groupby(["exp_id", col])["vram_peak_mb"]
+        vram.groupby(["exp_id", col])["vram_steady_mb"]
         .mean()
         .reset_index()
         .rename(columns={col: "executor"})
     )
-    df = metrics.merge(vram, on=["exp_id", "executor"], how="left")
-    base = df[df["executor"] == baseline].set_index("exp_id")
+    return metrics.merge(vram, on=["exp_id", "executor"], how="left"), gdf
+
+
+def build_long(compile_: bool, common_reference: bool = False) -> pd.DataFrame:
+    """One row per (experiment, executor), every metric relative to its baseline.
+
+    The baseline is each experiment's own sequential run, so the ratios are
+    comparable across workloads that differ by two orders of magnitude in
+    absolute time. By default it is the sequential run of the same compile
+    slice. With ``common_reference`` it is the uncompiled sequential run in
+    both slices, the reference every table and bar figure of the chapter
+    uses: a compiled point then reads as the same number the tables print
+    (E09's compiled unified model is 2.99x there, and 3.22x against the
+    compiled baseline).
+    """
+
+    baseline = baseline_slug()
+    df, gdf = _absolute(compile_)
+    if common_reference and compile_:
+        ref, _ = _absolute(False)
+        base = ref[ref["executor"] == baseline].set_index("exp_id")
+    else:
+        base = df[df["executor"] == baseline].set_index("exp_id")
     df = df[df["exp_id"].isin(base.index)].copy()
     df["t_rel"] = [
         t / base.loc[e, "T_group"] for e, t in zip(df["exp_id"], df["T_group"])
@@ -132,8 +155,8 @@ def build_long(compile_: bool) -> pd.DataFrame:
         for e, j in zip(df["exp_id"], df["energy_group"])
     ]
     df["v_rel"] = [
-        v / base.loc[e, "vram_peak_mb"]
-        for e, v in zip(df["exp_id"], df["vram_peak_mb"])
+        v / base.loc[e, "vram_steady_mb"]
+        for e, v in zip(df["exp_id"], df["vram_steady_mb"])
     ]
     # Average power: the factor by which energy and time differ. Everything
     # this pair of figures says that the time figures do not is in here.
@@ -187,7 +210,7 @@ def _exec_keys(df: pd.DataFrame) -> list[Any]:
             marker=EXECUTOR_MARKERS.get(e, "o"),
             linestyle="none",
             markerfacecolor=EXECUTOR_COLORS.get(e, "#999"),
-            markeredgecolor="white",
+            markeredgecolor=INK,
             markersize=6,
             label=EXECUTOR_LABELS.get(e, e),
         )
@@ -401,7 +424,7 @@ class LawFit:
 
 def law_fits() -> dict[str, LawFit]:
     """The three laws the figures draw, with what the text says about them."""
-    both, _ = _both()
+    both, _ = _both(common_reference=True)
     out: dict[str, LawFit] = {}
     for dimension, (col, *_rest) in _LAWS.items():
         sub = law_rows(both, col)
@@ -533,11 +556,16 @@ def plot_vram_law(
             ax.scatter(
                 part["k_drawn"],
                 part[col],
-                color=colour if not compiled else "white",
-                edgecolors=colour if compiled else "white",
+                color=colour,
+                edgecolors=INK,
                 marker=shape,
                 s=SUMMARY_SIZE,
-                linewidths=1.2 if compiled else 0.9,
+                linewidths=0.7,
+                # Compiled runs hatched, as their bars are: the pastel fill
+                # stays and the pattern says which configuration it is.
+                # Denser than on a bar: a marker is a few points wide, and the
+                # bars' spacing left one stroke across it.
+                hatch=COMPILED_BAR["hatch"] * 2 if compiled else None,
                 zorder=3,
             )
         label = EXECUTOR_LABELS.get(exc, exc)
@@ -557,8 +585,7 @@ def plot_vram_law(
                 ks,
                 np.exp(intercept) * ks**slope,
                 color=colour,
-                lw=1.4,
-                alpha=0.75,
+                lw=2.4,
                 zorder=2,
             )
             label = f"{label}  ($K^{{{slope:.2f}}}$)"
@@ -569,7 +596,7 @@ def plot_vram_law(
                 marker=shape,
                 linestyle="none",
                 markerfacecolor=colour,
-                markeredgecolor="white",
+                markeredgecolor=INK,
                 markersize=6,
                 label=label,
             )
@@ -578,7 +605,12 @@ def plot_vram_law(
     # One call per strategy rather than one for all of them: ``scatter`` takes a
     # list of colours but a single marker, and these points have to carry the
     # same shape as the cloud they are the extremes of.
-    for exc, part in named.groupby("executor"):
+    # Split by configuration as the cloud is: drawn on top of it, a labelled
+    # compiled point without its hatch read as uncompiled (E09 of the Unified
+    # Model at 2.99x came out plain on the time figure).
+    keys_named = ["executor", "compiled"] if has_both else ["executor"]
+    for key, part in named.groupby(keys_named):
+        exc, compiled = (key[0], bool(key[1])) if has_both else (key[0], False)
         ax.scatter(
             part["k_drawn"],
             part[col],
@@ -587,6 +619,7 @@ def plot_vram_law(
             marker=EXECUTOR_MARKERS.get(exc, "o"),
             s=SUMMARY_SIZE,
             linewidths=0.6,
+            hatch=COMPILED_BAR["hatch"] * 2 if compiled else None,
             zorder=4,
         )
     labels = [
@@ -647,7 +680,7 @@ def plot_vram_law(
     ax.set_xlabel(pt("vram_law_xlabel"), fontsize=8.5, labelpad=6)
     ax.set_ylabel(pt(ylabel_key), fontsize=8.5, labelpad=6)
     style_axes(ax)
-    keys_above(ax, keys)
+    keys_above(ax, keys + (compile_marker_keys() if has_both else []))
     _save(fig, out_dir, fname)
 
 
@@ -726,12 +759,26 @@ def _profile_figure(
         ax.set_xlabel(title, fontsize=8.5, labelpad=6)
         style_axes(ax)
     axes[0].set_ylabel(pt("profile_ylabel"), fontsize=8.5, labelpad=6)
-    keys_above(axes[0], _exec_keys(df))
+    # Strokes, as the curves are drawn: the scatters' markers in this key
+    # promised points the figure does not have.
+    keys_above(
+        axes[0],
+        [
+            Line2D(
+                [0],
+                [0],
+                color=EXECUTOR_COLORS.get(e, "#999"),
+                lw=1.8,
+                label=EXECUTOR_LABELS.get(e, e),
+            )
+            for e in df["executor"].unique()
+        ],
+    )
     _save(fig, out_dir, f"tradeoff_profile{suffix}.png")
 
 
 @cache
-def _both() -> tuple[pd.DataFrame, str | None]:
+def _both(common_reference: bool = False) -> tuple[pd.DataFrame, str | None]:
     """Both compile slices in one frame, built before anything is drawn.
 
     The axes are measured over both slices. Compilation is a factor of this
@@ -739,7 +786,9 @@ def _both() -> tuple[pd.DataFrame, str | None]:
     each other have to share a scale.
     """
     raw = results().groups
-    slices = [build_long(compile_) for compile_ in compile_slices(raw)]
+    slices = [
+        build_long(compile_, common_reference) for compile_ in compile_slices(raw)
+    ]
     drawn = [frame for frame in slices if not frame.empty]
     both = pd.concat(drawn, ignore_index=True) if drawn else pd.DataFrame()
     # The card the runs were filtered to, not the commonest one in the file.
@@ -765,13 +814,17 @@ def vram_profile(out_dir: Path) -> None:
 _LAWS: dict[str, tuple[str, str, str, str]] = {
     "time": ("s_rel", "time_law_ylabel", "tradeoff_time_law.png", "time_law"),
     "energy": ("f_rel", "energy_law_ylabel", "tradeoff_energy_law.png", "energy_law"),
-    "vram": ("v_rel", "vram_law_ylabel", "tradeoff_vram_law.png", "vram_law"),
 }
 
 
-def law(out_dir: Path, dimension: Literal["time", "energy", "vram"]) -> None:
-    """How a dimension grows with the group size K, fitted as ``K^b``."""
-    both, _ = _both()
+def law(out_dir: Path, dimension: Literal["time", "energy"]) -> None:
+    """How a dimension grows with the group size K, fitted as ``K^b``.
+
+    Against the uncompiled sequential run in both slices, like the tables: the
+    law is read next to them, and compilation is a factor of the design, not a
+    change of reference.
+    """
+    both, _ = _both(common_reference=True)
     col, ylabel_key, fname, law_key = _LAWS[dimension]
     plot_vram_law(
         both,

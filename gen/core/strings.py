@@ -17,8 +17,8 @@ _TABLE: dict[str, str] = {
     "size_large": r"Modelos grandes",
     # A multi-model experiment names its shape: it has no single
     # model or dataset, so these fill the three identity columns.
-    "multi_model": "Multi-modelo",
-    "multi_dataset": "Multi",
+    "multi_model": "Heterogéneo",
+    "multi_dataset": "varios",
     # Column headers
     "col_exp": "Exp.",
     "col_model": "Modelo",
@@ -46,17 +46,17 @@ _TABLE: dict[str, str] = {
     r" en experimentos HPO, con y sin \texttt{{torch.compile}}.{ray_note}",
     "caption_ray_note": "\n  En Ray se distingue por \\emph{trial scheduler}.",
     # Legend lines
-    "legend_n": r"\textbf{$K$}: n\'{u}mero de \emph{jobs} del grupo.",
+    "legend_n": r"\textbf{$K$}: n\'{u}mero de trabajos del grupo.",
     "legend_t": r"\quad\textbf{Tiempo}\,(s): del grupo completo.",
     "legend_u": r"\quad\textbf{$U$}\,(\%): utilizaci\'{o}n media del dispositivo.",
     "legend_eff": r"\quad\textbf{Ef.}\,(m/J): muestras procesadas sobre energ\'{i}a consumida.",
     "legend_spd": r"\quad\textbf{Spd}\,$=T_{\text{base}}/T_{\text{ejec}}$, con"
-    r" $T_{\text{base}}$ el secuencial \textbf{sin} compilar en las dos filas, de"
+    r" $T_{\text{base}}$ el secuencial sin compilar en las dos filas, de"
     r" modo que un n\'{u}mero mayor siempre es menos tiempo."
     r"\quad Resaltada, la de menor tiempo del experimento.",
     "legend_vram": r"\quad\textbf{VRAM}\,(GB): pico de memoria de v\'{i}deo del grupo.",
     "legend_n_hpo": r"\textbf{$K$}: n\'{u}mero de \emph{trials} HPO."
-    r"\quad\textbf{Thr.}\,(m/s): miles de muestras por segundo.",
+    r"\quad\textbf{Thr.}\,(m/s): muestras por segundo.",
     # Conjunction used in caption phrases ("MPS y Ray")
     "and_connector": "y",
     # Feature-sweep table strings. The caption is a template: the executor
@@ -96,13 +96,13 @@ _TABLE: dict[str, str] = {
     "caption_summary_util": r"Utilizaci\'{o}n media de GPU por estrategia:"
     r" mediana sobre los quince experimentos y sobre cada tipo de carga.",
     "legend_summary_speedup": r"Media geom\'{e}trica del \emph{speedup} contra"
-    r" el \emph{baseline} secuencial \textbf{sin} compilar. Mayor es mejor;"
+    r" el \emph{baseline} secuencial sin compilar. Mayor es mejor;"
     r" resaltado el mejor de cada columna.",
     "legend_summary_energy": r"Media geom\'{e}trica de la energ\'{i}a consumida"
-    r" sobre la del \emph{baseline} secuencial \textbf{sin} compilar."
+    r" sobre la del \emph{baseline} secuencial sin compilar."
     r" \textbf{Menor es mejor}; resaltado el mejor de cada columna.",
-    "legend_summary_vram": r"Media geom\'{e}trica del pico de VRAM sobre el del"
-    r" \emph{baseline} secuencial \textbf{sin} compilar. \textbf{Menor es"
+    "legend_summary_vram": r"Media geom\'{e}trica del pico de VRAM sobre"
+    r" el del \emph{baseline} secuencial sin compilar. \textbf{Menor es"
     r" mejor}; resaltado el mejor de cada columna.",
     "legend_summary_util": r"Mediana de la utilizaci\'{o}n media del"
     r" dispositivo. Sin resaltado: la utilizaci\'{o}n no ordena"
@@ -117,8 +117,7 @@ _TABLE: dict[str, str] = {
     "legend_pruning": r"Absoluta (\%) para FIFO, y en puntos porcentuales"
     r" contra FIFO para el resto. Es una comparaci\'{o}n interna a Ray, la"
     r" \'{u}nica donde todo lo dem\'{a}s queda fijo, y por eso no entra en el"
-    r" an\'{a}lisis de invariancia, que exige igual trabajo. Sin"
-    r" \texttt{torch.compile}.",
+    r" an\'{a}lisis de invariancia, que exige igual trabajo.",
     # Integral (synthesis) table
     "col_integral_energy": "Energ.",
     "integral_row_mp": "MPS",
@@ -130,13 +129,9 @@ _TABLE: dict[str, str] = {
     "legend_integral": r"Cada celda es la \textbf{mediana} y, entre"
     r" corchetes, el rango m\'{i}nimo--m\'{a}ximo sobre los experimentos."
     r" \emph{Spd}, energ\'{i}a y VRAM son relativas al \emph{baseline}"
-    r" secuencial \textbf{sin} compilar de cada experimento."
-    r"\quad La mediana, y no la media geom\'{e}trica con que se resume el"
-    r" \emph{speedup} agregado, porque la distribuci\'{o}n del Modelo"
-    r" Unificado es fuertemente asim\'{e}trica y la geom\'{e}trica la resume"
-    r" peor.\quad Ray aparece dos veces: bajo FIFO, la \'{u}nica fila"
-    r" comparable a igual trabajo, y bajo el planificador m\'{a}s r\'{a}pido"
-    r" de cada experimento, que poda y por lo tanto no lo es.",
+    r" secuencial sin compilar de cada experimento."
+    r"\quad $\Delta$acc cubre los trece"
+    r" experimentos con \emph{accuracy}: E05 y E06 se miden con $R^2$.",
 }
 
 
@@ -151,7 +146,7 @@ _PLOT: dict[str, str] = {
     "quality_xlabel": "Experimento",
     # Takes {sigmas}: the band width is BAND_SIGMAS, not a constant of the
     # text, and a translator has no reason to know what it is worth.
-    "quality_band": "±{sigmas} sd del Baseline",
+    "quality_band": "Diferencia ± {sigmas} sd combinados",
     "quality_acc_ylabel": "Δ accuracy vs. Baseline (pp)",
     "quality_loss_ylabel": "Δ pérdida vs. Baseline (%)",
     # Size / legend
@@ -162,14 +157,17 @@ _PLOT: dict[str, str] = {
     "tradeoff_xlabel": "Tiempo, relativo al Baseline",
     "tradeoff_ylabel": "Potencia media, relativa al Baseline",
     "tradeoff_iso": "energía {level}",
-    "vram_law_xlabel": "Jobs del grupo (K)",
-    "vram_law_ylabel": "Pico de VRAM, relativo al Baseline",
+    "vram_law_xlabel": "Trabajos del grupo (K)",
+    "memory_law_note": r"$s = V / (K\,V_1)$: fracci\'{o}n de la memoria de un trabajo solo que agrega"
+    r" cada trabajo del grupo; 1 si el grupo ocupa lo mismo que sus trabajos por"
+    r" separado, y menor cuanto menos memoria agrega. $V$, pico del grupo;"
+    r" $V_1$, pico del primer trabajo de la ejecuci\'{o}n secuencial en la misma"
+    r" configuraci\'{o}n. Mediana sobre los quince experimentos y, sin compilar, su rango; Ray, con FIFO.",
+    "vram_law_ylabel": "Pico de VRAM (MB)",
     "time_law_ylabel": "Speedup, relativo al Baseline",
     "energy_law_ylabel": "Eficiencia energética, relativa al Baseline",
     "energy_law_upper": "escala proporcional al grupo",
     "energy_law_lower": "no escala con el grupo",
-    "vram_law_upper": "cada job paga su memoria entera",
-    "vram_law_lower": "memoria de un solo job",
     "time_law_upper": "escala proporcional al grupo",
     "time_law_lower": "no escala con el grupo",
     "profile_time": "Tiempo, relativo al Baseline",
@@ -185,15 +183,17 @@ _PLOT: dict[str, str] = {
     "compile_effect_ylabel": "Tiempo compilando / tiempo sin compilar",
     "compile_effect_xlabel": "Duración del experimento (Baseline secuencial, sin compilar)",
     "compile_effect_key": "{name}  ({breakeven} s)",
-    "compile_effect_law": "ley común de amortización",
     "compile_effect_even": "compilar no cambia nada",
     # The two levels of the factor, as the key of a bar figure names them.
     "compile_off": "sin compilar",
     "compile_on": "compilando",
+    # The configuration as the bar-figure key spells it after a strategy:
+    # "MPS compilado", not "MPS compilando".
+    "key_compiled": "compilado",
     # GPU utilization
     "gpu_util_ylabel": "Utilización GPU (%)",
     # VRAM
-    "vram_ylabel": "VRAM pico (MB)",
+    "vram_ylabel": "Pico de VRAM (MB)",
     # Scatter
     "scatter_xlabel": "Utilización Media de GPU (%)",
     "scatter_ylabel": "Tiempo relativo al Baseline secuencial",

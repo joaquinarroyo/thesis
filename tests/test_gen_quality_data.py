@@ -2,7 +2,7 @@
 
 This figure carries a specific claim: the accuracy gap between strategies is
 smaller than the gap sequential shows against itself. That rests on two
-choices — best trial for HPO, mean for ensemble/CV, and deltas measured per
+choices — every job averaged, HPO trials included, and deltas measured per
 run rather than per job — which are exactly the kind of thing a refactor
 flattens without anything failing.
 """
@@ -12,7 +12,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from gen.core.quality import _csv_metrics, collect, deltas
+from gen.core.quality import _csv_metrics, best_configs, collect, deltas
 
 
 def _groups(mode: str = "ensemble") -> pd.DataFrame:
@@ -78,30 +78,40 @@ def test_ensemble_runs_average_their_jobs() -> None:
     assert seq["acc"] == pytest.approx(0.85)  # mean of 0.80 and 0.90
 
 
-def test_hpo_runs_keep_the_best_trial() -> None:
-    """In HPO the answer is the best configuration found; averaging would
-    reward a search that never explores."""
+def test_hpo_runs_average_their_trials() -> None:
+    """Every trial is a model trained under the strategy, so HPO averages its
+    jobs like the other workloads: the best one alone would compare a single
+    configuration and leave the rest of the search unchecked."""
     out = collect(_groups("hpo"), _individual())
     seq = out[out.executor == "seq"].iloc[0]
-    assert seq["acc"] == pytest.approx(0.90)  # max, not mean
+    assert seq["acc"] == pytest.approx(0.85)
+    assert seq["loss"] == pytest.approx(0.20)
 
 
-def test_hpo_loss_is_the_best_trials_own() -> None:
-    """The best trial is the most accurate one, and its loss is reported even
-    when another trial of the search reached a lower one — E13's sequential
-    run has 0.4831 at 1.5157 against 0.4796 at 1.4817. Pairing the best
-    accuracy with the best loss would describe a configuration nobody ran."""
-    individual = pd.DataFrame(
+def test_best_config_averages_runs_before_picking() -> None:
+    """One lucky run must not pick the configuration: (0.1, 32) wins a single
+    run with 0.95, but (0.01, 32) is better on average over the two."""
+    groups = pd.DataFrame(
         {
-            "group_id": ["g1", "g1", "g2", "g2"],
-            "final_val_acc": [0.4831, 0.4796, 0.70, 0.60],
-            "final_val_loss": [1.5157, 1.4817, 0.50, 0.40],
+            "group_id": ["r1", "r2"],
+            "exp_id": ["E12", "E12"],
+            "executor": ["seq", "seq"],
+            "scheduler": [None, None],
+            "compile": [False, False],
+            "mode": ["hpo", "hpo"],
         }
     )
-    out = collect(_groups("hpo"), individual)
-    seq = out[out.executor == "seq"].iloc[0]
-    assert seq["acc"] == pytest.approx(0.4831)
-    assert seq["loss"] == pytest.approx(1.5157)
+    individual = pd.DataFrame(
+        {
+            "group_id": ["r1", "r1", "r2", "r2"],
+            "lr": [0.1, 0.01, 0.1, 0.01],
+            "batch_size": [32, 32, 32, 32],
+            "final_val_acc": [0.95, 0.80, 0.50, 0.85],
+        }
+    )
+    best = best_configs(groups, individual)
+    assert best.config.iloc[0] == (0.01, 32)
+    assert best.acc.iloc[0] == pytest.approx(0.825)
 
 
 def test_groups_without_metrics_are_skipped() -> None:

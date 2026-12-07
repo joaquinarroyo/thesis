@@ -2,12 +2,14 @@
 
 A script that imported ``helpers.paths`` from fugue through ``sys.path`` was
 removed from this repository for tying the two together. What this repository
-takes from fugue is files — the master CSVs and ``ram_profiles.json`` — and
-what the campaign fixed is written down in ``gen/campaign.py``.
+takes from fugue is files — the master CSVs and ``ram_profiles.json``, copied
+into ``data/`` — and what the campaign fixed is written down in
+``gen/campaign.py``.
 
 So the guard is on both halves of that coupling: no module named ``fugue``, no
 change to the import path, and no module loaded from inside a fugue checkout
-under whatever name it was reached by.
+under whatever name it was reached by. And a render reads its inputs from
+``data/``, never from a fugue checkout.
 """
 
 from __future__ import annotations
@@ -78,3 +80,10 @@ def test_loading_every_module_loads_nothing_from_fugue() -> None:
     ]
     assert by_name == []
     assert from_checkout == []
+
+
+def test_every_input_is_in_this_repository() -> None:
+    from gen.core.results import inputs
+
+    outside = [str(p) for p in inputs() if p.parent != ROOT / "data"]
+    assert outside == []

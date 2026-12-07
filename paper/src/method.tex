@@ -1,90 +1,66 @@
 Este capítulo describe el \emph{framework} de \emph{benchmarking} construido para
-esta tesina. Las cuatro estrategias de ejecución son su pieza central y ocupan el
-grueso de las páginas que siguen, pero no son lo único: el capítulo cierra con
-los dos componentes transversales que todas comparten ---el estimador que decide
-cuántos trabajos caben a la vez (\S\ref{sec:method:estimator}) y el esquema de
-métricas con el que se las compara (\S\ref{sec:method:metrics})---, porque
-pertenecen al \emph{framework} y no a ninguna estrategia en particular.
+esta tesina. Primero presenta su organización (Sección~\ref{sec:method:arch}).
+Luego describe la ejecución secuencial, que funciona como \emph{baseline}, y las
+tres estrategias concurrentes, MPS, Ray y el Modelo Unificado
+(Secciones~\ref{sec:method:seq} a~\ref{sec:method:unified}). Las dos primeras son
+herramientas existentes que se configuran; el Modelo Unificado, en cambio, se
+implementó desde cero, porque no existe una implementación pública del enfoque.
+Por último, describe los dos componentes transversales, el estimador de concurrencia y el esquema de métricas
+(Sección~\ref{sec:method:transversal}).
 
 % -----------------------------------------------------------------------
 \section{Organización del \texorpdfstring{\emph{framework}}{\emph{framework}}}
 \label{sec:method:arch}
 % -----------------------------------------------------------------------
 
-El \emph{framework} desacopla dos dimensiones de variabilidad: el \emph{tipo de carga
-de trabajo} y la \emph{estrategia de ejecución}. El tipo de carga determina cómo
-se construye el grupo de \emph{jobs} a partir de la definición del experimento;
-la estrategia determina cómo se ejecutan esos \emph{jobs} sobre la GPU. Ambas
-dimensiones pueden combinarse libremente, y esta serie deja una combinación sin
-correr: la carga heterogénea se ejecuta sólo bajo el Modelo Unificado, porque es
-la carga de referencia de su trabajo original y lo que el estudio de ablación
-mide (\S\ref{sec:exp:ablation}). Nada impide ejecutarla bajo las otras
-estrategias; queda fuera de la comparación por esa decisión de alcance.
+El \emph{framework} separa dos dimensiones: el \emph{tipo de carga de trabajo} y la
+\emph{estrategia de ejecución}. El tipo de carga determina cómo se construye el
+grupo de trabajos a partir de la definición del experimento, y la estrategia
+determina cómo se ejecutan esos trabajos sobre la GPU. Cualquier tipo de carga
+puede combinarse con cualquier estrategia. En esta tesina, sin embargo, la carga
+heterogénea se ejecuta sólo bajo el Modelo Unificado: es la carga de referencia
+del trabajo original de UnifiedNN, y se utiliza únicamente en el estudio de
+ablación de esa estrategia. Los cuatro tipos de carga se describen en la
+Sección~\ref{sec:prev:workloads}, y los experimentos concretos que instancian
+cada uno, en la Sección~\ref{sec:exp:design}.
 
-Los cuatro tipos de carga soportados ---ensamble, validación cruzada, HPO y
-multi-modelo--- se describen en \S\ref{sec:prev:workloads}. Los tres primeros
-son homogéneos, es decir que sus \emph{jobs} comparten arquitectura; el cuarto,
-heterogéneo, se utiliza en el estudio de ablación del Modelo Unificado. Los experimentos concretos que instancian cada
-tipo de carga se identifican con los códigos E01--E17 y se definen en
-\S\ref{sec:exp:design}.
-
-Cada \emph{job} se especifica por un conjunto fijo de parámetros: modelo, \emph{dataset},
-número de épocas, tamaño de \emph{minibatch}, número de \emph{workers} del \emph{DataLoader} y
-semilla de aleatoriedad. Al finalizar, el ciclo registra el mismo
-conjunto de métricas que se emplea en todo el trabajo, detallado en
-\S\ref{sec:method:metrics}.
-
-El capítulo describe cuatro estrategias. La \emph{ejecución secuencial}
-(\S\ref{sec:method:seq}) es el \emph{baseline}: un \emph{job} por vez, en un solo
-proceso y sin ningún mecanismo de concurrencia. \emph{MPS}
-(\S\ref{sec:method:mps}) reparte los SMs entre procesos a través del servidor de
-NVIDIA; \emph{Ray} (\S\ref{sec:method:ray}) orquesta esos procesos desde la capa
-de planificación, sin tocar la forma en que el \emph{driver} los alterna; y el
-\emph{Modelo Unificado} (\S\ref{sec:method:unified}) aloja los $K$ entrenamientos
-en un único proceso y un único contexto CUDA. MPS y Ray se configuran ---lo que
-este trabajo aporta sobre ellos es el criterio con el que se los parametriza y la
-instrumentación que los mide con el mismo instrumento---, el Modelo Unificado se
-implementó porque no existe implementación pública del enfoque que reconstruye, y
-el \emph{framework} que corre a las cuatro bajo el mismo protocolo ---el
-agrupamiento por \emph{buckets}, el estimador de concurrencia y el esquema de
-métricas--- es propio.
+Cada trabajo se especifica por un conjunto fijo de parámetros: modelo,
+\emph{dataset}, número de épocas, tamaño de \emph{minibatch}, número de
+\emph{workers} del \emph{DataLoader} y semilla de aleatoriedad. Al finalizar
+cada trabajo, el \emph{framework} registra el conjunto de métricas descrito en la
+Sección~\ref{sec:method:metrics}.
 
 % -----------------------------------------------------------------------
 \section{Ejecución secuencial}
 \label{sec:method:seq}
 % -----------------------------------------------------------------------
 
-La estrategia secuencial constituye el \emph{baseline} del estudio. Los \emph{jobs}
+La estrategia secuencial constituye el \emph{baseline} del estudio. Los trabajos
 se ejecutan uno tras otro en el mismo proceso Python, sin ningún mecanismo de
-concurrencia. En cada instante, un único \emph{job} ocupa la GPU; los demás
+concurrencia. En cada instante, un único trabajo ocupa la GPU; los demás
 permanecen en cola hasta que el anterior finaliza.
 
 Esta estrategia representa el comportamiento habitual de quien entrena
 múltiples modelos sin adoptar ningún mecanismo de compartición explícito:
-simplemente itera sobre la lista de \emph{jobs} y llama al ciclo de entrenamiento
+simplemente itera sobre la lista de trabajos y llama al ciclo de entrenamiento
 para cada uno. Es lo que HFTA~\cite{hfta} identifica como la práctica común y
 atribuye a la mayoría de los \emph{frameworks} de búsqueda de hiperparámetros.
 El tiempo total del grupo es la suma de los tiempos
 individuales, y el acelerador queda ocioso durante las transiciones entre
-\emph{jobs}, mientras se arma el \emph{dataset}, se construye el modelo y se
+trabajos, mientras se arma el \emph{dataset}, se construye el modelo y se
 desarma el anterior.
 
 Su utilidad como \emph{baseline} reside en que establece el punto de referencia
-contra el que se comparan todas las estrategias concurrentes: cualquier
-\emph{speedup} reportado en los capítulos siguientes se calcula como
-$T_{\text{seq}} / T_{\text{ejec}}$, donde $T_{\text{seq}}$ es el tiempo total
-de esta estrategia. No es un límite inferior: en varios experimentos alguna
-estrategia concurrente queda por debajo.
-
-\textbf{Interacción con \texttt{torch.compile}.} La ejecución secuencial es el
-único caso en que las compilaciones no compiten entre sí: cada \emph{job}
-compila al inicio de su entrenamiento y lo hace en solitario, sin contención de
-CPU ni de GPU con otras compilaciones en curso. El costo tampoco se paga una vez
-por trabajo: los $K$ \emph{jobs} de un grupo homogéneo ---mismo modelo, mismas
-formas--- corren en el mismo proceso, de modo que el primero compila y los $K-1$
-siguientes reutilizan lo que el compilador ya generó para un grafo equivalente.
-Lo que sí arranca en frío es cada corrida, porque el proceso es nuevo. Esto la
-convierte en el punto de referencia para interpretar el costo de compilar bajo
+contra el que se comparan todas las estrategias concurrentes. La ejecución
+secuencial es, además, el
+único caso en que las compilaciones no compiten entre sí: la compilación ocurre en solitario, sin contención de CPU
+ni de GPU con otras compilaciones en curso. Dentro de una misma ejecución del
+grupo, se compila además una sola vez, y no $K$ veces. Los $K$ trabajos se
+ejecutan en el mismo proceso, de modo que el primero genera los \emph{kernels} y
+los siguientes los reutilizan desde la caché del compilador, aunque cada uno
+construya su propio modelo. Cada repetición del experimento, en cambio, empieza
+con la caché vacía y vuelve a compilar desde cero. Esto convierte a la ejecución
+secuencial en el punto de referencia para interpretar el costo de compilar bajo
 las demás estrategias, donde varios procesos compilan de forma simultánea.
 
 % -----------------------------------------------------------------------
@@ -92,24 +68,21 @@ las demás estrategias, donde varios procesos compilan de forma simultánea.
 \label{sec:method:mps}
 % -----------------------------------------------------------------------
 
-La estrategia basada en MPS lanza los \emph{jobs} como procesos Python independientes
+La estrategia basada en MPS lanza los trabajos como procesos Python independientes
 bajo un servidor MPS activo. Gracias a MPS, los \emph{kernels} CUDA de distintos
 procesos pueden ejecutarse de forma concurrente en los SMs del dispositivo
-(véase \S\ref{sec:prev:mps}), en lugar de multiplexarse temporalmente.
+(véase Sección~\ref{sec:prev:mps}), en lugar de multiplexarse temporalmente.
 
-\textbf{Ciclo de vida del servidor MPS.} El servidor se levanta antes del primer
-\emph{job} y se baja al terminar el grupo, de modo que la concurrencia de
-\emph{kernels} está disponible desde el primero y no se paga activación por
-\emph{job}.
-
-\textbf{\emph{Pool} de \emph{slots} con ventana deslizante.} El número de procesos activos
+El servidor MPS se inicia antes del primer
+trabajo y se detiene al terminar el grupo, de modo que la ejecución concurrente
+de \emph{kernels} está disponible desde el primer trabajo y no hay un costo de
+activación por trabajo. El número de procesos activos
 simultáneamente se determina mediante el estimador de concurrencia
-(\S\ref{sec:method:estimator}), que establece un límite $k^*$ en función de
+(Sección~\ref{sec:method:estimator}), que establece un límite $k^*$ en función de
 la VRAM, la CPU y la RAM disponibles. La estrategia mantiene un \emph{pool} de
-exactamente $k^*$ \emph{slots} activos: cuando un proceso termina, el siguiente \emph{job}
+exactamente $k^*$ \emph{slots} activos: cuando un proceso termina, el siguiente trabajo
 en cola ocupa su \emph{slot} de inmediato. Este esquema de ventana deslizante evita
-los períodos de inactividad que surgen cuando se esperan a que un lote
-completo de $k^*$ procesos finalice antes de lanzar el siguiente
+los períodos de inactividad que surgen cuando se espera a que una tanda completa de $k^*$ procesos finalice antes de lanzar el siguiente
 (Figura~\ref{fig:mps-pool}).
 \begin{figure}[!htbp]
   \centering
@@ -121,9 +94,9 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   % en su cuerpo real.
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
-    jb/.style={draw, rounded corners=2pt, fill=blue!20,  minimum height=0.60cm,
+    jb/.style={draw, rounded corners=2pt, fill=washblue,  minimum height=0.60cm,
                inner xsep=5pt, inner ysep=2pt, anchor=west},
-    jg/.style={draw, rounded corners=2pt, fill=green!22, minimum height=0.60cm,
+    jg/.style={draw, rounded corners=2pt, fill=washgreen, minimum height=0.60cm,
                inner xsep=5pt, inner ysep=2pt, anchor=west},
     lbl/.style={font=\normalsize, anchor=east},
     ttl/.style={font=\bfseries\normalsize, anchor=west}
@@ -132,16 +105,16 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   % ===== (a) Lote fijo =====
   % El título arriba de todo; el bracket de T_lote va debajo del eje, como en
   % (b), para que los dos tiempos se comparen a la misma altura de lectura.
-  \node[ttl] at (0.8, 6.6) {(a)~Lote fijo};
+  \node[ttl] at (0.8, 6.6) {(a)~Tanda fija};
 
   \node[lbl] at (0.7, 5.2) {slot 1};
   \node[lbl] at (0.7, 4.2) {slot 2};
   \node[lbl] at (0.7, 3.2) {slot 3};
 
   % Primera tanda
-  \node[jb, minimum width=1.6cm] at (0.8, 5.2) {Job 1};  % 0.8 → 2.4
-  \node[jb, minimum width=2.4cm] at (0.8, 4.2) {Job 2};  % 0.8 → 3.2 (más lento)
-  \node[jb, minimum width=1.2cm] at (0.8, 3.2) {Job 3};  % 0.8 → 2.0
+  \node[jb, minimum width=1.6cm] at (0.8, 5.2) {1};  % 0.8 → 2.4
+  \node[jb, minimum width=2.4cm] at (0.8, 4.2) {2};  % 0.8 → 3.2 (más lento)
+  \node[jb, minimum width=1.2cm] at (0.8, 3.2) {3};  % 0.8 → 2.0
 
   % Zonas ociosas (solo relleno gris, sin texto)
   \fill[gray!25] (2.4, 4.875) rectangle (3.2, 5.525);
@@ -153,20 +126,20 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   % Barrera: línea + etiqueta por encima de la línea, fuera de las cajas.
   % El rojo es el acento de «acá se corta trabajo», y lo comparte con la poda
   % de la Figura~\ref{fig:ray-modes}: son los dos únicos usos del color.
-  \draw[dashed, red!55, line width=1.2pt] (3.2, 2.85) -- (3.2, 5.65);
-  \node[above, font=\small, red!65] at (3.2, 5.62) {barrera};
+  \draw[dashed, okvermilion, line width=1.2pt] (3.2, 2.85) -- (3.2, 5.65);
+  \node[above, font=\small, okvermilion] at (3.2, 5.62) {barrera};
 
   % Segunda tanda
-  \node[jb, minimum width=2.0cm] at (3.2, 5.2) {Job 4};
-  \node[jb, minimum width=1.4cm] at (3.2, 4.2) {Job 5};
-  \node[jb, minimum width=1.8cm] at (3.2, 3.2) {Job 6};
+  \node[jb, minimum width=2.0cm] at (3.2, 5.2) {4};
+  \node[jb, minimum width=1.4cm] at (3.2, 4.2) {5};
+  \node[jb, minimum width=1.6cm] at (3.2, 3.2) {6};
 
   % Eje tiempo (a)
   \draw[->] (0.7, 2.75) -- (5.5, 2.75) node[right] {tiempo};
 
   % Bracket T_lote DEBAJO del eje, espejando el de (b)
   \draw[<->, line width=0.9pt] (0.8, 2.30) -- (5.2, 2.30);
-  \node[font=\normalsize, below] at (3.0, 2.30) {$T_{\text{lote}}$};
+  \node[font=\normalsize, below] at (3.0, 2.30) {$T_{\text{tanda}}$};
 
   % ===== (b) Ventana deslizante =====
   % Al costado de (a) y sobre sus mismas filas: los dos ejes de tiempo quedan a
@@ -178,16 +151,16 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   \node[lbl] at (8.2, 3.2) {slot 3};
 
   % Slot 1: J1 + J5
-  \node[jg, minimum width=1.6cm] at (8.3, 5.2) {Job 1};
-  \node[jg, minimum width=1.4cm] at (9.9, 5.2) {Job 5};
+  \node[jg, minimum width=1.6cm] at (8.3, 5.2) {1};
+  \node[jg, minimum width=1.4cm] at (9.9, 5.2) {5};
 
   % Slot 2: J2 + J6
-  \node[jg, minimum width=2.4cm] at (8.3, 4.2) {Job 2};
-  \node[jg, minimum width=1.6cm] at (10.7, 4.2) {Job 6};
+  \node[jg, minimum width=2.4cm] at (8.3, 4.2) {2};
+  \node[jg, minimum width=1.6cm] at (10.7, 4.2) {6};
 
   % Slot 3: J3 + J4
-  \node[jg, minimum width=1.2cm] at (8.3, 3.2) {Job 3};
-  \node[jg, minimum width=2.0cm] at (9.5, 3.2) {Job 4};
+  \node[jg, minimum width=1.2cm] at (8.3, 3.2) {3};
+  \node[jg, minimum width=2.0cm] at (9.5, 3.2) {4};
 
   % Eje tiempo (b), a la altura del de (a)
   \draw[->] (8.2, 2.75) -- (13.0, 2.75) node[right] {tiempo};
@@ -195,61 +168,48 @@ completo de $k^*$ procesos finalice antes de lanzar el siguiente
   % Bracket T_ventana, a la altura del de (a)
   \draw[<->, line width=0.9pt] (8.3, 2.30) -- (12.3, 2.30);
   \node[font=\normalsize, below] at (10.3, 2.30)
-    {$T_{\text{ventana}} < T_{\text{lote}}$};
+    {$T_{\text{ventana}} < T_{\text{tanda}}$};
 
   \end{tikzpicture}
-  \caption{Lote fijo frente a ventana deslizante ($k^*{=}3$). En (a) la
-    barrera deja \emph{slots} ociosos esperando al \emph{job} más lento; en (b) cada \emph{slot}
-    toma el siguiente \emph{job} de inmediato.}
+  \caption{Tanda fija frente a ventana deslizante ($k^*{=}3$). En (a) la
+    barrera deja \emph{slots} ociosos esperando al trabajo más lento; en (b) cada \emph{slot}
+    toma el siguiente trabajo de inmediato. Cada caja es un trabajo, identificado
+    por su número, y su ancho representa su duración.}
   \label{fig:mps-pool}
 \end{figure}
 
-\textbf{Memoria bajo MPS.} Lo que no hay es cuota: la VRAM del dispositivo es un
-\emph{pool} común sin partición, y un proceso que reserva de más deja sin
-memoria a los demás. MPS admite fijarle a cada cliente un techo de memoria
-anclada, pero esta implementación no lo adopta: el reparto lo decide el
-estimador de concurrencia, cuyo factor de seguridad $\alpha$ reserva el margen.
+MPS no asigna una cuota de memoria a cada proceso:
+la VRAM del dispositivo es un \emph{pool} común sin partición, y un proceso que
+reserva de más deja sin memoria a los demás. MPS permite fijar a cada cliente un
+límite de memoria anclada, pero esta implementación no lo utiliza: el reparto lo
+decide el estimador de concurrencia, cuyo factor de seguridad $\alpha$ reserva
+el margen (Sección~\ref{sec:method:estimator}).
 
-\textbf{Partición de SMs por proceso.} La variable de entorno
-\texttt{CUDA\_\allowbreak MPS\_\allowbreak ACTIVE\_\allowbreak THREAD\_\allowbreak
-PERCENTAGE} \cite{nvidia_mps}
-limita la fracción máxima de \emph{slots} de SM que puede ocupar cada cliente
-MPS. Por omisión NVIDIA no impone ningún tope y cada cliente puede solicitar
-la totalidad de los SMs, que el planificador reparte de forma dinámica. Esta
-implementación fija en cambio un tope de $\lfloor 100/k^* \rfloor$ por ciento
-y lo aplica dentro de cada proceso hijo antes de inicializar CUDA.
+MPS permite limitar la fracción máxima de
+los SMs que puede ocupar cada cliente~\cite{nvidia_mps}. Por omisión no impone
+ningún tope, y cada cliente puede solicitar la totalidad de los SMs, que el
+planificador reparte de forma dinámica. Esta implementación fija, en cambio, un
+tope de $\lfloor 100/k^* \rfloor$ por ciento para cada proceso, que se aplica
+antes de inicializar CUDA.
 
-La razón de fijarlo es hacer explícito y uniforme el nivel de concurrencia,
-en línea con el criterio del estimador de concurrencia, que razona en términos
-de $k^*$ ranuras equivalentes (\S\ref{sec:method:estimator}): con el tope,
-ningún cliente puede monopolizar los SMs y estirar el tiempo de completitud
-del grupo, que se mide por el último trabajo en terminar. El reparto en partes
-iguales supone clientes comparables, que es el caso de las cargas homogéneas;
-las heterogéneas no se ejecutaron bajo MPS (\S\ref{sec:exp:design}).
+El tope hace explícito y uniforme el nivel de concurrencia, en línea con el
+estimador de concurrencia, que calcula el límite en términos de $k^*$ unidades
+equivalentes (Sección~\ref{sec:method:estimator}). Con el tope, ningún cliente
+puede monopolizar los SMs y prolongar el tiempo total de ejecución del grupo, que se
+mide hasta que termina el último trabajo. El reparto en partes iguales supone
+clientes comparables, que es el caso de las cargas homogéneas; las cargas
+heterogéneas no se ejecutaron bajo MPS.
 
-El tope no es una reserva: la capacidad que un proceso pequeño no utiliza no
-se redistribuye entre los demás, de modo que queda ociosa en lugar de
-beneficiar a los procesos concurrentes. Y se vuelve estrecho a medida que crece
-$k^*$: con tres clientes cada uno dispone del 33\,\% de los SMs, pero con los
-quince de E06 apenas del 6\,\%.
+El tope funciona como un límite y no como una reserva: la capacidad que un
+proceso pequeño no utiliza no se redistribuye entre los demás, de modo que queda
+ociosa. Además, la fracción disponible para cada cliente se reduce a medida que
+crece $k^*$: con tres clientes, cada uno dispone del 33\,\% de los SMs, y con
+quince, del 6\,\%. La utilización que reporta NVML es temporal y no mide la
+ocupación de los SMs (Sección~\ref{sec:prev:gpu}), por lo que las métricas
+registradas no permiten determinar si este límite afecta el tiempo de ejecución;
+la Sección~\ref{sec:exp:setup} reporta una corrida de control sin tope.
 
-Las métricas de la serie no permiten decidir si ese límite llega a apretar
----la utilización que reporta NVML es temporal y no mide ocupación de SMs
-(\S\ref{sec:exp:setup})---, de modo que se lo sondeó aparte: una corrida sin
-tope en tres experimentos, entre ellos el de mayor concurrencia, no arrojó
-diferencias de tiempo por encima de la variabilidad entre repeticiones. Es una
-corrida por celda y no tres, así que descarta un efecto grande y no uno
-chico; medirlo entra en la caracterización del techo que plantea la línea~\ref{fut:techo} del trabajo futuro
-(Capítulo~\ref{sec:conclusions}).
-
-\textbf{Recolección de métricas.} Cada proceso hijo registra sus propias
-métricas de entrenamiento (\emph{throughput}, utilización de GPU, energía) y las
-devuelve al proceso coordinador al finalizar. La monitorización de GPU
-durante la ejecución concurrente se realiza desde el proceso coordinador
-mediante un hilo de fondo que muestrea la interfaz NVML a intervalos
-regulares.
-
-\textbf{Interacción con \texttt{torch.compile}.} Cada proceso hijo compila
+Cada proceso hi\kern0pt jo compila
 su modelo de forma independiente. El \emph{warm-up} de compilación se solapa
 temporalmente con el de los otros procesos activos, por lo que su costo se
 amortiza de manera diferente que en la ejecución secuencial: la GPU puede
@@ -261,17 +221,16 @@ ellos atraviesa la fase de compilación.
 \label{sec:method:ray}
 % -----------------------------------------------------------------------
 
-La estrategia basada en Ray delega la gestión de la concurrencia en Ray, y usa
-Ray Tune~\cite{raytune} como capa de experimentación sólo en la carga de HPO:
-ensamble y validación cruzada corren sobre un \emph{pool} de actores, sin pasar
-por Tune (\S\ref{sec:prev:ray}). A diferencia de la
-estrategia MPS, donde la concurrencia se controla explícitamente mediante el
-\emph{pool} de \emph{slots}, Ray gestiona de forma autónoma cuántos \emph{jobs} se ejecutan de forma
-concurrente en función de los recursos declarados por \emph{job}.
+Esta estrategia delega en Ray la gestión de la concurrencia, y usa Ray
+Tune~\cite{raytune} sólo en la carga de HPO: el ensamble y la validación
+cruzada se ejecutan sobre un \emph{pool} de actores, sin pasar por Ray Tune
+(Sección~\ref{sec:prev:ray}). A diferencia de la estrategia MPS, donde la
+concurrencia se controla explícitamente mediante el \emph{pool} de \emph{slots},
+Ray decide de forma autónoma cuántos trabajos ejecutar a la vez, en función de
+los recursos que declara cada uno.
 
-\textbf{Dos modos de operación.} El diseño adopta dos sub-estrategias según
-el tipo de carga, por razones que responden a la naturaleza de cada \emph{workload}
-(Figura~\ref{fig:ray-modes}):
+La estrategia Ray opera de dos modos según el
+tipo de carga (Figura~\ref{fig:ray-modes}):
 \begin{figure}[!htbp]
   \centering
   % Los dos modos van uno sobre otro y no lado a lado: en fila el dibujo mide
@@ -279,11 +238,11 @@ el tipo de carga, por razones que responden a la naturaleza de cada \emph{worklo
   \begin{tikzpicture}[
     >=Stealth, font=\normalsize,
     job/.style={draw, rounded corners=2pt, minimum width=2.6cm,
-                minimum height=0.60cm, align=center, fill=blue!20},
+                minimum height=0.60cm, align=center, fill=washblue},
     proc/.style={draw, rounded corners=2pt, minimum width=3.2cm,
-                 minimum height=1.05cm, align=center, fill=orange!25},
+                 minimum height=1.05cm, align=center, fill=washorange},
     res/.style={draw, rounded corners=2pt, minimum width=2.8cm,
-                minimum height=1.05cm, align=center, fill=green!22},
+                minimum height=1.05cm, align=center, fill=washgreen},
     arr/.style={->, >=Stealth, line width=0.9pt},
     ttl/.style={font=\bfseries\normalsize},
     % el \vdots se apoya en el eje matemático y queda por debajo del centro
@@ -298,10 +257,10 @@ el tipo de carga, por razones que responden a la naturaleza de cada \emph{worklo
   % ---- (a) Ensamble / validación cruzada ----
   \node[ttl] at (4.4, 7.95) {(a)~Ensamble / Validación cruzada};
 
-  \node[job] (j1) at (0, 7.15) {Job 1};
-  \node[job] (j2) at (0, 6.00) {Job 2};
+  \node[job] (j1) at (0, 7.15) {1};
+  \node[job] (j2) at (0, 6.00) {2};
   \node[pts]      at (0, 5.39) {$\vdots$};
-  \node[job] (jk) at (0, 4.60) {Job $K$};
+  \node[job] (jk) at (0, 4.60) {$K$};
 
   \node[proc] (pool) at (4.3, 6.00) {Actor\\Pool};
   \node[res]  (r1)   at (8.7, 6.00) {métricas\\completas};
@@ -333,153 +292,124 @@ el tipo de carga, por razones que responden a la naturaleza de cada \emph{worklo
   % Poda: lo único que distingue a (b) de (a), y por eso sale del planificador.
   % Rojo, como la barrera de la Figura~\ref{fig:mps-pool}: las dos marcan
   % trabajo que se descarta.
-  \draw[arr, red!55, dashed] (tune.south) -- ++(0,-1.05)
-    node[below, font=\normalsize, red!65, align=center] {poda\\temprana};
+  \draw[arr, okvermilion, dashed] (tune.south) -- ++(0,-1.05)
+    node[below, font=\normalsize, okvermilion, align=center] {poda\\temprana};
 
   \end{tikzpicture}
   \caption{Dos modos de operación de la estrategia Ray. En (a), todos los
-    \emph{jobs} se completan íntegramente a través de un \emph{pool} de actores (sin poda).
+    trabajos se completan íntegramente a través de un \emph{pool} de actores (sin poda).
     En (b), Ray Tune activa el planificador configurado (ASHA, HyperBand,
-    \emph{Median Stopping} o FIFO), que puede interrumpir \emph{trials} de bajo rendimiento
+    \emph{Median Stopping} o FIFO), que puede interrumpir \emph{trials} de bajo desempeño
     antes de que agoten sus épocas.}
   \label{fig:ray-modes}
 \end{figure}
 
 \begin{itemize}
-    \item \textbf{Ensamble y validación cruzada}: todos los \emph{jobs} del grupo
+    \item \textbf{Ensamble y validación cruzada}: todos los trabajos del grupo
     son equivalentes en recursos y deben completarse íntegramente. En este caso se usa un
     \emph{pool} de actores: cada actor es un proceso Ray independiente que ejecuta
-    un \emph{job} de entrenamiento completo, y el \emph{pool} gestiona su ejecución
+    un trabajo de entrenamiento completo, y el \emph{pool} gestiona su ejecución
     concurrente sin intervención de ningún planificador adaptativo.
 
     \item \textbf{HPO}: el objetivo no es completar todos los \emph{trials}, sino
     encontrar la mejor configuración de hiperparámetros con el menor
     presupuesto posible. Para ello se aprovecha el sistema de \emph{trials} de Ray
     Tune, que permite a los planificadores adaptativos (ASHA, HyperBand,
-    \emph{Median Stopping}) interrumpir \emph{trials} de bajo rendimiento antes de que
-    agoten sus épocas, concentrando los recursos en los más prometedores.
+    \emph{Median Stopping}) interrumpir \emph{trials} de bajo desempeño antes de que
+    agoten sus épocas, concentrando los recursos en los más prometedores. Con
+    FIFO, que no poda, cada \emph{trial} evalúa una sola vez, al final, como en
+    las demás estrategias.
 \end{itemize}
 
-\textbf{Fuentes de \emph{overhead} de Ray.} Ray introduce un proceso
-coordinador cuyo costo en RAM y CPU el estimador descuenta
-(\S\ref{sec:prev:ray}, \S\ref{sec:method:estimator}). En cargas de ensamble y CV con pocos \emph{jobs},
-el \emph{overhead} de Ray puede superar su beneficio en comparación con MPS; Ray
-gana terreno cuando la flexibilidad del planificador (\emph{early stopping} en HPO)
-compensa ese costo.
-
-\textbf{Declaración de recursos y concurrencia.} Cada \emph{job} declara una
+Cada trabajo declara una
 fracción de GPU y un número de núcleos de CPU, y Ray usa esas declaraciones para
-decidir cuántos pueden coexistir dentro del presupuesto de recursos del nodo.
-Declarar el máximo que el planificador acepta no protege de nada: como
-\texttt{num\_gpus} es un token lógico de planificación y no una cuota de memoria
-(\S\ref{sec:prev:ray}), nada impide admitir más trabajos de los que la VRAM
-aguanta, y el resultado es un fallo por memoria agotada. Por eso los valores no
-se fijan a mano sino que los deriva el estimador de concurrencia
-(\S\ref{sec:method:estimator}), en dos pasadas: la primera estima el límite de
-\emph{jobs} paralelos descontando el \emph{overhead} del proceso coordinador de
-Ray, y la segunda ajusta el número de \emph{workers} del \emph{DataLoader} por
-\emph{job} de forma que la concurrencia efectiva coincida con la estimada. El
-máximo admisible sale de los perfiles empíricos, y de ahí se retro-calcula
-\texttt{num\_gpus = 1 / max\_parallel}, de modo que el contador del planificador
-quede alineado con el límite real de memoria.
+decidir cuántos trabajos pueden coexistir con los recursos del nodo. Declarar
+fracciones pequeñas para maximizar la concurrencia no evita los fallos: como la
+fracción de GPU es una unidad lógica de planificación y no una cuota de memoria
+(Sección~\ref{sec:prev:ray}), Ray puede admitir más trabajos de los que caben en
+la VRAM, y el resultado es un fallo por memoria agotada. Por eso las fracciones
+no se fijan a mano: las deriva el estimador de concurrencia
+(Sección~\ref{sec:method:estimator}). A partir de la concurrencia $k^*$ que estima, la fracción de GPU $g$ que declara cada trabajo es
+\begin{equation}
+  g = \frac{1}{k^*},
+\end{equation}
+de modo que el planificador de Ray admite a lo sumo $k^*$ trabajos simultáneos,
+que es el límite que fija el estimador.
 
-\textbf{Una asimetría de arranque frente a MPS.} Las dos estrategias reparten
+Ray y MPS reparten
 los trabajos entre procesos, pero no los crean igual. Bajo MPS cada
-\emph{job} corre en un proceso nuevo, de modo que paga por separado el arranque
+trabajo se ejecuta en un proceso nuevo, de modo que realiza por separado el arranque
 del intérprete, la inicialización de CUDA, la conexión al servidor y la
-construcción de su \emph{loader}. Bajo Ray depende del camino: en ensamble y
-validación cruzada el \emph{pool} mantiene vivos los actores entre trabajos
-sucesivos y reutiliza lo que ya construyeron, incluidos los \emph{loaders}; en
-HPO cada \emph{trial} arranca el suyo, porque Ray Tune crea un actor por
-\emph{trial} salvo que se le pida reutilizarlos. La ventaja de arranque es
-entonces de las cargas que van por el \emph{pool}, y pesa donde hay muchos
-trabajos cortos ---E06 es el caso--- respecto de los tiempos absolutos del banco. No se la descuenta: la comparación
-es entre despliegues completos, cada uno con su forma natural de usarse.
+construcción de su \emph{loader}. Bajo Ray, eso depende del tipo de carga. En
+ensamble y validación cruzada, el \emph{pool} mantiene activos los actores entre
+trabajos sucesivos y reutiliza lo que ya construyeron, incluidos los
+\emph{loaders}. En HPO, cada \emph{trial} inicia su propio actor, porque Ray
+Tune crea un actor por \emph{trial} salvo que se configure su reutilización. La
+ventaja de arranque corresponde, entonces, a las cargas que usan el \emph{pool}
+de actores, y es mayor cuando el grupo tiene muchos trabajos cortos. Esta
+ventaja no se descuenta: la comparación es entre despliegues completos, cada uno
+con su forma natural de uso.
 
-\textbf{Planificadores de HPO.} El planificador se selecciona por experimento
-entre los cuatro de \S\ref{sec:prev:hpo}, y sólo en la carga de HPO: ensamble y
-validación cruzada no pasan por Ray Tune, de modo que no hay planificador que
-elegir y sus trabajos corren hasta el final sobre el \emph{pool} de actores.
+El planificador de HPO se selecciona por experimento
+entre los cuatro de la Sección~\ref{sec:prev:hpo}, y sólo en la carga de HPO.
 Ninguna de las otras tres estrategias evaluadas ofrece un equivalente, y es la
 única capacidad de Ray que no proviene de su mecanismo de concurrencia.
 
-\textbf{Interacción con \texttt{torch.compile}.} Cada actor o \emph{trial} compila
+Cada actor o \emph{trial} compila
 su modelo de forma independiente, al igual que en la estrategia MPS. El
 \emph{overhead} de compilación queda incluido en el tiempo de cada \emph{trial} y se
 solapa con el de los demás actores activos al mismo tiempo.
 
-\textbf{Compartición del dispositivo.} Los experimentos con Ray dejan la GPU en
-modo \emph{default} y sin MPS, de manera que cada \emph{worker} abre su propio
+Los experimentos con Ray dejan la GPU en
+modo \emph{default} y sin MPS, de manera que cada actor abre su propio
 contexto y el \emph{driver} los multiplexa en el tiempo. La comparación con MPS
 contrasta entonces dos combinaciones completas de orquestador y mecanismo de
-compartición, y no dos orquestadores (\S\ref{sec:exp:setup}).
+compartición, y no dos orquestadores (Sección~\ref{sec:exp:setup}).
 
 % -----------------------------------------------------------------------
 \section{Modelo Unificado}
 \label{sec:method:unified}
 % -----------------------------------------------------------------------
 
-La tercera estrategia concurrente reimplementa el enfoque propuesto por
-UnifiedNN \cite{unifiednn} y lo extiende con optimizaciones adicionales.
-En lugar de lanzar procesos o actores independientes por \emph{job}, combina los
-$K$ modelos del grupo en un único contexto CUDA: se eliminan las
-conmutaciones de contexto del \emph{driver}, el \emph{pool} de VRAM se comparte sin
-fragmentación por proceso y, cuando los \emph{jobs} son estructuralmente homogéneos,
-los $K$ operadores equivalentes se despachan como un único operador por lotes.
-Ese despacho por lotes persigue el mismo objetivo que la fusión horizontal
-(\S\ref{sec:prev:fusion}) por un camino distinto ---\texttt{vmap} en lugar de una
-biblioteca de capas fusionadas---, con las dos diferencias que
-\S\ref{sec:related} señala frente a HFTA~\cite{hfta}.
-Hay una cuarta fuente, del lado del anfitrión y no del dispositivo: los
-sub-modelos que consumen los mismos datos comparten un \emph{pipeline} de carga
-en lugar de levantar uno cada uno. Es independiente de las tres anteriores y,
-donde aplica, no es menor.
+La tercera estrategia concurrente parte de UnifiedNN~\cite{unifiednn}, que
+propone entrenar $K$ redes neuronales de forma
+concurrente en un solo proceso PyTorch, fusionando los $K$ modelos, a los que en
+adelante llamamos \emph{sub-modelos}, en un único
+\emph{modelo híbrido} que comparte el contexto CUDA, el \emph{dataset} y el
+asignador de memoria de la GPU. El diseño responde al escenario para el que fue
+concebido: un proveedor de servicios en la nube que recibe solicitudes de
+entrenamiento de distintos usuarios, cada una con su propia arquitectura, su
+\emph{dataset} y sus hiperparámetros, y que las agrupa para amortizar el costo
+del acelerador. De ese escenario se derivan tres decisiones del diseño. La
+elección de la política de planificación queda en manos del proveedor; cada
+sub-modelo se devuelve a su usuario apenas termina; y el sistema no contempla el
+entrenamiento de un único modelo, porque un modelo solo no tiene con quién
+compartir el contexto y se entrena por la vía tradicional, como en la ejecución
+secuencial de esta tesina. Por la misma razón, sus cargas de referencia son
+heterogéneas.
 
-\textbf{El \emph{paper} original: UnifiedNN (Taki \emph{et al.}, 2024).}
-UnifiedNN~\cite{unifiednn} propone entrenar $K$ redes neuronales de forma
-concurrente en un solo proceso PyTorch, fusionando los sub-modelos en un
-único \emph{modelo híbrido} que comparte contexto CUDA, \emph{dataset} y
-\emph{allocator} de memoria GPU. Su escenario condiciona todo el diseño: un \emph{proveedor de nube} que
-recibe solicitudes de entrenamiento de usuarios distintos, cada una con su
-arquitectura, su \emph{dataset} y sus hiperparámetros, y que las agrupa para
-amortizar el costo del acelerador. De ahí se siguen sus tres decisiones
-características ---la elección de \emph{scheduler} queda en manos del proveedor, cada
-sub-modelo se devuelve a su usuario apenas termina, y no se contempla el
-entrenamiento de un modelo individual---, y de ahí también que sus cargas de
-referencia sean heterogéneas. Lo último no es una carencia: un trabajo solo no
-tiene con quién compartir el contexto, de modo que entrenarlo por la vía
-tradicional es exactamente lo que corresponde, y es lo que hace acá la ejecución
-secuencial. El sistema se descompone en tres componentes: el
-\emph{Model Unifier}, que construye el modelo híbrido concatenando los
-grafos de cómputo de los $K$ sub-modelos (cada uno con su propio
-optimizador y \emph{criterion}); el \emph{Trainer}, que aplica el \emph{scheduler} de
-épocas seleccionado; y el \emph{Model Separator}, que al terminar un
-sub-modelo transfiere el modelo híbrido completo a CPU y extrae los pesos
-del sub-modelo finalizado, devolviendo el resultado al usuario mientras el
-resto continúa en GPU.
+El sistema se compone de tres elementos. El \emph{Model Unifier} construye el
+modelo híbrido concatenando los grafos de cómputo de los $K$ sub-modelos, cada
+uno con su propio optimizador y su propia función de pérdida. El
+\emph{Trainer} aplica la política de planificación de épocas seleccionada. El
+\emph{Model Separator}, al terminar un sub-modelo, transfiere el modelo híbrido
+completo a la CPU, extrae los pesos del sub-modelo terminado y los devuelve al
+usuario, mientras el resto continúa en la GPU. El beneficio central de esta
+arquitectura es que el contexto CUDA, las bibliotecas
+cuDNN~\cite{chetlur2014cudnn} y los \emph{buffers} residentes se cargan una sola
+vez, en lugar de una vez por sub-modelo.
 
-El beneficio central de la arquitectura híbrida es que el contexto CUDA,
-las bibliotecas cuDNN \cite{chetlur2014cudnn} y los \emph{buffers} residentes se
-cargan una sola vez, en lugar de una vez por sub-modelo. De las cifras que
-reporta (\S\ref{sec:related}), el 81\,\% titular no es una medida de
-grupo: es la reducción del tiempo \emph{de un sub-modelo} ---el más chico de
-tres, al que esa corrida le dio la prioridad más alta--- mientras que el grupo
-completo terminó un 7{,}6\,\% antes. La distinción importa acá porque lo que este trabajo compara es
-el tiempo del grupo (\S\ref{sec:method:metrics}), de modo que la cifra
-homologable es la segunda. Del diseño de
-UnifiedNN se desprenden tres limitaciones. La primera es reconocida
-explícitamente por los propios autores: (i)~ninguna de sus cuatro políticas de
-planificación admite expropiación ---la granularidad mínima es una época---, de
-modo que los sub-modelos más cortos se ven perjudicados cuando existe una gran
-disparidad en el tiempo por época entre sub-modelos~\cite{unifiednn}. Las dos restantes
-se siguen de la descripción del sistema, sin que el trabajo las discuta:
-(ii)~el \emph{paper} no menciona el uso de \emph{streams} CUDA, por lo
-que los \emph{kernels} de todos los sub-modelos se emiten al \emph{default stream} y
-su ejecución no se solapa; (iii)~el Model Separator recibe una copia del
-modelo híbrido completo cada vez que un sub-modelo termina su entrenamiento,
-con un \emph{overhead} que crece con $K$; completar esas piezas y llevarlas a
-su escenario es la línea~\ref{fut:completar} del trabajo futuro. El diseño base de esta implementación se apoya en
-cinco mecanismos, que son los que se describen a continuación.
+Del diseño de UnifiedNN se desprenden tres limitaciones. La primera la reconocen
+los propios autores: ninguna de sus cuatro políticas de planificación admite
+expropiación, porque la granularidad mínima es una época, de modo que los
+sub-modelos más cortos se ven perjudicados cuando el tiempo por época difiere
+mucho entre sub-modelos~\cite{unifiednn}. Las dos restantes se siguen de la
+descripción del sistema, aunque el trabajo no las discute. El artículo no
+menciona el uso de \emph{streams} CUDA, por lo que los \emph{kernels} de todos
+los sub-modelos se emiten al \emph{default stream} y su ejecución no se solapa.
+Además, el \emph{Model Separator} recibe una copia del modelo híbrido completo
+cada vez que un sub-modelo termina su entrenamiento, con un \emph{overhead} que
+crece con $K$.
 
 \begin{figure}[!htbp]
   \centering
@@ -488,12 +418,12 @@ cinco mecanismos, que son los que se describen a continuación.
     % Cuerpo real en todo, incluida la clave: partida en dos renglones entra
     % en la caja de 16 cm, y de corrido no.
     font=\normalsize,
-    job/.style={draw, rounded corners=2pt, fill=blue!20,
+    job/.style={draw, rounded corners=2pt, fill=washblue,
                 minimum width=4.4cm, minimum height=0.60cm},
     keynode/.style={draw, dashed, rounded corners=2pt, fill=gray!25,
                     minimum width=5.4cm, minimum height=1.05cm,
                     font=\normalsize\ttfamily, align=center},
-    bucketnode/.style={draw, rounded corners=2pt, fill=green!22,
+    bucketnode/.style={draw, rounded corners=2pt, fill=washgreen,
                        minimum width=2.9cm, minimum height=1.05cm, align=center},
     coltitle/.style={font=\bfseries\normalsize},
     % el mismo trazo, la misma punta y la misma curva que la
@@ -503,14 +433,14 @@ cinco mecanismos, que son los que se describen a continuación.
     % job  x=0.00  (ancho 4.4 → este  2.20)
     % key  x=6.30  (ancho 5.4 → oeste 3.60)   hueco = 1.40
     % buck x=11.85 (ancho 2.9 → oeste 10.40)  hueco = 1.40
-    \node[coltitle] at (0,     2.20) {Jobs};
+    \node[coltitle] at (0,     2.20) {Trabajos};
     \node[coltitle] at (6.30,  2.20) {Clave de homogeneidad};
     \node[coltitle] at (11.85, 2.20) {Buckets};
 
-    \node[job] (j1) at (0,  1.20) {Job 1: lr=$10^{-4}$, $B$=64};
-    \node[job] (j2) at (0,  0.20) {Job 2: lr=$10^{-3}$, $B$=64};
-    \node[job] (j3) at (0, -1.30) {Job 3: lr=$10^{-4}$, $B$=128};
-    \node[job] (j4) at (0, -2.30) {Job 4: lr=$10^{-3}$, $B$=128};
+    \node[job] (j1) at (0,  1.20) {Trabajo 1: lr=$10^{-4}$, $B$=64};
+    \node[job] (j2) at (0,  0.20) {Trabajo 2: lr=$10^{-3}$, $B$=64};
+    \node[job] (j3) at (0, -1.30) {Trabajo 3: lr=$10^{-4}$, $B$=128};
+    \node[job] (j4) at (0, -2.30) {Trabajo 4: lr=$10^{-3}$, $B$=128};
 
     % el corte cae después del $B$, que es el campo que separa a los dos
     % buckets: queda alineado entre las dos cajas
@@ -529,89 +459,107 @@ cinco mecanismos, que son los que se describen a continuación.
     \draw[arr] (k1.east) -- (b1.west);
     \draw[arr] (k2.east) -- (b2.west);
   \end{tikzpicture}
-  \caption{Formación de \emph{buckets}: los \emph{jobs} se agrupan por clave de
-    homogeneidad, y la figura muestra los dos casos. Los que difieren solo en
-    algo ajeno a la clave ---acá la tasa de aprendizaje--- comparten
-    \emph{bucket}; los que difieren en un componente de ella ---acá el
-    \emph{batch size}--- van a \emph{buckets} distintos. Ejemplo simplificado de
-    E12.}
+  \caption{Formación de \emph{buckets}: los trabajos se agrupan por clave de
+    homogeneidad, y la figura muestra los dos casos. Los que difieren sólo en
+    algo ajeno a la clave (en el ejemplo, la tasa de aprendizaje) comparten
+    \emph{bucket}; los que difieren en un componente de ella (en el ejemplo, el
+    tamaño de \emph{minibatch}) van a \emph{buckets} distintos. Ejemplo
+    simplificado de un experimento de HPO.}
   \label{fig:diag-buckets}
 \end{figure}
 
-\begin{itemize}
-  \item \emph{Agrupación por homogeneidad.} Los $K$ \emph{jobs} se clasifican en
-  \emph{buckets} según su homogeneidad estructural: dos \emph{jobs} pertenecen al
+El Modelo Unificado reimplementa ese enfoque y lo extiende con optimizaciones
+adicionales. En lugar de lanzar un proceso o un actor por trabajo, combina los $K$ sub-modelos del
+grupo en un único proceso y un único contexto CUDA. Esto reduce el costo de la ejecución concurrente por
+cuatro vías. Primero, el \emph{driver} no necesita alternar entre contextos,
+porque hay uno solo. Segundo, todos los sub-modelos reservan memoria de un mismo
+\emph{pool} de VRAM, en lugar de que cada proceso fragmente la suya. Tercero,
+cuando los trabajos tienen la misma arquitectura, el Modelo Unificado
+implementa la fusión horizontal (Sección~\ref{sec:prev:fusion}) con
+\texttt{vmap}: las $K$ operaciones equivalentes se despachan como una única
+operación sobre los $K$ sub-modelos, sin reescribirlos sobre una biblioteca de
+capas fusionadas como la de HFTA~\cite{hfta}. Cuarto, del lado del anfitrión,
+los sub-modelos que consumen los mismos datos comparten un único
+\emph{pipeline} de carga, en lugar de mantener uno cada uno.
+El diseño base se apoya en cuatro mecanismos:
+
+\begin{enumerate}
+  \item \emph{Agrupación por homogeneidad.} Los $K$ trabajos se clasifican en
+  \emph{buckets} según su homogeneidad estructural: dos trabajos pertenecen al
   mismo \emph{bucket} si comparten modelo, \emph{dataset}, tamaño de \emph{minibatch}, tarea,
-  precisión y configuración del optimizador. Con esta clave, todos los \emph{jobs} del \emph{bucket}
+  precisión y familia de optimizador. Con esta clave, todos los trabajos del \emph{bucket}
   tienen la misma forma de tensores de entrada y salida. Un \emph{bucket} puede
-  contener \emph{jobs} con distintos hiperparámetros (tasa de aprendizaje, semilla)
-  siempre que la forma de los tensores no varíe. En cargas homogéneas
-  ---ensambles, validación cruzada, y búsquedas que no barran el tamaño de
-  \emph{minibatch}--- todos los \emph{jobs} forman un único \emph{bucket}. Barrer el
-  \emph{batch size} los parte en un \emph{bucket} por valor aunque la arquitectura sea
-  la misma, porque cambia la forma de los tensores de entrada. En cargas
-  heterogéneas (E16, E17), cada par modelo-\emph{dataset} forma su propio
-  \emph{bucket} (Figura~\ref{fig:diag-buckets}). Que la clave compare identidades
-  y no formas deja fuera casos que la vectorización sí admitiría: relajarla es una de las
-  líneas de trabajo futuro, la~\ref{fut:clave}.
+  contener trabajos con distintos hiperparámetros (tasa de aprendizaje, semilla)
+  siempre que la forma de los tensores no varíe. En cargas homogéneas,
+  como los ensambles, la validación cruzada y las búsquedas que no barren el
+  tamaño de \emph{minibatch}, todos los trabajos forman un único \emph{bucket}. Barrer el
+  tamaño de \emph{minibatch} los divide en un \emph{bucket} por valor aunque la
+  arquitectura sea la misma, porque cambia la forma de los tensores de entrada, como muestra la
+  Figura~\ref{fig:diag-buckets}.
+  En cargas heterogéneas, cada par modelo-\emph{dataset} forma su propio \emph{bucket}. Como la clave compara
+  identidades y no formas, deja fuera casos que la vectorización sí admitiría.
 
-  \item \emph{Máscara de época.} Es el mecanismo que deja terminar a un sub-modelo
-  sin sacarlo del \emph{bucket}. Hace falta porque \texttt{epochs} ---el parámetro
-  que fija cuántas pasadas completas sobre el conjunto de datos entrena cada
-  trabajo--- queda deliberadamente fuera de la clave de agrupamiento: incluirlo
-  fragmentaría en \emph{buckets} unitarios cualquier búsqueda que barra el número de
-  épocas, que es donde la fusión más rinde. Dos trabajos con la misma arquitectura
-  y distinto presupuesto de épocas comparten entonces \emph{bucket}, y cuando uno
-  agota el suyo la máscara $m_i = 0$ anula su contribución a la pérdida
+  \item \emph{Máscara de época.} Es el mecanismo que permite que un sub-modelo
+  termine sin salir del \emph{bucket}. Es necesario porque el número de épocas, es
+  decir, la cantidad de pasadas completas sobre el conjunto de datos que entrena
+  cada trabajo, queda deliberadamente fuera de la clave de agrupamiento.
+  Incluirlo dividiría en \emph{buckets} unitarios cualquier búsqueda que explore el
+  número de épocas, que es donde la fusión tiene más margen. Por eso, dos trabajos
+  con la misma arquitectura y distinto presupuesto de épocas comparten
+  \emph{bucket}. Cuando uno agota el suyo, la máscara $m_i = 0$ anula su
+  contribución a la pérdida
   \begin{equation}
-    \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i),
-  \end{equation}
-  su tasa de aprendizaje se congela, y el sub-modelo sigue consumiendo lotes para
-  que la forma del tensor despachado no cambie. Que hagan falta las dos cosas
-  ---la máscara sola no alcanza para dejar quieto un sub-modelo terminado--- es la
-  Proposición~\ref{prop:apx:freeze}.
+    \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i), \label{eq:method:bucket-loss} \end{equation}
+  y el sub-modelo sigue consumiendo lotes para que la forma del tensor despachado
+  no cambie. La máscara sola no basta para
+  dejar sin cambios a un sub-modelo terminado: aun con gradiente nulo, los
+  optimizadores con momento o con decaimiento de pesos siguen modificando sus
+  parámetros. Por eso también se congela la tasa de aprendizaje; el
+  Apéndice~\ref{sec:apx:algebra} demuestra que ambas medidas son necesarias.
 
-  Mantener esa forma constante es lo que hace posible la captura de CUDA~Graphs en
-  la rama \emph{compile}: si el grupo se encogiera al terminar cada sub-modelo, el
-  grafo se invalidaría y habría que recapturarlo en cada finalización. Tiene un
-  costo, y es que el \emph{backward} del sub-modelo terminado se ejecuta igual y
-  propaga gradientes nulos; eliminarlo exigiría reconstruir el grafo en cada
-  finalización, que es justamente lo que impediría capturar el CUDA~Graph. Ese
-  costo es proporcional a la dispersión de los presupuestos de épocas dentro del
-  \emph{bucket}, y nulo cuando todos lo comparten. La máscara opera dentro del
-  \emph{bucket}, que es la unidad sobre la que se apilan los parámetros, se
-  construye el optimizador y se compila el \emph{forward}. Mantener la forma es
-  un requisito de la rama compilada y no del mecanismo: sin capturar el grafo el
-  grupo puede encogerse, y lo único que cuesta es re-empaquetar los parámetros y
-  el estado del optimizador de los que quedan. Retirar al sub-modelo terminado
-  es, de hecho, lo que hace el \emph{Model Separator} del diseño original ---una
-  de las dos diferencias marcadas con $(\star)$ en la
-  Tabla~\ref{tab:design-vs-paper}---, y lo retoma la línea~\ref{fut:completar} del trabajo
-  futuro.
+  Mantener la forma constante es lo que hace posible la captura de CUDA~Graphs en
+  la rama \emph{compile} (Extensión~3): si el grupo se redujera al terminar cada
+  sub-modelo, el grafo se invalidaría y habría que volver a capturarlo en cada
+  finalización. Mantener la forma constante tiene, a su vez, un costo: el
+  \emph{backward} del sub-modelo terminado se ejecuta igual y propaga gradientes
+  nulos. Eliminarlo exigiría reconstruir el grafo en cada finalización, que es
+  justamente lo que impediría capturar el CUDA~Graph. Este costo es proporcional
+  a la dispersión de los presupuestos de épocas dentro del \emph{bucket}, y es
+  nulo cuando todos los sub-modelos tienen el mismo presupuesto, como en todos los
+  experimentos de esta tesina, como muestra el Apéndice~\ref{sec:apx:algebra}. La
+máscara opera
+  dentro del \emph{bucket}, que es la unidad sobre la que se apilan los
+  parámetros, se construye el optimizador y se compila el \emph{forward}.
+  Mantener la forma es un requisito de la rama compilada y no del mecanismo: sin
+  capturar el grafo, el grupo puede reducirse, y el único costo es reorganizar
+  los parámetros y el estado del optimizador de los sub-modelos restantes.
+  Retirar al sub-modelo terminado es, de hecho, lo que hace el \emph{Model
+  Separator} del diseño original, y es una de las dos diferencias marcadas con
+  $(\star)$ en la Tabla~\ref{tab:design-vs-paper}.
 
-  En los diecisiete experimentos de este banco nunca se activa, porque todos los
-  sub-modelos de un \emph{bucket} entrenan las mismas épocas: está por completitud
-  del mecanismo, y los dos escenarios que la activarían ---barrer las épocas como
-  hiperparámetro, o adoptar un planificador que pode--- quedan fuera de esta serie.
-  De ella dependen dos de las cuatro extensiones que se describen más abajo: la
-  pérdida fusionada, que la usa en su suma, y la rama \emph{compile}, que necesita
-  la forma estática que preserva.
+  La máscara se incluye para completar el mecanismo: sólo se activa si los
+  sub-modelos de un \emph{bucket} tienen distinto presupuesto de épocas, como
+  ocurre al explorar el número de épocas como hiperparámetro. De ella depende una
+  de las cuatro extensiones que se describen más abajo, la compilación, que necesita la forma estática que la máscara preserva.
 
-  \item \emph{\emph{DataLoader} compartido.} Dentro de un \emph{bucket}, todos los \emph{jobs}
-  comparten el mismo objeto \emph{DataLoader} cuando sus configuraciones de partición
-  coinciden. Esto elimina la duplicación de procesos de carga de datos: en lugar
-  de $K$ \emph{DataLoaders} corriendo en paralelo ---cada uno con sus propios
-  \emph{workers} de prefetch---, un único \emph{DataLoader} alimenta a todos los
-  sub-modelos del \emph{bucket}. La reducción en el uso de CPU y RAM del sistema es
-  proporcional a $K$, aliviando una de las principales fuentes de presión de
-  recursos en cargas con muchos \emph{jobs} pequeños.
+  \item \emph{\emph{DataLoader} compartido.} Dentro de un \emph{bucket}, todos los trabajos
+  comparten sus dos \emph{DataLoaders}, el de entrenamiento y el de validación,
+  cuando sus configuraciones de partición coinciden. Esto evita replicar la carga de datos: en lugar de $K$
+  \emph{DataLoaders}, cada uno con sus propios \emph{workers}, que leen y
+  transforman los mismos ejemplos, un único \emph{DataLoader} prepara cada lote
+  una sola vez, lo copia una sola vez a la GPU y \texttt{vmap} lo entrega a todos
+  los sub-modelos del \emph{bucket}, que también se evalúan en una sola pasada. Los \emph{workers} disponibles, además, no se
+  reparten entre $K$ \emph{loaders}. El ahorro de CPU es proporcional a $K$, y es
+  mayor cuanto más breve es el paso de cada modelo en la GPU, porque entonces la
+  carga de datos es la que limita. Bajo MPS y Ray esto no es posible sin
+  infraestructura adicional: cada trabajo es un proceso distinto, con su propia memoria, y un \emph{DataLoader} sólo existe dentro
+  del proceso que lo creó.
 
   La condición no se cumple en todas las cargas: en ensambles y en
   HPO los $K$ sub-modelos ven la misma partición y el \emph{loader} se comparte,
   pero en validación cruzada cada uno entrena sobre un \emph{fold} distinto y por lo
-  tanto mantiene el suyo. Ese es el motivo por el que el ahorro de carga aparece
-  en unas y no en otras. Extenderlo en sus dos direcciones ---compartirlo
-  entre \emph{folds}, y no compartirlo cuando el aumento debe diferir--- es la línea~\ref{fut:loader} del trabajo futuro.
+  tanto mantiene el suyo. Por eso, el ahorro en la carga de datos se obtiene en
+  los ensambles y en HPO, pero no en la validación cruzada.
 
   \item \emph{Scheduler round-robin a nivel de época.} El \emph{scheduler} reproduce la
   política \emph{round-robin} del \emph{paper} original: los \emph{buckets} rotan en turnos, y cada \emph{bucket}
@@ -622,60 +570,58 @@ cinco mecanismos, que son los que se describen a continuación.
   dejan de contribuir a la pérdida mediante la máscara $m_i = 0$, pero el
   \emph{bucket} sigue avanzando hasta que todos sus sub-modelos completan sus épocas.
   A diferencia del \emph{paper} original, que ofrece cuatro políticas de planificación
-  (FCFS, Prioridad, Shortest \emph{Job} First y Round Robin), esta implementación solo
-  contempla \emph{round-robin} ---completar las cuatro y coordinarlas con la
-  memoria es la línea~\ref{fut:planif} del trabajo futuro---.
+  (FCFS, Prioridad, Shortest \emph{Job} First y \emph{round-robin}), esta implementación
+  sólo contempla \emph{round-robin}.
   El propio \emph{paper} reconoce que este esquema perjudica a
   los sub-modelos pequeños cuando existe una gran disparidad en la duración de
   época entre sub-modelos~\cite{unifiednn}. Dentro de un \emph{bucket} eso no
   puede ocurrir: la clave de agrupamiento incluye la arquitectura y el tamaño de
   \emph{minibatch} (Figura~\ref{fig:diag-buckets}), de modo que todos sus
   sub-modelos tardan lo mismo por época; lo que sí varía es el presupuesto de
-  épocas, que queda fuera de la clave y resuelve la máscara. La limitación reaparece entre \emph{buckets}, y por lo
+  épocas, que queda fuera de la clave y que la máscara resuelve. La limitación reaparece entre \emph{buckets}, y por lo
   tanto en escenarios heterogéneos, donde cada par modelo-\emph{dataset} forma el
   suyo y los turnos se reparten entre duraciones dispares.
+\end{enumerate}
 
-  \item \emph{Gestión de optimizadores.} Cada sub-modelo conserva su tasa de
-  aprendizaje y su configuración; en el diseño base eso es un optimizador por
-  sub-modelo, y al terminar el \emph{backward} se llama al paso de cada uno de los
-  activos.
-\end{itemize}
+Sobre este diseño, esta implementación agrega cuatro extensiones. Dos de ellas,
+la vectorización por \texttt{vmap} y la pérdida fusionada, se aplican siempre.
+Las otras dos, los \emph{streams} por \emph{bucket} y la compilación, no pueden
+coexistir, porque la captura de CUDA~Graphs no admite la asignación dinámica de
+\emph{streams}. Por eso definen dos configuraciones alternativas, a las que este
+trabajo llama \emph{ramas}. La rama \emph{streams} suma los \emph{streams} a las
+dos extensiones fijas, y es la que la estrategia usa cuando no compila. La rama
+\emph{compile} suma la compilación, y es la que usa cuando compila. Estas dos
+ramas son las que la comparación de estrategias
+(Sección~\ref{sec:exp:resultados}) rotula como el Modelo Unificado sin y con
+compilación, y el estudio de ablación (Sección~\ref{sec:exp:ablation})
+descompone el aporte de cada extensión por separado.
 
-Sobre este diseño, esta
-implementación agrega cuatro extensiones. Dos de ellas
----la vectorización por \texttt{vmap} y la pérdida fusionada--- se aplican
-siempre; las otras dos no pueden coexistir, por lo que definen dos
-configuraciones alternativas a las que este trabajo llama \emph{rama streams}
-y \emph{rama compile} y que se contrastan en la ablación
-(\S\ref{sec:exp:ablation}). El motivo de la exclusión: la captura de CUDA~Graphs
-no tolera la asignación dinámica de \emph{streams}.
-
-\subsection*{Extensión 1 --- vmap (\emph{intra-bucket})}
+\subsection*{Extensión 1: vmap (\emph{intra-bucket})}
 
 Para $K > 1$ dentro de un \emph{bucket},
-los parámetros de los $K$ sub-modelos se apilan y el \emph{forward pass} pasa a
-despachar una invocación por operación en lugar de $K$
+los parámetros de los $K$ sub-modelos se apilan y el \emph{forward} despacha
+una invocación por operación en lugar de $K$
 (Figura~\ref{fig:diag-vmap}):
 \begin{equation}
   \hat{Y} = \operatorname{vmap}(f_\theta)(P,\, \Phi,\, X)
     \;\in\; \mathbb{R}^{K \times B \times \cdots}
 \end{equation}
-donde $P$ son los parámetros apilados, $\Phi$ los \emph{buffers} apilados, $X$
-las entradas y $B$ el tamaño del \emph{minibatch}.
+donde $f_\theta$ es la forma funcional del modelo, es decir, la función que
+calcula su salida a partir de los parámetros, los \emph{buffers} y las entradas
+(Sección~\ref{sec:prev:pytorch}); $P$ son los parámetros apilados, $\Phi$ los
+\emph{buffers} apilados, $X$ las entradas y $B$ el tamaño del \emph{minibatch}.
 
 La homogeneidad de arquitectura que \texttt{vmap} exige se satisface por
-construcción: los \emph{buckets} se forman agrupando los \emph{jobs} por clave
+construcción: los \emph{buckets} se forman agrupando los trabajos por clave
 de homogeneidad, de modo que un \emph{bucket} nunca mezcla arquitecturas. Lo que
 varía es su \emph{tamaño}: en cargas heterogéneas cada arquitectura forma su
 propio \emph{bucket} y $K{=}1$, y no hay nada que vectorizar. La ganancia de
 vmap depende, entonces, de cuántos sub-modelos comparten arquitectura dentro de
 un \emph{bucket}, y no de si la carga es homogénea en abstracto.
 La ventaja de vmap es proporcional al \emph{overhead} de \emph{dispatching} Python
-relativo al tiempo de cómputo del \emph{kernel}: modelos pequeños (MLP, SimpleCNN)
-con pasos cortos se benefician más que modelos grandes (ResNet-50) cuyos
-\emph{kernels} dominan el tiempo. Que cada fila del tensor apilado siga
-emparejada con las etiquetas que le corresponden es la
-Proposición~\ref{prop:apx:idx}.
+relativo al tiempo de cómputo del \emph{kernel}: los modelos pequeños como LeNet,
+con pasos cortos, se benefician más que los modelos grandes como ResNet-50, cuyos
+\emph{kernels} dominan el tiempo.
 
 \begin{figure}[!htbp]
   \centering
@@ -687,13 +633,13 @@ Proposición~\ref{prop:apx:idx}.
     >=Stealth,
     font=\normalsize,
     inp/.style={draw, rounded corners=2pt, minimum width=1.6cm, minimum height=0.6cm,
-                fill=blue!20, align=center},
+                fill=washblue, align=center},
     op/.style={draw, rounded corners=2pt, minimum width=2.8cm, minimum height=0.60cm,
-               fill=orange!25, align=center},
+               fill=washorange, align=center},
     outn/.style={draw, rounded corners=2pt, minimum width=1.6cm, minimum height=0.6cm,
-                 fill=green!22, align=center},
+                 fill=washgreen, align=center},
     vmapn/.style={draw, rounded corners=2pt, minimum width=2.4cm,
-                  fill=orange!25, align=center},
+                  fill=washorange, align=center},
     paneltitle/.style={font=\bfseries\normalsize, align=center}
   ]
   % ---- (a) Paper: K dispatches ----
@@ -724,14 +670,14 @@ Proposición~\ref{prop:apx:idx}.
   % separador entre los dos casos, del ancho del panel más ancho
   \draw[dashed, gray!55, line width=0.8pt] (-1.6, 3.40) -- (10.8, 3.40);
 
-  % ---- (b) Esta impl.: un dispatch por operación ----
+  % ---- (b) Esta implementación: un dispatch por operación ----
   % inp   x=0.0 (ancho 3.2 → este 1.6)
   % vmapn x=4.6 (ancho 2.4 → oeste 3.4)  hueco = 1.8
   % outn  x=9.2 (ancho 3.2 → oeste 7.6)  hueco = 1.8
   % el bloque de vmap mide 2.3, justo lo que abarcan las tres entradas
 
   \node[paneltitle, anchor=north] at (4.6, 3.05)
-    {Esta impl.: 1 llamada vectorizada\\(1 \emph{dispatch} por operación)};
+    {Esta implementación: 1 llamada vectorizada\\(1 \emph{dispatch} por operación)};
 
   \node[inp, minimum width=3.2cm] (P) at (0.0,  1.45)
     {$P\!\in\!\mathbb{R}^{K\times|\theta|}$};
@@ -754,115 +700,112 @@ Proposición~\ref{prop:apx:idx}.
 
   \end{tikzpicture}
   \caption{\emph{Forward} vectorizado \emph{intra-bucket}: el \emph{paper} original realiza $K$
-    \emph{dispatches} independientes por operación (a); esta implementación despacha uno
-    solo, sobre los $K$ a la vez, mediante \texttt{vmap} (b).}
+    \emph{dispatches} independientes por operación (arriba); esta implementación
+    despacha uno solo, sobre los $K$ a la vez, mediante \texttt{vmap} (abajo).}
   \label{fig:diag-vmap}
 \end{figure}
 
 Compartir un mismo despacho impone condiciones sobre las dos mitades del
-paso, el \emph{forward} y la actualización.
-
-\textbf{La condición que impone \texttt{vmap}.} \texttt{vmap} no itera:
-sustituye cada operación por su regla de \emph{batching}
-(\S\ref{sec:prev:pytorch}). La vectorización se configura además para que cada sub-modelo
+paso, el \emph{forward} y la actualización. La transformación \texttt{vmap} sustituye cada
+operación por su regla de \emph{batching} cuando existe
+(Sección~\ref{sec:prev:pytorch}). La vectorización se configura además para que cada sub-modelo
 consuma su propia secuencia de números aleatorios, de modo que sus máscaras de
 \emph{dropout} son independientes entre sí y no una misma máscara replicada $K$
-veces. Eso garantiza el \emph{valor devuelto}, no los \emph{efectos
+veces. La regla de \emph{batching} garantiza el \emph{valor devuelto}, no los \emph{efectos
 laterales}: una función que además escribe sobre memoria que no le pertenece
 tiene un segundo canal de salida, y la regla de \emph{batching} puede reemplazar
 el \emph{kernel}, plegar dimensiones o reconciliar tipos e interponer un tensor
 temporal entre esa escritura y su destino~\cite{functorch_ux}.
 
-En los modelos de este trabajo la única construcción que cae fuera de esa
-cobertura es la normalización por lotes, y quien la saca de cobertura es la
-precisión mixta (\S\ref{sec:prev:training}). BatchNorm mantiene dos estadísticos
-acumulados por canal que escribe en cada paso y lee únicamente en evaluación
----durante el entrenamiento normaliza con la media y la varianza del propio
-\emph{minibatch}---, y bajo precisión mixta esos \emph{buffers} se conservan en \texttt{fp32}
+En los modelos de este trabajo la única construcción que queda fuera de esa
+cobertura es la normalización por lotes, y la causa es la precisión mixta (Sección~\ref{sec:prev:training}). BatchNorm mantiene dos estadísticos
+acumulados por canal que escribe en cada paso y lee únicamente en evaluación (durante el
+entrenamiento normaliza con la media y la varianza del propio \emph{minibatch}),
+y bajo precisión mixta esos \emph{buffers} se conservan en \texttt{fp32}
 mientras las activaciones son \texttt{fp16}, una combinación que el \emph{kernel}
 nativo admite sin problema fuera de \texttt{vmap}. Con los \emph{buffers} apilados en
 $(K, C)$, en cambio, la regla de \emph{batching} pliega la dimensión de modelo dentro
 de la de canales y re-despacha a un camino que exige un \emph{dtype} único. La
 capacidad se pierde exactamente al atravesar la vectorización.
 
-Reconciliar los tipos casteando los \emph{buffers} resolvería el conflicto en
-apariencia, pero el casteo materializa un tensor nuevo: la actualización caería
-sobre esa copia y se perdería al descartarla, dejando los estadísticos
+Convertir los \emph{buffers} al tipo de las activaciones resolvería el conflicto
+en apariencia, pero la conversión crea un tensor nuevo: la actualización se aplicaría
+a esa copia y se perdería al descartarla, dejando los estadísticos
 acumulados en su inicialización. La consecuencia no sería visible durante el
-entrenamiento ---que no los lee--- sino en cualquier evaluación posterior.
+entrenamiento, que no los lee, sino en cualquier evaluación posterior.
 Esta implementación evita esa vía llamando al \emph{kernel} \emph{sin} los
-estadísticos acumulados ---con lo que no hay \emph{dtypes} que reconciliar y la
-operación corre entera en la precisión de la activación--- y aplicando después
-la actualización de momento de forma explícita sobre los \emph{buffers} reales.
+estadísticos acumulados y aplicando después la actualización de momento de forma
+explícita sobre los \emph{buffers} reales. Así no hay \emph{dtypes} que
+reconciliar, y la operación corre entera en la precisión de la activación.
 
-La función no se vuelve pura ---sigue escribiendo los \emph{buffers} in
-place---, pero la escritura deja de ocurrir dentro de un \emph{kernel} opaco y
-pasa a expresarse en operaciones elemento a elemento, cuya regla de
-\emph{batching} no puede interponer copias porque para ellas la dimensión $K$
-es simplemente más elementos.
+La función sigue modificando los \emph{buffers} en el lugar,
+pero esa escritura ya no ocurre dentro de un \emph{kernel} cuya implementación
+\texttt{vmap} no puede inspeccionar. Pasa a expresarse en operaciones elemento a
+elemento, cuya regla de \emph{batching} no puede interponer copias, porque para
+ellas la dimensión $K$ equivale simplemente a más elementos.
 
-El tratamiento se aplica por sustitución recursiva a las capas de BatchNorm y
-LayerNorm, y con eso queda cubierta la totalidad de lo evaluado: de los cinco
-modelos que alcanzan la ruta vectorizada, dos ---el MLP y SimpleCNN--- no
-declaran \emph{buffer} alguno y son puros por construcción, y los tres restantes
-concentran todos sus \emph{buffers} en capas de normalización. GroupNorm se deja
-deliberadamente sin tocar, ya que no mantiene estadísticos acumulados. La
-contrapartida honesta es que el alcance no es transportable: incorporar al
-registro un modelo con otras capas con estado exigiría repetir este análisis, y
-nada en el código lo advertiría de forma automática: verificar la condición capa
-por capa, y no a mano, está anotado en la línea~\ref{fut:verif} del trabajo
-futuro.
+El tratamiento se aplica sólo a BatchNorm, la única capa con estado de los
+modelos evaluados. Cualquier otra capa que escriba sobre sus propios
+\emph{buffers}, o cuyo \emph{kernel} mezcle tipos bajo precisión mixta, puede
+caer en el mismo caso, y el código actual no lo detecta de forma automática.
 
 Las primitivas no son originales de este trabajo: \texttt{vmap} y
 \texttt{functional\_call} son las que la documentación de PyTorch recomienda para
-evaluar un ensamble~\cite{pytorch_ensembling}. Lo que
-ese tutorial no cubre es el paso completo: se detiene en las predicciones.
+evaluar un ensamble~\cite{pytorch_ensembling}. Ese tutorial cubre sólo la
+inferencia: aplica el \emph{forward} vectorizado para obtener las predicciones de
+los $K$ modelos. Entrenar con esas primitivas requiere además resolver el paso
+completo: el \emph{backward} sobre los parámetros apilados, la actualización de
+cada sub-modelo con su propia configuración y la actualización de los
+\emph{buffers} con estado, que es el problema que resuelven los párrafos
+anteriores.
 
-\textbf{El optimizador bajo la ruta vectorizada.} En la ruta vectorizada hay un único optimizador sobre el tensor apilado, con un grupo
-de parámetros por configuración distinta ---uno solo cuando los hiperparámetros
-coinciden---, y lo que garantiza que cada fila avance como avanzaría aislada no
-es la existencia de $K$ optimizadores sino que la regla de actualización sea
-puntual en cada coordenada, condición que cumplen SGD, Adam y AdamW y que
-rompen las de normalización por capa como LARS o LAMB. La
-demostración está en el Apéndice~\ref{sec:apx:algebra}
-(Lema~\ref{lem:apx:pointwise}), junto con las reglas que no la cumplen y que
-por lo tanto exigirían volver a la primera ruta.
+El diseño original mantiene un optimizador por sub-modelo. Con los parámetros
+apilados en un solo tensor, la ruta vectorizada usa en cambio un único
+optimizador, con un grupo de parámetros por sub-modelo cuando sus configuraciones difieren, o uno solo cuando coinciden. Cada
+fila avanza como avanzaría aislada porque la regla de actualización opera
+coordenada por coordenada, sin necesidad de $K$ optimizadores separados. SGD,
+Adam y AdamW cumplen esa condición; las reglas con normalización por capa, como
+LARS o LAMB, no la cumplen. El Apéndice~\ref{sec:apx:algebra} presenta la
+demostración, junto con las reglas que no cumplen la condición y que, por lo
+tanto, exigirían un optimizador por sub-modelo.
 
-\textbf{Por qué fusionar no acopla a los sub-modelos.} Si los $K$ modelos comparten
-un tensor de parámetros, una única pérdida y un único paso de optimización,
-¿no se influyen entre sí? No: la pérdida del \emph{bucket} es la suma
-$\mathcal{L} = \sum_i m_i \mathcal{L}_i$ y cada $\mathcal{L}_i$ depende
-únicamente de $\theta_i$ ---los parámetros del sub-modelo $i$---, de modo que el
-gradiente que recibe cada sub-modelo
-es exactamente el que tendría entrenando aislado sobre el mismo lote y un
-\emph{backward} fusionado equivale a $K$ backwards independientes
-(Lema~\ref{lem:apx:sep}).
+Que los $K$ sub-modelos
+compartan un tensor de parámetros, una única pérdida y un único paso de
+optimización no hace que se influyan entre sí. La pérdida del \emph{bucket} es la suma de la Ecuación~\ref{eq:method:bucket-loss}, y cada $\mathcal{L}_i$ depende
+únicamente de $\theta_i$, los parámetros del sub-modelo $i$. Por eso, el
+gradiente que recibe cada sub-modelo es exactamente el que tendría entrenando
+aislado sobre el mismo lote, y un \emph{backward} fusionado equivale a $K$
+\emph{backwards} independientes, como demuestra el
+Apéndice~\ref{sec:apx:algebra}.
 
-Esto importa más allá del diseño: toda la comparación de tiempos del
-Capítulo~\ref{sec:experiments} presupone que las estrategias computan la misma
-función. El Apéndice~\ref{sec:apx:algebra} precisa su
-alcance ---qué se preserva de forma exacta, qué solo en distribución y qué
-no---, e incluye la justificación de dos decisiones que de él se desprenden:
-sumar las pérdidas en lugar de promediarlas, y el orden en que se aparean
-predicciones y etiquetas al aplanar el tensor apilado.
+Esta propiedad es necesaria para la comparación de tiempos del
+Capítulo~\ref{sec:experiments}, que presupone que todas las estrategias
+computan la misma función. El Apéndice~\ref{sec:apx:algebra} precisa su
+alcance: qué se preserva de forma exacta, qué sólo en distribución y qué no se
+preserva. También justifica dos decisiones que se desprenden de ella: sumar las
+pérdidas en lugar de promediarlas, y el orden en que se emparejan predicciones y
+etiquetas al aplanar el tensor apilado.
 
-\subsection*{Extensión 2 --- \emph{Streams} (\emph{inter-bucket}, rama \emph{streams})}
+\subsection*{Extensión 2: \emph{Streams} (\emph{inter-bucket}, rama \emph{streams})}
 
 Como el trabajo original no
 contempla el uso de \emph{streams}, los \emph{kernels} de todos sus sub-modelos se emiten
-al \emph{default CUDA stream} y quedan serializados: aunque los
+al \emph{default stream} y quedan serializados: aunque los
 \emph{buckets} son matemáticamente independientes, la GPU los procesa uno a la
-vez. Esta extensión asigna un \emph{ambient stream} propio~\cite{pytorch_cuda_semantics}
-a cada \emph{bucket}, de modo que sus \emph{kernels} puedan ejecutarse de
-forma concurrente en los SMs de la GPU cuando los recursos lo permiten.
-Esto permite solapamiento real entre \emph{buckets} independientes, a diferencia
-de las cuatro políticas de época de UnifiedNN~\cite{unifiednn}, que al emitir
-todo al \emph{default stream} logran sólo separación temporal y no espacial
-(Figura~\ref{fig:diag-streams}). Con la pérdida fusionada, en cambio, se
-complementa: al reducir a una única llamada el paso de pérdida de cada
-\emph{bucket} baja la cantidad de lanzamientos que cada \emph{stream} debe
-encolar, y el solapamiento tiene un techo del lado del anfitrión justamente ahí
----el hilo que lanza es uno solo (\S\ref{sec:prev:gpu})---.
+vez. Esta extensión asigna un \emph{stream} propio~\cite{pytorch_cuda_semantics}
+a cada \emph{bucket} (Figura~\ref{fig:diag-streams}), de modo que sus
+\emph{kernels} puedan ejecutarse de forma concurrente en los SMs de la GPU cuando los recursos lo permiten.
+Con el \emph{scheduler} \emph{round-robin} por época, sin embargo, los
+\emph{buckets} se turnan: cada uno completa una época antes de ceder el turno, de
+modo que dos \emph{buckets} sólo coinciden en la GPU en el cambio de turno,
+mientras la cola del saliente se vacía y se encolan los primeros \emph{kernels}
+del entrante. Las cuatro políticas de época de UnifiedNN~\cite{unifiednn}, que
+emiten todo al \emph{default stream}, no admiten ni siquiera ese solapamiento. Esta extensión se complementa con la pérdida
+fusionada: al reducir a una única llamada el paso de pérdida de cada
+\emph{bucket}, la pérdida fusionada disminuye la cantidad de lanzamientos que
+cada \emph{stream} debe encolar. Esto es relevante porque un único hilo del
+anfitrión realiza todos los lanzamientos, y ese hilo limita el solapamiento
+(Sección~\ref{sec:prev:gpu}).
 
 \begin{figure}[!htbp]
   \centering
@@ -889,15 +832,15 @@ encolar, y el solapamiento tiene un techo del lado del anfitrión justamente ah�
 
     \begin{scope}
       \clip[rounded corners=2pt] (0.1, 1.40) rectangle (9.0, 2.00);
-      \fill[blue!20]   (0.1, 1.40) rectangle (0.9, 2.00);
-      \fill[orange!25] (0.9, 1.40) rectangle (1.9, 2.00);
-      \fill[green!22]  (1.9, 1.40) rectangle (2.7, 2.00);
-      \fill[blue!20]   (2.7, 1.40) rectangle (3.8, 2.00);
-      \fill[orange!25] (3.8, 1.40) rectangle (5.2, 2.00);
-      \fill[green!22]  (5.2, 1.40) rectangle (6.0, 2.00);
-      \fill[blue!20]   (6.0, 1.40) rectangle (7.0, 2.00);
-      \fill[orange!25] (7.0, 1.40) rectangle (8.2, 2.00);
-      \fill[green!22]  (8.2, 1.40) rectangle (9.0, 2.00);
+      \fill[washblue]   (0.1, 1.40) rectangle (0.9, 2.00);
+      \fill[washorange] (0.9, 1.40) rectangle (1.9, 2.00);
+      \fill[washgreen]  (1.9, 1.40) rectangle (2.7, 2.00);
+      \fill[washblue]   (2.7, 1.40) rectangle (3.8, 2.00);
+      \fill[washorange] (3.8, 1.40) rectangle (5.2, 2.00);
+      \fill[washgreen]  (5.2, 1.40) rectangle (6.0, 2.00);
+      \fill[washblue]   (6.0, 1.40) rectangle (7.0, 2.00);
+      \fill[washorange] (7.0, 1.40) rectangle (8.2, 2.00);
+      \fill[washgreen]  (8.2, 1.40) rectangle (9.0, 2.00);
     \end{scope}
     \foreach \x in {0.9,1.9,2.7,3.8,5.2,6.0,7.0,8.2}{ \draw (\x, 1.40) -- (\x, 2.00); }
     \draw[rounded corners=2pt] (0.1, 1.40) rectangle (9.0, 2.00);
@@ -911,7 +854,7 @@ encolar, y el solapamiento tiene un techo del lado del anfitrión justamente ah�
     \draw[->] (0, 1.10) -- (10.3, 1.10) node[right, font=\small]{tiempo};
 
     % ===================== (b) esta impl.: un stream por bucket ===============
-    \node[sectitle] at (-2.30, 0.35) {Esta impl.: un \emph{ambient stream} por \emph{bucket} (solapados)};
+    \node[sectitle] at (-2.30, 0.35) {Esta implementación: un \emph{stream} por \emph{bucket} (solapados)};
     \node[rowlbl]   at (-0.10, -0.55) {stream $A$:};
     \node[rowlbl]   at (-0.10, -1.25) {stream $B$:};
     \node[rowlbl]   at (-0.10, -1.95) {stream $C$:};
@@ -919,9 +862,9 @@ encolar, y el solapamiento tiene un techo del lado del anfitrión justamente ah�
     % stream A: 0.1 -> 2.7
     \begin{scope}
       \clip[rounded corners=2pt] (0.1, -0.85) rectangle (2.7, -0.25);
-      \fill[blue!20]   (0.1, -0.85) rectangle (0.9, -0.25);
-      \fill[orange!25] (0.9, -0.85) rectangle (1.9, -0.25);
-      \fill[green!22]  (1.9, -0.85) rectangle (2.7, -0.25);
+      \fill[washblue]   (0.1, -0.85) rectangle (0.9, -0.25);
+      \fill[washorange] (0.9, -0.85) rectangle (1.9, -0.25);
+      \fill[washgreen]  (1.9, -0.85) rectangle (2.7, -0.25);
     \end{scope}
     \foreach \x in {0.9,1.9}{ \draw (\x, -0.85) -- (\x, -0.25); }
     \draw[rounded corners=2pt] (0.1, -0.85) rectangle (2.7, -0.25);
@@ -931,9 +874,9 @@ encolar, y el solapamiento tiene un techo del lado del anfitrión justamente ah�
     % stream B: 0.3 -> 3.6
     \begin{scope}
       \clip[rounded corners=2pt] (0.3, -1.55) rectangle (3.6, -0.95);
-      \fill[blue!20]   (0.3, -1.55) rectangle (1.4, -0.95);
-      \fill[orange!25] (1.4, -1.55) rectangle (2.8, -0.95);
-      \fill[green!22]  (2.8, -1.55) rectangle (3.6, -0.95);
+      \fill[washblue]   (0.3, -1.55) rectangle (1.4, -0.95);
+      \fill[washorange] (1.4, -1.55) rectangle (2.8, -0.95);
+      \fill[washgreen]  (2.8, -1.55) rectangle (3.6, -0.95);
     \end{scope}
     \foreach \x in {1.4,2.8}{ \draw (\x, -1.55) -- (\x, -0.95); }
     \draw[rounded corners=2pt] (0.3, -1.55) rectangle (3.6, -0.95);
@@ -943,9 +886,9 @@ encolar, y el solapamiento tiene un techo del lado del anfitrión justamente ah�
     % stream C: 0.6 -> 3.6
     \begin{scope}
       \clip[rounded corners=2pt] (0.6, -2.25) rectangle (3.6, -1.65);
-      \fill[blue!20]   (0.6, -2.25) rectangle (1.6, -1.65);
-      \fill[orange!25] (1.6, -2.25) rectangle (2.8, -1.65);
-      \fill[green!22]  (2.8, -2.25) rectangle (3.6, -1.65);
+      \fill[washblue]   (0.6, -2.25) rectangle (1.6, -1.65);
+      \fill[washorange] (1.6, -2.25) rectangle (2.8, -1.65);
+      \fill[washgreen]  (2.8, -2.25) rectangle (3.6, -1.65);
     \end{scope}
     \foreach \x in {1.6,2.8}{ \draw (\x, -2.25) -- (\x, -1.65); }
     \draw[rounded corners=2pt] (0.6, -2.25) rectangle (3.6, -1.65);
@@ -958,81 +901,74 @@ encolar, y el solapamiento tiene un techo del lado del anfitrión justamente ah�
     \node[font=\small, below] at (1.85, -3.05) {$T_{\text{ovlp}} < T_{\text{seq}}$};
 
     % ===================== leyenda, al pie y en una fila =====================
-    \node[leg, fill=blue!20]   at (0.10, -4.20) {};
-    \node[font=\small, anchor=west] at (0.70, -4.20) {\emph{Forward}};
-    \node[leg, fill=orange!25] at (3.10, -4.20) {};
-    \node[font=\small, anchor=west] at (3.70, -4.20) {\emph{Backward}};
-    \node[leg, fill=green!22]  at (6.50, -4.20) {};
-    \node[font=\small, anchor=west] at (7.10, -4.20) {\emph{Optimization}};
+    % Misma altura y profundidad en los tres rótulos: centrados cada uno en la
+    % suya, la «p» de Optimization bajaba su línea base respecto de las otras.
+    \node[leg, fill=washblue]   at (0.10, -4.20) {};
+    \node[font=\small, anchor=west, text height=1.6ex, text depth=0.4ex] at (0.70, -4.20) {\emph{Forward}};
+    \node[leg, fill=washorange] at (3.10, -4.20) {};
+    \node[font=\small, anchor=west, text height=1.6ex, text depth=0.4ex] at (3.70, -4.20) {\emph{Backward}};
+    \node[leg, fill=washgreen]  at (6.50, -4.20) {};
+    \node[font=\small, anchor=west, text height=1.6ex, text depth=0.4ex] at (7.10, -4.20) {\emph{Optimization}};
   \end{tikzpicture}
-  \caption{Solapamiento \emph{inter-bucket} mediante \emph{ambient streams}, esquemático: el
-    \emph{paper} serializa todos los \emph{kernels} en el default \emph{stream}; esta
+  \caption{Solapamiento \emph{inter-bucket} mediante un \emph{stream} por \emph{bucket}, esquemático: el
+    \emph{paper} serializa todos los \emph{kernels} en el \emph{default stream}; esta
     implementación asigna un \emph{stream} propio a cada \emph{bucket}, que el planificador
-    de la GPU \emph{puede} solapar. El dibujo muestra la condición favorable; cuánto
-    solapamiento se obtiene en la práctica, y sobre qué cargas, se mide en
-    \S\ref{sec:exp:ablation}.}
+    de la GPU \emph{puede} solapar. El dibujo muestra la condición favorable, que el
+    \emph{scheduler} por época limita a los cambios de turno entre \emph{buckets}; cuánto
+    solapamiento se obtiene en la práctica, y sobre qué cargas, se mide en la
+    Sección~\ref{sec:exp:ablation}.}
   \label{fig:diag-streams}
 \end{figure}
 
-\subsection*{Extensión 3 --- \emph{Compile} (\emph{intra-bucket}, rama \emph{compile})}
+\subsection*{Extensión 3: \emph{Compile} (\emph{intra-bucket}, rama \emph{compile})}
 
 Se aplica
 \texttt{torch.compile}~\cite{ansel2024pytorch2} sobre el \emph{forward} de cada
-\emph{bucket}, lo que permite a TorchInductor emitir el grafo como un
-CUDA~Graph~\cite{nvidia_cuda_graphs} y pasar a modo \emph{graph replay} a
-partir del segundo paso; el mecanismo y su requisito de formas estáticas se
-describieron en \S\ref{sec:prev:pytorch}.
+\emph{bucket}. El compilador genera con él también su \emph{backward}, y el modo
+\texttt{reduce-overhead} captura ambos como CUDA~Graphs~\cite{nvidia_cuda_graphs}
+que se reproducen a partir del segundo paso; la pérdida y el paso del optimizador
+quedan fuera de la captura. El mecanismo y su requisito de formas estáticas se describieron en la Sección~\ref{sec:prev:pytorch}.
 
 La compilación se aplica por \emph{bucket} y no al grupo completo porque el \emph{bucket} es
 el mayor conjunto que comparte flujo de datos: entre \emph{buckets} no hay tensores
 en común que el compilador pueda fusionar, de modo que un grafo por grupo
-contendría exactamente los mismos \emph{kernels} con más formas que trazar. Hacia
-abajo, en cambio, el contraste sí importa: bajo MPS y Ray los procesos arrancan
-a la vez y compilan en paralelo, de modo que ninguno alcanza a aprovechar lo
-que compilaron los demás; acá se compila una
-sola vez y el grafo cubre los $K$ sub-modelos del \emph{bucket}. Esa diferencia
-es la que explica el comportamiento de la compilación en los resultados
-(\S\ref{sec:exp:compile}).
+contendría exactamente los mismos \emph{kernels} con más formas que trazar. Frente a las demás estrategias, en cambio, compilar por \emph{bucket} sí marca
+una diferencia: bajo MPS y
+Ray los procesos comienzan a la vez y compilan en paralelo, de modo que ninguno
+aprovecha lo que compilaron los demás; en el Modelo Unificado se compila una
+sola vez y el grafo cubre los $K$ sub-modelos del \emph{bucket}.
 
 La captura del CUDA Graph opera sobre un \emph{stream} fijo con dependencias
-estáticas. La asignación dinámica de ambient \emph{streams} por \emph{bucket}
+estáticas. La asignación de un \emph{stream} por \emph{bucket}
 (extensión \emph{streams}) es incompatible con estas garantías de ordenamiento,
 razón por la que esta implementación trata \textbf{\emph{streams} y \emph{compile} como
-mutuamente excluyentes}: con \texttt{compile=True}, la estrategia omite la
-creación de ambient \emph{streams} y opera sobre el \emph{stream} ambiente
-global. La exclusión no es una preferencia sino una restricción del
-\emph{stack}: la captura exige que todo el trabajo del paso quede en el grafo
+mutuamente excluyentes}: cuando compila, la estrategia no crea un \emph{stream}
+por \emph{bucket} y emite todo al \emph{default stream}. La exclusión es una restricción de PyTorch: la
+captura exige que todo el trabajo del paso quede en el grafo
 de dependencias del \emph{stream} que captura, y los \emph{kernels} emitidos en
-un \emph{stream} por \emph{bucket} quedan fuera. PyTorch no los desactiva por su
-cuenta ---la captura simplemente falla---, de modo que omitirlos es lo que
-permite compilar. La consecuencia hay que declararla: toda corrida compilada del
-Modelo Unificado corrió sin \emph{streams}, así que lo que \S\ref{sec:exp:compile}
-mide como efecto de compilar incluye la pérdida del solapamiento entre
-\emph{buckets}, y las dos cosas no pueden separarse con estas corridas.
+un \emph{stream} por \emph{bucket} quedan fuera. PyTorch no desactiva esos \emph{streams} por su cuenta: si existen, la captura
+falla, de modo que omitirlos es lo que permite compilar. Por lo tanto, toda corrida compilada del Modelo Unificado se
+ejecutó sin \emph{streams}.
 
-Compilar no significa lo mismo en las cuatro estrategias, y la diferencia
-sigue a la del despliegue. El Modelo Unificado reescribe el paso de
-entrenamiento ---parámetros apilados, pérdida vectorizada---, de modo que
-capturarlo en un grafo es continuo con lo que ya hace: es la única que compila en
-modo \texttt{reduce-overhead} (\S\ref{sec:prev:pytorch}), el que agrega la captura
-en un CUDA~Graph. Las otras tres toman los modelos como están y compilan en el
-modo por defecto: capturar habría exigido modificarlos para habilitar una
-optimización. Al comparar configuraciones compiladas se contrastan entonces
-despliegues completos, y no un mismo tratamiento aplicado a cuatro
-estrategias.
+Cuando un grupo tiene varios \emph{buckets}, cada uno compila su propio grafo.
+Para no compilarlos uno detrás de otro, el proceso principal compila el primero
+y, en paralelo, cada uno de los demás se compila en su propio proceso auxiliar,
+que deja el resultado en la caché del compilador. El principal lo carga cuando
+a ese \emph{bucket} le toca su primer paso, y sólo espera si el auxiliar
+todavía no terminó.
 
-\subsection*{Extensión 4 --- Pérdida fusionada (\emph{intra-bucket}, ambas ramas)}
+\subsection*{Extensión 4: pérdida fusionada (\texttt{fl}, \emph{intra-bucket}, ambas ramas)}
 
 Sin esta
-extensión, la pérdida del \emph{bucket} ---la suma de las $K$ individuales, cada
-una pesada por su máscara de época $m_i$--- se obtiene con $K$ llamadas
+extensión, la pérdida del \emph{bucket}, que es la suma de las $K$ individuales, cada
+una ponderada por su máscara de época $m_i$, se obtiene con $K$ llamadas
 independientes que se suman; con ella, en un único \emph{kernel} sobre el tensor
 apilado. La diferencia es únicamente cómo se computa esa suma: la extensión no
 cambia el resultado ni interviene en la forma de los tensores, y la máscara se
-aplica igual en los dos casos. Que sumar las $K$ pérdidas en lugar de promediarlas
-preserve la equivalencia con los $K$ entrenamientos por separado es la
-Proposición~\ref{prop:apx:sumavg}. Su efecto esperado era reducir de $K$ a $1$ los
-despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$
+aplica igual en los dos casos. Sumar las $K$ pérdidas, en lugar de promediarlas,
+preserva la equivalencia con los $K$ entrenamientos por separado, como demuestra
+el Apéndice~\ref{sec:apx:algebra}. Su efecto esperado es reducir de $K$ a $1$ los
+despachos del paso de pérdida, con un ahorro de \emph{overhead} proporcional a $K$
 (Figura~\ref{fig:diag-loss}).
 
 \begin{figure}[!htbp]
@@ -1041,11 +977,11 @@ despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$
     >=Stealth,
     font=\normalsize,
     inp/.style={draw, rounded corners=2pt, minimum width=3.4cm, minimum height=0.60cm,
-                fill=blue!20},
+                fill=washblue},
     op/.style={draw, rounded corners=2pt, minimum width=1.8cm, minimum height=2.20cm,
-               fill=orange!25, font=\normalsize\ttfamily, align=center},
+               fill=washorange, font=\normalsize\ttfamily, align=center},
     outn/.style={draw, rounded corners=2pt, minimum width=3.6cm, minimum height=0.60cm,
-                 fill=green!22},
+                 fill=washgreen},
   ]
     % inp  x=0.0 (ancho 3.0 → este 1.5)
     % op   x=4.2 (ancho 1.8 → oeste 3.3)  hueco = 1.8
@@ -1054,7 +990,7 @@ despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$
     \node[inp] (yall)  at (0,  0.05) {$y \in \mathbb{R}^{K\times B}$};
     \node[inp] (mall)  at (0, -0.75) {$m \in \{0,1\}^K$};
 
-    \node[op] (lk) at (4.8, 0.05) {fused\\loss};
+    \node[op] (lk) at (4.8, 0.05) {pérdida\\fusionada};
 
     \node[outn] (Lours) at (9.6, 0.05) {$\mathcal{L} = \sum_i m_i \mathcal{L}_i$};
 
@@ -1064,53 +1000,43 @@ despachos del paso de pérdida, ahorrando un \emph{overhead} proporcional a $K$
     \draw[->] (lk.east) -- (Lours.west);
 
     \node[font=\normalsize\itshape] at (4.8, -1.90)
-      {forma estática $K{\times}B$ aunque $m_i{=}0$ — compatible con CUDA~Graphs};
+      {forma estática $K{\times}B$ aunque $m_i{=}0$, compatible con CUDA~Graphs};
   \end{tikzpicture}
   \caption{Pérdida fusionada: las $K$ pérdidas se calculan en un único \emph{kernel}.
-    La máscara $m_i$ ---que es independiente de esta extensión--- anula la
+    La máscara $m_i$, que es independiente de esta extensión, anula la
     contribución de los sub-modelos ya terminados sin alterar la forma del
     tensor.}
   \label{fig:diag-loss}
 \end{figure}
 
-Según la configuración de compilación, la estrategia activa automáticamente una de
-las dos ramas, evaluada siempre en su configuración \emph{terminal} ---con todas
-las extensiones aplicables activas---: sin \texttt{torch.compile}, la rama
-\emph{streams} (\texttt{vmap\,+\,streams\,+\,fl}); con él, la rama \emph{compile}
-(\texttt{vmap\,+\,compile\,+\,fl}). Estas dos configuraciones son las que la
-comparación de estrategias (\S\ref{sec:exp:results}) rotula como el Modelo
-Unificado sin y con compilación; el estudio de ablación
-(\S\ref{sec:exp:ablation}) descompone el aporte de cada extensión por separado.
-En cargas heterogéneas la ganancia proviene exclusivamente de los \emph{streams}.
-
-\textbf{Ventajas potenciales de las extensiones sobre el trabajo original.}
-Dos de las cuatro ---vectorización por \texttt{vmap} y pérdida fusionada---
-solo compensan su costo fijo cuando un \emph{bucket} agrupa varios sub-modelos de la misma
+De las cuatro extensiones, dos, la vectorización por \texttt{vmap} y la pérdida
+fusionada, sólo compensan su costo fijo cuando un \emph{bucket} agrupa varios sub-modelos de la misma
 arquitectura, y esa condición es propia del régimen homogéneo que estudia esta
 tesina: en el escenario de nube para el que UnifiedNN fue concebido, las
 solicitudes llegan con arquitecturas distintas, de modo que los \emph{buckets}
-serían chicos y, en el caso frecuente de que ninguna arquitectura se repita
-entre las solicitudes activas, unitarios. Nada lo impone ---si dos usuarios
-piden la misma red, comparten \emph{bucket}---, pero el régimen esperable deja a
-estas dos extensiones sin margen donde rendir en su contexto. No constituyen,
+serían pequeños y, en el caso frecuente de que ninguna arquitectura se repita
+entre las solicitudes activas, unitarios. Nada impide que dos usuarios soliciten
+la misma red y compartan \emph{bucket}, pero en el régimen esperable
+estas dos extensiones no tendrían margen de mejora. No constituyen,
 por lo tanto, una carencia del trabajo original.
 
-Las otras dos sí. La asignación de un \emph{stream} CUDA propio a cada
-\emph{bucket} ---a cada modelo, en su formulación--- es aplicable tal cual al
-diseño de Taki \emph{et al.}, cuyos sub-modelos son independientes entre sí; el
-trabajo original no la contempla, y la ablación lo confirma sobre E17, la carga
-más parecida al escenario para el que UnifiedNN fue diseñado
-(\S\ref{sec:exp:ablation}). Y la compilación no depende del tamaño del
-\emph{bucket} sino de la duración de la corrida (\S\ref{sec:exp:compile}), de
-modo que habría rendido donde el entrenamiento fuera lo bastante largo,
-\emph{buckets} unitarios incluidos ---extrapolando esa ley, que no se midió
-sobre su carga---.
+Los \emph{streams} y la compilación, en cambio, sí son aplicables al trabajo
+original, porque no dependen de agrupar sub-modelos de la misma arquitectura y
+sus sub-modelos son independientes entre sí. El trabajo original no contempla
+ninguna de las dos, y la ablación mide su aporte sobre las cargas heterogéneas
+descritas por sus autores (Sección~\ref{sec:exp:ablation}). La compilación,
+además, tiene un costo inicial que sólo se recupera si reduce el costo de cada paso y el
+entrenamiento dura lo suficiente (Sección~\ref{sec:prev:pytorch}), de modo que aplicarla en ese
+escenario exigiría estimar la duración de cada solicitud, como hace
+Hydro~\cite{hydro}, que compila sólo los entrenamientos cuya duración se conoce
+de antemano, o dejar la decisión al usuario que la envía.
 
-\begin{table}[!htbp]
+\begin{table}[!t]
 \renewcommand{\arraystretch}{1.2}
 \centering
 \small
-\caption{UnifiedNN original~\cite{unifiednn} frente a esta implementación.}
+\caption{UnifiedNN original~\cite{unifiednn} frente al Modelo Unificado. Con
+$(\star)$, las dos limitaciones de esta implementación respecto del original.}
 \label{tab:design-vs-paper}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} p{2.7cm} p{6.0cm} p{6.0cm} @{}}
 \toprule
@@ -1119,39 +1045,48 @@ sobre su carga---.
   & \textbf{Esta implementación} \\
 \midrule
 Escenario objetivo
-  & Entrenamiento heterogéneo multi-modelo en la nube: múltiples
+  & Entrenamiento heterogéneo en la nube: múltiples
     arquitecturas y \emph{datasets} enviados por distintos usuarios
   & Cargas homogéneas naturalmente paralelizables (ensambles, validación
-    cruzada, HPO); heterogéneo solo en ablación (E16--E17) \\
+    cruzada, HPO); heterogéneo sólo en el estudio de ablación \\
 \addlinespace
-\emph{Forward} multi-modelo
-  & $K$ forwards independientes en serie (sin vectorización)
-  & \emph{Forward} batched via \texttt{vmap} + \texttt{functional\_call}
-    para $K{>}1$; \emph{eager} para $K{=}1$ \\
+\emph{Forward} de varios modelos
+  & $K$ \emph{forwards} independientes en serie (sin vectorización)
+  & \emph{Forward} vectorizado vía \texttt{vmap} + \texttt{functional\_call}
+    para $K{>}1$; sin \texttt{vmap} para $K{=}1$ \\
 \addlinespace
 Función de pérdida
   & $K$ llamadas de pérdida independientes
   & \emph{Kernel} fusionado con máscara de época $m_i$: 1 \emph{dispatch},
     forma de tensor estática a lo largo de todo el entrenamiento \\
 \addlinespace
+Optimizador
+  & Uno por sub-modelo
+  & Uno fusionado por \emph{bucket}, sobre los parámetros apilados \\
+\addlinespace
+Carga de datos
+  & \emph{Dataset} compartido en memoria
+  & Un único \emph{DataLoader} de entrenamiento y uno de validación por
+    \emph{bucket}, cuando las particiones coinciden \\
+\addlinespace
 Concurrencia en el dispositivo
-  & \emph{Kernels} serializados en el default \emph{stream}
-  & Rama \emph{streams}: ambient \emph{stream} por \emph{bucket} (solapamiento \emph{inter-bucket}).
+  & \emph{Kernels} serializados en el \emph{default stream}
+  & Rama \emph{streams}: un \emph{stream} por \emph{bucket} (solapamiento \emph{inter-bucket}).
     Rama \emph{compile}: CUDA~Graph por \emph{bucket} (\emph{graph replay}). Mutuamente
     excluyentes \\
 \addlinespace
 Opciones de \emph{scheduler} $(\star)$
-  & FCFS, Prioridad, Shortest \emph{Job} First y Round Robin.
-    El \emph{paper} reconoce que Round Robin perjudica a los modelos pequeños ante
+  & FCFS, Prioridad, Shortest \emph{Job} First y \emph{round-robin}.
+    El \emph{paper} reconoce que \emph{round-robin} perjudica a los modelos pequeños ante
     duraciones dispares~\cite{unifiednn}
-  & Solo Round Robin. FCFS, Prioridad y SJF no están implementados \\
+  & Sólo \emph{round-robin} \\
 \addlinespace
 Sub-modelos terminados $(\star)$
   & Al terminar un sub-modelo, se copia el \emph{modelo híbrido completo}
-    a CPU; el Model Separator extrae los pesos de ese sub-modelo y libera
+    a CPU; el \emph{Model Separator} extrae los pesos de ese sub-modelo y libera
     su porción de VRAM
-  & La máscara $m_i{=}0$ anula la contribución al \emph{loss} y congela los
-    pesos (lr\,=\,0), pero los parámetros \textbf{permanecen en VRAM}
+  & La máscara $m_i{=}0$ anula la contribución a la pérdida y congela los
+    pesos (lr\,=\,0), pero los parámetros permanecen en VRAM
     hasta que el grupo completo finaliza \\
 \bottomrule
 \end{tabular*}
@@ -1159,156 +1094,163 @@ Sub-modelos terminados $(\star)$
 
 La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el \emph{paper}
 original y esta implementación, e identifica con~$(\star)$ las dos
-limitaciones de esta implementación respecto del \emph{paper} original.
-
-La primera de las dos limitaciones marcadas con $(\star)$ es una decisión y no
-un olvido: el \emph{offload} a CPU cobra sentido en el contexto \emph{cloud} del
+limitaciones de esta implementación respecto del \emph{paper} original. La limitación de los sub-modelos terminados es una decisión
+deliberada: el \emph{offload} a CPU cobra sentido en el contexto \emph{cloud} del
 diseño original, donde sub-modelos de distintos usuarios terminan en momentos
 muy dispares, y en las cargas homogéneas que abarca esta tesina todos terminan
-casi a la vez. Lo que eso sesga, y en qué dirección, se discute en
-\S\ref{sec:exp:design}.
+casi a la vez.
+
+La omisión del \emph{Model Separator} sesga las mediciones en dos direcciones
+opuestas. En el diseño original, cada vez que un sub-modelo termina, el
+separador transfiere el modelo híbrido completo a la CPU, extrae sus pesos y
+libera su memoria en la GPU. Omitirlo evita el tiempo de esa transferencia, que
+el original repite por cada sub-modelo que finaliza, pero retiene la memoria de
+los sub-modelos terminados hasta el final del grupo, de modo que el consumo después de que termina el primero es mayor. No afecta, en cambio, al pico estable de VRAM (Sección~\ref{sec:method:metrics}), que es la memoria que compara el Capítulo~\ref{sec:experiments} y se alcanza con todos los sub-modelos residentes, antes de que termine el primero; además, la reducción de memoria que reporta el trabajo original proviene
+del contexto CUDA único y no del separador. 
+La omisión sí importa en E17, una de las cargas heterogéneas
+(Sección~\ref{sec:exp:design}), donde XLM-RoBERTa entrena 5 épocas contra las 10
+de los otros dos modelos: sus $\approx 4.6$ de los $\approx 14$\,GB que el grupo ocupa en el dispositivo
+quedan retenidos sin uso durante la segunda mitad de la corrida.
 
 % -----------------------------------------------------------------------
 \section{Componentes transversales}
 \label{sec:method:transversal}
 % -----------------------------------------------------------------------
 
-Las dos piezas que siguen no pertenecen a ninguna estrategia en particular: son
-del \emph{framework}, y todas las estrategias pasan por ellas.
+Las dos piezas que siguen pertenecen al \emph{framework} y no a una estrategia en
+particular: el estimador de la concurrencia admisible, por el que pasan las tres
+estrategias concurrentes, y la recolección de métricas, por la que pasan todas.
 
 \subsection{Estimación de la concurrencia admisible}
 \label{sec:method:estimator}
 
-Un componente transversal al \emph{framework} es el estimador de concurrencia, que
-determina cuántos \emph{jobs} pueden ejecutarse simultáneamente sin que el sistema
-colapse por exceso de demanda de VRAM o de núcleos de CPU.
+El estimador de concurrencia determina cuántos trabajos pueden ejecutarse
+simultáneamente sin agotar la VRAM, los núcleos de CPU o la memoria del
+anfitrión. Es parte del \emph{framework} y no de una estrategia: lo provee la
+abstracción común de la que derivan todas, con una heurística genérica que supone
+un proceso por trabajo. Cada estrategia declara en qué se aparta de ese supuesto, y puede reemplazar cualquiera de sus costos por uno medido propio. La ejecución
+secuencial no lo consulta: su concurrencia es uno por definición.
 
-El estimador modela tres restricciones independientes:
+La heurística razona en unidades, donde una unidad es un proceso de
+entrenamiento. Cada unidad ocupa en VRAM los tensores de su perfil, $V_t$, más
+lo que su proceso reserva fuera del asignador de PyTorch, $V_p$, sobre todo el
+contexto CUDA, y el grupo puede pagar además un costo fijo $V_f$ una sola vez. El
+máximo por VRAM es
+\begin{equation}
+  k_V = \left\lfloor \frac{\alpha\,V_{\text{libre}} - V_f}{V_t + V_p} \right\rfloor,
+\end{equation}
+donde $\alpha$, $0.95$ por omisión y configurable hasta $1$, es un margen de
+seguridad sobre la VRAM libre. La RAM sigue la misma forma: cada unidad paga la
+RAM de su proceso más la de los \emph{workers} de sus dos \emph{DataLoaders}, el
+de entrenamiento y el de validación, y el grupo, su costo fijo una vez. En la
+CPU, cada unidad ocupa su bucle principal y $w$ \emph{workers} por
+\emph{DataLoader}. Al bucle, casi siempre bloqueado esperando a la GPU, se le
+imputa medio núcleo, y a cada \emph{worker} un cuarto, con una sobresuscripción
+de $2\times$ porque ninguno ocupa su núcleo de forma continua, de modo que el máximo por CPU es
+\begin{equation}
+  k_C = \left\lfloor \frac{2\,C_{\text{disponibles}}}{0.5 + 0.5\,w} \right\rfloor,
+\end{equation}
+y $w$ no supera la cantidad de núcleos, como sugiere PyTorch~\cite{pytorch_dataloader}. Estos pesos
+son fijos y no se midieron: son la parte más aproximada de la heurística.
 
-\begin{enumerate}
-    \item \textbf{Restricción de VRAM}: dado el consumo de memoria de cada
-    \emph{job} (obtenido de un perfil empírico por combinación modelo-dataset) y la
-    VRAM libre en el dispositivo $V_{\text{libre}}$, el máximo de \emph{jobs}
-    paralelos por VRAM es
-    $\lfloor V_{\text{libre}} \cdot \alpha / V_{\text{job}} \rfloor$,
-    donde $\alpha = 0{,}95$ reserva un margen de seguridad: lo que no se perfila
-    ---entre otras cosas, las estructuras que el \emph{runtime} CUDA replica por
-    proceso (\S\ref{sec:prev:fusion})---.
+Bajo MPS, cada trabajo es un proceso cliente, y el estimador lo cobra como un
+proceso con contexto propio. Eso sobrestima su costo, porque los clientes usan
+el contexto del servidor, y deja la memoria del servidor a cargo del margen
+$\alpha$: el error admite menos trabajos de los que caben, pero no agota la memoria.
 
-    \item \textbf{Restricción de CPU}: cada \emph{job} ocupa su bucle principal
-    y lanza $w$ procesos \emph{worker} del \emph{DataLoader}. Al bucle, casi siempre
-    bloqueado esperando a la GPU, se le imputa medio núcleo, y a cada
-    \emph{worker} un cuarto, con una sobresuscripción de $2\times$ porque
-    ninguno ocupa su núcleo de forma continua: el máximo queda en
-    $\lfloor 2\,C_{\text{disponibles}} / (0{,}5 + 0{,}5\,w) \rfloor$. Los pesos
-    son fijos y no se midieron: son la parte más gruesa de la heurística.
+Bajo Ray, cada trabajo es un actor, un proceso con su propio contexto CUDA, de
+modo que sigue el supuesto genérico. Lo que agrega es un costo fijo de RAM, el
+del nodo de control, el proceso que coordina la asignación de trabajos, que el
+grupo paga una vez.
 
-    \item \textbf{Restricción de RAM del sistema}: la RAM requerida por los
-    \emph{DataLoaders} de los \emph{jobs} activos no debe superar la memoria del sistema
-    disponible, lo que añade un tercer límite independiente de la VRAM.
-\end{enumerate}
+El Modelo Unificado corre en un solo proceso, de modo que paga el costo de
+proceso una vez y no tiene costo fijo. No elige cuántos trabajos ejecutar a la
+vez, sino si caben todos: con el perfil comprueba si los $K$ sub-modelos caben
+juntos en la memoria, y si no caben, entrena sus \emph{buckets} uno después de
+otro.
 
-El estimador es uno solo y las tres estrategias concurrentes pasan por él; lo que cambia
-es qué le declara cada una. MPS y Ray piden varios trabajos simultáneos, de
-modo que el modelo de CPU les cuenta un bucle principal por trabajo. Ray agrega
-además el descuento de su nodo de control (\S\ref{sec:method:ray}). El Modelo
-Unificado corre en un solo proceso y por lo tanto pide una sola unidad. Y la
-ejecución secuencial no lo consulta: su concurrencia es uno por definición.
+Ninguna estrategia acota por sí misma la VRAM agregada, de modo que el
+estimador es el único punto donde ese límite se impone. La concurrencia admitida
+es el mínimo de las tres restricciones. Como las de CPU y RAM dependen de $w$, el
+estimador recorre los valores factibles de $w$ y elige el par $(k^*, w^*)$ que
+maximiza primero los trabajos simultáneos y después los \emph{workers}. Es una
+heurística con prioridades declaradas, no un óptimo: nada garantiza que
+maximizar $k$ minimice el tiempo del grupo.
 
-Ninguna de las tres acota por sí misma el consumo agregado de VRAM: MPS aísla
-los espacios de direcciones pero no limita cuánto pide cada cliente, Ray declara
-fracciones que el planificador usa para colocar actores sin restringir su acceso
-a la memoria del dispositivo, y el Modelo Unificado corre en un único proceso sin
-techo propio. El estimador es el único punto donde ese límite se impone.
+La concurrencia se decide por uno de tres caminos, en orden de prioridad. El
+primero es el valor que fije el usuario, que prevalece aun cuando hay perfil. El
+segundo es la estimación, si el perfil está completo para la estrategia, es
+decir, si contiene todos los costos que esta declara. Si el perfil falta o está
+incompleto, la herramienta lanza los $K$ trabajos a la vez, con una advertencia y
+sin chequeo de memoria. Nada se mide durante la ejecución.
 
-El número efectivo de \emph{jobs} paralelos es el mínimo de las tres
-restricciones, y las dos últimas están acopladas por $w$: más \emph{workers} por
-trabajo bajan el techo de CPU y suben el de RAM. Por eso el estimador no
-resuelve una ecuación sino que recorre los valores factibles de $w$ y se queda
-con el par $(k^*, w^*)$ que maximiza primero los trabajos simultáneos y después
-los \emph{workers}. Es una heurística con un orden de prioridades declarado
----primero concurrencia de modelos, después de datos---, no un óptimo: nada
-garantiza que maximizar $k$ minimice el tiempo del grupo, y
-\S\ref{sec:exp:results} muestra al menos un régimen donde no lo hace. Cuando el
-grupo es más chico que lo que el hardware admite, el que ata es el propio $K$:
-todos los valores de $w$ que el hardware admite empatan en unidades, y el
-desempate manda la capacidad sobrante al \emph{pipeline} de datos. Es el régimen
-en el que corren los experimentos de $K$ chico bajo MPS y Ray, y en el que corre
-siempre el Modelo Unificado, que declara una sola unidad.
-
-El perfil de VRAM de cada combinación modelo-dataset se mide entrenándola con
-el \emph{batch size} máximo y registrando el pico que reporta NVML, y de ahí se
-sigue el alcance del mecanismo: la garantía de que el grupo entra en el
-dispositivo existe sólo donde existe el perfil. Ante una combinación sin medir
-la herramienta advierte y no estima, y quedan dos salidas ---medirlo, o fijar a
-mano el límite de trabajos simultáneos---. Todos los experimentos de esta tesina corren
-con perfil medido. La restricción de RAM, en cambio, tiene una parte supuesta:
-bajo Ray el estimador descuenta lo que ocupa el nodo de control, medido en vivo,
-más un término fijo por proceso trabajador que no se midió.
+El perfil de cada combinación modelo-dataset se mide entrenándola con el mayor
+tamaño de \emph{minibatch} con que se usa en los experimentos. Registra la
+memoria de los tensores, la que el proceso ocupa fuera del asignador, con y sin
+compilar, y la RAM del proceso y de sus \emph{workers}.
 
 \subsection{Métricas de evaluación}
 \label{sec:method:metrics}
 
 El \emph{framework} registra métricas en dos granularidades:
 
-\textbf{Nivel de \emph{job} individual.} Para cada \emph{job} se registra: tiempo total de
+\begin{enumerate}
+\item Para cada trabajo individual se registra: tiempo total de
 entrenamiento ($T_{\text{job}}$), muestras procesadas, \emph{throughput} individual
 (\emph{samples}/s), utilización media y máxima de GPU, pico de VRAM en MB, energía
 consumida (\emph{J}), número de épocas ejecutadas y si el entrenamiento terminó por
 \emph{early stopping} (ambos relevantes en HPO). Se registran además las métricas de
-calidad del modelo entrenado ---la pérdida final y la métrica de la tarea,
+calidad del modelo entrenado (la pérdida final y la métrica de la tarea,
 \emph{accuracy} en clasificación y $R^2$ en los dos experimentos de regresión,
-sobre el conjunto de entrenamiento y sobre el de validación---, que son las que permiten
+sobre el conjunto de entrenamiento y sobre el de validación), que son las que permiten
 verificar que la concurrencia no degrada lo que el modelo aprende
-(\S\ref{sec:exp:quality}).
+(Sección~\ref{sec:exp:quality}).
 
-Ese segundo conjunto no significa lo mismo en cada tipo de carga: en
-validación cruzada y en HPO es la partición reservada y mide generalización,
-mientras que en los ensambles y en las cargas multi-modelo coincide con el de
-entrenamiento. Allí la cifra verifica que el ajuste alcanzado sea el mismo bajo
-cada estrategia, no la generalización (\S\ref{sec:exp:quality}).
-
-\textbf{Nivel de grupo.} Para el grupo completo de \emph{jobs} se registra: tiempo
-de completitud del grupo ($T_{\text{group}}$, desde el inicio del primer \emph{job}
-hasta el fin del último; el reloj arranca una vez que la estrategia está en pie,
+\item Para el grupo completo de trabajos se registra: tiempo
+total de ejecución del grupo ($T_{\text{group}}$, desde el inicio del primer trabajo
+hasta el fin del último; el reloj arranca una vez que la estrategia está en funcionamiento,
 de modo que ni el arranque del servidor MPS ni el del clúster de Ray se le
 imputan),
-\emph{throughput} agregado ---la suma de muestras por segundo de todos los
-\emph{jobs} activos---, energía total consumida,
-utilización media y máxima de GPU, pico de VRAM del dispositivo y el grado de
-concurrencia efectivamente alcanzado ---cuántos \emph{jobs} corrieron en simultáneo
-y con cuántos \emph{workers} de \emph{DataLoader} cada uno---. Utilización y memoria sólo son interpretables a
-este nivel: NVML mide el dispositivo entero, no el proceso, de modo que las
-cifras por \emph{job} de esas dos coinciden con las del grupo bajo cualquier
-estrategia concurrente y no dicen nada del \emph{job}. Las de tiempo, muestras y
-energía por \emph{job} sí son propias bajo la ejecución secuencial ---donde el
-grupo es un \emph{job} por vez--- y bajo MPS y Ray ---donde cada trabajo tiene su
-propio proceso y su propio reloj---, mientras que bajo el Modelo Unificado los
+\emph{throughput} agregado (las muestras totales del grupo sobre
+$T_{\text{group}}$), energía total consumida,
+utilización media y máxima de GPU, pico de VRAM del dispositivo (el máximo que registra NVML, incluida la búsqueda de algoritmos de cuDNN), pico estable de VRAM (la mayor memoria que ocupa cada proceso después de su primera época, cuando cuDNN ya no reserva espacio transitorio para buscar algoritmos, con su contexto CUDA, sumada sobre los procesos) y el grado de
+concurrencia efectivamente alcanzado, es decir, cuántos trabajos corrieron en
+simultáneo y con cuántos \emph{workers} de \emph{DataLoader} cada uno. La utilización y el pico del dispositivo sólo son interpretables a este nivel: NVML los mide para el dispositivo entero, no para el proceso, de modo que las cifras por trabajo de esas dos coinciden con las del grupo bajo cualquier
+estrategia concurrente y no informan sobre el trabajo; el pico estable, en cambio, se mide por proceso y se suma. Las de tiempo y muestras por trabajo sí son propias bajo la ejecución secuencial,
+donde el grupo es un trabajo por vez, y bajo MPS y Ray, donde cada trabajo tiene
+su propio proceso y su propio reloj. La energía por trabajo, en cambio, sólo es
+propia bajo la ejecución secuencial: bajo MPS y Ray sale de la misma lectura de
+dispositivo e incluye la de los trabajos que corren a la vez. Bajo el Modelo
+Unificado, además, los
 sub-modelos avanzan en un mismo paso y el reparto entre ellos es una
 convención, no una medición.
+\end{enumerate}
 
-Las cinco dimensiones de comparación entre estrategias son el tiempo de
-completitud del grupo $T_{\text{group}}$, la eficiencia energética ---muestras
-procesadas por julio consumido (\S\ref{sec:prev:energy})---, el pico de VRAM
-del grupo, la utilización de GPU y la calidad del entrenamiento, medida por la
+En las cuatro estrategias, las métricas de cada trabajo las registra el propio
+entrenamiento, y las del grupo, un hilo de fondo del proceso que coordina la
+ejecución, que consulta NVML cada 0.5 segundos. Las cinco dimensiones de comparación entre estrategias son el tiempo
+total de ejecución del grupo $T_{\text{group}}$, la eficiencia energética (muestras
+procesadas por julio consumido, Sección~\ref{sec:prev:energy}), el pico estable de VRAM del grupo, la utilización de GPU y la calidad del entrenamiento, medida por la
 métrica de la tarea y la pérdida. Cada una se analiza en su propia sección del
-Capítulo~\ref{sec:experiments}, que es también donde se argumenta qué responde
-y qué no.
+Capítulo~\ref{sec:experiments}, donde también se discute qué permite concluir
+cada métrica.
 
-El \emph{throughput} agregado se registra en todos los experimentos, pero solo
+El \emph{throughput} agregado se registra en todos los experimentos, pero sólo
 informa en los de búsqueda de hiperparámetros. En el resto todas las estrategias
 procesan las mismas muestras, de modo que el \emph{throughput} es el inverso del
 tiempo del grupo y no agrega nada; en HPO, donde la poda de Ray descarta
-\emph{trials} a mitad de camino, las estrategias no procesan la misma cantidad y
-ahí sí distingue (\S\ref{sec:exp:hpo}).
+\emph{trials} a mitad del entrenamiento, las estrategias no procesan la misma
+cantidad de muestras y el \emph{throughput} sí permite distinguirlas
+(Sección~\ref{sec:exp:hpo}).
 
-Las de calidad el \emph{framework} las toma del propio bucle de entrenamiento y no
-de la instrumentación del dispositivo, al cierre del presupuesto de épocas de cada
-trabajo. No miden rendimiento sino que actúan como control: si una estrategia
-concurrente alterara lo que el modelo aprende, sus números de tiempo y energía no
-estarían midiendo una aceleración sino un atajo. Quince de los diecisiete
-experimentos son de clasificación y usan el \emph{accuracy}; E05 y E06 son de
-regresión y usan el $R^2$ (\S\ref{sec:exp:design}). En ambos casos la comparación es entre
+Las métricas de calidad se toman del propio bucle de entrenamiento, al final del
+presupuesto de épocas de cada trabajo, y no de la instrumentación del
+dispositivo. Estas métricas no miden el desempeño de las estrategias:
+funcionan como control. Si una estrategia concurrente alterara lo que el modelo
+aprende, sus cifras de tiempo y energía no reflejarían una aceleración real.
+De los quince experimentos de la serie principal, trece son de clasificación y
+usan el \emph{accuracy}; los dos restantes son de regresión y usan el $R^2$
+(Sección~\ref{sec:exp:design}). En ambos casos la comparación es entre
 estrategias dentro de un mismo experimento: lo que no es comparable entre
 experimentos es el valor absoluto, por tratarse de tareas distintas
-(\S\ref{sec:exp:quality}).
+(Sección~\ref{sec:exp:quality}).

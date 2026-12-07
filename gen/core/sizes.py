@@ -9,7 +9,7 @@ an experiment with a different model turned them into a claim about a suite
 that no longer exists, and nothing in the pipeline would have said so.
 
 So the classes carry names here and the figure per job is looked up in
-``registry/ram_profiles.json``, under the GPU the results were recorded on. No
+``data/ram_profiles.json``, under the GPU the results were recorded on. No
 profile for that GPU means no number, never another card's: the profiles are
 namespaced by device because that is the only way the figure is true.
 """
@@ -21,7 +21,12 @@ from collections.abc import Iterable
 from functools import lru_cache
 from typing import Any
 
-from gen.campaign import CATALOGUE, gpu_key_from_name, model_dataset_pairs, profiles_dir
+from gen.campaign import (
+    CATALOGUE,
+    DATA_DIR,
+    gpu_key_from_name,
+    model_dataset_pairs,
+)
 
 #: What one job was measured to peak at. Written since the profiler started
 #: separating the measurement from the budget built on it.
@@ -46,7 +51,7 @@ def all_profiles() -> dict[str, dict[str, dict[str, float]]]:
     from gen.core.results import _contents
 
     loaded: dict[str, dict[str, dict[str, float]]] = json.loads(
-        _contents()[profiles_dir() / "ram_profiles.json"]
+        _contents()[DATA_DIR / "ram_profiles.json"]
     )
     return loaded
 

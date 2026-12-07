@@ -1,10 +1,10 @@
-"""Peak device memory per group, for the two workload types the chapter shows."""
+"""Peak device memory per group, for each workload type."""
 
 from pathlib import Path
 
 from gen.artifacts import plots
 
-_WORKLOADS = ("ensemble", "hpo")
+_WORKLOADS = ("ensemble", "cv", "hpo")
 
 ARTIFACTS = plots(*(f"workload/vram_peak_{w}" for w in _WORKLOADS))
 

@@ -13,7 +13,6 @@ from gen.plots import (
 from gen.plots import (
     compile_effect,
     energy_efficiency,
-    energy_vs_vram,
     gpu_util,
     laws,
     power_time,
@@ -34,6 +33,9 @@ from gen.tables import (
     summary,
     thresholds,
 )
+from gen.tables import (
+    memory_law as memory_law_table,
+)
 
 GENERATORS: tuple[Generator, ...] = (
     speedup,
@@ -41,7 +43,6 @@ GENERATORS: tuple[Generator, ...] = (
     vram_peak,
     gpu_util,
     util_vs_time,
-    energy_vs_vram,
     laws,
     power_time,
     vram_profile,
@@ -55,6 +56,7 @@ GENERATORS: tuple[Generator, ...] = (
     ablation_table,
     thresholds,
     exponents,
+    memory_law_table,
 )
 
 

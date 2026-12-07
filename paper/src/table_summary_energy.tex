@@ -3,24 +3,24 @@
 \renewcommand{\arraystretch}{1.2}
 \setlength{\tabcolsep}{14pt}
 \begin{adjustbox}{center}
-\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X c rrrr @{}}
+\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X c rrrr}
 \toprule
 \textbf{Estrategia} & \textbf{Compilado} & \textbf{Todos} & \textbf{Ens.} & \textbf{CV} & \textbf{HPO} \\
 \midrule
-\multirow{2}{*}{MPS} & $\times$ & 0.67 & 0.66 & 0.67 & 0.67 \\
- & $\checkmark$ & 0.78 & 0.85 & 0.80 & 0.68 \\
-\multirow{2}{*}{Ray (FIFO)} & $\times$ & 0.78 & 0.75 & 0.76 & 0.85 \\
- & $\checkmark$ & 0.89 & 0.89 & 0.93 & 0.85 \\
-\multirow{2}{*}{Ray (mejor plan.)} & $\times$ & 0.72 & 0.75 & 0.76 & 0.62 \\
- & $\checkmark$ & 0.83 & 0.89 & 0.93 & 0.67 \\
-\multirow{2}{*}{Modelo Unificado} & $\times$ & 0.72 & \cellcolor{best}\textbf{0.61} & 0.76 & 0.85 \\
- & $\checkmark$ & \cellcolor{best}\textbf{0.61} & 0.64 & \cellcolor{best}\textbf{0.62} & \cellcolor{best}\textbf{0.57} \\
+\multirow{2}{*}{MPS} & $\times$ & 0.63 & 0.61 & 0.59 & 0.70 \\
+ & $\checkmark$ & 0.59 & 0.62 & \cellcolor{best}\textbf{0.56} & 0.58 \\
+\multirow{2}{*}{Ray (FIFO)} & $\times$ & 0.72 & 0.71 & 0.70 & 0.76 \\
+ & $\checkmark$ & 0.65 & 0.67 & 0.64 & 0.64 \\
+\multirow{2}{*}{Ray (mejor plan.)} & $\times$ & 0.68 & 0.71 & 0.70 & 0.60 \\
+ & $\checkmark$ & 0.62 & 0.67 & 0.64 & 0.52 \\
+\multirow{2}{*}{Modelo Unificado} & $\times$ & 0.64 & 0.50 & 0.75 & 0.76 \\
+ & $\checkmark$ & \cellcolor{best}\textbf{0.52} & \cellcolor{best}\textbf{0.45} & 0.63 & \cellcolor{best}\textbf{0.51} \\
 \bottomrule
 \end{tabularx}
 \end{adjustbox}
 
 \vspace{6pt}
 \noindent{\scriptsize
-Media geom\'{e}trica de la energ\'{i}a consumida sobre la del \emph{baseline} secuencial \textbf{sin} compilar. \textbf{Menor es mejor}; resaltado el mejor de cada columna.\quad Ray aparece dos veces: bajo FIFO, la \'{u}nica fila comparable a igual trabajo, y bajo el planificador m\'{a}s r\'{a}pido de cada experimento, que poda y por lo tanto no lo es.
+Media geom\'{e}trica de la energ\'{i}a consumida sobre la del \emph{baseline} secuencial sin compilar. \textbf{Menor es mejor}; resaltado el mejor de cada columna.\quad Ray aparece dos veces: bajo FIFO, la \'{u}nica fila comparable a igual trabajo, y bajo el planificador m\'{a}s r\'{a}pido de cada experimento, que poda y por lo tanto no lo es.
 }
 \endgroup

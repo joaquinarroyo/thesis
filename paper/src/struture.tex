@@ -1,29 +1,31 @@
-El resto de este informe se organiza en cuatro partes ---\emph{Contexto},
-\emph{Contribución}, \emph{Evaluación} y \emph{Cierre}--- más un apéndice,
-de la siguiente manera:
+El resto de este documento se organiza en cuatro partes (\emph{Contexto},
+\emph{Contribución}, \emph{Evaluación} y \emph{Cierre}) y un apéndice, de la
+siguiente manera:
 
 \begin{itemize}
     \item El \textbf{Capítulo~\ref{sec:prev_concepts}} (\emph{Fundamentos y
-    conceptos teóricos}) introduce la teoría que el resto del trabajo supone:
-    GPU y CUDA, PyTorch y su compilación, MPS, Ray, la fusión de modelos y la
-    medición de energía.
+    conceptos teóricos}) introduce la teoría en la que se apoya el resto del
+    trabajo: GPU y CUDA, PyTorch, MPS, Ray, la fusión de
+    modelos y la medición de energía.
 
     \item El \textbf{Capítulo~\ref{sec:method}} (\emph{Estrategias de
-    Ejecución Concurrente}) describe el \emph{framework} de \emph{benchmarking}
-    desarrollado: su arquitectura, el \emph{baseline} secuencial y las tres estrategias de ejecución concurrente,
-    el estimador de concurrencia y el esquema de métricas empleado.
+    ejecución concurrente}) describe el \emph{framework} de \emph{benchmarking}
+    desarrollado: su arquitectura, el \emph{baseline} secuencial, las tres
+    estrategias concurrentes, el estimador de concurrencia y las métricas.
 
     \item El \textbf{Capítulo~\ref{sec:experiments}} (\emph{Evaluación
-    Experimental}) presenta el diseño experimental, los resultados en
-    las cinco dimensiones ---con la ablación del Modelo Unificado y una síntesis
-    que las cruza--- y cierra con una guía de selección por régimen.
+    experimental}) presenta el diseño experimental, los resultados en las
+    cinco dimensiones, la ablación del Modelo Unificado y los escenarios en los
+    que se destaca cada estrategia.
 
     \item El \textbf{Capítulo~\ref{sec:conclusions}} (\emph{Conclusiones y
-    Trabajo Futuro}) sintetiza los hallazgos y discute líneas de trabajo
-    futuro.
+    trabajo futuro}) sintetiza los hallazgos y propone líneas de continuación.
+
+    \item El \textbf{Capítulo~\ref{sec:publications}} (\emph{Disponibilidad del
+    código y los datos}) describe los dos repositorios que acompañan la tesina.
 
     \item El \textbf{Apéndice~\ref{sec:apx:algebra}} (\emph{Equivalencia
     algebraica del Modelo Unificado}) formaliza las condiciones bajo las cuales
-    la fusión de $K$ sub-modelos en un único grafo preserva la semántica del
-    entrenamiento individual, y delimita el alcance de esa garantía.
+    la fusión de $K$ sub-modelos preserva la semántica del entrenamiento
+    individual.
 \end{itemize}

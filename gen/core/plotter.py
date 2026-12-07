@@ -159,6 +159,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.layout_engine import ConstrainedLayoutEngine
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter, MultipleLocator, NullFormatter
 
@@ -528,7 +529,13 @@ def shades_of(color: str, n: int) -> list[str]:
         return [color]
     h, lightness, sat = colorsys.rgb_to_hls(*matplotlib.colors.to_rgb(color))
     lo = max(0.30, lightness - 0.15)
+    # A seed darker than the band (black, the baseline) would put ``hi`` below
+    # ``lo`` and run the ramp backwards, so the compiled shade came out darker
+    # than the uncompiled one, against the legend. Such a seed gets a band
+    # 0.30 wide above the floor instead.
     hi = min(0.76, lightness + 0.15)
+    if hi <= lo:
+        hi = lo + 0.30
     return [
         matplotlib.colors.to_hex(
             colorsys.hls_to_rgb(h, lo + (hi - lo) * i / (n - 1), sat)
@@ -680,7 +687,7 @@ def build_vram_df(
     executors: list[str],
 ) -> pd.DataFrame:
     """
-    Return DataFrame with [exp_id, series_key, vram_peak_mb]:
+    Return DataFrame with [exp_id, series_key, vram_steady_mb]:
       - seq : the peak of each run — the largest of its jobs — averaged over
         the runs.
       - mp/ray/unified_model: the device-wide peak each run recorded, averaged
@@ -706,12 +713,15 @@ def build_vram_df(
     ind_executors = [e for e in executors if e not in _GROUP_GPU_EXECUTORS]
     if ind_executors and not individual_df.empty:
         ind_sub = individual_df[individual_df["executor"].isin(ind_executors)].copy()
-        if "vram_peak_mb" in ind_sub.columns and ind_sub["vram_peak_mb"].notna().any():
+        if (
+            "vram_steady_mb" in ind_sub.columns
+            and ind_sub["vram_steady_mb"].notna().any()
+        ):
             keys = ["exp_id", ind_series_col]
             per_run = (
-                ind_sub.groupby([*keys, "group_id"])["vram_peak_mb"].max()
+                ind_sub.groupby([*keys, "group_id"])["vram_steady_mb"].max()
                 if "group_id" in ind_sub.columns
-                else ind_sub.groupby(keys)["vram_peak_mb"].max()
+                else ind_sub.groupby(keys)["vram_steady_mb"].max()
             )
             agg = (
                 per_run.groupby(keys).mean().reset_index()
@@ -724,11 +734,11 @@ def build_vram_df(
     if grp_executors:
         grp_sub = groups_df[
             groups_df["executor"].isin(grp_executors)
-            & groups_df["vram_peak_mb"].notna()
-        ][["exp_id", series_col, "vram_peak_mb"]].copy()
+            & groups_df["vram_steady_mb"].notna()
+        ][["exp_id", series_col, "vram_steady_mb"]].copy()
         if not grp_sub.empty:
             agg = (
-                grp_sub.groupby(["exp_id", series_col])["vram_peak_mb"]
+                grp_sub.groupby(["exp_id", series_col])["vram_steady_mb"]
                 .mean()
                 .reset_index()
                 .rename(columns={series_col: "series_key"})
@@ -736,7 +746,7 @@ def build_vram_df(
             rows.append(agg)
 
     if not rows:
-        return pd.DataFrame(columns=["exp_id", "series_key", "vram_peak_mb"])
+        return pd.DataFrame(columns=["exp_id", "series_key", "vram_steady_mb"])
     return pd.concat(rows, ignore_index=True)
 
 
@@ -914,6 +924,8 @@ def _bar_plot(
             yerr=errs_clean if errs_clean else None,
             capsize=3,
             error_kw={"elinewidth": 1, "alpha": 0.7},
+            **BAR_OUTLINE,
+            **(COMPILED_BAR if is_compiled_key(sk) else {}),
         )
         all_tops += [v + e for v, e, keep in zip(vals, errors, drawn) if keep]
 
@@ -1167,25 +1179,52 @@ def _relative_to_baseline(
     return out.dropna(subset=["mean"])
 
 
+#: How a compiled bar differs from its strategy's uncompiled one: the same
+#: colour, crossed by dark diagonals (white ones vanish on the pastel fills). Two shades of one colour were the first
+#: answer, and the reviewer found the light/dark convention not intuitive; a
+#: pattern reads as "the other configuration" without a key to decode it, and
+#: keeps the strategy's colour whole.
+COMPILED_BAR: dict[str, Any] = {"hatch": "////"}
+
+#: Bars carry no outline. The edge colour is still set, because matplotlib
+#: draws a hatch in the edge colour: dark, so the compiled bar's diagonals
+#: show on the pastel; the zero width keeps the outline itself off.
+BAR_OUTLINE: dict[str, Any] = {"edgecolor": "#3a3a3a", "linewidth": 0}
+
+
+def is_compiled_key(series_key: str) -> bool:
+    """Whether a series key names a strategy's compiled runs."""
+    return series_key.endswith(f"({pt('compile_on')})")
+
+
 def crossed_keys(
     strategies: list[tuple[str, str]], levels: list[tuple[str, str]]
 ) -> list[Any]:
     """A key for a figure whose series are two factors crossed.
 
-    Eight compound names — "Modelo Unificado (sin compilar)" and its seven
-    siblings — take three lines above a 3.3 in figure and leave the figure two
-    thirds of itself. Naming the factors separately is one line: the strategies
-    by colour, the two configurations by shade. What the reader has to learn is
-    that the pale bar of a pair is the compiled one, which is a sentence rather
-    than eight names.
+    The strategies by colour and the two configurations by pattern: a solid
+    swatch for the uncompiled bar and a hatched one for the compiled bar, both
+    in a neutral grey so neither reads as a strategy. Every swatch is drawn the
+    way the bars it stands for are drawn, which is what the reviewer missed
+    when the configurations were two grey shades that matched no bar.
 
-    The shade swatches carry no hue on purpose. They stand for a lightness that
-    every colour in the figure applies to itself, and drawn in one strategy's
-    colour they would read as that strategy.
+    *levels* are the two configurations' names, uncompiled first; their
+    colours are ignored.
     """
-    from matplotlib.patches import Patch
-
-    return [Patch(facecolor=colour, label=name) for name, colour in strategies + levels]
+    neutral = "#8a8a8a"
+    keys: list[Any] = [
+        Patch(facecolor=colour, label=name, **BAR_OUTLINE)
+        for name, colour in strategies
+    ]
+    if levels:
+        (off, _), (on, _) = levels
+        # White and not grey: a solid grey swatch read as the Baseline's
+        # bar, which is the one grey the strategies' row already has.
+        keys.append(
+            Patch(facecolor="white", edgecolor="#3a3a3a", linewidth=0.7, label=off)
+        )
+        keys.append(Patch(facecolor=neutral, label=on, **BAR_OUTLINE, **COMPILED_BAR))
+    return keys
 
 
 def _metric_rows(experiments: list[str], rows: int) -> list[list[str]]:
@@ -1237,8 +1276,18 @@ def _draw_metric(
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _pos: tick_number(v)))
         if reference is not None:
             # The line every bar is read against — the baseline at 1, the
-            # device at 100 % — behind the bars and on every row.
-            ax.axhline(y=reference, color="gray", linestyle="--", alpha=0.6, zorder=0)
+            # device at 100 % — behind the bars and on every row. Above the
+            # grid, though: under it, the grid line at the same height cut the
+            # dash in two and it read as a pair of lines.
+            ax.axhline(y=reference, color="gray", linestyle="--", alpha=0.6, zorder=0.9)
+    # One width for every bar: a row with fewer groups keeps the scale of the
+    # fullest one instead of stretching its bars.
+    # Centred: the empty slots split evenly to both sides of the row.
+    fullest = max(range(len(chunks)), key=lambda i: len(chunks[i]))
+    lo, hi = flat[fullest].get_xlim()
+    for ax, chunk in zip(flat, chunks):
+        shift = (len(chunks[fullest]) - len(chunk)) / 2
+        ax.set_xlim(lo - shift, hi - shift)
     # One key for the figure, not one per row: the rows are one chart.
     for legend in list(fig.legends)[1:]:
         legend.remove()
@@ -1263,6 +1312,8 @@ def _draw_metric(
         for ax in flat:
             for text in ax.texts:
                 text.set_fontsize(min(sizes))
+        if reference is not None:
+            _clear_reference(fig, flat, reference)
     else:
         # All or none. `fit_bar_labels` clears the row it could not fit, which
         # on a figure whose other rows did fit ships one row of numbers and two
@@ -1273,6 +1324,24 @@ def _draw_metric(
             for text in list(ax.texts):
                 text.remove()
     return fig, all(sizes)
+
+
+def _clear_reference(fig: Figure, axes: list[Axes], reference: float) -> None:
+    """Lift the reference line out from under the value labels it crosses.
+
+    A bar that ends just under the reference puts its number right on the
+    dashed line, and the dash then strikes the digits through (E14 on the HPO
+    energy figure: 0.82 and 0.77 under the line at 1). Only the labels the line
+    actually crosses get a white ground; the rest stay bare, so the background
+    does not cover the caps of the bars beside them.
+    """
+    renderer = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+    for ax in axes:
+        line_y = ax.transData.transform((0, reference))[1]
+        for text in ax.texts:
+            box = text.get_window_extent(renderer)
+            if box.y0 <= line_y <= box.y1:
+                text.set_bbox({"facecolor": "white", "edgecolor": "none", "pad": 0.4})
 
 
 def _metric_figure(
@@ -1437,12 +1506,12 @@ def _agg_gpu_util(mi: MetricInput) -> pd.DataFrame:
 
 def _agg_vram(mi: MetricInput) -> pd.DataFrame:
     vram_df = build_vram_df(mi.groups, mi.individual, mi.executors)
-    if vram_df.empty or vram_df["vram_peak_mb"].isna().all():
+    if vram_df.empty or vram_df["vram_steady_mb"].isna().all():
         return pd.DataFrame()
 
     series_col = "series_key" if "series_key" in vram_df.columns else "executor"
     return (
-        vram_df.groupby(["exp_id", series_col])["vram_peak_mb"]
+        vram_df.groupby(["exp_id", series_col])["vram_steady_mb"]
         .agg(mean="mean", std="std")
         .reset_index()
         .rename(columns={series_col: "series_key"})
@@ -1910,6 +1979,10 @@ def _reading_order(handles: list[Any], ncol: int) -> list[Any]:
 SIZE_ORDER = ("small", "medium", "large")
 
 #: Individual experiments recede; the per-class summary reads first.
+#: Outline of every marker. The executors are pastels, which vanish on white
+#: without it; the diagrams outline their nodes the same way.
+INK = "black"
+
 POINT_ALPHA = 0.45
 
 #: Marker area of one experiment, and of the ring that names it — one constant
@@ -1977,6 +2050,49 @@ def _worth_naming(sub: pd.DataFrame) -> pd.DataFrame:
     return candidates.loc[sorted({outcome.idxmin(), outcome.idxmax()})]
 
 
+def compile_marker_keys() -> list[Any]:
+    """Key entries for the two configurations on a scatter: a plain marker and
+    a hatched one, in white so neither reads as a strategy (grey is the
+    baseline's colour on these figures).
+
+    The bar figures carry this in their key; the scatters said it in the
+    caption instead, and the reader had to leave the figure to learn what the
+    hatch meant. Made by ``scatter`` on a throwaway axes because only a
+    collection carries a hatch into the key, and a bare ``PathCollection``
+    without offsets draws nothing there.
+    """
+    neutral = "white"
+    scratch, ax = plt.subplots()
+    keys = [
+        ax.scatter(
+            [],
+            [],
+            marker="o",
+            s=36,
+            color=neutral,
+            edgecolors=INK,
+            linewidths=0.7,
+            hatch=hatch,
+            label=label,
+        )
+        for label, hatch in (
+            (pt("compile_off"), None),
+            (pt("key_compiled"), _compiled_hatch(True)),
+        )
+    ]
+    plt.close(scratch)
+    return keys
+
+
+def _compiled_hatch(compiled: bool) -> str | None:
+    """The pattern a compiled marker carries, as on the law figures.
+
+    Denser than on a bar: a marker is a few points wide, and the bars'
+    spacing left one stroke across it.
+    """
+    return COMPILED_BAR["hatch"] * 2 if compiled else None
+
+
 def faceted_scatter(
     df: pd.DataFrame,
     *,
@@ -1991,6 +2107,7 @@ def faceted_scatter(
     extra_keys: list[Any] | None = None,
     limits_from: pd.DataFrame | None = None,
     facet: bool = True,
+    label_backdrop: bool = False,
 ) -> Figure | None:
     """One panel per size class, sharing both axes.
 
@@ -2059,6 +2176,11 @@ def faceted_scatter(
 
     for index, (ax, size) in enumerate(zip(panels, sizes)):
         sub = (df if size is None else df[df["size"] == size]).copy()
+        # Which configuration each point is, for the hatch. A frame without
+        # the column is a single configuration, drawn plain.
+        sub["_compiled"] = (
+            sub["compiled"].astype(bool) if "compiled" in sub.columns else False
+        )
         # Where each point sits on the drawn panel, 0 to 1 on each side. The
         # naming rule asks whether two markers look adjacent, which is a
         # question about the picture and not about the numbers.
@@ -2074,12 +2196,15 @@ def faceted_scatter(
         if baseline_star:
             ax.scatter([1.0], [1.0], marker="*", s=34, color="#3a3a3a", zorder=5)
 
-        for exc, grp in sub.groupby("executor"):
+        for (exc, compiled), grp in sub.groupby(["executor", "_compiled"]):
             colour = EXECUTOR_COLORS.get(exc, "#999999")
             shape = EXECUTOR_MARKERS.get(exc, "o")
+            hatch = _compiled_hatch(compiled)
             # The distribution, and then the summary on top of it — the
             # checklist asks for both, and a mean marker alone hides exactly
-            # the spread the reader needs to judge it by.
+            # the spread the reader needs to judge it by. One summary per
+            # configuration: pooled, the class mean of a strategy would be a
+            # number no table prints.
             ax.scatter(
                 grp["x"],
                 grp["y"],
@@ -2087,7 +2212,9 @@ def faceted_scatter(
                 marker=shape,
                 s=POINT_SIZE,
                 alpha=POINT_ALPHA,
-                linewidths=0,
+                edgecolors=INK,
+                linewidths=0.4,
+                hatch=hatch,
                 zorder=2,
             )
             ax.scatter(
@@ -2096,8 +2223,9 @@ def faceted_scatter(
                 color=colour,
                 marker=shape,
                 s=SUMMARY_SIZE,
-                edgecolors="white",
-                linewidths=1.1,
+                edgecolors=INK,
+                linewidths=0.7,
+                hatch=hatch,
                 zorder=4,
             )
 
@@ -2120,7 +2248,7 @@ def faceted_scatter(
             # isolated names looking like a different convention.
             # Grouped, because ``scatter`` takes a list of colours but one
             # marker, and a named point has to keep the shape of its series.
-            for exc, part in named.groupby("executor"):
+            for (exc, compiled), part in named.groupby(["executor", "_compiled"]):
                 ax.scatter(
                     part["x"],
                     part["y"],
@@ -2129,6 +2257,7 @@ def faceted_scatter(
                     marker=EXECUTOR_MARKERS.get(exc, "o"),
                     s=POINT_SIZE,
                     linewidths=0.6,
+                    hatch=_compiled_hatch(compiled),
                     # Over everything, summary included. The two ends are the
                     # point of the panel; a summary is derived from them and can
                     # afford to be the thing that gets covered.
@@ -2138,6 +2267,14 @@ def faceted_scatter(
                 point_label(ax, r.x, r.y, r.exp_id, muted=False)
                 for r in named.itertuples()
             ]
+            if label_backdrop:
+                # The halo only follows the glyph strokes: a faded marker under
+                # a name still shows between the letters, and "E11" read as
+                # "E1.1|". A plain backdrop hides what is under the name.
+                for t in texts:
+                    t.set_bbox(
+                        {"boxstyle": "square,pad=0.08", "fc": "white", "ec": "none"}
+                    )
             # Only the named points are obstacles, and the solver is barely
             # allowed to move. Handed the whole panel it had to walk a label
             # right across the cloud to find empty space, and a name floating
@@ -2176,7 +2313,7 @@ def faceted_scatter(
                 marker=EXECUTOR_MARKERS.get(e, "o"),
                 linestyle="none",
                 markerfacecolor=EXECUTOR_COLORS.get(e, "#999"),
-                markeredgecolor="white",
+                markeredgecolor=INK,
                 markersize=6,
                 label=EXECUTOR_LABELS.get(e, e),
             )
@@ -2201,90 +2338,16 @@ def faceted_scatter(
             if baseline_star
             else []
         )
+        + (
+            compile_marker_keys()
+            if "compiled" in df.columns and df["compiled"].astype(bool).nunique() > 1
+            else []
+        )
         + (extra_keys or []),
     )
     fig.supxlabel(xlabel, fontsize=8.5)
     panels[0].set_ylabel(ylabel, fontsize=8.5, labelpad=6)
     return fig
-
-
-def plot_energy_vs_vram(
-    groups_df: pd.DataFrame,
-    individual_df: pd.DataFrame,
-    experiments: list[str],
-    executors: list[str],
-    output_dir: Path,
-    gpu_name: str | None = None,
-    facet: bool = True,
-) -> None:
-    """The two costs of concurrency that are not time, by size class.
-
-    Absolute values cannot share a pair of axes — across the suite memory spans
-    600 MB to 8 GB and energy 400 J to 114 kJ — so each point is divided by its
-    own experiment's sequential baseline. That puts the baseline at (1, 1) and
-    makes the quadrants meaningful: bottom-left is cheaper than running the
-    jobs one at a time on both counts.
-    """
-    grp = best_scheduler(groups_df.drop(columns=["series_key"], errors="ignore"))
-    ind = individual_df.drop(columns=["series_key"], errors="ignore")
-
-    vram = build_vram_df(grp, ind, executors)
-    if vram.empty:
-        print("  Skipping energy-vs-VRAM plot: no VRAM data")
-        return
-    col = "series_key" if "series_key" in vram.columns else "executor"
-    vram = (
-        vram.groupby(["exp_id", col])["vram_peak_mb"]
-        .mean()
-        .reset_index()
-        .rename(columns={col: "executor"})
-    )
-    energy = grp.groupby(["exp_id", "executor"])["energy_group"].mean().reset_index()
-    df = vram.merge(energy, on=["exp_id", "executor"], how="inner")
-    df = df[df["exp_id"].isin(experiments) & df["executor"].isin(executors)]
-    df = df.dropna(subset=["vram_peak_mb", "energy_group"])
-
-    base = df[df["executor"] == BASELINE].set_index("exp_id")
-    if base.empty:
-        print("  Skipping energy-vs-VRAM plot: no sequential baseline")
-        return
-    df = df[df["exp_id"].isin(base.index) & (df["executor"] != BASELINE)].copy()
-    df["x"] = [
-        v / base.loc[e, "vram_peak_mb"]
-        for e, v in zip(df["exp_id"], df["vram_peak_mb"])
-    ]
-    df["y"] = [
-        j / base.loc[e, "energy_group"]
-        for e, j in zip(df["exp_id"], df["energy_group"])
-    ]
-    if df.empty:
-        print("  Skipping energy-vs-VRAM plot: nothing left after normalising")
-        return
-    # Reset first, then assign: `exp_sizes` returns a Series indexed from
-    # zero, and this frame came out of a boolean filter with gaps in its
-    # index. Assigning across the two lets pandas align them, which put a
-    # NaN on most rows and the wrong class on the rest — panels that did
-    # not add up to the campaign.
-    df = df.reset_index(drop=True)
-    df["size"] = exp_sizes(df)
-
-    fig = faceted_scatter(
-        df,
-        xlabel=pt("evram_xlabel"),
-        ylabel=pt("evram_ylabel"),
-        x_is_ratio=True,
-        # Whole multiples. The default ruler mixes halves and wholes and, on
-        # an axis where a strategy costs two, three or five times the
-        # baseline's memory, reads as irregular rather than as fine-grained.
-        x_ticks=tuple(range(1, int(np.ceil(df["x"].max())) + 1)),
-        baseline_star=True,
-        gpu_name=gpu_name,
-        facet=facet,
-    )
-    if fig is None:
-        print("  Skipping energy-vs-VRAM plot: no size class to draw")
-        return
-    _save(fig, output_dir, "energy_vs_vram.png")
 
 
 def plot_scatter_util_vs_time(
@@ -2295,6 +2358,7 @@ def plot_scatter_util_vs_time(
     output_dir: Path,
     gpu_name: str | None = None,
     facet: bool = True,
+    compiled: tuple[pd.DataFrame, pd.DataFrame] | None = None,
 ) -> None:
     """What the time cost in occupancy, by size class.
 
@@ -2307,28 +2371,38 @@ def plot_scatter_util_vs_time(
     all fifteen could not be read — and the four had to be defended in the text
     as representative. With the class as the panel and only the extremes named,
     the whole campaign fits and nobody has to choose.
+
+    *compiled* is the compiled slice's ``(groups, individual)``. Its points are
+    drawn hatched, as on the law figures, and their time is divided by the
+    uncompiled sequential run, the reference every table uses: compiling moves
+    utilisation in opposite directions for different strategies, and a figure
+    of the uncompiled runs alone left that out. Ray keeps the scheduler chosen
+    on the uncompiled runs in both slices.
     """
-    grp = best_scheduler(groups_df.drop(columns=["series_key"], errors="ignore"))
-    ind = (
-        individual_df.drop(columns=["series_key"], errors="ignore")
-        if not individual_df.empty
-        else individual_df
-    )
+    uncompiled_groups = groups_df.drop(columns=["series_key"], errors="ignore")
 
-    gpu_df = build_gpu_util_df(grp, ind, executors)
-    if gpu_df.empty or gpu_df["gpu_util_mean"].isna().all():
-        print("  Skipping scatter plot: no GPU util data")
-        return
-    gpu_df = gpu_df.rename(columns={"series_key": "executor"})
-    times = grp.groupby(["exp_id", "executor"])["T_group"].mean().reset_index()
+    def _slice(gdf: pd.DataFrame, idf: pd.DataFrame) -> pd.DataFrame:
+        grp = best_scheduler(
+            gdf.drop(columns=["series_key"], errors="ignore"),
+            chosen_from=uncompiled_groups,
+        )
+        ind = (
+            idf.drop(columns=["series_key"], errors="ignore") if not idf.empty else idf
+        )
+        gpu_df = build_gpu_util_df(grp, ind, executors)
+        if gpu_df.empty or gpu_df["gpu_util_mean"].isna().all():
+            return pd.DataFrame()
+        gpu_df = gpu_df.rename(columns={"series_key": "executor"})
+        times = grp.groupby(["exp_id", "executor"])["T_group"].mean().reset_index()
+        merged = gpu_df.merge(times, on=["exp_id", "executor"], how="inner")
+        merged = merged[
+            merged["exp_id"].isin(experiments) & merged["executor"].isin(executors)
+        ]
+        return merged.dropna(subset=["gpu_util_mean", "T_group"])
 
-    df = (
-        gpu_df.merge(times, on=["exp_id", "executor"], how="inner")
-        .query("exp_id in @experiments and executor in @executors")
-        .dropna(subset=["gpu_util_mean", "T_group"])
-    )
+    df = _slice(groups_df, individual_df)
     if df.empty:
-        print("  Skipping scatter plot: no complete data after merge")
+        print("  Skipping scatter plot: no complete data")
         return
 
     # Time relative to each experiment's own sequential baseline. Absolute
@@ -2336,7 +2410,14 @@ def plot_scatter_util_vs_time(
     # linear scale the short ones collapse onto zero and the descent this
     # figure is about stops being visible.
     base = df[df["executor"] == BASELINE].set_index("exp_id")["T_group"].to_dict()
-    df = df[df["exp_id"].isin(base)].copy()
+    df = df[df["exp_id"].isin(base)].assign(compiled=False)
+    if compiled is not None:
+        dfc = _slice(*compiled)
+        if not dfc.empty:
+            df = pd.concat(
+                [df, dfc[dfc["exp_id"].isin(base)].assign(compiled=True)],
+                ignore_index=True,
+            )
     if df.empty:
         print("  Skipping scatter plot: no sequential baseline")
         return
@@ -2360,6 +2441,7 @@ def plot_scatter_util_vs_time(
         x_is_ratio=False,
         gpu_name=gpu_name,
         facet=facet,
+        label_backdrop=True,
     )
     if fig is None:
         print("  Skipping scatter plot: no size class to draw")

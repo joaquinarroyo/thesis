@@ -398,15 +398,11 @@ def test_the_key_reads_the_reference_before_the_treatment() -> None:
         assert control.split(" (")[0] == treated.split(" (")[0]
 
     assert reference == keys[0], "the baseline's uncompiled run is the reference"
-    # And it is the solid shade of the two, which is the same statement in ink:
-    # `shades_of` runs dark to light, so the reference gets the dark end.
+    # Both configurations keep the strategy's colour; only the compiled one is
+    # hatched, which is what tells the pair apart.
+    from gen.core.plotter import is_compiled_key
+
     for control, treated in zip(keys[::2], keys[1::2]):
-        assert _lightness(colours[control]) < _lightness(colours[treated])
-
-
-def _lightness(hex_colour: str) -> float:
-    import colorsys
-
-    import matplotlib.colors
-
-    return colorsys.rgb_to_hls(*matplotlib.colors.to_rgb(hex_colour))[1]
+        assert colours[control] == colours[treated]
+        assert not is_compiled_key(control)
+        assert is_compiled_key(treated)

@@ -21,8 +21,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gen.campaign import CATALOGUE, Rung, Sweep, declared_sweeps
+from gen.campaign import CATALOGUE, Rung, Sweep, declared_sweeps, document_colour
 from gen.core.features import (
+    _RUNG_DISPLAY,
     Declaration,
     Ladder,
     Layout,
@@ -52,7 +53,7 @@ def _rows(**over: Any) -> pd.DataFrame:
         "throughput_group": [100.0, 200.0, 300.0, 400.0],
         "T_group": [10.0, 5.0, 3.0, 2.0],
         "gpu_util_mean": [50.0, 60.0, 70.0, 80.0],
-        "vram_peak_mb": [1000.0, 1100.0, 1200.0, 1300.0],
+        "vram_steady_mb": [1000.0, 1100.0, 1200.0, 1300.0],
         "gpu_name": ["NVIDIA L4"] * 4,
     }
     base.update(over)
@@ -67,7 +68,7 @@ def test_the_sweep_is_found_through_whoever_declared_it() -> None:
     sweep's name, and the registry says which executor owns it."""
     assert DECL.executor == "unified_model"
     assert DECL.name == "ablation"
-    assert DECL.labels == [rung.name for rung in ABLATION.rungs]
+    assert DECL.labels == [_RUNG_DISPLAY.get(r.name, r.name) for r in ABLATION.rungs]
 
 
 def test_a_sweep_nobody_declares_says_so() -> None:
@@ -160,7 +161,7 @@ def test_the_order_is_by_identifier() -> None:
         throughput_group=[1.0] * 6,
         T_group=[1.0] * 6,
         gpu_util_mean=[1.0] * 6,
-        vram_peak_mb=[1.0] * 6,
+        vram_steady_mb=[1.0] * 6,
         gpu_name=["NVIDIA L4"] * 6,
     )
     assert sweep_experiments(DECL, df) == _EXPECTED_ORDER
@@ -194,14 +195,14 @@ def test_repeated_runs_of_a_config_are_averaged() -> None:
             "throughput_group": [100.0, 300.0],
             "T_group": [10.0, 20.0],
             "gpu_util_mean": [50.0, 70.0],
-            "vram_peak_mb": [1000.0, 2000.0],
+            "vram_steady_mb": [1000.0, 2000.0],
         }
     )
     agg = _build_agg(df)
     assert len(agg) == 1
     cell = agg[("E16", False, "vf:1,s:0,fl:0")]
     assert cell["throughput_group"] == pytest.approx(200.0)
-    assert cell["vram_peak_mb"] == pytest.approx(1500.0)
+    assert cell["vram_steady_mb"] == pytest.approx(1500.0)
 
 
 def test_lookup_matches_the_exact_config_of_the_ladder() -> None:
@@ -247,7 +248,7 @@ def test_the_labels_are_the_rungs_own_names() -> None:
     shorter list. The executor that declares the ladder declares what to call
     each step of it.
     """
-    assert DECL.labels == [rung.name for rung in DECL.rungs]
+    assert DECL.labels == [_RUNG_DISPLAY.get(r.name, r.name) for r in DECL.rungs]
     assert len(DECL.labels) == len(DECL.configs)
 
 
@@ -362,13 +363,9 @@ def test_the_ladder_lays_itself_out_from_the_branches() -> None:
     assert len(layout.positions) == len(ladder.rungs) == len(layout.colours)
     assert list(layout.positions) == pytest.approx([0.0, 0.7, 1.8, 2.5, 3.6, 4.3])
     assert list(layout.separators) == pytest.approx([1.25, 3.05])
-    # El tronco va de pálido a oscuro porque sus dos peldaños son barras y
-    # hay que distinguirlas. Las dos ramas que la tesina dibuja en TikZ van
-    # planas: allá el terminal dejó de marcarse aparte, y una rampa acá lo
-    # volvía a separar.
-    trunk = [c for i, c in enumerate(layout.colours) if ladder.branch(i) == 0]
-    assert len(set(trunk)) == len(trunk)
-    for branch in (1, 2):
+    # Un solo tono por rama, el tronco incluido: el árbol de la tesina lo
+    # dibuja en el gris del Baseline (test_a_branch_of_two_is_the_declared_tone_exactly).
+    for branch in (0, 1, 2):
         shades = [
             colour
             for i, colour in enumerate(layout.colours)
@@ -435,20 +432,16 @@ def test_a_branch_of_three_keeps_one_tone() -> None:
     colours = Layout.of(ladder).colours
     branch = [c for i, c in enumerate(colours) if ladder.branch(i) == 1]
     assert len(branch) == 3
-    assert set(branch) == {"#7373FF"}
+    assert set(branch) == {document_colour("branchstreams")}
 
 
 def test_a_branch_of_two_is_the_declared_tone_exactly() -> None:
-    """Los valores que la tesina espeja en su preámbulo: el tronco con sus dos
-    extremos, y un solo tono por rama."""
-    assert DECL.layout.colours == (
-        "#AAAAAA",
-        "#555555",
-        "#7373FF",
-        "#7373FF",
-        "#008000",
-        "#008000",
-    )
+    """Los colores de `paper/colors.tex`, los mismos del árbol de la tesina: el
+    tronco en el gris del Baseline y un solo tono por rama."""
+    trunk = document_colour("baselinegray")
+    streams = document_colour("branchstreams")
+    compile_ = document_colour("branchcompile")
+    assert DECL.layout.colours == (trunk, trunk, streams, streams, compile_, compile_)
 
 
 def test_branches_declared_out_of_order_stay_inside_the_frame() -> None:

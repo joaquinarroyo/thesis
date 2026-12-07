@@ -10,9 +10,7 @@ Extension points (module-level constants):
   HPO_SERIES         — append ("executor_key", "Display") to add HPO rows
 
 Usage:
-    fugue tables
-    fugue tables --table base
-    fugue tables --table hpo
+    gen preview tables
 """
 
 from __future__ import annotations
@@ -452,7 +450,7 @@ def load_base(
             T_sd=("T_group", "std"),
             energy_group=("energy_group", "mean"),
             gpu_util_mean=("gpu_util_mean", "mean"),
-            vram_peak_mb=("vram_peak_mb", "mean"),
+            vram_steady_mb=("vram_steady_mb", "mean"),
             **_samples_agg(sub),
         )
         .reset_index()
@@ -505,7 +503,7 @@ def load_hpo(
             T_sd=("T_group", "std"),
             energy_group=("energy_group", "mean"),
             gpu_util_mean=("gpu_util_mean", "mean"),
-            vram_peak_mb=("vram_peak_mb", "mean"),
+            vram_steady_mb=("vram_steady_mb", "mean"),
             **_samples_agg(sub),
         )
         .reset_index()
