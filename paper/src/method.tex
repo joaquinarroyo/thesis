@@ -132,7 +132,7 @@ los períodos de inactividad que surgen cuando se espera a que una tanda complet
   % Segunda tanda
   \node[jb, minimum width=2.0cm] at (3.2, 5.2) {4};
   \node[jb, minimum width=1.4cm] at (3.2, 4.2) {5};
-  \node[jb, minimum width=1.8cm] at (3.2, 3.2) {6};
+  \node[jb, minimum width=1.6cm] at (3.2, 3.2) {6};
 
   % Eje tiempo (a)
   \draw[->] (0.7, 2.75) -- (5.5, 2.75) node[right] {tiempo};
@@ -334,7 +334,7 @@ no se fijan a mano: las deriva el estimador de concurrencia
   g = \frac{1}{k^*},
 \end{equation}
 de modo que el planificador de Ray admite a lo sumo $k^*$ trabajos simultáneos,
-que es el límite que impone la memoria.
+que es el límite que fija el estimador.
 
 Ray y MPS reparten
 los trabajos entre procesos, pero no los crean igual. Bajo MPS cada
@@ -1051,7 +1051,7 @@ Escenario objetivo
     cruzada, HPO); heterogéneo sólo en el estudio de ablación \\
 \addlinespace
 \emph{Forward} de varios modelos
-  & $K$ forwards independientes en serie (sin vectorización)
+  & $K$ \emph{forwards} independientes en serie (sin vectorización)
   & \emph{Forward} vectorizado vía \texttt{vmap} + \texttt{functional\_call}
     para $K{>}1$; sin \texttt{vmap} para $K{=}1$ \\
 \addlinespace
@@ -1083,7 +1083,7 @@ Opciones de \emph{scheduler} $(\star)$
 \addlinespace
 Sub-modelos terminados $(\star)$
   & Al terminar un sub-modelo, se copia el \emph{modelo híbrido completo}
-    a CPU; el Model Separator extrae los pesos de ese sub-modelo y libera
+    a CPU; el \emph{Model Separator} extrae los pesos de ese sub-modelo y libera
     su porción de VRAM
   & La máscara $m_i{=}0$ anula la contribución a la pérdida y congela los
     pesos (lr\,=\,0), pero los parámetros permanecen en VRAM

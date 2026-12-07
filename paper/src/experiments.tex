@@ -184,7 +184,7 @@ ResNet-18 sobre CIFAR-10 y ResNet-50 sobre CIFAR-100. El grupo B (E17) reúne
 tres modalidades: un Transformer de modelado de lenguaje sobre WikiText,
 XLM-RoBERTa para clasificación de texto sobre SST-2 y VGG16+CBAM para
 clasificación de imágenes sobre Imagenette. Cada sub-modelo conserva el número de
-épocas que le asignan los autores, distinto para cada uno. Estos dos
+épocas que le asignan los autores, que no es el mismo para todos. Estos dos
 experimentos son el único punto de contacto directo con el trabajo de referencia
 y cubren un régimen que la serie principal no incluye: cargas heterogéneas, donde cada trabajo del grupo tiene arquitectura, conjunto de datos
 y duración distintos. Como no existe para ellos un \emph{baseline} secuencial
@@ -566,7 +566,7 @@ contra los ya terminados, y todos corren a la vez.
 
 A igual trabajo, el resultado repite el de los ensambles (Figura~\ref{fig:speedup_hpo} y Tabla~\ref{tab:hpo}): MPS es el más rápido en las búsquedas con modelos medianos y grandes, sin compilar en E12 y compilado en E13, y el Modelo Unificado compilado, en las de modelos pequeños, E14 y E15. Ray con FIFO, que entrena todos los \emph{trials} hasta el final, queda detrás de MPS en las cuatro.
 
-La poda cambia el resultado sólo en las búsquedas con modelos medianos y grandes. Con ella, Ray ejecuta menos trabajo y pasa al primer lugar en E12 sin compilar, con HyperBand, que se separa de MPS; ASHA, con mayor dispersión entre corridas, no se distingue de ninguno de los dos. En E13 compilado, el primer lugar es de HyperBand. En E14 y E15 no le alcanza: aun con su mejor planificador queda detrás del Modelo Unificado compilado, que no poda. En E14, la ventaja del Modelo Unificado viene de la vectorización, porque sin compilar ya obtiene $2.80\times$. En E15 viene de la compilación, que eleva a MPS y al Modelo Unificado y no a Ray.
+La poda cambia el resultado sólo en las búsquedas con modelos medianos y grandes. Con ella, Ray ejecuta menos trabajo y pasa al primer lugar en E12 sin compilar. Allí el menor tiempo es de ASHA, pero con tanta dispersión entre corridas que no se distingue de MPS; HyperBand, con un tiempo casi igual y menos dispersión, sí se separa. En E13 compilado, el primer lugar es de HyperBand. En E14 y E15 no le alcanza: aun con su mejor planificador queda detrás del Modelo Unificado compilado, que no poda. En E14, la ventaja del Modelo Unificado viene de la vectorización, porque sin compilar ya obtiene $2.80\times$. En E15 viene de la compilación, que eleva a MPS y al Modelo Unificado y no a Ray.
 
 La columna \textbf{Thr.} de la Tabla~\ref{tab:hpo} confirma que lo que ubica primero a Ray es la poda. MPS procesa más muestras por segundo que Ray con su mejor planificador en los cuatro experimentos y en las dos configuraciones de compilación (8.4k contra 7.3k en E12 sin compilar), aunque termina después, salvo en E15 compilado. El planificador sólo decide cuánto trabajo se ejecuta: ASHA procesa entre un 17 y un 31\,\% menos muestras que FIFO y por eso termina antes, aun con un \emph{throughput} entre un 1 y un 14\,\% menor.
 
@@ -732,7 +732,7 @@ experimentos y por tipo de carga.}
 
 En el \emph{baseline}, que entrena un modelo por vez
 (Figuras~\ref{fig:gpu_util_ensemble}, \ref{fig:gpu_util_cv}
-y~\ref{fig:gpu_util_hpo}), la GPU está activa entre el 9\,\% del tiempo en E05 y E06 y el 52\,\% de E03 y E04, y menos cuanto más pequeño es el modelo. Este es el recurso ocioso que motiva la concurrencia.
+y~\ref{fig:gpu_util_hpo}), la GPU está activa entre el 9\,\% del tiempo en E05 y E06 y el 52\,\% en E03 y E04, y menos cuanto más pequeño es el modelo. Este es el recurso ocioso que motiva la concurrencia.
 
 Las tres estrategias concurrentes elevan la utilización respecto del
 \emph{baseline}, que tiene una mediana del 45\,\% sobre los quince experimentos. Sin
@@ -1083,9 +1083,8 @@ corridas.}
 \input{src/table_pruning_cost.tex}
 \end{table}
 
-El costo depende del planificador. HyperBand, el que menos muestras entrena y el
-que le da a Ray el primer lugar en E12 y E13, es también el que pierde calidad:
-queda por debajo de FIFO en las cuatro combinaciones de esas búsquedas, y la diferencia supera el criterio de detección en tres de ellas, con hasta 7.9 puntos menos de \emph{accuracy}. ASHA pierde menos, y su diferencia no supera el criterio en ninguna búsqueda.
+El costo depende del planificador. HyperBand, el que menos muestras entrena y el que separa a Ray de MPS en E12 y E13, es también el que pierde calidad:
+queda por debajo de FIFO en las cuatro combinaciones de esas búsquedas, con y sin compilar, y la diferencia supera el criterio de detección en tres de ellas, con hasta 7.9 puntos menos de \emph{accuracy} en E12 compilado; la Tabla~\ref{tab:pruning-cost} muestra las corridas sin compilar. ASHA pierde menos, y su diferencia no supera el criterio en ninguna búsqueda.
 
 E12 y E13 son también las búsquedas con menos configuraciones, seis contra ocho y
 nueve, y con menos épocas, cinco contra diez. Con menos épocas, la poda decide con

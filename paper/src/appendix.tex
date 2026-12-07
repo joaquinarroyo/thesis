@@ -74,8 +74,7 @@ ecuaciones que definen a cada sub-modelo no distinguen entre ambos casos.
 El gradiente que el motor de diferenciación automática (el \emph{autograd} de
 PyTorch) deposita en la fila $i$ del tensor
 apilado es exactamente el que produciría un \emph{backward} aislado del sub-modelo
-$i$. Un único \emph{backward} sobre $\mathcal{L}$ equivale a $K$ backwards
-independientes.
+$i$. Un único \emph{backward} sobre $\mathcal{L}$ equivale a $K$ \emph{backward} independientes.
 \end{corollary}
 
 La hipótesis del lema, que $\mathcal{L}_i$ dependa únicamente de
@@ -408,7 +407,7 @@ Trayectoria del optimizador \newline Lema~\ref{lem:apx:pointwise},
   Prop.~\ref{prop:apx:sumavg}
   & Regla de actualización puntual por coordenada; la pérdida suma y la tasa no
     se recompensa
-  & Construcción: la clave de \emph{bucketing} admite sólo las tres familias.
+  & Construcción: la clave de \emph{bucketing} admite sólo los tres optimizadores.
     Prueba: pesos fila por fila (\texttt{test\_stacked\_optim.py}) y pérdida
     fusionada contra no fusionada (\texttt{test\_unified\_kernels.py}) \\
 \addlinespace[3pt]
