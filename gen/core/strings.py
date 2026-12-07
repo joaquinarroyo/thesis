@@ -51,7 +51,7 @@ _TABLE: dict[str, str] = {
     "legend_u": r"\quad\textbf{$U$}\,(\%): utilizaci\'{o}n media del dispositivo.",
     "legend_eff": r"\quad\textbf{Ef.}\,(m/J): muestras procesadas sobre energ\'{i}a consumida.",
     "legend_spd": r"\quad\textbf{Spd}\,$=T_{\text{base}}/T_{\text{ejec}}$, con"
-    r" $T_{\text{base}}$ el secuencial \textbf{sin} compilar en las dos filas, de"
+    r" $T_{\text{base}}$ el secuencial sin compilar en las dos filas, de"
     r" modo que un n\'{u}mero mayor siempre es menos tiempo."
     r"\quad Resaltada, la de menor tiempo del experimento.",
     "legend_vram": r"\quad\textbf{VRAM}\,(GB): pico de memoria de v\'{i}deo del grupo.",
@@ -96,13 +96,13 @@ _TABLE: dict[str, str] = {
     "caption_summary_util": r"Utilizaci\'{o}n media de GPU por estrategia:"
     r" mediana sobre los quince experimentos y sobre cada tipo de carga.",
     "legend_summary_speedup": r"Media geom\'{e}trica del \emph{speedup} contra"
-    r" el \emph{baseline} secuencial \textbf{sin} compilar. Mayor es mejor;"
+    r" el \emph{baseline} secuencial sin compilar. Mayor es mejor;"
     r" resaltado el mejor de cada columna.",
     "legend_summary_energy": r"Media geom\'{e}trica de la energ\'{i}a consumida"
-    r" sobre la del \emph{baseline} secuencial \textbf{sin} compilar."
+    r" sobre la del \emph{baseline} secuencial sin compilar."
     r" \textbf{Menor es mejor}; resaltado el mejor de cada columna.",
     "legend_summary_vram": r"Media geom\'{e}trica del pico de VRAM sobre"
-    r" el del \emph{baseline} secuencial \textbf{sin} compilar. \textbf{Menor es"
+    r" el del \emph{baseline} secuencial sin compilar. \textbf{Menor es"
     r" mejor}; resaltado el mejor de cada columna.",
     "legend_summary_util": r"Mediana de la utilizaci\'{o}n media del"
     r" dispositivo. Sin resaltado: la utilizaci\'{o}n no ordena"
@@ -130,7 +130,7 @@ _TABLE: dict[str, str] = {
     "legend_integral": r"Cada celda es la \textbf{mediana} y, entre"
     r" corchetes, el rango m\'{i}nimo--m\'{a}ximo sobre los experimentos."
     r" \emph{Spd}, energ\'{i}a y VRAM son relativas al \emph{baseline}"
-    r" secuencial \textbf{sin} compilar de cada experimento."
+    r" secuencial sin compilar de cada experimento."
     r"\quad $\Delta$acc cubre los trece"
     r" experimentos con \emph{accuracy}: E05 y E06 se miden con $R^2$.",
 }

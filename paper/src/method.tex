@@ -329,8 +329,7 @@ fracción de GPU es una unidad lógica de planificación y no una cuota de memor
 (Sección~\ref{sec:prev:ray}), Ray puede admitir más trabajos de los que caben en
 la VRAM, y el resultado es un fallo por memoria agotada. Por eso las fracciones
 no se fijan a mano: las deriva el estimador de concurrencia
-(Sección~\ref{sec:method:estimator}) en dos pasadas. La primera estima una concurrencia preliminar a partir de los perfiles empíricos de memoria, descontando de la RAM lo que ocupa el nodo de control de Ray, el proceso que coordina la asignación de trabajos. La segunda suma a ese descuento un término fijo por actor, calculado con la concurrencia preliminar, y vuelve a elegir juntos $k^*$ y el número de \emph{workers} del \emph{DataLoader} por trabajo, con $K$ como tope. A partir de $k^*$,
-la fracción de GPU $g$ que declara cada trabajo es
+(Sección~\ref{sec:method:estimator}). A partir de la concurrencia $k^*$ que estima, la fracción de GPU $g$ que declara cada trabajo es
 \begin{equation}
   g = \frac{1}{k^*},
 \end{equation}
@@ -511,8 +510,7 @@ mecanismos que se describen a continuación.
   \emph{bucket}. Cuando uno agota el suyo, la máscara $m_i = 0$ anula su
   contribución a la pérdida
   \begin{equation}
-    \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i),
-  \end{equation}
+    \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i), \label{eq:method:bucket-loss} \end{equation}
   y el sub-modelo sigue consumiendo lotes para que la forma del tensor despachado
   no cambie. La máscara sola no basta para
   dejar sin cambios a un sub-modelo terminado: aun con gradiente nulo, los
@@ -543,7 +541,7 @@ máscara opera
   La máscara se incluye para completar el mecanismo: sólo se activa si los
   sub-modelos de un \emph{bucket} tienen distinto presupuesto de épocas, como
   ocurre al explorar el número de épocas como hiperparámetro. De ella depende una
-  de las cuatro extensiones que se describen más abajo, la compilación (Extensión~3), que necesita la forma estática que la máscara preserva.
+  de las cuatro extensiones que se describen más abajo, la compilación, que necesita la forma estática que la máscara preserva.
 
   \item \emph{\emph{DataLoader} compartido.} Dentro de un \emph{bucket}, todos los trabajos
   comparten sus dos \emph{DataLoaders}, el de entrenamiento y el de validación,
@@ -774,8 +772,7 @@ tanto, exigirían un optimizador por sub-modelo.
 
 Que los $K$ sub-modelos
 compartan un tensor de parámetros, una única pérdida y un único paso de
-optimización no hace que se influyan entre sí. La pérdida del \emph{bucket} es la
-suma $\mathcal{L} = \sum_i m_i \mathcal{L}_i$, y cada $\mathcal{L}_i$ depende
+optimización no hace que se influyan entre sí. La pérdida del \emph{bucket} es la suma de la Ecuación~\ref{eq:method:bucket-loss}, y cada $\mathcal{L}_i$ depende
 únicamente de $\theta_i$, los parámetros del sub-modelo $i$. Por eso, el
 gradiente que recibe cada sub-modelo es exactamente el que tendría entrenando
 aislado sobre el mismo lote, y un \emph{backward} fusionado equivale a $K$
@@ -1109,7 +1106,7 @@ opuestas. En el diseño original, cada vez que un sub-modelo termina, el
 separador transfiere el modelo híbrido completo a la CPU, extrae sus pesos y
 libera su memoria en la GPU. Omitirlo evita el tiempo de esa transferencia, que
 el original repite por cada sub-modelo que finaliza, pero retiene la memoria de
-los sub-modelos terminados hasta el final del grupo, de modo que el consumo después de que termina el primer sub-modelo es mayor. No afecta, en cambio, al pico estable de VRAM (Sección~\ref{sec:method:metrics}), que es la memoria que compara el Capítulo~\ref{sec:experiments} y se alcanza con todos los sub-modelos residentes, antes de que termine el primero; además, la reducción de memoria que reporta el trabajo original proviene
+los sub-modelos terminados hasta el final del grupo, de modo que el consumo después de que termina el primero es mayor. No afecta, en cambio, al pico estable de VRAM (Sección~\ref{sec:method:metrics}), que es la memoria que compara el Capítulo~\ref{sec:experiments} y se alcanza con todos los sub-modelos residentes, antes de que termine el primero; además, la reducción de memoria que reporta el trabajo original proviene
 del contexto CUDA único y no del separador. 
 La omisión sí importa en E17, una de las cargas heterogéneas
 (Sección~\ref{sec:exp:design}), donde XLM-RoBERTa entrena 5 épocas contra las 10
@@ -1157,7 +1154,7 @@ anfitrión. El estimador modela tres restricciones:
 
 El estimador es uno solo y las tres estrategias concurrentes pasan por él; lo que cambia
 es qué le declara cada una. MPS y Ray solicitan varios trabajos simultáneos, de
-modo que el modelo de CPU les cuenta un bucle principal por trabajo. Ray agrega además el descuento de su nodo de control (Sección~\ref{sec:method:ray}) y, en la VRAM, un contexto CUDA medido por actor, porque cada actor crea el suyo. El Modelo
+modo que el modelo de CPU les cuenta un bucle principal por trabajo. Ray es la única estrategia que el estimador trata distinto. Además del nodo de control, el proceso que coordina la asignación de trabajos, cada actor ocupa una cantidad fija de RAM, de modo que el descuento depende de cuántos actores corran, que es justamente lo que se quiere estimar. Por eso el estimador hace dos pasadas: la primera estima la concurrencia descontando sólo el nodo de control, y la segunda descuenta además el costo de esa cantidad de actores y vuelve a elegir $k^*$ y $w$, con $K$ como tope. En la VRAM suma además un contexto CUDA medido por actor, porque cada actor crea el suyo. El Modelo
 Unificado corre en un solo proceso y por lo tanto solicita una sola unidad. La
 ejecución secuencial no lo consulta: su concurrencia es uno por definición.
 
@@ -1179,8 +1176,7 @@ capacidad sobrante a la carga de datos. Es el régimen en el que se ejecutan los
 experimentos con $K$ pequeño bajo MPS y Ray, y en el que corre
 siempre el Modelo Unificado, que declara una sola unidad.
 
-El perfil de VRAM de cada combinación modelo-dataset se mide entrenándola con el mayor tamaño de \emph{minibatch} con que se usa el par en los experimentos y registrando la memoria que PyTorch asigna a tensores, y de ello se sigue el alcance del mecanismo: el estimador sólo acota el grupo donde existe el perfil. Ante una combinación sin medir, la herramienta advierte y lanza los $K$ trabajos a la vez, sin chequeo de memoria; para evitar un fallo por memoria, se puede medir la combinación o fijar a mano el máximo de trabajos simultáneos. Ese máximo manual tiene prioridad también cuando hay perfil, de modo que permite acotar la concurrencia por debajo de lo que admite el estimador. Todos los experimentos de esta tesina corren
-con perfil medido. La restricción de RAM, en cambio, tiene partes supuestas: un costo fijo por \emph{worker} de \emph{DataLoader} en todas las estrategias y, bajo Ray, un término fijo por actor, ninguno de los dos medido; el nodo de control de Ray, en cambio, se mide durante la ejecución.
+El perfil de VRAM de cada combinación modelo-dataset se mide entrenándola con el mayor tamaño de \emph{minibatch} con que se usa el par en los experimentos y registrando la memoria que PyTorch asigna a tensores, y de ello se sigue el alcance del mecanismo: el estimador sólo acota el grupo donde existe el perfil. Ante una combinación sin medir, la herramienta advierte y lanza los $K$ trabajos a la vez, sin chequeo de memoria; para evitar un fallo por memoria, se puede medir la combinación o fijar a mano el máximo de trabajos simultáneos. Ese máximo manual tiene prioridad también cuando hay perfil, de modo que permite acotar la concurrencia por debajo de lo que admite el estimador. La restricción de RAM, en cambio, tiene partes supuestas: un costo fijo por \emph{worker} de \emph{DataLoader} en todas las estrategias y, bajo Ray, un término fijo por actor, ninguno de los dos medido; el nodo de control de Ray, en cambio, se mide durante la ejecución.
 
 \subsection{Métricas de evaluación}
 \label{sec:method:metrics}
@@ -1206,7 +1202,7 @@ de modo que ni el arranque del servidor MPS ni el del clúster de Ray se le
 imputan),
 \emph{throughput} agregado (las muestras totales del grupo sobre
 $T_{\text{group}}$), energía total consumida,
-utilización media y máxima de GPU, pico de VRAM del dispositivo (el máximo que registra NVML, incluida la búsqueda de algoritmos de cuDNN), pico estable de VRAM (la mayor memoria que ocupa cada proceso después de su primera época, con su contexto CUDA, sumada sobre los procesos) y el grado de
+utilización media y máxima de GPU, pico de VRAM del dispositivo (el máximo que registra NVML, incluida la búsqueda de algoritmos de cuDNN), pico estable de VRAM (la mayor memoria que ocupa cada proceso después de su primera época, cuando cuDNN ya no reserva espacio transitorio para buscar algoritmos, con su contexto CUDA, sumada sobre los procesos) y el grado de
 concurrencia efectivamente alcanzado, es decir, cuántos trabajos corrieron en
 simultáneo y con cuántos \emph{workers} de \emph{DataLoader} cada uno. La utilización y el pico del dispositivo sólo son interpretables a este nivel: NVML los mide para el dispositivo entero, no para el proceso, de modo que las cifras por trabajo de esas dos coinciden con las del grupo bajo cualquier
 estrategia concurrente y no informan sobre el trabajo; el pico estable, en cambio, se mide por proceso y se suma. Las de tiempo y muestras por trabajo sí son propias bajo la ejecución secuencial,

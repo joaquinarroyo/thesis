@@ -714,12 +714,8 @@ mitad del dispositivo.
   instante. Sin MPS~(a) cada proceso trae el suyo y el planificador del
   \emph{driver} los alterna: la fila inferior queda troceada, y los
   \emph{kernels} de procesos distintos nunca corren a la vez, aunque ninguno
-  llene los SMs. Eso no impide el paralelismo \emph{dentro} de cada proceso, que
-  usa todos los SMs mientras es su turno; lo que impide es el solapamiento
-  \emph{entre} procesos. Con MPS~(b) los clientes no crean contexto propio en el
-  dispositivo: reenvían sus llamadas al del servidor, único y activo toda la
-  corrida, y sólo entonces sus \emph{kernels} pueden coexistir en el
-  planificador de SMs. La compartición pasa así de temporal a espacial.}
+  llene los SMs. Con MPS~(b) los clientes no crean contexto propio en el
+  dispositivo: reenvían sus llamadas al del servidor, único y activo toda la corrida. La compartición pasa así de temporal a espacial.}
   \label{fig:prev:mps}
 \end{figure}
 
