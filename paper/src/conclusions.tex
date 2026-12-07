@@ -141,9 +141,7 @@ quinta, para lanzar varios grupos en simultáneo.
     permitiría vectorizar una misma arquitectura entrenada sobre conjuntos de
     datos distintos.
 
-    \item \textbf{Llegada continua de trabajos.} La memoria que el Modelo
-    Unificado deja disponible permitiría, en un escenario con llegadas
-    continuas, admitir trabajos nuevos. Evaluarlo requiere completar dos
+    \item \textbf{Llegada continua de trabajos.} La memoria que el Modelo Unificado deja disponible permitiría, en un escenario con llegadas continuas, admitir trabajos nuevos. El primer paso, que no requiere modificar la implementación, es medir cuántos trabajos más admite el acelerador con cada estrategia, aumentando $K$ hasta agotar la memoria o hasta que el \emph{throughput} deje de crecer, como hace HFTA~\cite{hfta}; esta tesina sólo lo infiere a partir del pico de memoria. Evaluarlo requiere completar dos
     componentes del diseño original que esta implementación omite: el
     \emph{Model Separator}, que retira del grupo los sub-modelos que terminan, y
     las políticas de planificación entre sub-modelos distintas de

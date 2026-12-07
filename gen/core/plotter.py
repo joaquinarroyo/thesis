@@ -2418,7 +2418,12 @@ def plot_energy_vs_vram(
         # Whole multiples. The default ruler mixes halves and wholes and, on
         # an axis where a strategy costs two, three or five times the
         # baseline's memory, reads as irregular rather than as fine-grained.
-        x_ticks=tuple(range(1, int(np.ceil(df["x"].max())) + 1)),
+        # Past 10x the log scale packs them together, so only every fifth.
+        x_ticks=tuple(
+            k
+            for k in range(1, int(np.ceil(df["x"].max())) + 1)
+            if k <= 10 or k % 5 == 0
+        ),
         baseline_star=True,
         gpu_name=gpu_name,
         facet=facet,
