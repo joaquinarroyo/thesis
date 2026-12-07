@@ -427,8 +427,7 @@ de datos, las épocas y la precisión numérica, y no en el tamaño del grupo.
 El ajuste reúne experimentos distintos. La evidencia de que el Modelo Unificado escala con $K$ más que las otras dos estrategias proviene, además del ajuste, de los tres pares de ensambles que
 aíslan esa variable (Sección~\ref{sec:exp:design}), que se analizan a
 continuación. Los apartados siguientes examinan los experimentos extremos y los
-contraejemplos de cada tipo de carga; las cifras completas están en las
-Tablas~\ref{tab:base_ensemble},~\ref{tab:base_cv} y~\ref{tab:hpo}.
+contraejemplos de cada tipo de carga; las cifras completas de cada experimento están en el Apéndice~\ref{app:resultados}.
 
 % -----------------------------------------------------------------------
 \subsubsection{Ensamble y validación cruzada}
@@ -456,14 +455,6 @@ se observa en las tres clases de tamaño. El valor más alto corresponde a E06
 (MLP, $K=15$), donde el Modelo Unificado sin compilar alcanza $9.10\times$,
 frente a $1.70\times$ de MPS y $1.76\times$ de Ray. En E05, con el mismo modelo y
 el mismo conjunto de datos y $K = 5$, obtiene $3.18\times$.
-
-\begin{table}[!htbp]
-\caption{Resultados de los seis experimentos de ensamble: tiempo de grupo,
-utilización de GPU, eficiencia energética y \emph{speedup} respecto del
-\emph{baseline}.}
-\label{tab:base_ensemble}
-\input{src/table_base_ensemble.tex}
-\end{table}
 
 \begin{figure}[!htbp]
     \centering
@@ -517,13 +508,6 @@ De los dos rasgos que explican la ventaja del Modelo Unificado en los ensambles,
 en validación cruzada le queda sólo la vectorización, que no alcanza para
 superar a MPS en ningún experimento. Compilar lo acerca en las tres validaciones más largas, pero MPS mejora también y queda por delante.
 
-\begin{table}[!htbp]
-\caption{Resultados de los cinco experimentos de validación cruzada, en la
-misma forma que la Tabla~\ref{tab:base_ensemble}.}
-\label{tab:base_cv}
-\input{src/table_base_cv.tex}
-\end{table}
-
 % -----------------------------------------------------------------------
 \subsubsection{Búsqueda de hiperparámetros}
 \label{sec:exp:hpo}
@@ -537,21 +521,6 @@ incluye cuánto trabajo se ejecuta además del mecanismo de concurrencia. Por es
 esta sección analiza el \emph{throughput} además del tiempo, ya que las
 estrategias no procesan las mismas muestras, y el costo de la poda en calidad se
 mide por separado (Sección~\ref{sec:exp:pruning}).
-
-\begin{table}[p]
-\caption{Resultados de los experimentos de HPO (E12--E15): comparación de
-estrategias y de planificadores de Ray Tune.}
-\label{tab:hpo}
-\input{src/table_hpo.tex}
-
-\noindent{\scriptsize
-FIFO ejecuta todos los \emph{trials} hasta el final sin podar; ASHA, HyperBand y
-\emph{Median Stopping} pueden descartar antes de tiempo los de peor desempeño
-parcial, cada uno con su criterio (Sección~\ref{sec:prev:hpo}). En estas
-corridas, \emph{Median Stopping} no descartó ningún \emph{trial}: compara cada uno
-contra los ya terminados, y todos corren a la vez.
-}
-\end{table}
 
 \begin{figure}[!htbp]
     \centering
@@ -809,7 +778,7 @@ el Modelo Unificado queda por debajo y a la \emph{izquierda} del
 utilización pueden variar, entonces, en sentidos opuestos, y la estrategia que
 mejora el resultado es a veces la que menos ocupa el dispositivo. Compilar reduce la utilización de MPS y de Ray en los quince experimentos, en una mediana de 19.4 y 15.8 puntos, porque fusiona \emph{kernels} y reduce el tiempo de GPU de cada paso, mientras que el tiempo total de esas dos estrategias casi no cambia (Sección~\ref{sec:exp:compile}): la GPU pasa más tiempo esperando. En el Modelo Unificado la reduce en once y la eleva en cuatro, hasta 19 puntos en E03.
 
-La utilización media multiplicada por la duración da los segundos con \emph{kernels} activos de cada corrida, relativos a los del \emph{baseline} del mismo experimento: por debajo de $1\times$, la estrategia completa el mismo trabajo con menos tiempo de \emph{kernels} activos que la ejecución secuencial, y por encima, con más. El Modelo Unificado obtiene $1.00\times$ sin compilar y $0.81\times$ con compilación, MPS $1.23$ y $0.96$, y Ray con FIFO $1.22$ y $0.92$. Ray con FIFO, sin compilar, supera $1\times$ en los quince experimentos, con un máximo de $3.45$, y MPS, en diez. Ray termina antes que la ejecución secuencial, pero mantiene \emph{kernels} activos durante más tiempo, porque sin MPS sus procesos no los solapan. Esta magnitud no indica cuánta capacidad de cómputo ocupa cada estrategia, porque un \emph{kernel} activo puede usar pocos SMs (Sección~\ref{sec:prev:gpu}), sino cuánto tiempo deja la GPU sin ningún \emph{kernel}. Es una condición necesaria para admitir otro trabajo sin competir por el dispositivo, pero no suficiente, porque los \emph{kernels} de dos grupos simultáneos pueden interferir entre sí~\cite{orion}. El Modelo Unificado compilado es la estrategia que más tiempo deja libre, y MPS y Ray sin compilar, las que menos.
+La utilización media multiplicada por la duración da los segundos con \emph{kernels} activos de cada corrida, relativos a los del \emph{baseline} del mismo experimento: por debajo de $1\times$, la estrategia completa el mismo trabajo con menos tiempo de \emph{kernels} activos que la ejecución secuencial, y por encima, con más. El Modelo Unificado obtiene $1.00\times$ sin compilar y $0.81\times$ con compilación, MPS $1.23$ y $0.96$, y Ray con FIFO $1.22$ y $0.92$. Ray con FIFO, sin compilar, supera $1\times$ en los quince experimentos, con un máximo de $3.45$, y MPS, en diez. Ray termina antes que la ejecución secuencial, pero mantiene \emph{kernels} activos durante más tiempo, porque sin MPS sus procesos no los solapan. Esta magnitud no indica cuánta capacidad de cómputo ocupa cada estrategia, porque un \emph{kernel} activo puede usar pocos SMs (Sección~\ref{sec:prev:gpu}), sino cuánto tiempo deja la GPU sin ningún \emph{kernel}. Es una condición necesaria para admitir otro trabajo sin competir por el dispositivo, pero no suficiente, porque los \emph{kernels} de dos grupos simultáneos pueden interferir entre sí~\cite{orion}.
 
 \begin{figure}[!htbp]
     \centering
@@ -1074,16 +1043,6 @@ descarta configuraciones antes de saber cómo terminan. Ese costo se mide
 comparando los planificadores de Ray contra FIFO, que no poda, con el mismo
 criterio de detección (Tabla~\ref{tab:pruning-cost}).
 
-El costo depende del planificador. HyperBand, el que menos muestras entrena y el
-que le da a Ray el primer lugar en E12 y E13, es también el que pierde calidad:
-queda por debajo de FIFO en las cuatro combinaciones de esas búsquedas, y la diferencia supera el criterio de detección en tres de ellas, con hasta 7.9 puntos menos de \emph{accuracy}. ASHA pierde menos, y su diferencia no supera el criterio en ninguna búsqueda.
-
-E12 y E13 son también las búsquedas con menos configuraciones, seis contra ocho y
-nueve, y con menos épocas, cinco contra diez. Con menos épocas, la poda decide con
-menos evidencia, y con menos configuraciones es menos probable que sobreviva otra
-tan buena como la descartada. La ventaja de tiempo que la poda le da a Ray en HPO tiene entonces un costo en calidad con HyperBand, que es el planificador que la produce, y ese costo es mayor en las búsquedas con pocas configuraciones y pocas épocas. Con ASHA, el costo no se distingue de la variación entre corridas.
-
-% -----------------------------------------------------------------------
 \begin{table}[!htbp]
 \centering
 \caption{Costo en calidad de la poda, comparado entre los planificadores de Ray:
@@ -1092,6 +1051,15 @@ corridas.}
 \label{tab:pruning-cost}
 \input{src/table_pruning_cost.tex}
 \end{table}
+
+El costo depende del planificador. HyperBand, el que menos muestras entrena y el
+que le da a Ray el primer lugar en E12 y E13, es también el que pierde calidad:
+queda por debajo de FIFO en las cuatro combinaciones de esas búsquedas, y la diferencia supera el criterio de detección en tres de ellas, con hasta 7.9 puntos menos de \emph{accuracy}. ASHA pierde menos, y su diferencia no supera el criterio en ninguna búsqueda.
+
+E12 y E13 son también las búsquedas con menos configuraciones, seis contra ocho y
+nueve, y con menos épocas, cinco contra diez. Con menos épocas, la poda decide con
+menos evidencia, y con menos configuraciones es menos probable que sobreviva otra
+tan buena como la descartada. La ventaja de tiempo que la poda le da a Ray en HPO tiene entonces un costo en calidad con HyperBand, que es el planificador que la produce, y ese costo es mayor en las búsquedas con pocas configuraciones y pocas épocas. Con ASHA, el costo no se distingue de la variación entre corridas.
 
 \subsection{Impacto de \texttt{torch.compile}}
 \label{sec:exp:compile}
@@ -1320,16 +1288,12 @@ está aislado por el diseño: en los quince experimentos, $K$ varía junto con e
 modelo y el tamaño de lote, de modo que las leyes resumen tendencias y no efectos
 aislados.
 
-\begin{center}
-% el epígrafe y su tabla no se separan: sueltos, el rótulo se queda
-% al pie de la página anterior
-\begin{minipage}{\linewidth}\centering\small
-\renewcommand{\arraystretch}{1.2}
-\captionof{table}{Parámetro de cada ley, por estrategia: el exponente $b$ del ajuste $K^{b}$ del \emph{speedup} y de la eficiencia energética, la mediana de $s$ sin compilar en la memoria, y el exponente del efecto de compilar frente a la duración, con la duración en la que compilar empieza a reducir el tiempo.}
+\begin{table}[!htbp]
+\centering\small
+\caption{Parámetro de cada ley, por estrategia: el exponente $b$ del ajuste $K^{b}$ del \emph{speedup} y de la eficiencia energética, la mediana de $s$ sin compilar en la memoria, y el exponente del efecto de compilar frente a la duración, con la duración en la que compilar empieza a reducir el tiempo.}
 \label{tab:exponentes}
 \input{src/table_exponents.tex}
-\end{minipage}
-\end{center}
+\end{table}
 
 \begin{table}[!htbp]
 \centering
@@ -1348,20 +1312,9 @@ su mediana, reduce la de MPS y casi no modifica la de Ray. Ese efecto depende
 además de la duración: cada estrategia tiene su punto de equilibrio, desde unos
 100\,s en la ejecución secuencial hasta unos 480\,s en Ray
 (Tabla~\ref{tab:exponentes}). Con el tamaño del grupo, el \emph{speedup} del
-Modelo Unificado crece casi en proporción y el de MPS y Ray casi no varía. La
-estrategia más rápida depende entonces de la carga: el Modelo Unificado en los
-ensambles, MPS en la validación cruzada y Ray, gracias a la poda, en la búsqueda
-de hiperparámetros.
+Modelo Unificado crece casi en proporción y el de MPS y Ray casi no varía. En la media geométrica de cada carga, el Modelo Unificado compilado es el más rápido en los ensambles y en la búsqueda de hiperparámetros, y MPS sin compilar en la validación cruzada, aunque ninguna estrategia es la más rápida en todos los experimentos de su carga (Tabla~\ref{tab:summary_speedup}).
 
-La ventaja de Ray en esa búsqueda tiene un costo en calidad. Con HyperBand, el
-planificador que la produce, pierde hasta 7.9 puntos de \emph{accuracy} frente a
-FIFO en las búsquedas con pocas configuraciones y pocas épocas. Con ASHA, la
-pérdida no se distingue de la variación entre corridas
-(Sección~\ref{sec:exp:pruning}). Por eso Ray ocupa dos filas en la
-Tabla~\ref{tab:integral}: a igual trabajo, bajo FIFO, no supera a MPS, y con el
-planificador más rápido obtiene la segunda mejor mediana compilado. En HPO, la
-elección del planificador es entonces un compromiso entre tiempo y calidad que
-sólo Ray ofrece.
+La poda es la única fuente de \emph{speedup} que cuesta calidad. Con su planificador más rápido, Ray pasa en HPO de $1.71\times$ con FIFO a $2.10\times$ sin compilar, pero HyperBand, el planificador que más contribuye a esa ganancia, pierde hasta 7.9 puntos de \emph{accuracy} frente a FIFO en las búsquedas con pocas configuraciones y pocas épocas. Con ASHA, la pérdida no se distingue de la variación entre corridas (Sección~\ref{sec:exp:pruning}). Por eso Ray ocupa dos filas en la Tabla~\ref{tab:integral}: a igual trabajo, bajo FIFO, no supera a MPS. Las demás estrategias aumentan el \emph{speedup} sin modificar el trabajo que se entrena, y por eso no pierden calidad.
 
 En memoria, el Modelo Unificado ocupa menos que MPS y Ray en los quince
 experimentos, y la ventaja es mayor con modelos pequeños: en E06, la memoria de
@@ -1394,8 +1347,7 @@ para reducir el consumo, salvo con modelos pequeños, donde la concurrencia entr
 procesos lo aumenta.
 
 En calidad, ninguna configuración se aparta en la mediana más de un punto de
-\emph{accuracy} del \emph{baseline} (Sección~\ref{sec:exp:quality}). Salvo la
-poda, la estrategia puede elegirse por tiempo, memoria y energía sin afectar el
+\emph{accuracy} del \emph{baseline} (Sección~\ref{sec:exp:quality}). Salvo por la poda en los experimentos de HPO con Ray, la estrategia puede elegirse por tiempo, memoria y energía sin afectar el
 resultado del entrenamiento.
 
 Hay tres consideraciones prácticas que la tabla no recoge, que no son

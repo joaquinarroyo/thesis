@@ -1129,8 +1129,7 @@ El estimador de concurrencia determina cuántos trabajos pueden ejecutarse
 simultáneamente sin agotar la VRAM, los núcleos de CPU o la memoria del
 anfitrión. Es parte del \emph{framework} y no de una estrategia: lo provee la
 abstracción común de la que derivan todas, con una heurística genérica que supone
-un proceso por trabajo, y cada estrategia sólo declara en qué se aparta de ese
-supuesto. Una estrategia nueva lo obtiene sin programarlo. La ejecución
+un proceso por trabajo. Cada estrategia declara en qué se aparta de ese supuesto, y puede reemplazar cualquiera de sus costos por uno medido propio. La ejecución
 secuencial no lo consulta: su concurrencia es uno por definición.
 
 La heurística razona en unidades, donde una unidad es un proceso de
@@ -1148,17 +1147,17 @@ de entrenamiento y el de validación, y el grupo, su costo fijo una vez. En la
 CPU, cada unidad ocupa su bucle principal y $w$ \emph{workers} por
 \emph{DataLoader}. Al bucle, casi siempre bloqueado esperando a la GPU, se le
 imputa medio núcleo, y a cada \emph{worker} un cuarto, con una sobresuscripción
-de $2\times$ porque ninguno ocupa su núcleo de forma continua: el máximo queda en
-$\lfloor 2\,C_{\text{disponibles}} / (0.5 + 0.5\,w) \rfloor$, y $w$ no supera la
-cantidad de núcleos, como sugiere PyTorch~\cite{pytorch_dataloader}. Estos pesos
+de $2\times$ porque ninguno ocupa su núcleo de forma continua, de modo que el máximo por CPU es
+\begin{equation}
+  k_C = \left\lfloor \frac{2\,C_{\text{disponibles}}}{0.5 + 0.5\,w} \right\rfloor,
+\end{equation}
+y $w$ no supera la cantidad de núcleos, como sugiere PyTorch~\cite{pytorch_dataloader}. Estos pesos
 son fijos y no se midieron: son la parte más aproximada de la heurística.
 
 Bajo MPS, cada trabajo es un proceso cliente, y el estimador lo cobra como un
 proceso con contexto propio. Eso sobrestima su costo, porque los clientes usan
 el contexto del servidor, y deja la memoria del servidor a cargo del margen
-$\alpha$: el error admite menos trabajos de los que caben, pero no agota la
-memoria. Una estrategia cuyos procesos no siguen el supuesto genérico puede
-declarar su propio costo medido, y así se podría ajustar MPS.
+$\alpha$: el error admite menos trabajos de los que caben, pero no agota la memoria.
 
 Bajo Ray, cada trabajo es un actor, un proceso con su propio contexto CUDA, de
 modo que sigue el supuesto genérico. Lo que agrega es un costo fijo de RAM, el
