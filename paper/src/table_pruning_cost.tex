@@ -3,20 +3,27 @@
 \renewcommand{\arraystretch}{1.2}
 \setlength{\tabcolsep}{20pt}
 \begin{adjustbox}{center}
-\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X rrrr @{}}
+\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X c rrrr @{}}
 \toprule
-\textbf{Exp.} & \textbf{FIFO} & \textbf{ASHA} & \textbf{HyperBand} & \textbf{Median} \\
+\textbf{Exp.} & \textbf{Compilado} & \textbf{FIFO} & \textbf{ASHA} & \textbf{HyperBand} & \textbf{Median} \\
 \midrule
-E12 ($K=6$) & 63.3 & $-2.4$ & $-3.6$ & $+3.5$ \\
-E13 ($K=6$) & 52.6 & $-2.0$ & $-5.7$ & $+0.3$ \\
-E14 ($K=8$) & 68.3 & $-0.1$ & $-0.9$ & $+0.2$ \\
-E15 ($K=9$) & 24.3 & $+0.5$ & $-0.9$ & $+0.5$ \\
+\multirow{2}{*}{E12 ($K=6$)} & $\times$ & 63.3 & $-2.4$ & $-3.6$ & $+3.5$ \\
+ & $\checkmark$ & 66.4 & $-6.1$ & $-7.9$ & $-0.8$ \\
+\midrule
+\multirow{2}{*}{E13 ($K=6$)} & $\times$ & 52.6 & $-2.0$ & $-5.7$ & $+0.3$ \\
+ & $\checkmark$ & 51.9 & $+0.5$ & $-4.3$ & $+1.4$ \\
+\midrule
+\multirow{2}{*}{E14 ($K=8$)} & $\times$ & 68.3 & $-0.1$ & $-0.9$ & $+0.2$ \\
+ & $\checkmark$ & 68.9 & $-0.3$ & $-1.5$ & $+0.0$ \\
+\midrule
+\multirow{2}{*}{E15 ($K=9$)} & $\times$ & 24.3 & $+0.5$ & $-0.9$ & $+0.5$ \\
+ & $\checkmark$ & 24.4 & $+0.3$ & $-0.8$ & $+0.2$ \\
 \bottomrule
 \end{tabularx}
 \end{adjustbox}
 
 \vspace{6pt}
 \noindent{\scriptsize
-Absoluta (\%) para FIFO, y en puntos porcentuales contra FIFO para el resto. Es una comparaci\'{o}n interna a Ray, la \'{u}nica donde todo lo dem\'{a}s queda fijo, y por eso no entra en el an\'{a}lisis de invariancia, que exige igual trabajo. Sin \texttt{torch.compile}.
+Absoluta (\%) para FIFO, y en puntos porcentuales contra FIFO para el resto. Es una comparaci\'{o}n interna a Ray, la \'{u}nica donde todo lo dem\'{a}s queda fijo, y por eso no entra en el an\'{a}lisis de invariancia, que exige igual trabajo.
 }
 \endgroup

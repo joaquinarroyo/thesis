@@ -117,8 +117,7 @@ _TABLE: dict[str, str] = {
     "legend_pruning": r"Absoluta (\%) para FIFO, y en puntos porcentuales"
     r" contra FIFO para el resto. Es una comparaci\'{o}n interna a Ray, la"
     r" \'{u}nica donde todo lo dem\'{a}s queda fijo, y por eso no entra en el"
-    r" an\'{a}lisis de invariancia, que exige igual trabajo. Sin"
-    r" \texttt{torch.compile}.",
+    r" an\'{a}lisis de invariancia, que exige igual trabajo.",
     # Integral (synthesis) table
     "col_integral_energy": "Energ.",
     "integral_row_mp": "MPS",

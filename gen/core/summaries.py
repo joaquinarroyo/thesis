@@ -554,10 +554,9 @@ def gen_pruning_cost_tex(
     scheduler improves by abandoning the bad ones.
     """
     per = cells(groups, individual)
-    ray = per[(per.executor == "ray") & (~per.compile.astype(bool))].copy()
+    ray = per[per.executor == "ray"]
     if ray.empty or "d_acc" not in ray.columns:
         return ""
-    ray["scheduler"] = ray.series.str.split(":").str[-1]
 
     # Absolute accuracy, not the delta against seq that `cells` carries: this
     # table is read inside Ray and its reference is FIFO.
@@ -571,17 +570,21 @@ def gen_pruning_cost_tex(
         if "scheduler" not in individual.columns
         else individual
     )
-    acc = acc[(acc.executor == "ray") & (~acc.compile.astype(bool))]
+    acc = acc[acc.executor == "ray"].assign(compile=lambda d: d.compile.astype(bool))
     # The best of each run, averaged over runs — not the best over all runs
     # pooled. A search reports the configuration it found, and repeating the
     # search three times gives three answers whose mean is the expected one;
-    # the pooled maximum reports the luckiest of the three.
-    per_run = acc.groupby(["exp_id", "scheduler", "group_id"])["final_val_acc"].max()
-    best = per_run.groupby(level=["exp_id", "scheduler"]).mean() * 100.0
+    # the pooled maximum reports the luckiest of the three. Compiled and
+    # uncompiled are kept apart, as in every other table: compiling changes
+    # what pruning costs, and an average would hide the larger of the two.
+    per_run = acc.groupby(["exp_id", "compile", "scheduler", "group_id"])[
+        "final_val_acc"
+    ].max()
+    best = per_run.groupby(level=["exp_id", "compile", "scheduler"]).mean() * 100.0
 
-    exps = sorted({e for e, _s in best.index})
+    exps = sorted({e for e, _c, _s in best.index})
     scheds = [_PRUNING_REFERENCE] + sorted(
-        {s for _e, s in best.index} - {_PRUNING_REFERENCE}
+        {s for _e, _c, s in best.index} - {_PRUNING_REFERENCE}
     )
     reg = CATALOGUE
 
@@ -591,31 +594,38 @@ def gen_pruning_cost_tex(
         r"\renewcommand{\arraystretch}{1.2}",
         r"\setlength{\tabcolsep}{20pt}",
         r"\begin{adjustbox}{center}",
-        r"\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X "
+        r"\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X c "
         + "r" * len(scheds)
         + r" @{}}",
         r"\toprule",
         " & ".join(
-            [rf"\textbf{{{tt('col_exp')}}}"]
+            [rf"\textbf{{{tt('col_exp')}}}", rf"\textbf{{{tt('col_compile')}}}"]
             + [rf"\textbf{{{_SCHEDULER_HEADS.get(s, s.upper())}}}" for s in scheds]
         )
         + r" \\",
         r"\midrule",
     ]
-    for e in exps:
+    for n, e in enumerate(exps):
         k = job_count(reg.get(e, {}))
-        row = [rf"{e} ($K={k}$)"]
-        ref = best.get((e, _PRUNING_REFERENCE), float("nan"))
-        for s in scheds:
-            v = best.get((e, s), float("nan"))
-            if np.isnan(v):
-                row.append("---")
-            elif s == _PRUNING_REFERENCE:
-                row.append(f"{v:.1f}")
-            else:
-                d = v - ref
-                row.append(f"${d:+.1f}$" if not np.isnan(d) else "---")
-        body.append(" & ".join(row) + r" \\")
+        if n:
+            body.append(r"\midrule")
+        for compiled in (False, True):
+            label = rf"\multirow{{2}}{{*}}{{{e} ($K={k}$)}}" if not compiled else ""
+            mark = r"$\checkmark$" if compiled else r"$\times$"
+            row = [label, mark]
+            ref = best.get((e, compiled, _PRUNING_REFERENCE), float("nan"))
+            for s in scheds:
+                v = best.get((e, compiled, s), float("nan"))
+                if np.isnan(v):
+                    row.append("---")
+                elif s == _PRUNING_REFERENCE:
+                    row.append(f"{v:.1f}")
+                else:
+                    d = v - ref
+                    row.append(
+                        f"${round(d, 1) + 0.0:+.1f}$" if not np.isnan(d) else "---"
+                    )
+            body.append(" & ".join(row) + r" \\")
 
     body += [
         r"\bottomrule",
