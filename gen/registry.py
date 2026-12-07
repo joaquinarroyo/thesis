@@ -13,7 +13,6 @@ from gen.plots import (
 from gen.plots import (
     compile_effect,
     energy_efficiency,
-    energy_vs_vram,
     gpu_util,
     laws,
     power_time,
@@ -44,7 +43,6 @@ GENERATORS: tuple[Generator, ...] = (
     vram_peak,
     gpu_util,
     util_vs_time,
-    energy_vs_vram,
     laws,
     power_time,
     vram_profile,
