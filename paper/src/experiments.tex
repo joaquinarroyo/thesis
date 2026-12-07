@@ -427,7 +427,8 @@ de datos, las épocas y la precisión numérica, y no en el tamaño del grupo.
 El ajuste reúne experimentos distintos. La evidencia de que el Modelo Unificado escala con $K$ más que las otras dos estrategias proviene, además del ajuste, de los tres pares de ensambles que
 aíslan esa variable (Sección~\ref{sec:exp:design}), que se analizan a
 continuación. Los apartados siguientes examinan los experimentos extremos y los
-contraejemplos de cada tipo de carga; las cifras completas de cada experimento están en el Apéndice~\ref{app:resultados}.
+contraejemplos de cada tipo de carga; las cifras completas están en las
+Tablas~\ref{tab:base_ensemble},~\ref{tab:base_cv} y~\ref{tab:hpo}.
 
 % -----------------------------------------------------------------------
 \subsubsection{Ensamble y validación cruzada}
@@ -455,6 +456,14 @@ se observa en las tres clases de tamaño. El valor más alto corresponde a E06
 (MLP, $K=15$), donde el Modelo Unificado sin compilar alcanza $9.10\times$,
 frente a $1.70\times$ de MPS y $1.76\times$ de Ray. En E05, con el mismo modelo y
 el mismo conjunto de datos y $K = 5$, obtiene $3.18\times$.
+
+\begin{table}[!htbp]
+\caption{Resultados de los seis experimentos de ensamble: tiempo de grupo,
+utilización de GPU, eficiencia energética y \emph{speedup} respecto del
+\emph{baseline}.}
+\label{tab:base_ensemble}
+\input{src/table_base_ensemble.tex}
+\end{table}
 
 \begin{figure}[!htbp]
     \centering
@@ -508,6 +517,13 @@ De los dos rasgos que explican la ventaja del Modelo Unificado en los ensambles,
 en validación cruzada le queda sólo la vectorización, que no alcanza para
 superar a MPS en ningún experimento. Compilar lo acerca en las tres validaciones más largas, pero MPS mejora también y queda por delante.
 
+\begin{table}[!htbp]
+\caption{Resultados de los cinco experimentos de validación cruzada, en la
+misma forma que la Tabla~\ref{tab:base_ensemble}.}
+\label{tab:base_cv}
+\input{src/table_base_cv.tex}
+\end{table}
+
 % -----------------------------------------------------------------------
 \subsubsection{Búsqueda de hiperparámetros}
 \label{sec:exp:hpo}
@@ -521,6 +537,21 @@ incluye cuánto trabajo se ejecuta además del mecanismo de concurrencia. Por es
 esta sección analiza el \emph{throughput} además del tiempo, ya que las
 estrategias no procesan las mismas muestras, y el costo de la poda en calidad se
 mide por separado (Sección~\ref{sec:exp:pruning}).
+
+\begin{table}[p]
+\caption{Resultados de los experimentos de HPO (E12--E15): comparación de
+estrategias y de planificadores de Ray Tune.}
+\label{tab:hpo}
+\input{src/table_hpo.tex}
+
+\noindent{\scriptsize
+FIFO ejecuta todos los \emph{trials} hasta el final sin podar; ASHA, HyperBand y
+\emph{Median Stopping} pueden descartar antes de tiempo los de peor desempeño
+parcial, cada uno con su criterio (Sección~\ref{sec:prev:hpo}). En estas
+corridas, \emph{Median Stopping} no descartó ningún \emph{trial}: compara cada uno
+contra los ya terminados, y todos corren a la vez.
+}
+\end{table}
 
 \begin{figure}[!htbp]
     \centering
