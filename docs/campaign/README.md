@@ -29,10 +29,10 @@ alguien tiene enfrente son los que produjeron las figuras del documento.
 | `master_groups.csv` | `sha256:4a6f2ae0faa0cf1f29e192e4899f9bdcefd55b06caef9c8f92a3b2a6ca5aa3dc` |
 | `master_individual.csv` | `sha256:a0f690969e307a1ae2e1e48c69494dd53f5e133b3183a9fc80742b2685c65fe5` |
 
-Para regenerar una figura o una tabla de este documento: clonar el banco al
-lado de este repositorio (o indicar su ubicación con `FUGUE_DIR`), comprobar
-que sus `runs/master_*.csv` tienen estas huellas y correr `uv run gen preview`
-(ver el README de la raíz). El capítulo «Disponibilidad del código y los
+Para regenerar una figura o una tabla de este documento: `uv run gen preview`
+(ver el README de la raíz), que lee `data/` y no esta carpeta. Desde el
+2026-12-07 `data/` tiene una versión posterior de los mismos CSV, más
+`ram_profiles.json`; su README da las huellas y el commit de fugue. El capítulo «Disponibilidad del código y los
 datos» da la dirección del banco. Las figuras publicadas están además
 archivadas tal cual en `figs/`, y las tablas en `paper/src/`, de modo que
 verificar no exige re-renderizar.

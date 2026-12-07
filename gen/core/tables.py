@@ -10,9 +10,7 @@ Extension points (module-level constants):
   HPO_SERIES         — append ("executor_key", "Display") to add HPO rows
 
 Usage:
-    fugue tables
-    fugue tables --table base
-    fugue tables --table hpo
+    gen preview tables
 """
 
 from __future__ import annotations

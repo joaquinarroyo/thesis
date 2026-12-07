@@ -11,7 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 from gen.artifacts import code_hash
-from gen.campaign import MAIN_GPU, profiles_dir, runs_dir
+from gen.campaign import DATA_DIR, MAIN_GPU
 from gen.core.plotter import filter_by_gpu, keep_fullest_features
 
 
@@ -24,9 +24,9 @@ class Results:
 def inputs() -> tuple[Path, ...]:
     """The files a render reads. Their hash is what ``gen promote`` records."""
     return (
-        runs_dir() / "master_groups.csv",
-        runs_dir() / "master_individual.csv",
-        profiles_dir() / "ram_profiles.json",
+        DATA_DIR / "master_groups.csv",
+        DATA_DIR / "master_individual.csv",
+        DATA_DIR / "ram_profiles.json",
     )
 
 

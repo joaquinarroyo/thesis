@@ -8,16 +8,14 @@ describes what *did* run, and that campaign is closed. So it lives here as
 literals, and this repository does not import the tool — the script that
 used to copy renders over did, through ``sys.path``, and was removed for it.
 
-The results themselves are read from a fugue checkout: ``runs/master_*.csv``
-and ``registry/ram_profiles.json``. ``FUGUE_DIR`` names it; without it, the
-nearest ``fugue/`` beside this repository or beside any directory above it,
-which finds the workspace's checkout from a worktree under ``.claude/`` too.
+The results themselves are files copied from fugue into ``data/`` — the
+master CSVs and ``ram_profiles.json`` — so a render reads nothing outside this
+repository. ``data/README.md`` says which fugue commit they came from.
 """
 
 from __future__ import annotations
 
 import math
-import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,24 +24,8 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
-def fugue_dir() -> Path:
-    """The fugue checkout the results are read from."""
-    if named := os.environ.get("FUGUE_DIR"):
-        return Path(named)
-    for parent in REPO_ROOT.parents:
-        if (parent / "fugue" / "runs").is_dir():
-            return parent / "fugue"
-    raise FileNotFoundError(
-        "no fugue checkout beside this repository: set FUGUE_DIR to one"
-    )
-
-
-def runs_dir() -> Path:
-    return fugue_dir() / "runs"
-
-
-def profiles_dir() -> Path:
-    return fugue_dir() / "registry"
+#: The results a render reads, copied from fugue. See ``data/README.md``.
+DATA_DIR = REPO_ROOT / "data"
 
 
 # ── Devices ──────────────────────────────────────────────────────────────────
