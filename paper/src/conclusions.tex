@@ -66,7 +66,9 @@ evaluado, con un grupo de trabajos fijado de antemano, esa memoria disponible no
 se utiliza. En cambio, en un escenario donde los trabajos llegan de forma
 continua, permitiría admitir trabajos que las demás estrategias deberían
 rechazar, aunque esa capacidad es una proyección a partir de los picos medidos,
-que no considera la competencia por los recursos internos de la GPU.
+que no considera la competencia por los recursos internos de la GPU. Medirla, aumentando $K$ hasta agotar la memoria o hasta que el
+\emph{throughput} deje de crecer, como hace HFTA~\cite{hfta}, no requiere
+modificar la implementación.
 
 Las tres contribuciones enunciadas en el Capítulo~\ref{sec:introduction} se
 concretaron. La primera es un \emph{benchmark} reutilizable, con su estimador de
