@@ -110,7 +110,7 @@ otros fabricantes requiere una evaluación adicional.
 \label{sec:conclusions:future}
 
 Las líneas siguientes parten de las conclusiones anteriores. La mayoría puede
-evaluarse con las mismas cargas y métricas del banco de pruebas. La cuarta, en cambio, requiere extenderlo para modelar la llegada continua de trabajos, y la sexta, para lanzar varios grupos en simultáneo.
+evaluarse con las mismas cargas y métricas del banco de pruebas. La tercera, en cambio, requiere extenderlo para modelar la llegada continua de trabajos, y la quinta, para lanzar varios grupos en simultáneo.
 
 \begin{enumerate}
     \item \textbf{Poda de configuraciones en el Modelo Unificado.} La ventaja de
@@ -139,25 +139,17 @@ evaluarse con las mismas cargas y métricas del banco de pruebas. La cuarta, en 
     permitiría vectorizar una misma arquitectura entrenada sobre conjuntos de
     datos distintos.
 
-    \item \textbf{Aprovechar la capacidad que deja libre el Modelo Unificado.}
-    Esta tesina mide un grupo por vez, de modo que la memoria y el tiempo de
-    acelerador que el Modelo Unificado deja libres sólo permiten inferir que el
-    dispositivo admitiría más trabajo. Comprobarlo requiere medir cuántos
-    trabajos más admite cada estrategia, aumentando $K$ hasta agotar la memoria
-    o hasta que el \emph{throughput} deje de crecer, como hace HFTA~\cite{hfta}.
-    Esta evaluación no requiere modificar la implementación.
-
-    \item \textbf{El escenario de UnifiedNN.} El trabajo original concibe la
-    fusión para un proveedor que recibe trabajos de forma continua. Llevar el
-    Modelo Unificado a ese escenario requiere completar dos componentes del
-    diseño original que esta implementación omite: el \emph{Model Separator},
-    que retira del grupo los sub-modelos que terminan, y las políticas de
-    planificación entre sub-modelos distintas de \emph{round-robin}. También
-    requiere reemplazar el modelo estático de recursos del estimador de
-    concurrencia por un límite medido empíricamente, que incluya la
-    competencia entre trabajos por los recursos internos de la GPU. Esta línea
-    permitiría comparar la implementación con el trabajo original en el
-    escenario para el que este fue concebido.
+    \item \textbf{Llegada continua de trabajos.} La memoria que el Modelo
+    Unificado deja disponible permitiría, en un escenario con llegadas
+    continuas, admitir trabajos nuevos. Evaluarlo requiere completar dos
+    componentes del diseño original que esta implementación omite: el
+    \emph{Model Separator}, que retira del grupo los sub-modelos que terminan, y
+    las políticas de planificación entre sub-modelos distintas de
+    \emph{round-robin}. También requiere reemplazar el modelo estático de
+    recursos del estimador de concurrencia por un límite medido empíricamente,
+    que incluya la competencia entre trabajos por los recursos internos de la
+    GPU. Esta línea permitiría comparar la implementación con el trabajo
+    original en el escenario para el que este fue concebido.
 
     \item \textbf{Coordinar la memoria entre \emph{buckets}.} El consumo de
     memoria de un entrenamiento sigue un patrón predecible a lo largo de cada

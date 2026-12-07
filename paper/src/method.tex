@@ -411,22 +411,6 @@ Además, el \emph{Model Separator} recibe una copia del modelo híbrido completo
 cada vez que un sub-modelo termina su entrenamiento, con un \emph{overhead} que
 crece con $K$.
 
-El Modelo Unificado reimplementa ese enfoque y lo extiende con optimizaciones
-adicionales. En lugar de lanzar un proceso o un actor por trabajo, combina los $K$ sub-modelos del
-grupo en un único proceso y un único contexto CUDA. Esto reduce el costo de la ejecución concurrente por
-cuatro vías. Primero, el \emph{driver} no necesita alternar entre contextos,
-porque hay uno solo. Segundo, todos los sub-modelos reservan memoria de un mismo
-\emph{pool} de VRAM, en lugar de que cada proceso fragmente la suya. Tercero,
-cuando los trabajos tienen la misma arquitectura, el Modelo Unificado
-implementa la fusión horizontal (Sección~\ref{sec:prev:fusion}) con
-\texttt{vmap}: las $K$ operaciones equivalentes se despachan como una única
-operación sobre los $K$ sub-modelos, sin reescribirlos sobre una biblioteca de
-capas fusionadas como la de HFTA~\cite{hfta}. Cuarto, del lado del anfitrión,
-los sub-modelos que consumen los mismos datos comparten un único
-\emph{pipeline} de carga, en lugar de mantener uno cada uno.
-El diseño base se apoya en los cuatro
-mecanismos que se describen a continuación.
-
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[
@@ -484,7 +468,22 @@ mecanismos que se describen a continuación.
   \label{fig:diag-buckets}
 \end{figure}
 
-\begin{itemize}
+El Modelo Unificado reimplementa ese enfoque y lo extiende con optimizaciones
+adicionales. En lugar de lanzar un proceso o un actor por trabajo, combina los $K$ sub-modelos del
+grupo en un único proceso y un único contexto CUDA. Esto reduce el costo de la ejecución concurrente por
+cuatro vías. Primero, el \emph{driver} no necesita alternar entre contextos,
+porque hay uno solo. Segundo, todos los sub-modelos reservan memoria de un mismo
+\emph{pool} de VRAM, en lugar de que cada proceso fragmente la suya. Tercero,
+cuando los trabajos tienen la misma arquitectura, el Modelo Unificado
+implementa la fusión horizontal (Sección~\ref{sec:prev:fusion}) con
+\texttt{vmap}: las $K$ operaciones equivalentes se despachan como una única
+operación sobre los $K$ sub-modelos, sin reescribirlos sobre una biblioteca de
+capas fusionadas como la de HFTA~\cite{hfta}. Cuarto, del lado del anfitrión,
+los sub-modelos que consumen los mismos datos comparten un único
+\emph{pipeline} de carga, en lugar de mantener uno cada uno.
+El diseño base se apoya en cuatro mecanismos:
+
+\begin{enumerate}
   \item \emph{Agrupación por homogeneidad.} Los $K$ trabajos se clasifican en
   \emph{buckets} según su homogeneidad estructural: dos trabajos pertenecen al
   mismo \emph{bucket} si comparten modelo, \emph{dataset}, tamaño de \emph{minibatch}, tarea,
@@ -582,7 +581,7 @@ máscara opera
   épocas, que queda fuera de la clave y que la máscara resuelve. La limitación reaparece entre \emph{buckets}, y por lo
   tanto en escenarios heterogéneos, donde cada par modelo-\emph{dataset} forma el
   suyo y los turnos se reparten entre duraciones dispares.
-\end{itemize}
+\end{enumerate}
 
 Sobre este diseño, esta implementación agrega cuatro extensiones. Dos de ellas,
 la vectorización por \texttt{vmap} y la pérdida fusionada, se aplican siempre.
@@ -1188,10 +1187,7 @@ sin chequeo de memoria. Nada se mide durante la ejecución.
 El perfil de cada combinación modelo-dataset se mide entrenándola con el mayor
 tamaño de \emph{minibatch} con que se usa en los experimentos. Registra la
 memoria de los tensores, la que el proceso ocupa fuera del asignador, con y sin
-compilar, y la RAM del proceso y de sus \emph{workers}. Los perfiles de la
-campaña no contenían todavía estos términos, de modo que todos los grupos se
-lanzaron con los $K$ trabajos a la vez, y ninguno agotó la memoria: el estimador
-no limitó la concurrencia en ningún experimento.
+compilar, y la RAM del proceso y de sus \emph{workers}.
 
 \subsection{Métricas de evaluación}
 \label{sec:method:metrics}

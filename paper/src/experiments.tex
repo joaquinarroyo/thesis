@@ -328,7 +328,7 @@ dos filas: una con el planificador FIFO, que completa todos los
 mantiene en la configuración compilada para que las dos difieran sólo en la
 compilación (Sección~\ref{sec:exp:hpo}).
 
-\begin{table}[!t]
+\begin{table}[!htbp]
 \caption{\emph{Speedup} agregado por estrategia, sobre los quince experimentos y
 por tipo de carga.}
 \label{tab:summary_speedup}
@@ -500,11 +500,7 @@ la configuración más rápida es MPS en tres, sin compilar en E01 y compilado e
 
 \subsubsection*{Validación cruzada}
 
-En validación cruzada, cada \emph{fold} entrena sobre su propia partición, de
-modo que ninguna estrategia puede compartir la carga de datos, que es lo que el
-Modelo Unificado comparte en los ensambles. MPS es la configuración más rápida (Figura~\ref{fig:speedup_cv} y Tabla~\ref{tab:base_cv}): sin compilar en E07 y E08, los dos experimentos más cortos, y compilado en E10 y E11; en E09, MPS compilado empata con Ray compilado. Sin compilar, el Modelo Unificado queda por debajo de MPS en los cinco experimentos, y Ray también, por poco en E07 y E08. En esas dos validaciones, de unos 80 segundos, compilar no conviene, porque su costo inicial no alcanza a recuperarse~\cite{ansel2024pytorch2}: en E07 deja a las tres estrategias concurrentes por debajo del \emph{baseline}, y en E08, cerca de él.
-
-\begin{figure}[!htbp]
+\begin{figure}[!b]
     \centering
     \includegraphics[width=\textwidth]{workload/speedup_cv.png}
     \caption{\emph{Speedup} en tiempo total de ejecución del grupo, respecto del
@@ -513,11 +509,15 @@ Modelo Unificado comparte en los ensambles. MPS es la configuración más rápid
     \label{fig:speedup_cv}
 \end{figure}
 
+En validación cruzada, cada \emph{fold} entrena sobre su propia partición, de
+modo que ninguna estrategia puede compartir la carga de datos, que es lo que el
+Modelo Unificado comparte en los ensambles. MPS es la configuración más rápida (Figura~\ref{fig:speedup_cv} y Tabla~\ref{tab:base_cv}): sin compilar en E07 y E08, los dos experimentos más cortos, y compilado en E10 y E11; en E09, MPS compilado empata con Ray compilado. Sin compilar, el Modelo Unificado queda por debajo de MPS en los cinco experimentos, y Ray también, por poco en E07 y E08. En esas dos validaciones, de unos 80 segundos, compilar no conviene, porque su costo inicial no alcanza a recuperarse~\cite{ansel2024pytorch2}: en E07 deja a las tres estrategias concurrentes por debajo del \emph{baseline}, y en E08, cerca de él.
+
 De los dos rasgos que explican la ventaja del Modelo Unificado en los ensambles,
 en validación cruzada le queda sólo la vectorización, que no alcanza para
 superar a MPS en ningún experimento. Compilar lo acerca en las tres validaciones más largas, pero MPS mejora también y queda por delante.
 
-\begin{table}[!htbp]
+\begin{table}[!t]
 \caption{Resultados de los cinco experimentos de validación cruzada, en la
 misma forma que la Tabla~\ref{tab:base_ensemble}.}
 \label{tab:base_cv}
@@ -642,7 +642,13 @@ aumenta el pico de todas las estrategias, porque el modo
 \texttt{reduce-overhead} conserva la memoria de los grafos de CUDA
 (Secciones~\ref{sec:prev:pytorch} y~\ref{sec:method:unified}): en la mediana, entre un 44\,\% en Ray y un 84\,\% en el \emph{baseline}. Compilado, el Modelo Unificado sigue por debajo de MPS y de Ray en todos los experimentos.
 
-\begin{figure}[!b]
+En HPO se repite el mismo orden entre estrategias
+(Figura~\ref{fig:vram_peak_hpo}), con una consecuencia práctica más directa: el
+pico determina cuántas configuraciones pueden entrenarse en simultáneo. En E15, el pico del Modelo Unificado es cerca de la mitad del de MPS sin compilar y un tercio compilado, de modo que, con la misma memoria, admitiría cerca del doble de configuraciones sin compilar y cerca del triple compiladas. La estimación es
+aproximada, porque el pico crece con $K$ y porque el número de configuraciones
+también está limitado por los núcleos y la RAM del anfitrión.
+
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{workload/vram_peak_hpo.png}
     \caption{Pico de VRAM en los experimentos de HPO. Ray aparece, como
@@ -650,12 +656,6 @@ aumenta el pico de todas las estrategias, porque el modo
     compilar de cada experimento (Tabla~\ref{tab:hpo}).}
     \label{fig:vram_peak_hpo}
 \end{figure}
-
-En HPO se repite el mismo orden entre estrategias
-(Figura~\ref{fig:vram_peak_hpo}), con una consecuencia práctica más directa: el
-pico determina cuántas configuraciones pueden entrenarse en simultáneo. En E15, el pico del Modelo Unificado es cerca de la mitad del de MPS sin compilar y un tercio compilado, de modo que, con la misma memoria, admitiría cerca del doble de configuraciones sin compilar y cerca del triple compiladas. La estimación es
-aproximada, porque el pico crece con $K$ y porque el número de configuraciones
-también está limitado por los núcleos y la RAM del anfitrión.
 
 El perfil acumulado del pico (Figura~\ref{fig:profile_vram}) muestra el
 mismo resultado y con el orden inverso al del tiempo. Con un pico de hasta un

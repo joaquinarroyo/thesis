@@ -435,39 +435,41 @@ el suyo, y en este aspecto difieren los tres tipos homogéneos.
   \label{fig:prev:workloads}
 \end{figure}
 
-\textbf{Ensambles}~\cite{deepensembles, nnensembles}: $K$ modelos de la misma
-arquitectura, entrenados con distinta inicialización sobre los mismos datos. El promedio de sus salidas es más robusto y está mejor calibrado que
-cualquiera de los modelos individuales. Como los $K$ trabajos comparten los
-datos, un único \emph{DataLoader} puede abastecerlos a todos.
+\begin{itemize}
+  \item \textbf{Ensambles}~\cite{deepensembles, nnensembles}: $K$ modelos de la misma
+  arquitectura, entrenados con distinta inicialización sobre los mismos datos. El promedio de sus salidas es más robusto y está mejor calibrado que
+  cualquiera de los modelos individuales. Como los $K$ trabajos comparten los
+  datos, un único \emph{DataLoader} puede abastecerlos a todos.
 
-\textbf{Validación cruzada} (CV): la misma arquitectura entrenada $K$ veces,
-cada una sobre una partición distinta de los datos, para estimar la
-capacidad de generalización con más robustez que con una única partición. Los
-trabajos son independientes, pero no comparten datos, de modo que cada uno
-necesita su propio \emph{DataLoader}.
+  \item \textbf{Validación cruzada} (CV): la misma arquitectura entrenada $K$ veces,
+  cada una sobre una partición distinta de los datos, para estimar la
+  capacidad de generalización con más robustez que con una única partición. Los
+  trabajos son independientes, pero no comparten datos, de modo que cada uno
+  necesita su propio \emph{DataLoader}.
 
-\textbf{Optimización de hiperparámetros} (HPO): se fija un \emph{espacio de
-búsqueda}, es decir, qué valores probar para cada hiperparámetro (tasa de
-aprendizaje, tamaño de \emph{minibatch}, decaimiento de pesos, etc.), y se
-entrena una configuración por cada combinación. Cada configuración es un
-\emph{trial}, de modo que $K$ es el tamaño de esa grilla. Los \emph{trials} se
-comparan por su desempeño sobre un conjunto de validación, que ninguno utilizó
-durante el entrenamiento; compararlos sobre los datos de entrenamiento
-favorecería a la configuración que más se sobreajusta. Mientras la arquitectura
-no sea uno de los hiperparámetros explorados, los $K$ \emph{trials} la
-comparten y la carga es homogénea. Una búsqueda que sí varíe la arquitectura,
-por ejemplo el número de capas o su ancho, es heterogénea. Los planificadores
-adaptativos (Sección~\ref{sec:prev:hpo}) introducen dependencias entre
-\emph{trials}, porque interrumpen antes de completarlos los \emph{trials} con
-peor desempeño.
+  \item \textbf{Optimización de hiperparámetros} (HPO): se fija un \emph{espacio de
+  búsqueda}, es decir, qué valores probar para cada hiperparámetro (tasa de
+  aprendizaje, tamaño de \emph{minibatch}, decaimiento de pesos, etc.), y se
+  entrena una configuración por cada combinación. Cada configuración es un
+  \emph{trial}, de modo que $K$ es el tamaño de esa grilla. Los \emph{trials} se
+  comparan por su desempeño sobre un conjunto de validación, que ninguno utilizó
+  durante el entrenamiento; compararlos sobre los datos de entrenamiento
+  favorecería a la configuración que más se sobreajusta. Mientras la arquitectura
+  no sea uno de los hiperparámetros explorados, los $K$ \emph{trials} la
+  comparten y la carga es homogénea. Una búsqueda que sí varíe la arquitectura,
+  por ejemplo el número de capas o su ancho, es heterogénea. Los planificadores
+  adaptativos (Sección~\ref{sec:prev:hpo}) introducen dependencias entre
+  \emph{trials}, porque interrumpen antes de completarlos los \emph{trials} con
+  peor desempeño.
 
-\textbf{Entrenamiento heterogéneo}: $K$ modelos de arquitecturas distintas en
-un mismo grupo, posiblemente con duraciones dispares. La heterogeneidad se
-refiere a la arquitectura: los modelos pueden entrenarse sobre un mismo
-conjunto de datos o sobre conjuntos distintos. El escenario que considera
-UnifiedNN~\cite{unifiednn}, y que esta tesina reproduce en el estudio de
-ablación, combina ambas diferencias: cada modelo tiene su propia arquitectura y
-su propio conjunto de datos.
+  \item \textbf{Entrenamiento heterogéneo}: $K$ modelos de arquitecturas distintas en
+  un mismo grupo, posiblemente con duraciones dispares. La heterogeneidad se
+  refiere a la arquitectura: los modelos pueden entrenarse sobre un mismo
+  conjunto de datos o sobre conjuntos distintos. El escenario que considera
+  UnifiedNN~\cite{unifiednn}, y que esta tesina reproduce en el estudio de
+  ablación, combina ambas diferencias: cada modelo tiene su propia arquitectura y
+  su propio conjunto de datos.
+\end{itemize}
 
 % -----------------------------------------------------------------------
 \section{Planificadores de optimización de hiperparámetros}
