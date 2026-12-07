@@ -402,7 +402,7 @@ def test_an_experiment_training_several_pairs_names_its_shape() -> None:
             ],
         }
     )
-    assert cells == ("Multi-modelo", "varios", "Multi")
+    assert cells == ("Heterogéneo", "varios", "Multi")
 
 
 def test_one_pair_is_named_however_its_workload_stores_it() -> None:
@@ -458,7 +458,7 @@ def test_the_base_table_survives_a_multi_model_experiment() -> None:
         _multi_model_agg(), _MULTI_REG, parallel=[("mp", "MPS")]
     )
     assert "multi_model" not in tex
-    assert "Multi-modelo" in tex
+    assert "Heterogéneo" in tex
 
 
 def test_an_untranslated_row_group_heading_does_not_reach_the_document() -> None:

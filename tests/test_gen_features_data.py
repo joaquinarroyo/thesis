@@ -23,6 +23,7 @@ import pytest
 
 from gen.campaign import CATALOGUE, Rung, Sweep, declared_sweeps, document_colour
 from gen.core.features import (
+    _RUNG_DISPLAY,
     Declaration,
     Ladder,
     Layout,
@@ -67,7 +68,7 @@ def test_the_sweep_is_found_through_whoever_declared_it() -> None:
     sweep's name, and the registry says which executor owns it."""
     assert DECL.executor == "unified_model"
     assert DECL.name == "ablation"
-    assert DECL.labels == [rung.name for rung in ABLATION.rungs]
+    assert DECL.labels == [_RUNG_DISPLAY.get(r.name, r.name) for r in ABLATION.rungs]
 
 
 def test_a_sweep_nobody_declares_says_so() -> None:
@@ -247,7 +248,7 @@ def test_the_labels_are_the_rungs_own_names() -> None:
     shorter list. The executor that declares the ladder declares what to call
     each step of it.
     """
-    assert DECL.labels == [rung.name for rung in DECL.rungs]
+    assert DECL.labels == [_RUNG_DISPLAY.get(r.name, r.name) for r in DECL.rungs]
     assert len(DECL.labels) == len(DECL.configs)
 
 
@@ -362,13 +363,9 @@ def test_the_ladder_lays_itself_out_from_the_branches() -> None:
     assert len(layout.positions) == len(ladder.rungs) == len(layout.colours)
     assert list(layout.positions) == pytest.approx([0.0, 0.7, 1.8, 2.5, 3.6, 4.3])
     assert list(layout.separators) == pytest.approx([1.25, 3.05])
-    # El tronco va de pálido a oscuro porque sus dos peldaños son barras y
-    # hay que distinguirlas. Las dos ramas que la tesina dibuja en TikZ van
-    # planas: allá el terminal dejó de marcarse aparte, y una rampa acá lo
-    # volvía a separar.
-    trunk = [c for i, c in enumerate(layout.colours) if ladder.branch(i) == 0]
-    assert len(set(trunk)) == len(trunk)
-    for branch in (1, 2):
+    # Un solo tono por rama, el tronco incluido: el árbol de la tesina lo
+    # dibuja en el gris del Baseline (test_a_branch_of_two_is_the_declared_tone_exactly).
+    for branch in (0, 1, 2):
         shades = [
             colour
             for i, colour in enumerate(layout.colours)

@@ -239,7 +239,7 @@ def _threshold(by: dict[tuple[str, str], list[float]], e: str, ex: str) -> float
     """
     sb = stdev(by[(e, baseline_slug())])
     sx = stdev(by[(e, ex)]) if (e, ex) in by and len(by[(e, ex)]) > 1 else 0.0
-    return BAND_SIGMAS * (sb**2 + sx**2) ** 0.5
+    return float(BAND_SIGMAS * (sb**2 + sx**2) ** 0.5)
 
 
 def _draw(ax: Axes, table: pd.DataFrame) -> None:
