@@ -10,8 +10,7 @@ from __future__ import annotations
 
 _TABLE: dict[str, str] = {
     "babel_lang": "spanish",
-    # Size group labels. The VRAM per job is not written here: it is
-    # measured, and gen.core.sizes reads it out of the profiles.
+    # Size group labels.
     "size_small": r"Modelos peque\~{n}os",
     "size_medium": r"Modelos medianos",
     "size_large": r"Modelos grandes",

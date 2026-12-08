@@ -1656,33 +1656,13 @@ def best_scheduler(
 # ── Size classes ─────────────────────────────────────────────────────────────
 
 
-def _size_labels(df: pd.DataFrame, gpu_name: str | None) -> dict[str, str]:
-    """Size class → legend entry, with what that class costs per job.
-
-    The figure is looked up per class in the profiles of the GPU these runs
-    were recorded on (see :mod:`gen.core.sizes`), not written into the legend
-    string: an unprofiled card, or a re-profile, changes the number and the
-    legend has to change with it. When there is no profile the class is named
-    and nothing is claimed about its memory.
-    """
-    from gen.core.sizes import class_experiments, vram_note
-
-    names = {
+def _size_labels() -> dict[str, str]:
+    """Size class → its name in the figures."""
+    return {
         "small": pt("size_small"),
         "medium": pt("size_medium"),
         "large": pt("size_large"),
     }
-    sizes = exp_sizes(df)
-    labels: dict[str, str] = {}
-    for size, name in names.items():
-        drawn = sorted(set(df.loc[sizes == size, "exp_id"]))
-        # The class as the campaign defines it, not as this figure samples it:
-        # two figures drawing different subsets would otherwise disagree about
-        # what the same named class costs.
-        exps = class_experiments(size, gpu_name) or drawn
-        note = vram_note(exps, gpu_name)
-        labels[size] = f"{name}  ({note})" if note else name
-    return labels
 
 
 @lru_cache(maxsize=1)
@@ -2152,7 +2132,7 @@ def faceted_scatter(
         layout="constrained",
     )
     panels = list(axes[0])
-    class_labels = _size_labels(df, gpu_name)
+    class_labels = _size_labels()
 
     # The frame comes from the data, with air at the right edge — a name on
     # the rightmost point needs somewhere to go, and a figure that ends flush
@@ -2294,7 +2274,7 @@ def faceted_scatter(
         # How many experiments back the panel: four points and six do not carry
         # the same weight, and the reader cannot count them through the overlap.
         # Unfaceted there is no class to name, only the count.
-        named_class = "" if size is None else f"{class_labels[size].split('  (')[0]}  "
+        named_class = "" if size is None else f"{class_labels[size]}  "
         ax.set_title(
             f"{named_class}(n={sub['exp_id'].nunique()})",
             fontsize=7.5,

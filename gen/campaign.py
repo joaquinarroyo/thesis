@@ -9,7 +9,7 @@ literals, and this repository does not import the tool — the script that
 used to copy renders over did, through ``sys.path``, and was removed for it.
 
 The results themselves are files copied from fugue into ``data/`` — the
-master CSVs and ``ram_profiles.json`` — so a render reads nothing outside this
+master CSVs — so a render reads nothing outside this
 repository. ``data/README.md`` says which fugue commit they came from.
 """
 
@@ -292,22 +292,6 @@ def model_dataset_pairs(cfg: dict[str, Any]) -> list[tuple[Any, Any]]:
     if cfg.get("type") == "multi_model":
         return [(m.get("name"), m.get("dataset")) for m in cfg.get("models") or []]
     return [(cfg.get("model"), cfg.get("dataset"))]
-
-
-# ── Devices ──────────────────────────────────────────────────────────────────
-
-_SUB_BRANDS = {"tesla", "geforce"}
-
-
-def gpu_key_from_name(name: str) -> str:
-    """Slug for a device name, as fugue namespaces ``ram_profiles.json``."""
-    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-    tokens = [t for t in slug.split("-") if t and t not in _SUB_BRANDS]
-    if not tokens:
-        return "nvidia-unknown"
-    if tokens[0] != "nvidia":
-        tokens.insert(0, "nvidia")
-    return "-".join(tokens)
 
 
 # ── Experiments ──────────────────────────────────────────────────────────────

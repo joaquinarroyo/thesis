@@ -2,7 +2,7 @@
 
 A script that imported ``helpers.paths`` from fugue through ``sys.path`` was
 removed from this repository for tying the two together. What this repository
-takes from fugue is files — the master CSVs and ``ram_profiles.json``, copied
+takes from fugue is files — the master CSVs, copied
 into ``data/`` — and what the campaign fixed is written down in
 ``gen/campaign.py``.
 
