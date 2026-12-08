@@ -963,7 +963,7 @@ verifica, porque compartir la GPU modifica el orden de las operaciones y, en el
 Modelo Unificado, la forma en que se calculan las actualizaciones. Para cada
 estrategia se calculan, respecto del \emph{baseline} del mismo experimento, la
 diferencia de \emph{accuracy}, en puntos porcentuales, y el cambio relativo de la
-pérdida de validación, promediados sobre los modelos del grupo. La comparación no se hace entre experimentos, porque estos difieren en la tarea, el conjunto de datos y la métrica de calidad. Una diferencia se considera detectable con el mismo criterio que en el resto del
+pérdida de validación, promediados sobre los modelos del grupo. Una diferencia se considera detectable con el mismo criterio que en el resto del
 capítulo (Sección~\ref{sec:exp:setup}): si supera dos veces el desvío combinado del \emph{baseline} y de la estrategia.  Ray aparece sólo con FIFO,
 porque sus demás planificadores detienen \emph{trials} antes de completarlos, y la
 calidad de esos modelos mezclaría el efecto de la poda con el de la concurrencia.
