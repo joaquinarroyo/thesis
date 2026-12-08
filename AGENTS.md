@@ -84,9 +84,8 @@ uv run pytest
 `TARGET` es un generador (`plots.speedup`), un artefacto
 (`workload/speedup_cv`) o un tipo (`plots`, `tables`).
 
-**De dónde leen.** De `data/`, en este repo: `master_groups.csv`,
-`master_individual.csv` y `ram_profiles.json`, copiados de fugue
-(`runs/master_*.csv` y `registry/ram_profiles.json`) en el commit que dice
+**De dónde leen.** De `data/`, en este repo: `master_groups.csv` y
+`master_individual.csv`, copiados de fugue (`runs/master_*.csv`) en el commit que dice
 `data/README.md`. Un render no lee nada de fuera del repo: no hay `FUGUE_DIR`
 ni se busca una copia de fugue al lado. No se importa fugue: lo que la
 campaña fijó y los CSV no registran ---qué estrategia es el baseline, qué

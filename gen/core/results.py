@@ -26,7 +26,6 @@ def inputs() -> tuple[Path, ...]:
     return (
         DATA_DIR / "master_groups.csv",
         DATA_DIR / "master_individual.csv",
-        DATA_DIR / "ram_profiles.json",
     )
 
 
@@ -64,7 +63,7 @@ VRAM_FIELD = "vram_steady_mb"
 
 @cache
 def results() -> Results:
-    groups_csv, individual_csv, _ = inputs()
+    groups_csv, individual_csv = inputs()
     contents = _contents()
     return Results(
         pd.read_csv(io.BytesIO(contents[groups_csv])),
