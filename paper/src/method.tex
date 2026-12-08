@@ -69,7 +69,7 @@ las demás estrategias, donde varios procesos compilan de forma simultánea.
 
 La estrategia basada en MPS lanza los trabajos como procesos Python independientes
 bajo un servidor MPS activo. Gracias a MPS, los \emph{kernels} CUDA de distintos
-procesos pueden ejecutarse de forma concurrente en los SMs del dispositivo
+procesos pueden ejecutarse de forma concurrente en los SM del dispositivo
 (véase Sección~\ref{sec:prev:mps}), en lugar de multiplexarse temporalmente.
 
 El servidor MPS se inicia antes del primer
@@ -185,8 +185,8 @@ decide el estimador de concurrencia, cuyo factor de seguridad $\alpha$ reserva
 el margen (Sección~\ref{sec:method:estimator}).
 
 MPS permite limitar la fracción máxima de
-los SMs que puede ocupar cada cliente~\cite{nvidia_mps}. Por omisión no impone
-ningún tope, y cada cliente puede solicitar la totalidad de los SMs, que el
+los SM que puede ocupar cada cliente~\cite{nvidia_mps}. Por omisión no impone
+ningún tope, y cada cliente puede solicitar la totalidad de los SM, que el
 planificador reparte de forma dinámica. Esta implementación fija, en cambio, un
 tope de $\lfloor 100/k^* \rfloor$ por ciento para cada proceso, que se aplica
 antes de inicializar CUDA.
@@ -194,7 +194,7 @@ antes de inicializar CUDA.
 El tope hace explícito y uniforme el nivel de concurrencia, en línea con el
 estimador de concurrencia, que calcula el límite en términos de $k^*$ unidades
 equivalentes (Sección~\ref{sec:method:estimator}). Con el tope, ningún cliente
-puede monopolizar los SMs y prolongar el tiempo total de ejecución del grupo, que se
+puede monopolizar los SM y prolongar el tiempo total de ejecución del grupo, que se
 mide hasta que termina el último trabajo. El reparto en partes iguales supone
 clientes comparables, que es el caso de las cargas homogéneas; las cargas
 heterogéneas no se ejecutaron bajo MPS.
@@ -202,9 +202,9 @@ heterogéneas no se ejecutaron bajo MPS.
 El tope funciona como un límite y no como una reserva: la capacidad que un
 proceso pequeño no utiliza no se redistribuye entre los demás, de modo que queda
 ociosa. Además, la fracción disponible para cada cliente se reduce a medida que
-crece $k^*$: con tres clientes, cada uno dispone del 33\,\% de los SMs, y con
+crece $k^*$: con tres clientes, cada uno dispone del 33\,\% de los SM, y con
 quince, del 6\,\%. La utilización que reporta NVML es temporal y no mide la
-ocupación de los SMs (Sección~\ref{sec:prev:gpu}), por lo que las métricas
+ocupación de los SM (Sección~\ref{sec:prev:gpu}), por lo que las métricas
 registradas no permiten determinar si este límite afecta el tiempo de ejecución;
 la Sección~\ref{sec:exp:setup} reporta una corrida de control sin tope.
 
@@ -710,9 +710,7 @@ temporal entre esa escritura y su destino~\cite{functorch_ux}.
 
 En los modelos de este trabajo la única construcción que queda fuera de esa
 cobertura es la normalización por lotes, y la causa es la precisión mixta (Sección~\ref{sec:prev:training}). BatchNorm mantiene dos estadísticos
-acumulados por canal que escribe en cada paso y lee únicamente en evaluación (durante el
-entrenamiento normaliza con la media y la varianza del propio \emph{minibatch}),
-y bajo precisión mixta esos \emph{buffers} se conservan en \texttt{fp32}
+acumulados por canal que escribe en cada paso y lee únicamente en evaluación, porque durante el entrenamiento normaliza con la media y la varianza del propio \emph{minibatch}. Bajo precisión mixta, esos \emph{buffers} se conservan en \texttt{fp32}
 mientras las activaciones son \texttt{fp16}, una combinación que el \emph{kernel}
 nativo admite fuera de \texttt{vmap}. Con los \emph{buffers} apilados en
 $(K, C)$, en cambio, la regla de \emph{batching} pliega la dimensión de modelo dentro
@@ -781,7 +779,7 @@ al \emph{default stream} y quedan serializados: aunque los
 \emph{buckets} son matemáticamente independientes, la GPU los procesa uno a la
 vez. Esta extensión asigna un \emph{stream} propio~\cite{pytorch_cuda_semantics}
 a cada \emph{bucket} (Figura~\ref{fig:diag-streams}), de modo que sus
-\emph{kernels} puedan ejecutarse de forma concurrente en los SMs de la GPU cuando los recursos lo permiten.
+\emph{kernels} puedan ejecutarse de forma concurrente en los SM de la GPU cuando los recursos lo permiten.
 Con el \emph{scheduler} \emph{round-robin} por época, sin embargo, los
 \emph{buckets} se turnan: cada uno completa una época antes de ceder el turno, de
 modo que dos \emph{buckets} sólo coinciden en la GPU en el cambio de turno,
@@ -1175,21 +1173,13 @@ El \emph{framework} registra métricas en dos granularidades:
 entrenamiento ($T_{\text{job}}$), muestras procesadas, \emph{throughput} individual
 (\emph{samples}/s), utilización media y máxima de GPU, pico de VRAM en MB, energía
 consumida (\emph{J}), número de épocas ejecutadas y si el entrenamiento terminó por
-\emph{early stopping} (ambos relevantes en HPO). Se registran además las métricas de
-calidad del modelo entrenado (la pérdida final y la métrica de la tarea,
-\emph{accuracy} en clasificación y $R^2$ en los dos experimentos de regresión,
-sobre el conjunto de entrenamiento y sobre el de validación), que son las que permiten
-verificar que la concurrencia no degrada lo que el modelo aprende
-(Sección~\ref{sec:exp:quality}).
+\emph{early stopping} (ambos relevantes en HPO). Se registran además las métricas de calidad del modelo entrenado, que son las que permiten verificar que la concurrencia no degrada lo que el modelo aprende (Sección~\ref{sec:exp:quality}): la pérdida final y la métrica de la tarea (\emph{accuracy} en clasificación y $R^2$ en los dos experimentos de regresión), ambas sobre el conjunto de entrenamiento y sobre el de validación.
 
 \item Para el grupo completo de trabajos se registra: tiempo
-total de ejecución del grupo ($T_{\text{group}}$, desde el inicio del primer trabajo
-hasta el fin del último; el reloj arranca una vez que la estrategia está en funcionamiento,
-de modo que ni el arranque del servidor MPS ni el del clúster de Ray se le
-imputan),
+total de ejecución del grupo ($T_{\text{group}}$, desde el inicio del primer trabajo hasta el fin del último)\footnote{El reloj arranca una vez que la estrategia está en funcionamiento, de modo que ni el arranque del servidor MPS ni el del clúster de Ray se le imputan.},
 \emph{throughput} agregado (las muestras totales del grupo sobre
 $T_{\text{group}}$), energía total consumida,
-utilización media y máxima de GPU, pico de VRAM del dispositivo (el máximo que registra NVML, incluida la búsqueda de algoritmos de cuDNN), pico estable de VRAM (la mayor memoria que ocupa cada proceso después de su primera época, cuando cuDNN ya no reserva espacio transitorio para buscar algoritmos, con su contexto CUDA, sumada sobre los procesos) y el grado de
+utilización media y máxima de GPU, pico de VRAM del dispositivo (el máximo que registra NVML, incluida la búsqueda de algoritmos de cuDNN), pico estable de VRAM (la mayor memoria que ocupa cada proceso después de su primera época, sumada sobre los procesos)\footnote{Incluye el contexto CUDA de cada proceso. Se toma después de la primera época porque desde entonces cuDNN ya no reserva espacio transitorio para buscar algoritmos.} y el grado de
 concurrencia efectivamente alcanzado, es decir, cuántos trabajos corrieron en
 simultáneo y con cuántos \emph{workers} de \emph{DataLoader} cada uno. La utilización y el pico del dispositivo sólo son interpretables a este nivel: NVML los mide para el dispositivo entero, no para el proceso, de modo que los valores de estas dos métricas registrados para cada trabajo coinciden con los del grupo bajo cualquier
 estrategia concurrente y no informan sobre el trabajo; el pico estable, en cambio, se mide por proceso y se suma. Las métricas de tiempo y de muestras de cada trabajo sí son propias bajo la ejecución secuencial,
@@ -1205,8 +1195,7 @@ convención, no una medición.
 En las cuatro estrategias, las métricas de cada trabajo las registra el propio
 entrenamiento, y las del grupo, un hilo de fondo del proceso que coordina la
 ejecución, que consulta NVML cada 0.5 segundos. Las cinco dimensiones de comparación entre estrategias son el tiempo
-total de ejecución del grupo $T_{\text{group}}$, la eficiencia energética (muestras
-procesadas por julio consumido, Sección~\ref{sec:prev:energy}), el pico estable de VRAM del grupo, la utilización de GPU y la calidad del entrenamiento, medida por la
+total de ejecución del grupo $T_{\text{group}}$, la eficiencia energética, medida en muestras procesadas por julio consumido (Sección~\ref{sec:prev:energy}), el pico estable de VRAM del grupo, la utilización de GPU y la calidad del entrenamiento, medida por la
 métrica de la tarea y la pérdida. Cada una se analiza en su propia sección del
 Capítulo~\ref{sec:experiments}, donde también se discute qué permite concluir
 cada métrica.
@@ -1224,5 +1213,4 @@ presupuesto de épocas de cada trabajo, y no de la instrumentación del
 dispositivo. Estas métricas no miden el desempeño de las estrategias:
 funcionan como control. Si una estrategia concurrente alterara lo que el modelo
 aprende, sus cifras de tiempo y energía no reflejarían una aceleración real.
-La comparación es siempre entre estrategias dentro de un mismo experimento: el valor absoluto no es comparable entre experimentos, por tratarse de tareas distintas
-(Sección~\ref{sec:exp:quality}).
+Cada estrategia se compara con el \emph{baseline} del mismo experimento, y no entre experimentos, porque estos difieren en la tarea, el conjunto de datos y la métrica de calidad (Sección~\ref{sec:exp:quality}).

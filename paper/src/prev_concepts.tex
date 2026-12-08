@@ -16,7 +16,7 @@ capítulo, se describe la medición de energía, común a todas las estrategias,
 % -----------------------------------------------------------------------
 
 Una GPU organiza miles de núcleos de cómputo en \emph{Streaming
-Multiprocessors} (SMs), cada uno de los cuales ejecuta en paralelo grupos de 32
+Multiprocessors} (SM), cada uno de los cuales ejecuta en paralelo grupos de 32
 hilos, llamados \emph{warps}, que ejecutan la misma instrucción sobre datos
 distintos. De allí proviene su capacidad masivamente paralela, adecuada para el
 álgebra lineal densa que domina el entrenamiento de redes neuronales, cuyo caso
@@ -216,7 +216,7 @@ planificador del \emph{driver} alterna entre sus contextos en el tiempo, de
 modo que en cualquier instante sólo uno ocupa el acelerador. Este esquema se
 denomina \emph{multiplexación temporal}. Eso garantiza aislamiento, pero impide que los \emph{kernels} de
 distintos procesos se ejecuten a la vez y puede dejar recursos de cómputo
-ociosos cuando un entrenamiento no satura los SMs.
+ociosos cuando un entrenamiento no satura los SM.
 
 Dos de los tres mecanismos que usan las estrategias evaluadas abordan esa
 limitación, en niveles distintos de la pila. MPS actúa en el \emph{driver} y
@@ -590,7 +590,7 @@ Multi-Process Service (MPS)~\cite{nvidia_mps} es un componente del
 \emph{driver} CUDA de NVIDIA que modifica el esquema de multiplexación temporal
 descrito en la Sección~\ref{sec:prev:gpu}. Con MPS activo, un proceso servidor centralizado gestiona el
 acceso a la GPU en nombre de múltiples procesos cliente, permitiendo que los
-\emph{kernels} de distintos procesos se ejecuten de forma concurrente en los SMs
+\emph{kernels} de distintos procesos se ejecuten de forma concurrente en los SM
 del dispositivo en lugar de alternarse temporalmente.
 
 % -----------------------------------------------------------------------
@@ -614,13 +614,13 @@ a guardar y restaurar el estado del dispositivo, con un costo que el \emph{drive
 evitar manteniendo residente buena parte de ese estado entre los turnos de la
 multiplexación temporal (Sección~\ref{sec:prev:gpu})~\cite{gilman2021concurrency}. Con MPS el servidor crea un único contexto
 compartido, y cada cliente mantiene sólo un contexto proxy que reenvía sus
-llamadas al servidor, de modo que sus \emph{kernels} coexisten en el planificador de SMs sin
+llamadas al servidor, de modo que sus \emph{kernels} coexisten en el planificador de SM sin
 multiplexación temporal. La capacidad del hardware de mantener varias colas de
 trabajo activas a la vez se llama
 \emph{Hyper-Q}~\cite{cuda_programming_guide}. El resultado es
-multiplexación espacial (Figura~\ref{fig:prev:mps}): si el cliente~A ocupa el 40\,\% de los SMs y el
+multiplexación espacial (Figura~\ref{fig:prev:mps}): si el cliente~A ocupa el 40\,\% de los SM y el
 cliente~B otro 40\,\%, ambos ejecutan al mismo tiempo y entre los dos llegan al
-80\,\% de los SMs. Esta cifra corresponde a la ocupación de los SMs y no a la
+80\,\% de los SM. Esta cifra corresponde a la ocupación de los SM y no a la
 utilización temporal que reporta NVML (Sección~\ref{sec:prev:gpu}): con un solo
 cliente que mantenga algún \emph{kernel} en ejecución en todo momento, esa
 utilización ya es del 100\,\%. Del mismo modo, un 50\,\% indica que durante la
@@ -707,7 +707,7 @@ mitad del dispositivo.
   instante. Sin MPS~(a) cada proceso trae el suyo y el planificador del
   \emph{driver} los alterna: la fila inferior queda troceada, y los
   \emph{kernels} de procesos distintos nunca corren a la vez, aunque ninguno
-  llene los SMs. Con MPS~(b) los clientes no crean contexto propio en el
+  llene los SM. Con MPS~(b) los clientes no crean contexto propio en el
   dispositivo: reenvían sus llamadas al del servidor, único y activo toda la corrida. La compartición pasa así de temporal a espacial.}
   \label{fig:prev:mps}
 \end{figure}
@@ -715,7 +715,7 @@ mitad del dispositivo.
 En arquitecturas Volta y posteriores (incluida la T4~Turing utilizada en
 esta tesina), cada cliente mantiene su propio espacio de direcciones virtual
 en la GPU, lo que proporciona aislamiento de memoria entre procesos a nivel
-de hardware. MPS admite además limitar cuántos SMs puede usar cada
+de hardware. MPS admite además limitar cuántos SM puede usar cada
 cliente; el límite lo aplica el propio \emph{driver} al encolar el trabajo, de
 modo que no depende de la cooperación del programa.
 
@@ -772,7 +772,7 @@ modo que no depende de la cooperación del programa.
 
 La ejecución concurrente de \emph{kernels} eleva la utilización del
 acelerador cuando cada trabajo individual no satura los recursos: varios
-modelos pequeños ocupan juntos los SMs que uno solo dejaría ociosos. En
+modelos pequeños ocupan juntos los SM que uno solo dejaría ociosos. En
 contrapartida, MPS no aísla los fallos entre clientes. Como todos comparten el
 contexto, un error irrecuperable en uno de ellos termina la ejecución de todos.
 Además, MPS es un mecanismo de software, disponible desde la arquitectura
@@ -780,7 +780,7 @@ Kepler, mientras que MIG requiere una partición por hardware que se introdujo
 con Ampere (Sección~\ref{sec:related}). La Figura~\ref{fig:prev:arqs}
 sitúa ambos mecanismos en la línea de arquitecturas de NVIDIA. Ninguna de las
 dos GPU utilizadas en esta tesina ofrece MIG, por lo que MPS es el único
-mecanismo disponible para repartir los SMs entre procesos, frente a la
+mecanismo disponible para repartir los SM entre procesos, frente a la
 multiplexación temporal que el \emph{driver} aplica por defecto.
 
 % -----------------------------------------------------------------------
@@ -810,10 +810,10 @@ Ray gestiona la GPU como un recurso
 declarativo: una tarea o un actor pueden declarar que requieren una fracción
 del dispositivo, por ejemplo media GPU, lo que permite al planificador colocar
 simultáneamente dos actores en la misma GPU. Esta asignación es
-\emph{lógica}: Ray no impone cuotas de SMs ni de VRAM en el \emph{driver}. La fracción declarada determina cuántos actores puede
+\emph{lógica}: Ray no impone cuotas de SM ni de VRAM en el \emph{driver}. La fracción declarada determina cuántos actores puede
 colocar el planificador en una GPU, pero no restringe el acceso de cada
 proceso a la memoria del dispositivo. Esto distingue a Ray de MIG, que sí
-realiza una partición del hardware con aislamiento garantizado de VRAM y de SMs.
+realiza una partición del hardware con aislamiento garantizado de VRAM y de SM.
 En esta tesina, el consumo agregado de memoria lo acota el estimador de
 concurrencia, un componente propio que fija cuántos entrenamientos se lanzan a
 la vez (Sección~\ref{sec:method:estimator}).
@@ -933,7 +933,7 @@ adicional, la \emph{dimensión de modelo}. La invocación en lote es
 equivalente a las $K$ operaciones individuales en aritmética exacta; en punto
 flotante, el resultado puede diferir en el último bit, porque el operador en
 lote no realiza las reducciones en el mismo orden. La ganancia es de ocupación:
-$K$ \emph{kernels} pequeños rara vez saturan los SMs por separado, mientras que
+$K$ \emph{kernels} pequeños rara vez saturan los SM por separado, mientras que
 un solo \emph{kernel} de $K \cdot b$ muestras, donde $b$ es el tamaño del
 \emph{minibatch}, aprovecha las primitivas optimizadas del hardware. Donde antes
 había un \emph{kernel} por operador y por modelo queda uno solo por operador.
