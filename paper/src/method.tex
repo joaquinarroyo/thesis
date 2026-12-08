@@ -1,5 +1,5 @@
 Este capítulo describe el \emph{framework} de \emph{benchmarking} construido para
-esta tesina. Primero presenta su organización (Sección~\ref{sec:method:arch}).
+esta tesina. Primero presenta su organización.
 Luego describe la ejecución secuencial, que funciona como \emph{baseline}, y las
 tres estrategias concurrentes, MPS, Ray y el Modelo Unificado
 (Secciones~\ref{sec:method:seq} a~\ref{sec:method:unified}). Las dos primeras son
@@ -361,7 +361,7 @@ Los experimentos con Ray dejan la GPU en
 modo \emph{default} y sin MPS, de manera que cada actor abre su propio
 contexto y el \emph{driver} los multiplexa en el tiempo. La comparación con MPS
 contrasta entonces dos combinaciones completas de orquestador y mecanismo de
-compartición, y no dos orquestadores (Sección~\ref{sec:exp:setup}).
+compartición, y no dos orquestadores: el solapamiento espacial de \emph{kernels} frente a la multiplexación temporal de contextos, tal como cada uno se despliega en la práctica.
 
 % -----------------------------------------------------------------------
 \section{Modelo Unificado}
@@ -1137,8 +1137,7 @@ el contexto del servidor, y deja la memoria del servidor a cargo del margen
 $\alpha$: el error admite menos trabajos de los que caben, pero no agota la memoria.
 
 Bajo Ray, cada trabajo es un actor, un proceso con su propio contexto CUDA, de
-modo que sigue el supuesto genérico. Lo que agrega es un costo fijo de RAM, el
-del nodo de control, el proceso que coordina la asignación de trabajos, que se computa una vez por grupo.
+modo que sigue el supuesto genérico. Lo que agrega es un costo fijo de RAM, el del nodo de control, el proceso que coordina la asignación de trabajos, de entre 200 y 400~MB, que se computa una vez por grupo.
 
 El Modelo Unificado corre en un solo proceso, de modo que el costo de proceso se computa una sola vez y no tiene costo fijo. Decide sólo si los $K$ sub-modelos caben juntos en la memoria, lo que comprueba con el perfil, y si no caben, entrena sus \emph{buckets} uno después de
 otro.
@@ -1195,22 +1194,26 @@ convención, no una medición.
 En las cuatro estrategias, las métricas de cada trabajo las registra el propio
 entrenamiento, y las del grupo, un hilo de fondo del proceso que coordina la
 ejecución, que consulta NVML cada 0.5 segundos. Las cinco dimensiones de comparación entre estrategias son el tiempo
-total de ejecución del grupo $T_{\text{group}}$, la eficiencia energética, medida en muestras procesadas por julio consumido (Sección~\ref{sec:prev:energy}), el pico estable de VRAM del grupo, la utilización de GPU y la calidad del entrenamiento, medida por la
+total de ejecución del grupo $T_{\text{group}}$, la eficiencia energética, el pico estable de VRAM del grupo, la utilización de GPU y la calidad del entrenamiento, medida por la
 métrica de la tarea y la pérdida. Cada una se analiza en su propia sección del
 Capítulo~\ref{sec:experiments}, donde también se discute qué permite concluir
 cada métrica.
 
-El \emph{throughput} agregado se registra en todos los experimentos, pero sólo
-informa en los de búsqueda de hiperparámetros. En el resto todas las estrategias
-procesan las mismas muestras, de modo que el \emph{throughput} es el inverso del
-tiempo del grupo y no agrega nada; en HPO, donde la poda de Ray descarta
-\emph{trials} a mitad del entrenamiento, las estrategias no procesan la misma
-cantidad de muestras y el \emph{throughput} sí permite distinguirlas
-(Sección~\ref{sec:exp:hpo}).
+La \emph{eficiencia energética} es la cantidad de
+muestras procesadas por julio consumido. Se calcula para cada grupo como
+
+\begin{equation}
+    \eta = \frac{N}{E} \quad \text{[muestras/J]},
+\end{equation}
+
+\noindent donde $N$ es la cantidad total de muestras que procesaron los $K$
+trabajos del grupo y $E$ es la energía medida durante su ejecución. Esta
+métrica indica cuánto trabajo entregó el dispositivo por unidad de energía. Como
+la energía depende también de la potencia, una estrategia más lenta puede ser más eficiente que una más
+rápida~\cite{mlperfpower}.
 
 Las métricas de calidad se toman del propio bucle de entrenamiento, al final del
 presupuesto de épocas de cada trabajo, y no de la instrumentación del
 dispositivo. Estas métricas no miden el desempeño de las estrategias:
 funcionan como control. Si una estrategia concurrente alterara lo que el modelo
 aprende, sus cifras de tiempo y energía no reflejarían una aceleración real.
-Cada estrategia se compara con el \emph{baseline} del mismo experimento, y no entre experimentos, porque estos difieren en la tarea, el conjunto de datos y la métrica de calidad (Sección~\ref{sec:exp:quality}).

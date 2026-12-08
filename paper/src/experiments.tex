@@ -1,7 +1,6 @@
 Este capítulo presenta la evaluación experimental. La primera sección describe
 los experimentos: qué cargas de trabajo se
-ejecutan, con qué estrategias y en qué configuraciones de compilación
-(Sección~\ref{sec:exp:design}). La segunda fija las condiciones de ejecución: el
+ejecutan, con qué estrategias y en qué configuraciones de compilación. La segunda fija las condiciones de ejecución: el
 hardware, el software y el protocolo de medición
 (Sección~\ref{sec:exp:setup}). La tercera reporta los resultados, con una
 subsección por dimensión de comparación y una síntesis que las integra. La
@@ -21,7 +20,7 @@ reproduce las dos cargas heterogéneas con las que los autores de
 UnifiedNN~\cite{unifiednn} evalúan su sistema, y sólo participa del estudio de ablación. La
 Tabla~\ref{tab:experiments} detalla los diecisiete. Los experimentos homogéneos combinan cinco arquitecturas, de tres órdenes de
 tamaño, con tres conjuntos de datos (Tablas~\ref{tab:modelos}
-y~\ref{tab:datasets}; la segunda incluye también los de E16 y E17).
+y~\ref{tab:datasets}; la segunda incluye también los de las dos cargas heterogéneas).
 
 \begin{center}\small
 \renewcommand{\arraystretch}{1.2}
@@ -162,8 +161,7 @@ de la serie principal se ejecuta con las cuatro estrategias y, para cada una, en
 dos configuraciones: sin \texttt{torch.compile} y con él, en el modo
 \texttt{reduce-overhead} (Sección~\ref{sec:prev:pytorch}), el mismo para las cuatro. El resultado es un
 diseño factorial de $4 \times 2 \times 15$ celdas, cada una repetida tres veces.
-Ray agrega además sus otros tres planificadores en los cuatro experimentos de HPO,
-de modo que la serie principal suma 432 corridas: las 360 del diseño factorial y
+Ray agrega además sus otros tres planificadores en los cuatro experimentos de HPO, sobre la misma grilla de configuraciones, fijada de antemano, de modo que el planificador es lo único que varía entre esas corridas. La serie principal suma así 432 corridas: las 360 del diseño factorial y
 72 de los tres planificadores adicionales. La serie de ablación
 (Sección~\ref{sec:exp:ablation}) suma otras 108, seis experimentos con seis
 configuraciones repetidas tres veces, por lo que las dos series suman 540
@@ -193,8 +191,7 @@ heterogéneas del trabajo original.
 
 Los dos se ejecutan en la GPU L4, la más próxima a la RTX 4090 del trabajo
 original que ofrece la plataforma (Sección~\ref{sec:exp:setup}). Además, por el
-tamaño de sus modelos, E17 no entraría con holgura en la T4, como muestra la
-Sección~\ref{sec:exp:ablation}.
+tamaño de sus modelos, E17 no entraría con holgura en la T4; su pico de memoria se reporta en la Sección~\ref{sec:exp:ablation}.
 
 Las cinco dimensiones de comparación
 (tiempo, memoria, utilización, energía y calidad) se miden sobre los quince
@@ -259,10 +256,7 @@ Cada estrategia se ejecuta con la
 configuración de GPU que le corresponde. MPS utiliza el servidor de MPS, iniciado por el \emph{daemon}
 \texttt{nvidia-cuda-mps-control}, y la GPU en modo \emph{exclusive
 process}, mientras que Ray y el Modelo Unificado utilizan el modo
-\emph{default}, sin MPS. Por lo tanto, la comparación entre MPS y Ray no aísla el
-efecto del orquestador. Contrasta dos formas completas de compartir el
-dispositivo, el solapamiento espacial de \emph{kernels} y la multiplexación
-temporal de contextos, tal como cada una se despliega en la práctica.
+\emph{default}, sin MPS (Sección~\ref{sec:method:ray}).
 
 El tope de SM que la
 estrategia MPS fija por cliente (Sección~\ref{sec:method:mps}) se reduce a medida
@@ -288,9 +282,7 @@ no ocupación (Sección~\ref{sec:prev:gpu}), y esta serie no la complementa con
 otra medida. Hacerlo exigiría contadores de nivel \emph{profiler}
 (\texttt{ncu}~\cite{nsight_compute}, CUPTI), que serializan los lanzamientos de
 \emph{kernels} y, con ellos, alteran el tiempo total de ejecución, que es la
-magnitud principal de este trabajo. La utilización sirve entonces para
-diagnosticar ociosidad, pero no para ordenar las estrategias
-(Sección~\ref{sec:exp:util}). Además, NVML la lee a nivel de dispositivo y no de proceso
+magnitud principal de este trabajo. Además, NVML la lee a nivel de dispositivo y no de proceso
 (Sección~\ref{sec:method:metrics}). Por eso se reporta como una magnitud del grupo
 en las tres estrategias concurrentes y no se descompone por trabajo.
 
@@ -581,15 +573,7 @@ Las configuraciones de Ray con menor tiempo son las que podan y, por lo tanto,
 ejecutan menos trabajo que las demás. Esto no invalida la comparación, porque los
 planificadores forman parte de Ray y están disponibles sin desarrollo adicional,
 de modo que comparar Ray con ASHA contra MPS es comparar las herramientas tal
-como se usan. Sí obliga a separar dos preguntas. Cuál es la estrategia más adecuada para resolver una búsqueda se responde con la comparación completa, y en ella Ray con poda obtiene el menor tiempo en E12 y E13. Si la concurrencia degrada el entrenamiento
-se responde con todas las estrategias ejecutando el mismo trabajo, y por eso el
-análisis de calidad de la Sección~\ref{sec:exp:quality} considera de Ray sólo las
-corridas con FIFO, que entrenan todos los \emph{trials} hasta el final. El
-costo de la poda en calidad se mide en esa misma sección, comparando los
-planificadores de Ray entre sí. En esta tesina, sólo Ray poda trabajos. El
-Modelo Unificado podría hacerlo con su máscara de época, que ya permite detener
-un sub-modelo sin afectar a los demás. MPS, en cambio, necesitaría un plano de
-control capaz de interrumpir procesos, que es justamente lo que Ray aporta.
+como se usan. Sí obliga a separar dos preguntas. Cuál es la estrategia más adecuada para resolver una búsqueda se responde con la comparación completa, y en ella Ray con poda obtiene el menor tiempo en E12 y E13. Si la concurrencia degrada el entrenamiento se responde con todas las estrategias ejecutando el mismo trabajo (Sección~\ref{sec:exp:quality}).
 
 % -----------------------------------------------------------------------
 \subsection{VRAM}
@@ -599,7 +583,7 @@ control capaz de interrumpir procesos, que es justamente lo que Ray aporta.
 La memoria de la GPU fija si un grupo de trabajos entra en el acelerador, cuántos
 de ellos pueden ejecutarse a la vez y qué modelos y tamaños de lote se pueden
 entrenar, y una GPU con más memoria cuesta más. Se analiza por separado del tiempo porque una estrategia que excede la
-memoria disponible no tiene \emph{speedup} que reportar. Lo que determina esa condición es el máximo. En los primeros pasos, la búsqueda de algoritmos de cuDNN reserva un espacio de trabajo transitorio que depende de la memoria libre, de modo que el máximo que alcanza mide la GPU y no lo que el trabajo necesita. Por eso esta sección reporta el pico estable, al que en adelante llama simplemente pico: la mayor memoria que ocupa cada proceso después de su primera época, cuando ya no busca algoritmos, hasta el final del entrenamiento, sumada entre los procesos concurrentes (Sección~\ref{sec:method:metrics}). Incluye lo que reserva PyTorch y lo que el proceso tiene fuera de él: su contexto CUDA, los \emph{kernels} cargados y las bibliotecas.
+memoria disponible no tiene \emph{speedup} que reportar. Lo que determina esa condición es el máximo. En los primeros pasos, la búsqueda de algoritmos de cuDNN reserva un espacio de trabajo transitorio que depende de la memoria libre, de modo que el máximo que alcanza mide la GPU y no lo que el trabajo necesita. Por eso esta sección reporta el pico estable (Sección~\ref{sec:method:metrics}), al que en adelante llama simplemente pico.
 
 El pico no varía entre repeticiones: las tres dan prácticamente el mismo
 valor. La ejecución secuencial tiene el menor pico en 89 de las 90 combinaciones
@@ -716,7 +700,7 @@ Esta sección mide la fracción del tiempo de cada corrida en que la GPU ejecuta
 menos un \emph{kernel}, según la utilización temporal que reporta
 NVML~\cite{nvml_util}. La medida cumple dos funciones. Permite verificar la
 premisa de la que parte este trabajo, que un entrenamiento individual rara vez
-satura el acelerador (Capítulo~\ref{sec:introduction}), y permite comprobar que no sirve para ordenar las estrategias por rendimiento (Sección~\ref{sec:exp:setup}): indica cuánto tiempo la GPU pasa sin ningún \emph{kernel}, por ejemplo esperando al anfitrión, pero no cuánto de la GPU ocupa cada \emph{kernel} mientras corre~\cite{jeon2019philly,hfta}.
+satura el acelerador (Capítulo~\ref{sec:introduction}), y permite comprobar que no sirve para ordenar las estrategias por rendimiento (Sección~\ref{sec:prev:gpu}): indica cuánto tiempo la GPU pasa sin ningún \emph{kernel}, por ejemplo esperando al anfitrión, pero no cuánto de la GPU ocupa cada \emph{kernel} mientras corre~\cite{jeon2019philly,hfta}.
 
 \begin{table}[!t]
 \caption{Utilización de GPU agregada por estrategia, sobre los quince
@@ -802,7 +786,7 @@ La mayoría de las estrategias se ubica por debajo y a la derecha de su
 el Modelo Unificado queda por debajo y a la \emph{izquierda} del
 \emph{baseline}: reduce el tiempo un 46\,\% mientras su utilización baja del 37.2\,\% al 36.0\,\%. El tiempo y la
 utilización pueden variar, entonces, en sentidos opuestos, y la estrategia que
-mejora el resultado es a veces la que menos ocupa el dispositivo. Compilar reduce la utilización de MPS y de Ray en los quince experimentos, en una mediana de 19.4 y 15.8 puntos, porque fusiona \emph{kernels} y reduce el tiempo de GPU de cada paso, mientras que el tiempo total de esas dos estrategias casi no cambia (Sección~\ref{sec:exp:compile}): la GPU pasa más tiempo esperando. En el Modelo Unificado la reduce en once y la eleva en cuatro, hasta 19 puntos en E03.
+mejora el resultado es a veces la que menos ocupa el dispositivo. Compilar reduce la utilización de MPS y de Ray en los quince experimentos, en una mediana de 19.4 y 15.8 puntos, porque fusiona \emph{kernels} y reduce el tiempo de GPU de cada paso, mientras que el tiempo total de esas dos estrategias casi no cambia (Tablas~\ref{tab:base_ensemble}, \ref{tab:base_cv} y~\ref{tab:hpo}): la GPU pasa más tiempo esperando. En el Modelo Unificado la reduce en once y la eleva en cuatro, hasta 19 puntos en E03.
 
 \begin{figure}[!htbp]
     \centering
@@ -979,7 +963,7 @@ verifica, porque compartir la GPU modifica el orden de las operaciones y, en el
 Modelo Unificado, la forma en que se calculan las actualizaciones. Para cada
 estrategia se calculan, respecto del \emph{baseline} del mismo experimento, la
 diferencia de \emph{accuracy}, en puntos porcentuales, y el cambio relativo de la
-pérdida de validación, promediados sobre los modelos del grupo. Una diferencia se considera detectable con el mismo criterio que en el resto del
+pérdida de validación, promediados sobre los modelos del grupo. La comparación no se hace entre experimentos, porque estos difieren en la tarea, el conjunto de datos y la métrica de calidad. Una diferencia se considera detectable con el mismo criterio que en el resto del
 capítulo (Sección~\ref{sec:exp:setup}): si supera dos veces el desvío combinado del \emph{baseline} y de la estrategia.  Ray aparece sólo con FIFO,
 porque sus demás planificadores detienen \emph{trials} antes de completarlos, y la
 calidad de esos modelos mezclaría el efecto de la poda con el de la concurrencia.
@@ -1451,13 +1435,4 @@ de memoria.
 
 Salvo en lo que respecta a la compilación, las cargas heterogéneas quedan fuera de
 esta caracterización, porque en ellas sólo se midió el Modelo Unificado. Por
-último, tres factores que la serie no mide pueden decidir la elección cuando
-estos escenarios no lo hacen (Sección~\ref{sec:exp:discussion}). El primero son
-los requisitos de cada estrategia: MPS exige una GPU compatible y permisos para
-iniciar su \emph{daemon} de control, Ray exige instalar el \emph{framework} y
-adaptar el código, y el Modelo Unificado sólo depende de PyTorch y requiere únicamente declarar el modelo y el conjunto de datos de cada entrenamiento. El segundo son las funciones que cada una ofrece sin
-desarrollo adicional: Ray trae los planificadores con poda y MPS no exige
-modificar el código de quien ya lanza varios procesos, mientras que sobre el
-Modelo Unificado cualquier función adicional debe programarse. El tercero es el
-aislamiento ante fallos, que sólo ofrece Ray, porque ejecuta cada trabajo en su
-propio actor.
+último, tres factores que la serie no mide pueden decidir la elección cuando estos escenarios no lo hacen: los requisitos de cada estrategia, las funciones que ofrece sin desarrollo adicional y el aislamiento ante fallos (Sección~\ref{sec:exp:discussion}).

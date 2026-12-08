@@ -156,7 +156,7 @@ La \emph{ocupación} de un SM es la cantidad de \emph{warps} residentes en él
 sobre el máximo que admite. La \emph{utilización de GPU} que reporta NVML (\emph{NVIDIA Management
 Library}), con el indicador \texttt{gpu\_util}, mide otra magnitud: la fracción de una ventana de muestreo propia de NVML, de
 entre 1/6 y 1 segundo según el dispositivo~\cite{nvml_util}, durante la cual al menos un
-\emph{kernel} estuvo activo en cualquier SM. Una
+\emph{kernel} estuvo activo en cualquier SM. Un 50\,\%, por ejemplo, indica que durante la mitad de la ventana no hubo ningún \emph{kernel} activo, y no que se usara la mitad del dispositivo. Una
 GPU puede tener alta utilización NVML y baja ocupación si los \emph{kernels}
 son cortos y se suceden sin solapamiento. La utilización NVML es la única
 medida relacionada con la ocupación que ofrece la instrumentación de esta
@@ -579,8 +579,7 @@ está claramente por debajo de la mediana.
 
 Los cuatro planificadores deciden \emph{cuántos} recursos recibe cada
 configuración; la elección de \emph{qué} configuraciones probar es una
-decisión separada. En esta tesina, las configuraciones se fijan de antemano en
-una grilla, de modo que el planificador es lo único que varía entre corridas.
+decisión separada.
 
 % -----------------------------------------------------------------------
 \section{CUDA Multi-Process Service (MPS)}
@@ -623,9 +622,7 @@ cliente~B otro 40\,\%, ambos ejecutan al mismo tiempo y entre los dos llegan al
 80\,\% de los SM. Esta cifra corresponde a la ocupación de los SM y no a la
 utilización temporal que reporta NVML (Sección~\ref{sec:prev:gpu}): con un solo
 cliente que mantenga algún \emph{kernel} en ejecución en todo momento, esa
-utilización ya es del 100\,\%. Del mismo modo, un 50\,\% indica que durante la
-mitad de la ventana de muestreo no hubo ningún \emph{kernel} activo, y no que se usara la
-mitad del dispositivo.
+utilización ya es del 100\,\%.
 
 \begin{figure}[!htbp]
   \centering
@@ -832,10 +829,7 @@ directamente sobre las primitivas del motor, mediante un conjunto de actores
 Antes de enviarle trabajo, un programa
 debe inicializar Ray. Si no indica la dirección de un clúster existente, Ray
 crea un clúster local de un solo nodo. Es el caso de esta tesina, en la que
-todos los experimentos se ejecutan en una sola máquina. Los procesos de control
-de ese clúster ocupan entre 200 y 400~MB de RAM, que el estimador de
-concurrencia descuenta de la memoria disponible para los trabajos
-(Sección~\ref{sec:method:estimator}).
+todos los experimentos se ejecutan en una sola máquina.
 
 % -----------------------------------------------------------------------
 \section{Fusión de modelos en un único contexto}
@@ -1043,9 +1037,7 @@ comparten un único proceso, un error en uno de ellos interrumpe a todos.
 
 El consumo energético de una GPU durante el entrenamiento se mide a través de
 la interfaz NVML, que expone la potencia
-instantánea del dispositivo en vatios. Un hilo de fondo la muestrea cada 0.5
-segundos y la energía del intervalo $[t_0, t_1]$ se obtiene de la potencia media de las
-muestras por la duración medida:
+instantánea del dispositivo en vatios. La energía de un intervalo $[t_0, t_1]$ se obtiene de la potencia media muestreada en él por su duración:
 
 \begin{equation}
     E = \bar{P} \cdot (t_1 - t_0) \quad \text{[J]}.
@@ -1058,15 +1050,3 @@ fuente de alimentación. Segundo, la lectura no se desagrega por proceso, de
 modo que, con varios entrenamientos a la vez, no es posible atribuir el consumo a
 uno en particular.
 
-La métrica de \emph{eficiencia energética} de esta tesina es la cantidad de
-muestras procesadas por julio consumido. Se calcula para cada grupo como
-
-\begin{equation}
-    \eta = \frac{N}{E} \quad \text{[muestras/J]},
-\end{equation}
-
-\noindent donde $N$ es la cantidad total de muestras que procesaron los $K$
-trabajos del grupo y $E$ es la energía medida durante su ejecución. Esta
-métrica indica cuánto trabajo entregó el dispositivo por unidad de energía. Como
-la energía depende también de la potencia, una estrategia más lenta puede ser más eficiente que una más
-rápida~\cite{mlperfpower}.
