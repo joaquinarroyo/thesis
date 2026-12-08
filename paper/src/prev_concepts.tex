@@ -142,8 +142,7 @@ los 1024 hilos. Además, es recomendable que sea múltiplo de 32 para evitar que
 El \emph{host}, es decir, el programa que se ejecuta en la CPU, lanza
 \emph{kernels} en un \emph{stream}, una secuencia de operaciones que la GPU ejecuta
 en orden. Varios \emph{streams} pueden ejecutarse de forma concurrente si los
-recursos del dispositivo lo permiten (Figura~\ref{fig:prev:streams}). El orden
-entre ellos no lo determina el orden de emisión, sino los eventos: un
+recursos del dispositivo lo permiten (Figura~\ref{fig:prev:streams}). El orden entre ellos lo determinan los eventos, no el orden de emisión: un
 \emph{stream} puede esperar a que se complete un evento registrado en otro. El
 solapamiento también está limitado por el lado del \emph{host}: un único hilo
 realiza los lanzamientos y los \emph{kernels} se envían a las colas de forma
@@ -273,8 +272,7 @@ modo facilita el desarrollo, porque el programa es código Python convencional y
 se puede inspeccionar paso a paso, pero impide las optimizaciones que exigen
 conocer por adelantado el \emph{grafo de cómputo}: la secuencia completa de
 operaciones que el modelo aplica, con sus dependencias. En modo \emph{eager}
-ese grafo se descubre sobre la marcha, una operación por vez, de modo que nadie
-puede fusionar dos que todavía no ocurrieron. El modo alternativo es compilar
+ese grafo se descubre sobre la marcha, una operación por vez, de modo que no es posible fusionar operaciones que todavía no se ejecutaron. El modo alternativo es compilar
 el modelo: extraer su grafo de cómputo y generar a partir de él \emph{kernels}
 optimizados para la GPU, en lugar de despachar cada operación por separado. A
 esta operación nos referimos como \emph{compilación de modelos}.
@@ -332,10 +330,7 @@ optimizador no actualiza (los estadísticos de normalización son el caso
 típico). Combinadas, estas
 transformaciones permiten apilar los parámetros de $K$ modelos y despachar un
 \emph{kernel} por operador sobre los $K$ a la vez, en lugar de $K$
-\emph{forwards} independientes. La transformación no reduce la red a un único
-\emph{kernel}. Reemplaza cada operación por su versión en lote cuando existe
-una regla de \emph{batching} para ella y, cuando no existe, ejecuta la
-operación en un bucle sobre los $K$ modelos.
+\emph{forwards} independientes. La transformación reemplaza cada operación por su versión en lote cuando existe una regla de \emph{batching} para ella y, cuando no existe, ejecuta la operación en un bucle sobre los $K$ modelos, de modo que la red no queda reducida a un único \emph{kernel}.
 
 % -----------------------------------------------------------------------
 \section{Cargas de trabajo}
@@ -349,12 +344,8 @@ $K$ trabajos que se ejecutan juntos es el \emph{grupo}, y $K$ es su tamaño. Las
 cargas se distinguen por dos propiedades. La primera es si los trabajos
 comparten arquitectura: los tres primeros tipos son \emph{homogéneos}, porque
 sus $K$ modelos tienen la misma arquitectura, y el cuarto es
-\emph{heterogéneo}. Esta propiedad no afecta a las estrategias que distribuyen
-los trabajos en procesos, pero es determinante para la que los fusiona en un
-único contexto (Sección~\ref{sec:prev:fusion}). La segunda propiedad es si los
-trabajos comparten los datos. No define la clase de la carga, pero determina si
-un único \emph{DataLoader} alcanza para los $K$ trabajos o si cada uno necesita
-el suyo, y en este aspecto difieren los tres tipos homogéneos.
+\emph{heterogéneo}. Esta propiedad es determinante para la estrategia que fusiona los trabajos en un único contexto (Sección~\ref{sec:prev:fusion}) y no afecta a las que los distribuyen en procesos. La segunda propiedad es si los
+trabajos comparten los datos. Esta propiedad determina si un único \emph{DataLoader} alcanza para los $K$ trabajos o si cada uno necesita el suyo, aunque no define la clase de la carga, y en este aspecto difieren los tres tipos homogéneos.
 
 % Un panel por carga, con la misma gramática que el resto del capítulo: arriba
 % los datos (gris), abajo los K modelos. La arquitectura se lee por la forma y
@@ -833,8 +824,7 @@ carga de HPO: recibe un espacio de configuraciones, lanza cada una como un
 \emph{trial} sobre un actor y le solicita al planificador (Sección~\ref{sec:prev:hpo}) una
 decisión al final de cada época: continuar, detener, o pausar guardando un
 \emph{checkpoint}. La época es, por lo tanto, la granularidad con la que
-Ray puede interrumpir un \emph{trial}, y es lo único que distingue a Ray Tune
-de un lanzador de procesos: sin poda, un \emph{trial} se ejecuta hasta el final,
+Ray puede interrumpir un \emph{trial}. Esta capacidad de interrupción es lo único que distingue a Ray Tune de un lanzador de procesos: sin poda, un \emph{trial} se ejecuta hasta el final,
 igual que bajo MPS. Las demás cargas no utilizan Ray Tune: se ejecutan
 directamente sobre las primitivas del motor, mediante un conjunto de actores
 (Sección~\ref{sec:method:ray}).
@@ -969,7 +959,7 @@ mismo tensor, y con ellas se puede calcular una \emph{pérdida fusionada}: en lu
 $\hat{y}_i$ la salida del sub-modelo $i$ e $y_i$ sus etiquetas, la pérdida
 fusionada es
 \begin{equation}
-  \mathcal{L} = \sum_{i=1}^{K} \ell\bigl(\hat{y}_i,\, y_i\bigr)
+  \mathcal{L} = \sum_{i=1}^{K} \ell\bigl(\hat{y}_i,\, y_i\bigr).
   \label{eq:prev:fused}
 \end{equation}
 Se ahorran así $K-1$ invocaciones de la función de pérdida (Figura~\ref{fig:prev:loss}). La pérdida fusionada debe
@@ -1058,7 +1048,7 @@ segundos y la energía del intervalo $[t_0, t_1]$ se obtiene de la potencia medi
 muestras por la duración medida:
 
 \begin{equation}
-    E = \bar{P} \cdot (t_1 - t_0) \quad \text{[J]}
+    E = \bar{P} \cdot (t_1 - t_0) \quad \text{[J]}.
 \end{equation}
 
 Dos limitaciones acotan el significado de estas cifras. Primero, la lectura

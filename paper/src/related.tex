@@ -21,7 +21,7 @@ MPS comparte la GPU dentro de cada instancia, de modo que las cargas sensibles a
 la latencia convivan con las de entrenamiento. Ambos requieren MIG, por lo que sus cifras no son comparables con las de este
 trabajo. Aportan, sin embargo, un respaldo indirecto a la premisa que se evalúa:
 aun con particionamiento por hardware, MIGER recurre a MPS para compartir la GPU
-\emph{dentro} de cada instancia, que es exactamente el escenario de una GPU
+\emph{dentro} de cada instancia, que corresponde al escenario de una GPU
 única repartida entre varios entrenamientos.
 
 El estudio más cercano al propuesto en esta tesina es el de Robroek
@@ -55,7 +55,7 @@ entrenamiento en el límite de una iteración y reasignar memoria entre trabajos
 según su fase. MPS y Ray, en cambio, operan por fuera del \emph{framework}, uno en el
 \emph{driver} y el otro en la planificación de recursos. Ninguno de los dos
 accede a las reservas de memoria del \emph{framework} ni a la estructura interna
-del modelo. A cambio, MPS se aplica sin modificaciones a cualquier código PyTorch
+del modelo. En contrapartida, MPS se aplica sin modificaciones a cualquier código PyTorch
 existente, y Ray sólo exige adaptarlo a su API. Las cifras de aquellos sistemas, además, miden otra magnitud. Salus
 mide el tiempo medio de completitud de una cola de trabajos que pueden
 interrumpirse, y Zico, la memoria compartida entre trabajos que se alternan.
@@ -88,7 +88,7 @@ comparable es la segunda. UnifiedNN presenta, no obstante,
 varias limitaciones que motivan la evaluación independiente de esta tesina. En
 primer lugar, sus puntos de comparación no son mecanismos de compartición de
 GPU: PipeDream~\cite{pipedream} distribuye un modelo entre varios dispositivos y
-DropIT~\cite{dropit} reduce memoria descartando tensores intermedios. La
+DropIT~\cite{dropit} reduce memoria descartando resultados intermedios. La
 evaluación nunca se confronta con MPS ni con Ray, que son las alternativas
 disponibles para el mismo escenario: ejecutar varios entrenamientos a la vez
 sobre una GPU sin reescribir los modelos. Sin esa comparación no es posible
