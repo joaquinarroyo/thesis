@@ -14,19 +14,14 @@ Los resultados muestran que ejecutar varios entrenamientos a la vez reduce el
 tiempo y la energía respecto de la ejecución secuencial en la mayoría de los
 escenarios estudiados, sin que se detecte una degradación sistemática de la
 calidad. Ninguna estrategia obtiene el mejor resultado en todas las dimensiones
-ni en todos los tipos de carga, y cada una reúne ventajas y costos distintos. MPS
-es la más estable: sin compilar, reduce el tiempo en todos los experimentos y no
-requiere modificar el código de entrenamiento, a costa de una memoria que crece con el número de trabajos. Ray tiene un costo de memoria mayor aún, porque repite el contexto CUDA en cada proceso, y, sin compilar, mantiene \emph{kernels} activos durante más tiempo que la ejecución secuencial; obtiene el menor tiempo en las búsquedas con modelos medianos y grandes gracias a la poda, que puede reducir la calidad de forma considerable; es, además, la
-única que aísla los fallos entre trabajos. El Modelo Unificado ocupa menos memoria que MPS y Ray en todos los experimentos, con diferencias mayores con modelos pequeños. Obtiene también las mayores reducciones de tiempo. Además, es la estrategia concurrente que menos tiempo de \emph{kernels} activos necesita para el mismo trabajo, sobre todo con modelos pequeños, de modo que, junto con su menor memoria, cumple con más margen las condiciones necesarias para admitir otro grupo en la misma GPU. Es
+ni en todos los tipos de carga, y cada una reúne ventajas y costos distintos. MPS es la más pareja entre tipos de carga y no requiere modificar el código de entrenamiento, pero exige una GPU NVIDIA compatible y permisos para iniciar su servicio, y su memoria crece con el número de trabajos. Ray tiene un costo de memoria mayor aún, porque repite el contexto CUDA en cada proceso, y, sin compilar, mantiene \emph{kernels} activos durante más tiempo que la ejecución secuencial. Obtiene el menor tiempo en las búsquedas con modelos medianos y grandes gracias a la poda, que puede reducir la calidad de forma considerable. Es, además, la única que aísla los fallos entre trabajos. El Modelo Unificado ocupa menos memoria que MPS y Ray en todos los experimentos, con diferencias mayores con modelos pequeños. Obtiene también las mayores reducciones de tiempo. Además, es la estrategia concurrente que menos tiempo de \emph{kernels} activos necesita para el mismo trabajo, sobre todo con modelos pequeños, de modo que, junto con su menor memoria, cumple con más margen las condiciones necesarias para admitir otro grupo en la misma GPU. Es
 también la estrategia que más varía: su ventaja crece con la cantidad de modelos y con lo que estos comparten, y con
 pocos modelos grandes puede ser más lenta que la ejecución secuencial. Estos resultados responden a la premisa de la
-introducción: en una GPU sin particionamiento por hardware, como las que
-predominan en docencia e investigación, la capacidad que deja libre un
-entrenamiento sólo se recupera repartiendo el dispositivo. Tiempo, memoria y
-energía no se eligen por separado: la memoria decide cuántos trabajos caben y,
+introducción: en una GPU sin particionamiento por hardware, como las de generaciones anteriores que este trabajo busca aprovechar, la capacidad que deja libre un
+entrenamiento sólo se recupera repartiendo el dispositivo. Tiempo, memoria y energía están relacionados: la memoria determina cuántos trabajos pueden ejecutarse a la vez y,
 con ello, cuánto se acorta el tiempo, y la energía sigue al tiempo mientras la
 potencia cambia poco. Lo que varía según el caso es cuál de ellos limita
-primero y, con él, qué estrategia conviene.
+primero y, con él, qué estrategia resulta más adecuada.
 
 La evaluación conjunta de las cinco dimensiones permite, además, tres
 observaciones que el tiempo por sí solo no muestra. La primera observación es
@@ -46,7 +41,7 @@ herramientas habituales no permite ordenar las estrategias. Esa métrica indica
 qué fracción del tiempo hubo algún \emph{kernel} en ejecución, pero no cuánto
 trabajo se completó, y su relación con el tiempo depende también del modelo, de
 los datos y del hardware. Una estrategia puede mantener la utilización más alta y
-terminar, aun así, después que otra. Una utilización baja indica tiempo sin \emph{kernels}, por ejemplo esperando al anfitrión, pero no cuánto de la GPU ocupan los \emph{kernels} mientras corren~\cite{jeon2019philly}. Lo que sí muestra es cómo obtiene cada estrategia su reducción de tiempo: MPS y Ray, ocupando los intervalos sin trabajo, y el Modelo Unificado, con modelos pequeños, con menos tiempo de \emph{kernels} activos.
+terminar, aun así, después que otra. Una utilización baja indica tiempo sin \emph{kernels}, por ejemplo esperando al anfitrión, pero no cuánto de la GPU ocupan los \emph{kernels} mientras corren~\cite{jeon2019philly}. La métrica muestra, en cambio, cómo obtiene cada estrategia su reducción de tiempo: MPS y Ray, ocupando los intervalos sin trabajo, y el Modelo Unificado, con modelos pequeños, con menos tiempo de \emph{kernels} activos.
 
 La tercera observación es que la compilación no mejora a todas las estrategias
 por igual. Compilar tiene un costo inicial que sólo se recupera si el
@@ -78,7 +73,7 @@ comparación directa de las tres estrategias contra la ejecución secuencial, en
 cinco dimensiones y con y sin compilación, de la que se desprende una
 caracterización de los escenarios en los que se destaca cada estrategia, según el
 tipo de carga y el recurso que limita la ejecución. La
-tercera es la implementación independiente del Modelo Unificado, acompañada de
+tercera es la implementación propia del Modelo Unificado, acompañada de
 un estudio de ablación que cuantifica el aporte de cada componente y que evaluó
 dos extensiones aplicables al diseño original, que este no contempla: la
 ejecución de cada \emph{bucket} en su propio \emph{stream} de CUDA y la
@@ -111,8 +106,7 @@ otros fabricantes requiere una evaluación adicional.
 \section{Trabajo futuro}
 \label{sec:conclusions:future}
 
-Las líneas siguientes parten de las conclusiones anteriores. La mayoría puede
-evaluarse con las mismas cargas y métricas del banco de pruebas. La tercera, en cambio, requiere extenderlo para modelar la llegada continua de trabajos, y la quinta, para lanzar varios grupos en simultáneo.
+Las líneas siguientes parten de las conclusiones anteriores. La mayoría puede evaluarse con las mismas cargas y métricas del banco de pruebas; las que no, indican qué extensión requieren.
 
 \begin{enumerate}
     \item \textbf{Poda de configuraciones en el Modelo Unificado.} La ventaja de
@@ -156,7 +150,7 @@ evaluarse con las mismas cargas y métricas del banco de pruebas. La tercera, en
     \item \textbf{Coordinar la memoria entre \emph{buckets}.} El consumo de
     memoria de un entrenamiento sigue un patrón predecible a lo largo de cada
     paso, y Zico~\cite{zico} lo aprovecha para ejecutar más trabajos de los que
-    cabrían con una asignación fija. El Modelo Unificado es el candidato natural
+    cabrían con una asignación fija. El Modelo Unificado es el candidato más adecuado
     para incorporar esa idea, porque es la única de las estrategias evaluadas que
     controla toda la memoria desde un solo proceso. Coordinar las fases de los
     distintos \emph{buckets}, de modo que uno libere sus activaciones mientras

@@ -1,7 +1,6 @@
 Buena parte de las cargas de trabajo habituales en la experimentación con aprendizaje
 automático consisten en múltiples entrenamientos independientes que, individualmente,
-no saturan el acelerador que los ejecuta. Cuando se ejecutan de forma secuencial, dejan
-recursos de cómputo y memoria ociosos. Esta tesina estudia de manera sistemática y
+no saturan el acelerador que los ejecuta. Cuando se ejecutan de forma secuencial, dejan recursos de cómputo y memoria ociosos. Esta tesina estudia de manera sistemática y
 reproducible tres estrategias de ejecución concurrente sobre una única GPU, evaluadas
 contra un \emph{baseline} de ejecución secuencial que ejecuta los mismos trabajos uno a
 continuación del otro. Dos de ellas son herramientas existentes: CUDA MPS, un componente
@@ -25,24 +24,18 @@ sobre todo con modelos pequeños. Por eso, la
 caracterización de escenarios que se propone al final del trabajo describe en qué tipo
 de carga y con qué recurso escaso se destacó cada estrategia.
 
-En tiempo de ejecución, MPS es la estrategia más robusta. Ray obtiene el menor
+En tiempo de ejecución, el Modelo Unificado compilado obtiene la mayor reducción agregada, con las mayores ganancias en los ensambles y en las búsquedas de hiperparámetros, mientras que MPS es la estrategia más pareja entre tipos de carga y la más rápida en la validación cruzada. Ray obtiene el menor
 tiempo en las búsquedas de hiperparámetros con modelos medianos y grandes,
 porque sus planificadores descartan antes de completarlas las configuraciones menos
-prometedoras y, por lo tanto, ejecutan menos trabajo. El Modelo Unificado obtiene las mayores
-reducciones de tiempo cuando la carga agrupa muchos modelos pequeños que comparten arquitectura y
-lotes. En
+prometedoras y, por lo tanto, ejecutan menos trabajo. La ventaja del Modelo Unificado es mayor cuando la carga agrupa muchos modelos pequeños que comparten arquitectura y lotes. En
 memoria, es también la estrategia que menos aumenta el pico de VRAM respecto del
 \emph{baseline}, porque ejecuta todos los modelos en un único proceso, sin replicar por trabajo el contexto CUDA ni la memoria que reserva cada proceso. En energía, la
 estrategia más rápida no siempre es la de menor consumo, y el Modelo Unificado obtiene
-las mayores reducciones respecto de la ejecución secuencial. La utilización de GPU no permite ordenar las estrategias por rendimiento: Ray puede mantener el dispositivo ocupado casi todo el tiempo y aun así terminar después que MPS. Con modelos pequeños, el Modelo Unificado completa el mismo trabajo con menos tiempo de \emph{kernels} activos, lo que, junto con su menor memoria, le da más margen en las condiciones necesarias para admitir otro grupo en la misma GPU. La
-calidad del entrenamiento no muestra una degradación sistemática respecto de la
-ejecución secuencial.
+las mayores reducciones respecto de la ejecución secuencial. La utilización de GPU no permite ordenar las estrategias por rendimiento: Ray puede mantener el dispositivo ocupado casi todo el tiempo y aun así terminar después que MPS. Con modelos pequeños, el Modelo Unificado completa el mismo trabajo con menos tiempo de \emph{kernels} activos, lo que, junto con su menor memoria, le da más margen en las condiciones necesarias para ejecutar otros entrenamientos en la misma GPU. La calidad del entrenamiento no muestra una degradación sistemática respecto de la ejecución secuencial. Fuera del rendimiento, MPS es la única estrategia que agrega requisitos de hardware propios. Entre las otras dos, el Modelo Unificado no requiere infraestructura adicional y es el que menos memoria agrega, lo que lo hace la alternativa más accesible en cualquier GPU que soporte PyTorch, incluidas las de generaciones anteriores.
 
 La compilación del modelo interactúa con la estrategia de concurrencia: sólo reduce
 el tiempo cuando el entrenamiento supera una duración mínima, menor en el Modelo Unificado que en las demás estrategias concurrentes. Por último, un estudio de ablación de los componentes del Modelo Unificado, ejecutado en la L4, muestra que la compilación es la extensión de mayor
-beneficio, aunque su efecto depende de la duración: acelera las corridas largas y penaliza la más corta. El aporte de la
-vectorización con \texttt{vmap} fue mayor en los grupos más numerosos, y en
-los más pequeños, casi nulo; ni los \emph{streams} CUDA ni la pérdida fusionada
+beneficio, aunque su efecto depende de la duración: acelera las corridas largas y penaliza la más corta. El aporte de la vectorización con \texttt{vmap} creció con la cantidad de modelos de igual arquitectura entrenados a la vez, y fue casi nulo con pocos; ni los \emph{streams} CUDA ni la pérdida fusionada
 tienen un efecto medible.
 
 \medskip

@@ -310,7 +310,7 @@ distribución de la que entrena cada uno.
 
 \begin{remark}[Fuentes de aleatoriedad compartidas]\label{rem:apx:order}
 Con un \emph{loader} compartido, como en los ensambles y en la búsqueda de
-hiperparámetros, los $K$ miembros de un \emph{bucket} consumen literalmente el
+hiperparámetros, los $K$ miembros de un \emph{bucket} reciben el
 mismo tensor, con el mismo orden y la misma aumentación, y el \emph{dropout} obtiene sus valores del
 generador del dispositivo, que es único por proceso, de modo que el orden en que se ejecutan
 los \emph{buckets} determina qué valores recibe cada uno; con $K$ procesos
