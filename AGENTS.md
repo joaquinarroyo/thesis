@@ -49,17 +49,9 @@ analizar resultados acumulados y escribir, no lanzar experimentos nuevos.
 ```bash
 ./setup.sh    # instala tectonic si falta, y compila
 
-# A mano, dos veces; la primera conserva los auxiliares:
-cd paper
-tectonic --keep-intermediates main.tex
-tectonic main.tex
+# A mano:
+cd paper && tectonic -X compile main.tex
 ```
-
-Las dos corridas hacen falta para el PDF que se versiona. En una carpeta sin
-`main.aux`, tectonic 0.15.0 baja de lugar el subíndice de `T_ovlp` en la figura
-del solapamiento entre *buckets* y mueve apenas otras ocho páginas; con el
-`main.aux` de una corrida previa, no. La causa dentro de tectonic no está
-confirmada, así que esa figura se mira antes de entregar.
 
 Sin `--outdir`: el PDF versionado vive en `paper/`, que es donde tectonic lo
 deja. Mandarlo a otro lado deja una segunda copia que se queda vieja sin que

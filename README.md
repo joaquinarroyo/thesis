@@ -53,19 +53,14 @@ mano, si preferís:
 brew install tectonic                                # macOS
 curl -fsSL https://drop-sh.fullyjustified.net | sh   # Linux (deja el binario en el cwd)
 
-cd paper
-tectonic --keep-intermediates main.tex               # conserva los auxiliares
-tectonic main.tex                                    # -> paper/main.pdf
+cd paper && tectonic -X compile main.tex             # -> paper/main.pdf
 ```
-
-Son dos corridas porque, sin los auxiliares de una anterior, tectonic baja de
-lugar un subíndice en una figura. El detalle está en [AGENTS.md](AGENTS.md).
 
 Sin `--outdir`: el PDF versionado vive en `paper/`, al lado de sus fuentes, que
 es donde tectonic lo deja. Mandarlo a otro lado deja una segunda copia que se
 queda vieja sin que nada avise, y una lo hizo.
 
-Resuelve la bibliografía y las referencias solo; no hace falta el
+Resuelve la bibliografía y las pasadas necesarias solo; no hace falta el
 `pdflatex` → `bibtex` → `pdflatex` → `pdflatex` a mano. Con una TeX Live ya
 instalada, `latexmk -pdf main.tex` desde `paper/` hace lo mismo.
 

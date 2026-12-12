@@ -81,7 +81,5 @@ copied in — fix them in `figs/gen_tables.py`, not by hand).
 4. Annotations that request new analysis (missing CI, extra experiment, a claim needing
    evidence) are *not* text edits — flag them separately, they may need `analyze-results`
    or a rerun on the VM.
-5. Recompile only at the end, from `paper/`, with both commands in this order:
-   `tectonic --keep-intermediates main.tex`, then `tectonic main.tex`. A single run
-   without a `main.aux` misplaces a subscript in a figure (see `AGENTS.md`).
+5. Recompile only once at the end: `cd paper && tectonic -X compile main.tex`.
    Warn the user first if they are still annotating `main.pdf` — the compile overwrites it.
