@@ -64,14 +64,19 @@ fi
 # No --outdir: the versioned PDF lives beside its sources, in paper/, which is
 # where tectonic leaves it. Writing it anywhere else leaves a second copy that
 # goes stale silently, and one did.
+#
+# Twice, the first run keeping the auxiliary files: without a main.aux from an
+# earlier run, tectonic 0.15.0 misplaces a subscript in the figure of the
+# overlapping buckets. AGENTS.md has the details.
 echo ""
 echo "compiling ..."
 cd "$REPO_DIR/paper"
-if tectonic -X compile main.tex >/dev/null 2>&1; then
+if tectonic --keep-intermediates main.tex >/dev/null 2>&1 \
+    && tectonic main.tex >/dev/null 2>&1; then
     echo "done: $REPO_DIR/paper/main.pdf"
 else
     echo "error: tectonic is installed but the compile failed."
     echo "       Run this to see why:"
-    echo "         cd paper && tectonic -X compile main.tex"
+    echo "         cd paper && tectonic --keep-intermediates main.tex && tectonic main.tex"
     exit 1
 fi
