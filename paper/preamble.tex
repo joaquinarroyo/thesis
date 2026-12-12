@@ -234,3 +234,19 @@
     \vspace{\baselineskip}
 
 \endgroup}
+
+% Carga todas las fuentes al principio y siempre en el mismo orden; no imprime
+% nada. tectonic 0.15.0 repite las pasadas dentro de un mismo proceso y, si la
+% primera no encuentra un main.aux, desde la tercera mide mal algunas letras: la
+% «l» de 7 pt pasaba de 5.08 a 3.99 pt de alto, y el subíndice de T_ovlp bajaba
+% de lugar en la figura del solapamiento entre buckets. Con el orden fijo, una
+% sola compilación da lo mismo con y sin auxiliares previos. Si se agrega una
+% familia o un tamaño de fuente, va también acá.
+\AtBeginDocument{\setbox0\hbox{%
+  \def\cargafuentes{%
+    {\rmfamily l{\itshape l}{\bfseries l{\itshape l}}{\scshape l}}%
+    {\ttfamily l{\itshape l}{\bfseries l}}{\sffamily l}%
+    $l_{l_l}\text{l}_{\text{l}}\mathbf{l}\mathrm{l}$}%
+  \normalsize\cargafuentes\tiny\cargafuentes\scriptsize\cargafuentes
+  \footnotesize\cargafuentes\small\cargafuentes\large\cargafuentes
+  \Large\cargafuentes\LARGE\cargafuentes\huge\cargafuentes\Huge\cargafuentes}}

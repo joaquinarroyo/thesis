@@ -255,7 +255,8 @@ su gradiente es nulo, con tasa de aprendizaje $\eta$. Entonces:
         pasos del tamaño del último. En régimen estacionario, donde el
         \emph{buffer} vale unas diez veces el gradiente de un paso, eso son
         unos noventa pasos de gradiente.
-  \item \textbf{Adam}: el paso decae como $(\beta_1/\sqrt{\beta_2})^{k}$, que
+  \item \textbf{Adam}: sin contar $\varepsilon$ ni la corrección de sesgo, el
+        paso decae como $(\beta_1/\sqrt{\beta_2})^{k}$, que
         con los valores por defecto vale aproximadamente $0.9005$: decae,
         pero no se anula en ningún paso finito.
   \item \textbf{AdamW}: además, el decaimiento desacoplado contrae la norma
@@ -399,8 +400,8 @@ Gradiente por sub-modelo \newline Lema~\ref{lem:apx:sep},
   Cor.~\ref{cor:apx:onebackward}
   & Ningún estado mutable compartido entre filas, y el \emph{forward}
     vectorizado computa lo mismo que $K$ separados
-  & Prueba: estadísticos apilados contra normalización ordinaria, y salida
-    contra la ejecución secuencial con $K=3$
+  & Prueba: gradientes contra el entrenamiento aislado, con $K=3$ sub-modelos
+    distintos, y estadísticos apilados contra normalización ordinaria
     (\texttt{test\_multimodel\_vmap.py}) \\
 \addlinespace[3pt]
 Trayectoria del optimizador \newline Lema~\ref{lem:apx:pointwise},
