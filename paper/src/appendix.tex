@@ -221,8 +221,8 @@ del tensor aplanado es $\hat Y[i,j,:]$. Si $Y \in \mathbb{R}^{K \times B}$ son
 las etiquetas de los $K$ sub-modelos, aplanadas en el mismo orden, la posición
 $r = iB+j$ contiene $Y[i,j]$ y el emparejamiento es correcto para todo $i,j$.
 El caso de etiqueta compartida, $Y[i,j] = y_j$ para todo $i$, que es el de
-los ensambles y el de la búsqueda de hiperparámetros, se obtiene con
-\texttt{y.repeat(K)}; en validación cruzada, donde cada sub-modelo entrena
+los ensambles y el de la búsqueda de hiperparámetros, se obtiene repitiendo
+$y$ $K$ veces; en validación cruzada, donde cada sub-modelo entrena
 sobre su propio \emph{fold}, las filas de $Y$ difieren y se apilan igual.
 \end{proposition}
 
@@ -294,7 +294,7 @@ modo que la máscara nunca toma un valor distinto de uno y ningún número
 publicado depende de ella. El mecanismo es parte del diseño (la clave de
 \emph{bucketing} deja el número de épocas afuera precisamente para admitir
 presupuestos mixtos), y por eso la propiedad se demuestra en Lean, al margen de la
-serie (\texttt{formal/UnifiedModel/Freezing.lean}).
+serie.
 
 % -----------------------------------------------------------------------
 \section{Lo que la fusión no preserva}
@@ -376,93 +376,74 @@ hipótesis que es necesario asegurar en cada caso y dónde queda asegurada en el
 repositorio \emph{fugue} (Capítulo~\ref{sec:publications}). \emph{Construcción}
 significa que el diseño no admite el caso que rompería la hipótesis;
 \emph{Prueba}, que se comprueba contra la ejecución aislada, y
-\emph{Demostración}, que se demuestra en Lean (\texttt{formal/UnifiedModel}). Las dos filas de igualdad en distribución explican por qué la comparación de
+\emph{Demostración}, que se demuestra en Lean. La igualdad en distribución explica por qué la comparación de
 calidad del Capítulo~\ref{sec:experiments} se plantea contra la dispersión del
 propio \emph{baseline} y no como una igualdad punto a punto: hay fuentes de
 variación que la concurrencia introduce de manera inherente y que no constituyen
 degradación.
 
 \begin{table}[!htbp]
-\renewcommand{\arraystretch}{1.2}
-\centering\small
+\renewcommand{\arraystretch}{1.15}
+\centering
 \caption{Alcance de la equivalencia entre el Modelo Unificado y las estrategias
-  basadas en procesos, y dónde queda asegurada cada fila. Las rutas corresponden al
-  repositorio \emph{fugue}.}
+  basadas en procesos, y dónde queda asegurada cada fila. En el repositorio
+  \emph{fugue}, los archivos \texttt{.lean} están en \texttt{formal/UnifiedModel} y los
+  \texttt{.py}, en \texttt{tests}.}
 \label{tab:apx:alcance}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{4.5cm} >{\raggedright\arraybackslash}p{6.1cm} @{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{6.5cm} @{}}
 \toprule
 \textbf{Objeto} & \textbf{Hipótesis a asegurar} & \textbf{Dónde} \\
 \midrule
-\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{Exactamente
-  igual:} la ruta fusionada produce, sobre los reales, el mismo valor que $K$ ejecuciones
-  aisladas, y hay demostración.}\\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{\linewidth}@{}}{\textbf{Exactamente igual:} sobre los reales, el mismo valor que $K$ ejecuciones aisladas.}\\
 \addlinespace[3pt]
 Gradiente por sub-modelo \newline Lema~\ref{lem:apx:sep},
   Cor.~\ref{cor:apx:onebackward}
-  & Ningún estado mutable compartido entre filas, y el \emph{forward}
-    vectorizado computa lo mismo que $K$ separados
-  & Demostración: \texttt{Separability.lean}.
-    Prueba de la hipótesis: tres sub-modelos con pesos, datos e hiperparámetros
-    distintos, contra el entrenamiento aislado
-    (\texttt{test\_unified\_training.py}) \\
+  & Ningún estado mutable compartido entre filas
+  & Demostración: \texttt{Separability.lean} \newline
+    Prueba: \texttt{test\_unified\_training.py} \\
 \addlinespace[3pt]
 Trayectoria del optimizador \newline Lema~\ref{lem:apx:pointwise},
   Prop.~\ref{prop:apx:sumavg}
-  & Regla de actualización puntual por coordenada; la pérdida suma y la tasa no
-    se recompensa
-  & Construcción: la clave de \emph{bucketing} admite sólo los tres optimizadores.
-    Demostración, a partir de un paso real y de la fórmula de los \emph{kernels}
-    fusionados de CUDA, leída de su código: \texttt{Optimizer.lean} y
-    \texttt{SumVersusMean.lean}. Prueba: la misma \\
+  & Regla puntual por coordenada; la pérdida suma y la tasa no se recompensa
+  & Construcción: sólo SGD, Adam y AdamW \newline
+    Demostración: \texttt{Optimizer.lean}, \texttt{SumVersusMean.lean} \newline
+    Prueba: \texttt{test\_unified\_training.py} \\
 \addlinespace[3pt]
 Emparejamiento predicción--etiqueta \newline Prop.~\ref{prop:apx:idx}
   & El aplanado empareja cada predicción con su etiqueta
-  & Demostración: \texttt{Batches.lean}.
-    Prueba: objetivo por sub-modelo y objetivo compartido, en las tres tareas
-    (\texttt{test\_unified\_training.py}) \\
+  & Demostración: \texttt{Batches.lean} \newline
+    Prueba: \texttt{test\_unified\_training.py} \\
 \addlinespace[3pt]
 Congelamiento de sub-modelos terminados \newline Prop.~\ref{prop:apx:freeze}
   & Anular la tasa; la máscara sola no alcanza
-  & Demostración: las cuatro familias y el decaimiento acoplado, que la máscara
-    sola no detiene (\texttt{Freezing.lean}). Prueba: las mismas, al terminar
-    antes que el resto (\texttt{test\_epoch\_mask\_freeze.py}) \\
+  & Demostración: \texttt{Freezing.lean} \newline
+    Prueba: \texttt{test\_epoch\_mask\_freeze.py} \\
 \addlinespace[6pt]
-\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{Igual en
-  aritmética exacta:} la igualdad vale sobre los reales; en punto flotante el
-  orden de las sumas cambia los últimos bits.}\\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{\linewidth}@{}}{\textbf{Igual en aritmética exacta:} en punto flotante, el orden de las sumas cambia los últimos bits.}\\
 \addlinespace[3pt]
 Orden de las reducciones
-  & La diferencia nace en los últimos bits y se acumula con los pasos
-  & Medido: hasta $0.30$ puntos de $R^2$ sin compilar en los dos experimentos deterministas, donde Ray coincide con el \emph{baseline} al décimo decimal
+  & La diferencia se acumula con los pasos
+  & Medido: hasta $0.30$ puntos de $R^2$ sin compilar
     (Sección~\ref{sec:exp:quality}) \\
 \addlinespace[6pt]
-\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{Igual en
-  distribución:} la corrida concreta no se reproduce, pero se sortea de la
-  misma ley.}\\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{\linewidth}@{}}{\textbf{Igual en distribución:} la corrida no se reproduce, pero se sortea de la misma ley.}\\
 \addlinespace[3pt]
 Orden de \emph{minibatches} y aleatoriedad en GPU \newline
   Obs.~\ref{rem:apx:order}
-  & Marginales intactas: la misma distribución de muestras y máscaras
-    Bernoulli($p$) independientes
+  & La misma distribución de muestras y de máscaras de \emph{dropout}
   & Construcción: un \emph{loader} por \emph{bucket} y un generador por proceso
-    (Sección~\ref{sec:method:unified}). Se pierde la independencia entre sub-modelos
-    y la reproducibilidad desde una semilla \\
+    (Sección~\ref{sec:method:unified}) \\
 \addlinespace[6pt]
-\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{No igual,
-  con cota:} hay una diferencia real, y lo que se ofrece es su tamaño o el
-  supuesto bajo el cual desaparece.}\\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{\linewidth}@{}}{\textbf{No igual, con cota:} la diferencia es real, y se da su tamaño o el supuesto bajo el cual desaparece.}\\
 \addlinespace[3pt]
 Factor de escalado de pérdida \newline Obs.~\ref{rem:apx:scaler}
-  & Un escalador por \emph{bucket}, y que ningún sub-modelo desborde
-  & Construcción lo primero: un escalador y un optimizador fusionado por
-    \emph{bucket}, de modo que omitir el paso es común a los $K$. Lo segundo
-    no se asegura \\
+  & Que ningún sub-modelo desborde
+  & No se asegura: si uno desborda, se omite el paso de los $K$ \\
 \addlinespace[3pt]
 Muestras por época \newline Prop.~\ref{prop:apx:drop}
   & El descarte del último \emph{minibatch} se descuenta del \emph{throughput}
   & Verificación: las muestras consumidas se registran
-    (Sección~\ref{sec:method:metrics}); el máximo de la serie es $0.16$\,\% (E16),
-    contra el 17--33\,\% que descarta la poda de Ray (Sección~\ref{sec:exp:hpo}) \\
+    (Sección~\ref{sec:method:metrics}); máximo de la serie, $0.16$\,\% (E16) \\
 \bottomrule
 \end{tabular*}
 \end{table}
