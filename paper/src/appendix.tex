@@ -16,8 +16,9 @@ su ejecución. La última sección resume el alcance de cada resultado y dónde
 queda asegurado.
 
 Las igualdades exactas se demuestran en Lean~\cite{lean4} con su biblioteca
-Mathlib~\cite{mathlib}, sobre números reales y no en punto flotante, como en
-Certigrad~\cite{certigrad}. Lo que suponen del código
+Mathlib~\cite{mathlib}, sobre números reales, como en
+Certigrad~\cite{certigrad}: se demuestra que la cuenta es la misma, y el efecto del
+redondeo se mide aparte (Sección~\ref{sec:exp:quality}). Lo que suponen del código
 se comprueba con pruebas que ejecutan el paso de entrenamiento real, también con
 precisión mixta y con compilación, y lo comparan con el aislado. Que las pruebas corran en CPU no invalida el resultado: comprueban
 qué operaciones y qué datos recibe cada sub-modelo, y eso lo determina el código de
@@ -181,9 +182,10 @@ gradiente de cada bloque queda escalado por $1/K$. Entonces:
 Los tres puntos se apoyan en resultados publicados: la invariancia de Adam al
 escalado del gradiente~\cite{kingma2015adam}, exacta sólo en el límite
 $\varepsilon \to 0$, y las Proposiciones 1 y 2 de AdamW~\cite{loshchilov2019adamw}
-sobre el decaimiento acoplado y el desacoplado. HFTA evita
-el problema porque, cuando la pérdida se promedia, la multiplica por el número de
-modelos~\cite{hfta}; la proposición muestra qué ocurre si no se lo hace, y que
+sobre el decaimiento acoplado y el desacoplado. El Modelo
+Unificado suma las pérdidas y HFTA las promedia y multiplica por el número de
+modelos~\cite{hfta}: en los dos casos cada sub-modelo recibe el gradiente de su
+entrenamiento aislado. La proposición muestra qué ocurre si sólo se promedian, y que
 compensarlo con la tasa de aprendizaje no siempre equivale.
 
 \begin{remark}[Escalado de pérdida bajo precisión mixta]\label{rem:apx:scaler}
@@ -434,7 +436,7 @@ Orden de \emph{minibatches} y aleatoriedad en GPU \newline
   & Construcción: un \emph{loader} por \emph{bucket} y un generador por proceso
     (Sección~\ref{sec:method:unified}) \\
 \addlinespace[6pt]
-\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{\linewidth}@{}}{\textbf{No igual, con cota:} la diferencia es real, y se da su tamaño o el supuesto bajo el cual desaparece.}\\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{\linewidth}@{}}{\textbf{Desigual, con cota:} la diferencia es real, y se da su tamaño o el supuesto bajo el cual desaparece.}\\
 \addlinespace[3pt]
 Factor de escalado de pérdida \newline Obs.~\ref{rem:apx:scaler}
   & Que ningún sub-modelo desborde
