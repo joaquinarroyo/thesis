@@ -524,8 +524,9 @@ congelamiento opera
   Mantener la forma es un requisito de la compilación y no del mecanismo: sin
   capturar el grafo, el grupo puede reducirse, y el único costo es reorganizar
   los parámetros y el estado del optimizador de los sub-modelos restantes.
-  Retirar al sub-modelo terminado es, de hecho, lo que hace el \emph{Model
-  Separator} del diseño original, y es una de las dos diferencias marcadas con
+  El diseño original tampoco detiene al grupo: su \emph{Model Separator} extrae los
+  pesos del sub-modelo terminado de una copia del modelo completo mientras los demás
+  siguen entrenando. Es una de las dos diferencias marcadas con
   $(\star)$ en la Tabla~\ref{tab:design-vs-paper}.
 
   El mecanismo sólo se activa si los
@@ -1067,8 +1068,8 @@ Opciones de \emph{scheduler} $(\star)$
 \addlinespace
 Sub-modelos terminados $(\star)$
   & Al terminar un sub-modelo, se copia el \emph{modelo híbrido completo}
-    a CPU; el \emph{Model Separator} extrae los pesos de ese sub-modelo y libera
-    su porción de VRAM
+    a CPU y el \emph{Model Separator} extrae de la copia los pesos de ese
+    sub-modelo; el \emph{paper} no indica que se libere su VRAM
   & La tasa de aprendizaje nula congela los pesos y la máscara $m_i{=}0$ anula
     la contribución a la pérdida, pero los parámetros permanecen en VRAM
     hasta que el grupo completo finaliza \\
@@ -1084,14 +1085,13 @@ diseño original, donde sub-modelos de distintos usuarios terminan en momentos
 muy dispares, y en las cargas homogéneas que abarca esta tesina todos terminan
 casi a la vez.
 
-La omisión del \emph{Model Separator} sesga las mediciones en dos direcciones
-opuestas. En el diseño original, cada vez que un sub-modelo termina, el
-separador transfiere el modelo híbrido completo a la CPU, extrae sus pesos y
-libera su memoria en la GPU. Omitirlo evita el tiempo de esa transferencia, que
-el original repite por cada sub-modelo que finaliza, pero retiene la memoria de
-los sub-modelos terminados hasta el final del grupo, de modo que el consumo después de que termina el primero es mayor. No afecta, en cambio, al pico estable de VRAM (Sección~\ref{sec:method:metrics}), que es la memoria que compara el Capítulo~\ref{sec:experiments} y se alcanza con todos los sub-modelos residentes, antes de que termine el primero; además, la reducción de memoria que reporta el trabajo original proviene
-del contexto CUDA único y no del separador. 
-La omisión sí afecta cuando los sub-modelos tienen presupuestos de épocas distintos: la memoria del que termina primero queda retenida sin uso hasta el final del grupo.
+La omisión del \emph{Model Separator} favorece a esta implementación en tiempo:
+evita la copia del modelo híbrido completo a la CPU, que el original repite por cada
+sub-modelo que finaliza. En memoria, los sub-modelos terminados permanecen en la GPU
+hasta el final del grupo. El trabajo original no indica que los libere antes, y en una
+de sus evaluaciones observa un uso constante porque la memoria no se libera de
+inmediato~\cite{unifiednn}. Esa retención no afecta al pico estable de VRAM (Sección~\ref{sec:method:metrics}), que es la memoria que compara el Capítulo~\ref{sec:experiments} y se alcanza con todos los sub-modelos residentes, antes de que termine el primero; además, la reducción de memoria que reporta el trabajo original proviene
+del contexto CUDA único y no del separador.
 
 % -----------------------------------------------------------------------
 \section{Componentes transversales}
