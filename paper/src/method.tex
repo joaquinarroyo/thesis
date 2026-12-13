@@ -1005,17 +1005,6 @@ la misma red y compartan \emph{bucket}, pero en el caso típico de ese escenario
 estas dos extensiones no tendrían margen de mejora. No constituyen,
 por lo tanto, una carencia del trabajo original.
 
-Los \emph{streams} y la compilación, en cambio, sí son aplicables al trabajo
-original, porque no dependen de agrupar sub-modelos de la misma arquitectura y
-sus sub-modelos son independientes entre sí. El trabajo original no contempla
-ninguna de las dos, y la ablación mide su aporte sobre las cargas heterogéneas
-descritas por sus autores (Sección~\ref{sec:exp:ablation}). La compilación,
-además, tiene un costo inicial que sólo se recupera si reduce el costo de cada paso y el
-entrenamiento dura lo suficiente (Sección~\ref{sec:prev:pytorch}), de modo que aplicarla en ese
-escenario exigiría estimar la duración de cada solicitud, como hace
-Hydro~\cite{hydro}, que compila sólo los entrenamientos cuya duración se conoce
-de antemano, o dejar la decisión al usuario que la envía.
-
 \begin{table}[!t]
 \renewcommand{\arraystretch}{1.2}
 \centering
@@ -1076,6 +1065,17 @@ Sub-modelos terminados $(\star)$
 \bottomrule
 \end{tabular*}
 \end{table}
+
+Los \emph{streams} y la compilación, en cambio, sí son aplicables al trabajo
+original, porque no dependen de agrupar sub-modelos de la misma arquitectura y
+sus sub-modelos son independientes entre sí. El trabajo original no contempla
+ninguna de las dos, y la ablación mide su aporte sobre las cargas heterogéneas
+descritas por sus autores (Sección~\ref{sec:exp:ablation}). La compilación,
+además, tiene un costo inicial que sólo se recupera si reduce el costo de cada paso y el
+entrenamiento dura lo suficiente (Sección~\ref{sec:prev:pytorch}), de modo que aplicarla en ese
+escenario exigiría estimar la duración de cada solicitud, como hace
+Hydro~\cite{hydro}, que compila sólo los entrenamientos cuya duración se conoce
+de antemano, o dejar la decisión al usuario que la envía.
 
 La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el \emph{paper}
 original y esta implementación, e identifica con~$(\star)$ las dos
