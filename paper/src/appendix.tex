@@ -15,6 +15,17 @@ y un \emph{forward} vectorizado, qué ocurre con el estado que se escribe durant
 su ejecución. La última sección resume el alcance de cada resultado y dónde
 queda asegurado.
 
+Las igualdades exactas se demuestran, sobre números reales, en
+Lean~\cite{lean4} con su biblioteca Mathlib~\cite{mathlib}. Lo que suponen del código
+se comprueba con pruebas que ejecutan el paso de entrenamiento real y lo comparan
+con el aislado. Que las pruebas corran en CPU no invalida el resultado: comprueban
+qué operaciones y qué datos recibe cada sub-modelo, y eso lo determina el código de
+\emph{fugue}, común a los dos dispositivos, mientras que el dispositivo cambia el
+redondeo. La fórmula de los optimizadores se toma de los \emph{kernels} de CUDA. Lo
+que sólo se activa en GPU (precisión mixta, compilación y \emph{streams}) queda fuera
+de las pruebas y lo cubre la comparación de calidad
+(Sección~\ref{sec:exp:quality}).
+
 % -----------------------------------------------------------------------
 \section{Notación}
 % -----------------------------------------------------------------------
@@ -225,8 +236,7 @@ El enunciado es la definición del aplanamiento \emph{row-major}: la división
 entera y el resto recuperan $i$ y $j$, la correspondencia es biyectiva, y
 aplanar $Y$ en el mismo orden la preserva. El riesgo está en la implementación,
 donde un error de emparejamiento no viola ninguna identidad algebraica, y por
-eso, además de demostrarse el enunciado, el emparejamiento se comprueba en las
-pruebas automatizadas del repositorio \emph{fugue}.
+eso el emparejamiento también se comprueba con pruebas.
 
 % -----------------------------------------------------------------------
 \section{Qué exige congelar un sub-modelo terminado}
@@ -282,15 +292,13 @@ más que eso. La consecuencia de diseño, en cambio, requiere una precisión: en
 estrategia que \emph{enmascara} en lugar de retirar el sub-modelo terminado,
 porque la forma del tensor despachado no puede cambiar, enmascarar no
 es suficiente, y es preciso anular la tasa de
-aprendizaje. Las cuatro familias, con el decaimiento acoplado incluido, se
-demuestran en Lean~\cite{lean4} sobre un paso real de \emph{fugue}
-(Tabla~\ref{tab:apx:alcance}). La serie principal no incluye este escenario: en las cargas homogéneas todos los
+aprendizaje. La serie principal no incluye este escenario: en las cargas homogéneas todos los
 sub-modelos de un \emph{bucket} comparten presupuesto de épocas, y en las
 heterogéneas cada par modelo--\emph{dataset} forma su propio \emph{bucket}, de
 modo que la máscara nunca toma un valor distinto de uno y ningún número
 publicado depende de ella. El mecanismo es parte del diseño (la clave de
 \emph{bucketing} deja el número de épocas afuera precisamente para admitir
-presupuestos mixtos), y por eso la propiedad se demuestra al margen de la
+presupuestos mixtos), y por eso la propiedad se demuestra en Lean, al margen de la
 serie (\texttt{formal/UnifiedModel/Freezing.lean}).
 
 % -----------------------------------------------------------------------
@@ -371,11 +379,9 @@ consumió.
 La Tabla~\ref{tab:apx:alcance} resume qué preserva la fusión y qué no, la
 hipótesis que es necesario asegurar en cada caso y dónde queda asegurada en el
 repositorio \emph{fugue} (Capítulo~\ref{sec:publications}). \emph{Construcción}
-significa que el diseño no admite el caso que rompería la hipótesis, y
-\emph{Prueba}, que una prueba automatizada la comprueba contra la ejecución
-aislada, con el paso de entrenamiento real. \emph{Demostración} significa que el enunciado está demostrado, sobre números
-reales, en Lean~\cite{lean4} con su biblioteca Mathlib~\cite{mathlib}
-(\texttt{formal/UnifiedModel}). Las dos filas de igualdad en distribución explican por qué la comparación de
+significa que el diseño no admite el caso que rompería la hipótesis;
+\emph{Prueba}, que se comprueba contra la ejecución aislada, y
+\emph{Demostración}, que se demuestra en Lean (\texttt{formal/UnifiedModel}). Las dos filas de igualdad en distribución explican por qué la comparación de
 calidad del Capítulo~\ref{sec:experiments} se plantea contra la dispersión del
 propio \emph{baseline} y no como una igualdad punto a punto: hay fuentes de
 variación que la concurrencia introduce de manera inherente y que no constituyen
@@ -464,10 +470,5 @@ Muestras por época \newline Prop.~\ref{prop:apx:drop}
     contra el 17--33\,\% que descarta la poda de Ray (Sección~\ref{sec:exp:hpo}) \\
 \bottomrule
 \end{tabular*}
-
-\vspace{3pt}
-\parbox{\linewidth}{\scriptsize Las pruebas corren en CPU, con las mismas llamadas a
-  los optimizadores fusionados que en GPU. No ejecutan la precisión mixta, la compilación
-  ni los \emph{streams}, que sólo cubre la comparación de calidad en GPU (Sección~\ref{sec:exp:quality}).}
 \end{table}
 
