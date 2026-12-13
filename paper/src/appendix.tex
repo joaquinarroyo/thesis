@@ -283,7 +283,7 @@ estrategia que \emph{enmascara} en lugar de retirar el sub-modelo terminado,
 porque la forma del tensor despachado no puede cambiar, enmascarar es
 necesario pero no suficiente, y es preciso anular además la tasa de
 aprendizaje. Las cuatro familias, con el decaimiento acoplado incluido, se
-demuestran en Lean sobre el paso que ejecuta el repositorio \emph{fugue}
+demuestran en Lean~\cite{lean4} sobre un paso real de \emph{fugue} en CPU
 (Tabla~\ref{tab:apx:alcance}). La serie principal no incluye este escenario: en las cargas homogéneas todos los
 sub-modelos de un \emph{bucket} comparten presupuesto de épocas, y en las
 heterogéneas cada par modelo--\emph{dataset} forma su propio \emph{bucket}, de
@@ -412,7 +412,8 @@ Trayectoria del optimizador \newline Lema~\ref{lem:apx:pointwise},
   & Construcción: la clave de \emph{bucketing} admite sólo los tres optimizadores.
     Demostración, a partir de las operaciones de un paso real de PyTorch en CPU y
     no de los \emph{kernels} fusionados de CUDA: \texttt{Optimizer.lean} y
-    \texttt{SumVersusMean.lean} \\
+    \texttt{SumVersusMean.lean}. Prueba: pérdida fusionada contra no fusionada
+    (\texttt{test\_unified\_kernels.py}) \\
 \addlinespace[3pt]
 Emparejamiento predicción--etiqueta \newline Prop.~\ref{prop:apx:idx}
   & El aplanado empareja cada predicción con su etiqueta
