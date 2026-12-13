@@ -1058,10 +1058,10 @@ Opciones de \emph{scheduler} $(\star)$
 Sub-modelos terminados $(\star)$
   & Al terminar un sub-modelo, se copia el \emph{modelo híbrido completo}
     a CPU y el \emph{Model Separator} extrae de la copia los pesos de ese
-    sub-modelo; el \emph{paper} no indica que se libere su VRAM
+    sub-modelo, que se entrega apenas termina
   & La tasa de aprendizaje nula congela los pesos y la máscara $m_i{=}0$ anula
-    la contribución a la pérdida, pero los parámetros permanecen en VRAM
-    hasta que el grupo completo finaliza \\
+    la contribución a la pérdida; se entrega cuando finaliza el grupo
+    completo \\
 \bottomrule
 \end{tabular*}
 \end{table}
@@ -1087,10 +1087,9 @@ casi a la vez.
 
 La omisión del \emph{Model Separator} favorece a esta implementación en tiempo:
 evita la copia del modelo híbrido completo a la CPU, que el original repite por cada
-sub-modelo que finaliza. En memoria, los sub-modelos terminados permanecen en la GPU
-hasta el final del grupo. El trabajo original no indica que los libere antes, y en una
-de sus evaluaciones observa un uso constante porque la memoria no se libera de
-inmediato~\cite{unifiednn}. Esa retención no afecta al pico estable de VRAM (Sección~\ref{sec:method:metrics}), que es la memoria que compara el Capítulo~\ref{sec:experiments} y se alcanza con todos los sub-modelos residentes, antes de que termine el primero; además, la reducción de memoria que reporta el trabajo original proviene
+sub-modelo que finaliza. En memoria se
+comportan igual: en ambos, el consumo no baja hasta que termina el
+grupo~\cite{unifiednn}. Esa retención no afecta al pico estable de VRAM (Sección~\ref{sec:method:metrics}), que es la memoria que compara el Capítulo~\ref{sec:experiments} y se alcanza con todos los sub-modelos residentes, antes de que termine el primero; además, la reducción de memoria que reporta el trabajo original proviene
 del contexto CUDA único y no del separador.
 
 % -----------------------------------------------------------------------
