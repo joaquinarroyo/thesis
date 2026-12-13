@@ -10,7 +10,7 @@ valores distintos que provienen de la misma distribución, y cuáles difieren, c
 una cota o el supuesto bajo el cual la diferencia desaparece. Cada resultado
 responde a uno de cuatro riesgos que introduce la fusión: una pérdida única
 plantea qué gradiente recibe cada sub-modelo; un optimizador único, si su regla
-mezcla filas; un tensor de forma fija, cómo se retira un sub-modelo que terminó,
+mezcla filas; un tensor de forma fija, cómo se congela un sub-modelo que terminó,
 y un \emph{forward} vectorizado, qué ocurre con el estado que se escribe durante
 su ejecución. La última sección resume el alcance de cada resultado y dónde
 queda asegurado.
@@ -394,7 +394,7 @@ degradación.
 \textbf{Objeto} & \textbf{Hipótesis a asegurar} & \textbf{Dónde} \\
 \midrule
 \multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{Exactamente
-  igual:} la ruta fusionada produce el mismo valor que $K$ ejecuciones
+  igual:} la ruta fusionada produce, sobre los reales, el mismo valor que $K$ ejecuciones
   aisladas, y hay demostración.}\\
 \addlinespace[3pt]
 Gradiente por sub-modelo \newline Lema~\ref{lem:apx:sep},
