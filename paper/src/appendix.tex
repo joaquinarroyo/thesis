@@ -280,8 +280,8 @@ recurrencias que PyTorch publica para cada
 optimizador~\cite{pytorch_optim_sgd,pytorch_optim_adamw}, y ninguna requiere
 más que eso. La consecuencia de diseño, en cambio, requiere una precisión: en una
 estrategia que \emph{enmascara} en lugar de retirar el sub-modelo terminado,
-porque la forma del tensor despachado no puede cambiar, enmascarar es
-necesario pero no suficiente, y es preciso anular además la tasa de
+porque la forma del tensor despachado no puede cambiar, enmascarar no
+es suficiente, y es preciso anular la tasa de
 aprendizaje. Las cuatro familias, con el decaimiento acoplado incluido, se
 demuestran en Lean~\cite{lean4} sobre un paso real de \emph{fugue}
 (Tabla~\ref{tab:apx:alcance}). La serie principal no incluye este escenario: en las cargas homogéneas todos los
@@ -421,7 +421,7 @@ Emparejamiento predicción--etiqueta \newline Prop.~\ref{prop:apx:idx}
     (\texttt{test\_unified\_training.py}) \\
 \addlinespace[3pt]
 Congelamiento de sub-modelos terminados \newline Prop.~\ref{prop:apx:freeze}
-  & Enmascarar y anular la tasa, las dos cosas
+  & Anular la tasa; la máscara sola no alcanza
   & Demostración: las cuatro familias y el decaimiento acoplado, que la máscara
     sola no detiene (\texttt{Freezing.lean}). Prueba: las mismas, al terminar
     antes que el resto (\texttt{test\_epoch\_mask\_freeze.py}) \\
@@ -468,6 +468,6 @@ Muestras por época \newline Prop.~\ref{prop:apx:drop}
 \vspace{3pt}
 \parbox{\linewidth}{\scriptsize Las pruebas corren en CPU, con las mismas llamadas a
   los optimizadores fusionados que en GPU. No ejecutan la precisión mixta, la compilación
-  ni los \emph{streams}: se asume que cambian cómo se ejecuta el paso y su redondeo, no la regla.}
+  ni los \emph{streams}, que sólo cubre la comparación de calidad en GPU (Sección~\ref{sec:exp:quality}).}
 \end{table}
 

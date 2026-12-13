@@ -507,8 +507,8 @@ El diseño base se apoya en cuatro mecanismos:
   máscara de época $m_i = 0$ lo quita de la pérdida
   \begin{equation}
     \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i), \label{eq:method:bucket-loss} \end{equation}
-  de modo que, con precisión mixta, un desborde de su gradiente no haga omitir el
-  paso de los demás, con los que comparte el factor de escala. La máscara sola no lo congelaría: aun con
+  de modo que su gradiente no intervenga en el factor de escala de la precisión
+  mixta, que comparte con los demás. La máscara sola no lo congelaría: aun con
   gradiente nulo, los optimizadores con momento o con decaimiento de pesos siguen
   modificando los parámetros.
 
@@ -524,9 +524,8 @@ congelamiento opera
   Mantener la forma es un requisito de la compilación y no del mecanismo: sin
   capturar el grafo, el grupo puede reducirse, y el único costo es reorganizar
   los parámetros y el estado del optimizador de los sub-modelos restantes.
-  El diseño original tampoco detiene al grupo: su \emph{Model Separator} extrae los
-  pesos del sub-modelo terminado de una copia del modelo completo mientras los demás
-  siguen entrenando. Es una de las dos diferencias marcadas con
+  Retirar al sub-modelo terminado es, de hecho, lo que hace el \emph{Model
+  Separator} del diseño original, y es una de las dos diferencias marcadas con
   $(\star)$ en la Tabla~\ref{tab:design-vs-paper}.
 
   El mecanismo sólo se activa si los
@@ -1005,6 +1004,17 @@ la misma red y compartan \emph{bucket}, pero en el caso típico de ese escenario
 estas dos extensiones no tendrían margen de mejora. No constituyen,
 por lo tanto, una carencia del trabajo original.
 
+Los \emph{streams} y la compilación, en cambio, sí son aplicables al trabajo
+original, porque no dependen de agrupar sub-modelos de la misma arquitectura y
+sus sub-modelos son independientes entre sí. El trabajo original no contempla
+ninguna de las dos, y la ablación mide su aporte sobre las cargas heterogéneas
+descritas por sus autores (Sección~\ref{sec:exp:ablation}). La compilación,
+además, tiene un costo inicial que sólo se recupera si reduce el costo de cada paso y el
+entrenamiento dura lo suficiente (Sección~\ref{sec:prev:pytorch}), de modo que aplicarla en ese
+escenario exigiría estimar la duración de cada solicitud, como hace
+Hydro~\cite{hydro}, que compila sólo los entrenamientos cuya duración se conoce
+de antemano, o dejar la decisión al usuario que la envía.
+
 \begin{table}[!t]
 \renewcommand{\arraystretch}{1.2}
 \centering
@@ -1057,38 +1067,31 @@ Opciones de \emph{scheduler} $(\star)$
 \addlinespace
 Sub-modelos terminados $(\star)$
   & Al terminar un sub-modelo, se copia el \emph{modelo híbrido completo}
-    a CPU y el \emph{Model Separator} extrae de la copia los pesos de ese
-    sub-modelo, que se entrega apenas termina
+    a CPU; el \emph{Model Separator} extrae los pesos de ese sub-modelo y libera
+    su porción de VRAM
   & La tasa de aprendizaje nula congela los pesos y la máscara $m_i{=}0$ anula
-    la contribución a la pérdida; se entrega cuando finaliza el grupo
-    completo \\
+    la contribución a la pérdida, pero los parámetros permanecen en VRAM
+    hasta que el grupo completo finaliza \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-Los \emph{streams} y la compilación, en cambio, sí son aplicables al trabajo
-original, porque no dependen de agrupar sub-modelos de la misma arquitectura y
-sus sub-modelos son independientes entre sí. El trabajo original no contempla
-ninguna de las dos, y la ablación mide su aporte sobre las cargas heterogéneas
-descritas por sus autores (Sección~\ref{sec:exp:ablation}). La compilación,
-además, tiene un costo inicial que sólo se recupera si reduce el costo de cada paso y el
-entrenamiento dura lo suficiente (Sección~\ref{sec:prev:pytorch}), de modo que aplicarla en ese
-escenario exigiría estimar la duración de cada solicitud, como hace
-Hydro~\cite{hydro}, que compila sólo los entrenamientos cuya duración se conoce
-de antemano, o dejar la decisión al usuario que la envía.
-
 La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el \emph{paper}
 original y esta implementación, e identifica con~$(\star)$ las dos
 limitaciones de esta implementación respecto del \emph{paper} original. La limitación de los sub-modelos terminados es una decisión
-deliberada: entregar cada sub-modelo apenas termina cobra sentido en el contexto \emph{cloud} del
+deliberada: el \emph{offload} a CPU cobra sentido en el contexto \emph{cloud} del
 diseño original, donde sub-modelos de distintos usuarios terminan en momentos
 muy dispares, y en las cargas homogéneas que abarca esta tesina todos terminan
 casi a la vez.
 
-La omisión del \emph{Model Separator} favorece a esta implementación en tiempo:
-evita la copia del modelo híbrido completo a la CPU, que el original repite por cada
-sub-modelo que finaliza. En memoria se comportan
-igual: en ambos, el consumo no baja hasta que termina el grupo~\cite{unifiednn}.
+La omisión del \emph{Model Separator} sesga las mediciones en dos direcciones
+opuestas. En el diseño original, cada vez que un sub-modelo termina, el
+separador transfiere el modelo híbrido completo a la CPU, extrae sus pesos y
+libera su memoria en la GPU. Omitirlo evita el tiempo de esa transferencia, que
+el original repite por cada sub-modelo que finaliza, pero retiene la memoria de
+los sub-modelos terminados hasta el final del grupo, de modo que el consumo después de que termina el primero es mayor. No afecta, en cambio, al pico estable de VRAM (Sección~\ref{sec:method:metrics}), que es la memoria que compara el Capítulo~\ref{sec:experiments} y se alcanza con todos los sub-modelos residentes, antes de que termine el primero; además, la reducción de memoria que reporta el trabajo original proviene
+del contexto CUDA único y no del separador. 
+La omisión sí afecta cuando los sub-modelos tienen presupuestos de épocas distintos: la memoria del que termina primero queda retenida sin uso hasta el final del grupo.
 
 % -----------------------------------------------------------------------
 \section{Componentes transversales}
