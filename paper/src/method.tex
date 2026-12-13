@@ -1087,10 +1087,8 @@ casi a la vez.
 
 La omisión del \emph{Model Separator} favorece a esta implementación en tiempo:
 evita la copia del modelo híbrido completo a la CPU, que el original repite por cada
-sub-modelo que finaliza. En memoria se
-comportan igual: en ambos, el consumo no baja hasta que termina el
-grupo~\cite{unifiednn}. Esa retención no afecta al pico estable de VRAM (Sección~\ref{sec:method:metrics}), que es la memoria que compara el Capítulo~\ref{sec:experiments} y se alcanza con todos los sub-modelos residentes, antes de que termine el primero; además, la reducción de memoria que reporta el trabajo original proviene
-del contexto CUDA único y no del separador.
+sub-modelo que finaliza. En memoria se comportan
+igual: en ambos, el consumo no baja hasta que termina el grupo~\cite{unifiednn}.
 
 % -----------------------------------------------------------------------
 \section{Componentes transversales}
