@@ -507,8 +507,8 @@ El diseño base se apoya en cuatro mecanismos:
   máscara de época $m_i = 0$ lo quita de la pérdida
   \begin{equation}
     \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i), \label{eq:method:bucket-loss} \end{equation}
-  de modo que su gradiente no intervenga en el factor de escala de la precisión
-  mixta, que comparte con los demás. La máscara sola no lo congelaría: aun con
+  de modo que, con precisión mixta, un desborde de su gradiente no haga omitir el
+  paso de los demás, con los que comparte el factor de escala. La máscara sola no lo congelaría: aun con
   gradiente nulo, los optimizadores con momento o con decaimiento de pesos siguen
   modificando los parámetros.
 

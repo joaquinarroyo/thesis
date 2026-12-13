@@ -15,8 +15,9 @@ y un \emph{forward} vectorizado, qué ocurre con el estado que se escribe durant
 su ejecución. La última sección resume el alcance de cada resultado y dónde
 queda asegurado.
 
-Las igualdades exactas se demuestran, sobre números reales, en
-Lean~\cite{lean4} con su biblioteca Mathlib~\cite{mathlib}. Lo que suponen del código
+Las igualdades exactas se demuestran en Lean~\cite{lean4} con su biblioteca
+Mathlib~\cite{mathlib}, sobre números reales y no en punto flotante, como en
+Certigrad~\cite{certigrad}. Lo que suponen del código
 se comprueba con pruebas que ejecutan el paso de entrenamiento real, también con
 precisión mixta y con compilación, y lo comparan con el aislado. Que las pruebas corran en CPU no invalida el resultado: comprueban
 qué operaciones y qué datos recibe cada sub-modelo, y eso lo determina el código de
@@ -179,12 +180,10 @@ gradiente de cada bloque queda escalado por $1/K$. Entonces:
 Los tres puntos se apoyan en resultados publicados: la invariancia de Adam al
 escalado del gradiente~\cite{kingma2015adam}, exacta sólo en el límite
 $\varepsilon \to 0$, y las Proposiciones 1 y 2 de AdamW~\cite{loshchilov2019adamw}
-sobre el decaimiento acoplado y el desacoplado. El aporte propio es la consecuencia, que contradice una afirmación de HFTA.
-Ese trabajo sostiene que, como la fusión se logra con transformaciones
-matemáticamente equivalentes, no tiene efecto sobre la convergencia
-original~\cite{hfta}. Reconstruir el gradiente no es suficiente: la trayectoria
-la determina el paso completo, y el paso de optimización incluye términos que no
-dependen del gradiente.
+sobre el decaimiento acoplado y el desacoplado. HFTA evita
+el problema porque, cuando la pérdida se promedia, la multiplica por el número de
+modelos~\cite{hfta}; la proposición muestra qué ocurre si no se lo hace, y que
+compensarlo con la tasa de aprendizaje no siempre equivale.
 
 \begin{remark}[Escalado de pérdida bajo precisión mixta]\label{rem:apx:scaler}
 El escalado de pérdida de la precisión mixta (activa en quince de los
@@ -202,12 +201,7 @@ $K$ pérdidas no amplifica ningún gradiente por bloque.
 \end{remark}
 
 La serie no registró cuántos pasos omitió el escalador, de modo que es el único
-caso en que lo que falta es una observación y no una prueba. El patrón detrás de los tres puntos de la Proposición~\ref{prop:apx:sumavg}
-es uno solo: la invariancia bajo escalado
-del gradiente sobrevive exactamente mientras todos los términos del paso sean
-proporcionales al gradiente, o bien no dependan de él en absoluto. Es la regla
-que determina cuáles de las configuraciones que explora el banco de pruebas
-quedan cubiertas.
+caso en que lo que falta es una observación y no una prueba.
 
 % -----------------------------------------------------------------------
 \section{Alineación entre predicciones y etiquetas}
@@ -272,7 +266,8 @@ su gradiente es nulo, con tasa de aprendizaje $\eta$. Entonces:
         como $(1-\eta\lambda)^k$, término independiente del gradiente.
 \end{enumerate}
 Fi\kern0pt jar $\eta_i = 0$, en cambio, congela exactamente en las cuatro familias,
-porque $\eta$ aparece como factor en todos los términos anteriores.
+porque $\eta$ aparece como factor en todos los términos anteriores, siempre que el
+gradiente sea finito.
 \end{proposition}
 
 \begin{remark}[Estado que la máscara y la tasa no detienen]
