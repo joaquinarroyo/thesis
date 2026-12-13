@@ -17,14 +17,14 @@ queda asegurado.
 
 Las igualdades exactas se demuestran, sobre números reales, en
 Lean~\cite{lean4} con su biblioteca Mathlib~\cite{mathlib}. Lo que suponen del código
-se comprueba con pruebas que ejecutan el paso de entrenamiento real y lo comparan
-con el aislado. Que las pruebas corran en CPU no invalida el resultado: comprueban
+se comprueba con pruebas que ejecutan el paso de entrenamiento real, también con
+precisión mixta y con compilación, y lo comparan con el aislado. Que las pruebas corran en CPU no invalida el resultado: comprueban
 qué operaciones y qué datos recibe cada sub-modelo, y eso lo determina el código de
 \emph{fugue}, común a los dos dispositivos, mientras que el dispositivo cambia el
-redondeo. La fórmula de los optimizadores se toma de los \emph{kernels} de CUDA. Lo
-que sólo se activa en GPU (precisión mixta, compilación y \emph{streams}) queda fuera
-de las pruebas y lo cubre la comparación de calidad
-(Sección~\ref{sec:exp:quality}).
+redondeo. La fórmula de los optimizadores se toma de los \emph{kernels} de CUDA. Sólo
+los \emph{streams} quedan fuera de las pruebas, porque no existen en CPU: cambian
+cuándo se ejecuta cada operación y no cuál, y la comparación de calidad en GPU no
+muestra una degradación sistemática (Sección~\ref{sec:exp:quality}).
 
 % -----------------------------------------------------------------------
 \section{Notación}
