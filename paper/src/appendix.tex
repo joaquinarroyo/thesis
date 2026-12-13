@@ -25,8 +25,8 @@ qué operaciones y qué datos recibe cada sub-modelo, y eso lo determina el cód
 \emph{fugue}, común a los dos dispositivos, mientras que el dispositivo cambia el
 redondeo. La fórmula de los optimizadores se toma del código de los \emph{kernels} de
 CUDA. En GPU se asume que PyTorch ejecuta correctamente cada operación. Del paso de
-entrenamiento de \emph{fugue}, sólo la sincronización de los \emph{streams} queda
-fuera de las pruebas, porque no existen en CPU.
+entrenamiento de \emph{fugue}, quedan fuera de las pruebas la sincronización de los
+\emph{streams} y la captura de CUDA Graphs, porque no existen en CPU.
 
 % -----------------------------------------------------------------------
 \section{Notación}
