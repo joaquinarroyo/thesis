@@ -283,7 +283,7 @@ estrategia que \emph{enmascara} en lugar de retirar el sub-modelo terminado,
 porque la forma del tensor despachado no puede cambiar, enmascarar es
 necesario pero no suficiente, y es preciso anular además la tasa de
 aprendizaje. Las cuatro familias, con el decaimiento acoplado incluido, se
-demuestran en Lean~\cite{lean4} sobre un paso real de \emph{fugue} en CPU
+demuestran en Lean~\cite{lean4} sobre un paso real de \emph{fugue}
 (Tabla~\ref{tab:apx:alcance}). La serie principal no incluye este escenario: en las cargas homogéneas todos los
 sub-modelos de un \emph{bucket} comparten presupuesto de épocas, y en las
 heterogéneas cada par modelo--\emph{dataset} forma su propio \emph{bucket}, de
@@ -373,7 +373,7 @@ hipótesis que es necesario asegurar en cada caso y dónde queda asegurada en el
 repositorio \emph{fugue} (Capítulo~\ref{sec:publications}). \emph{Construcción}
 significa que el diseño no admite el caso que rompería la hipótesis, y
 \emph{Prueba}, que una prueba automatizada la comprueba contra la ejecución
-aislada. \emph{Demostración} significa que el enunciado está demostrado, sobre números
+aislada, con el paso de entrenamiento real. \emph{Demostración} significa que el enunciado está demostrado, sobre números
 reales, en Lean~\cite{lean4} con su biblioteca Mathlib~\cite{mathlib}
 (\texttt{formal/UnifiedModel}). Las dos filas de igualdad en distribución explican por qué la comparación de
 calidad del Capítulo~\ref{sec:experiments} se plantea contra la dispersión del
@@ -401,30 +401,30 @@ Gradiente por sub-modelo \newline Lema~\ref{lem:apx:sep},
   & Ningún estado mutable compartido entre filas, y el \emph{forward}
     vectorizado computa lo mismo que $K$ separados
   & Demostración: \texttt{Separability.lean}.
-    Prueba de la hipótesis: gradientes contra el entrenamiento aislado, con $K=3$ sub-modelos
-    distintos, y estadísticos apilados contra normalización ordinaria
-    (\texttt{test\_multimodel\_vmap.py}) \\
+    Prueba de la hipótesis: tres sub-modelos con pesos, datos e hiperparámetros
+    distintos, contra el entrenamiento aislado
+    (\texttt{test\_unified\_training.py}) \\
 \addlinespace[3pt]
 Trayectoria del optimizador \newline Lema~\ref{lem:apx:pointwise},
   Prop.~\ref{prop:apx:sumavg}
   & Regla de actualización puntual por coordenada; la pérdida suma y la tasa no
     se recompensa
   & Construcción: la clave de \emph{bucketing} admite sólo los tres optimizadores.
-    Demostración, a partir de las operaciones de un paso real de PyTorch en CPU y
-    no de los \emph{kernels} fusionados de CUDA: \texttt{Optimizer.lean} y
-    \texttt{SumVersusMean.lean}. Prueba: pérdida fusionada contra no fusionada
-    (\texttt{test\_unified\_kernels.py}) \\
+    Demostración, a partir de un paso real y de la fórmula de los \emph{kernels}
+    fusionados de CUDA, leída de su código: \texttt{Optimizer.lean} y
+    \texttt{SumVersusMean.lean}. Prueba: la misma \\
 \addlinespace[3pt]
 Emparejamiento predicción--etiqueta \newline Prop.~\ref{prop:apx:idx}
   & El aplanado empareja cada predicción con su etiqueta
   & Demostración: \texttt{Batches.lean}.
-    Prueba de que el código aplana así: objetivo por sub-modelo y objetivo compartido, en clasificación y
-    en regresión (\texttt{test\_unified\_kernels.py}) \\
+    Prueba: objetivo por sub-modelo y objetivo compartido, en las tres tareas
+    (\texttt{test\_unified\_training.py}) \\
 \addlinespace[3pt]
 Congelamiento de sub-modelos terminados \newline Prop.~\ref{prop:apx:freeze}
   & Enmascarar y anular la tasa, las dos cosas
   & Demostración: las cuatro familias y el decaimiento acoplado, que la máscara
-    sola no detiene, a partir del mismo paso (\texttt{Freezing.lean}) \\
+    sola no detiene (\texttt{Freezing.lean}). Prueba: las mismas, al terminar
+    antes que el resto (\texttt{test\_epoch\_mask\_freeze.py}) \\
 \addlinespace[6pt]
 \multicolumn{3}{@{}>{\raggedright\arraybackslash}p{14.9cm}@{}}{\textbf{Igual en
   aritmética exacta:} la igualdad vale sobre los reales; en punto flotante el
@@ -464,5 +464,10 @@ Muestras por época \newline Prop.~\ref{prop:apx:drop}
     contra el 17--33\,\% que descarta la poda de Ray (Sección~\ref{sec:exp:hpo}) \\
 \bottomrule
 \end{tabular*}
+
+\vspace{3pt}
+\parbox{\linewidth}{\scriptsize Las pruebas corren en CPU, con las mismas llamadas a
+  los optimizadores fusionados que en GPU. No ejecutan la precisión mixta, la compilación
+  ni los \emph{streams}: se asume que cambian cómo se ejecuta el paso y su redondeo, no la regla.}
 \end{table}
 
