@@ -494,44 +494,45 @@ El diseño base se apoya en cuatro mecanismos:
   En cargas heterogéneas, cada par modelo-\emph{dataset} forma su propio \emph{bucket}. Como la clave compara
   identidades y no formas, deja fuera casos que la vectorización sí admitiría.
 
-  \item \emph{Máscara de época.} Es el mecanismo que permite que un sub-modelo
+  \item \emph{Congelamiento por sub-modelo.} Es el mecanismo que permite que un sub-modelo
   termine sin salir del \emph{bucket}. Es necesario porque el número de épocas, es
   decir, la cantidad de pasadas completas sobre el conjunto de datos que entrena
   cada trabajo, queda deliberadamente fuera de la clave de agrupamiento.
   Incluirlo dividiría en \emph{buckets} unitarios cualquier búsqueda que explore el
   número de épocas, que es donde la fusión tiene más margen. Por eso, dos trabajos
   con la misma arquitectura y distinto presupuesto de épocas comparten
-  \emph{bucket}. Cuando uno agota el suyo, la máscara $m_i = 0$ anula su
-  contribución a la pérdida
+  \emph{bucket}. Cuando uno agota el suyo, sigue recibiendo lotes para que la
+  forma del tensor despachado no cambie, pero se anula su tasa de aprendizaje, lo
+  que deja fijos sus parámetros (Apéndice~\ref{sec:apx:algebra}). Además, la
+  máscara de época $m_i = 0$ lo quita de la pérdida
   \begin{equation}
     \mathcal{L} = \sum_{i=1}^{K} m_i \cdot \mathcal{L}_i(\hat{Y}_i,\, y_i), \label{eq:method:bucket-loss} \end{equation}
-  y el sub-modelo sigue recibiendo lotes para que la forma del tensor despachado
-  no cambie. La máscara sola no basta para
-  dejar sin cambios a un sub-modelo terminado: aun con gradiente nulo, los
-  optimizadores con momento o con decaimiento de pesos siguen modificando sus
-  parámetros. Por eso también se congela la tasa de aprendizaje; el
-  Apéndice~\ref{sec:apx:algebra} demuestra que ambas medidas son necesarias.
+  de modo que, con precisión mixta, un desborde de su gradiente no haga omitir el
+  paso de los demás, con los que comparte el factor de escala. La máscara sola no lo congelaría: aun con
+  gradiente nulo, los optimizadores con momento o con decaimiento de pesos siguen
+  modificando los parámetros.
 
   Mantener la forma constante es lo que hace posible capturar el paso como CUDA~Graph cuando la estrategia compila (Extensión~3): si el grupo se redujera al terminar cada
   sub-modelo, el grafo se invalidaría y habría que volver a capturarlo en cada
   finalización. Mantener la forma constante tiene, a su vez, un costo: el
   \emph{backward} del sub-modelo terminado se ejecuta igual y propaga gradientes
   nulos. Eliminarlo exigiría reconstruir el grafo en cada finalización, que es lo que impediría capturar el CUDA~Graph. Este costo es proporcional
-  a la dispersión de los presupuestos de épocas dentro del \emph{bucket}, y es nulo cuando todos los sub-modelos tienen el mismo presupuesto (Apéndice~\ref{sec:apx:algebra}), lo que ocurre en todos los experimentos de esta tesina. La
-máscara opera
+  a la dispersión de los presupuestos de épocas dentro del \emph{bucket}, y es nulo cuando todos los sub-modelos tienen el mismo presupuesto (Apéndice~\ref{sec:apx:algebra}), lo que ocurre en todos los experimentos de esta tesina. El
+congelamiento opera
   dentro del \emph{bucket}, que es la unidad sobre la que se apilan los
   parámetros, se construye el optimizador y se compila el \emph{forward}.
   Mantener la forma es un requisito de la compilación y no del mecanismo: sin
   capturar el grafo, el grupo puede reducirse, y el único costo es reorganizar
   los parámetros y el estado del optimizador de los sub-modelos restantes.
-  Retirar al sub-modelo terminado es, de hecho, lo que hace el \emph{Model
-  Separator} del diseño original, y es una de las dos diferencias marcadas con
+  El diseño original tampoco detiene al grupo: su \emph{Model Separator} extrae los
+  pesos del sub-modelo terminado de una copia del modelo completo mientras los demás
+  siguen entrenando. Es una de las dos diferencias marcadas con
   $(\star)$ en la Tabla~\ref{tab:design-vs-paper}.
 
-  La máscara se incluye para completar el mecanismo: sólo se activa si los
+  El mecanismo sólo se activa si los
   sub-modelos de un \emph{bucket} tienen distinto presupuesto de épocas, como
-  ocurre al explorar el número de épocas como hiperparámetro. De ella depende una
-  de las cuatro extensiones que se describen más abajo, la compilación, que necesita la forma estática que la máscara preserva.
+  ocurre al explorar el número de épocas como hiperparámetro. De mantener la forma depende una
+  de las cuatro extensiones que se describen más abajo, la compilación.
 
   \item \emph{\emph{DataLoader} compartido.} Dentro de un \emph{bucket}, todos los trabajos
   comparten sus dos \emph{DataLoaders}, el de entrenamiento y el de validación,
@@ -558,7 +559,7 @@ máscara opera
   siguiente. Este esquema es \emph{non-preemptive}: una vez que un \emph{bucket}
   comienza una época, la completa íntegramente. Cuando los sub-modelos de un
   \emph{bucket} tienen distinta duración de entrenamiento, los que terminan antes
-  dejan de contribuir a la pérdida mediante la máscara $m_i = 0$, pero el
+  quedan congelados, pero el
   \emph{bucket} sigue avanzando hasta que todos sus sub-modelos completan sus épocas.
   A diferencia del \emph{paper} original, que ofrece cuatro políticas de planificación
   (FCFS, Prioridad, \emph{Shortest Job First} y \emph{round-robin}), esta implementación
@@ -569,7 +570,7 @@ máscara opera
   puede ocurrir: la clave de agrupamiento incluye la arquitectura y el tamaño de
   \emph{minibatch} (Figura~\ref{fig:diag-buckets}), de modo que todos sus
   sub-modelos tardan lo mismo por época; lo que sí varía es el presupuesto de
-  épocas, que queda fuera de la clave y que la máscara resuelve. La limitación reaparece entre \emph{buckets}, y por lo
+  épocas, que queda fuera de la clave y que el congelamiento resuelve. La limitación reaparece entre \emph{buckets}, y por lo
   tanto en escenarios heterogéneos, donde cada par modelo-\emph{dataset} forma el
   suyo y los turnos se reparten entre duraciones dispares.
 \end{enumerate}
@@ -1004,17 +1005,6 @@ la misma red y compartan \emph{bucket}, pero en el caso típico de ese escenario
 estas dos extensiones no tendrían margen de mejora. No constituyen,
 por lo tanto, una carencia del trabajo original.
 
-Los \emph{streams} y la compilación, en cambio, sí son aplicables al trabajo
-original, porque no dependen de agrupar sub-modelos de la misma arquitectura y
-sus sub-modelos son independientes entre sí. El trabajo original no contempla
-ninguna de las dos, y la ablación mide su aporte sobre las cargas heterogéneas
-descritas por sus autores (Sección~\ref{sec:exp:ablation}). La compilación,
-además, tiene un costo inicial que sólo se recupera si reduce el costo de cada paso y el
-entrenamiento dura lo suficiente (Sección~\ref{sec:prev:pytorch}), de modo que aplicarla en ese
-escenario exigiría estimar la duración de cada solicitud, como hace
-Hydro~\cite{hydro}, que compila sólo los entrenamientos cuya duración se conoce
-de antemano, o dejar la decisión al usuario que la envía.
-
 \begin{table}[!t]
 \renewcommand{\arraystretch}{1.2}
 \centering
@@ -1067,31 +1057,38 @@ Opciones de \emph{scheduler} $(\star)$
 \addlinespace
 Sub-modelos terminados $(\star)$
   & Al terminar un sub-modelo, se copia el \emph{modelo híbrido completo}
-    a CPU; el \emph{Model Separator} extrae los pesos de ese sub-modelo y libera
-    su porción de VRAM
-  & La máscara $m_i{=}0$ anula la contribución a la pérdida y congela los
-    pesos (lr\,=\,0), pero los parámetros permanecen en VRAM
-    hasta que el grupo completo finaliza \\
+    a CPU y el \emph{Model Separator} extrae de la copia los pesos de ese
+    sub-modelo, que se entrega apenas termina
+  & La tasa de aprendizaje nula congela los pesos y la máscara $m_i{=}0$ anula
+    la contribución a la pérdida; se entrega cuando finaliza el grupo
+    completo \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
+Los \emph{streams} y la compilación, en cambio, sí son aplicables al trabajo
+original, porque no dependen de agrupar sub-modelos de la misma arquitectura y
+sus sub-modelos son independientes entre sí. El trabajo original no contempla
+ninguna de las dos, y la ablación mide su aporte sobre las cargas heterogéneas
+descritas por sus autores (Sección~\ref{sec:exp:ablation}). La compilación,
+además, tiene un costo inicial que sólo se recupera si reduce el costo de cada paso y el
+entrenamiento dura lo suficiente (Sección~\ref{sec:prev:pytorch}), de modo que aplicarla en ese
+escenario exigiría estimar la duración de cada solicitud, como hace
+Hydro~\cite{hydro}, que compila sólo los entrenamientos cuya duración se conoce
+de antemano, o dejar la decisión al usuario que la envía.
+
 La Tabla~\ref{tab:design-vs-paper} sintetiza las diferencias entre el \emph{paper}
 original y esta implementación, e identifica con~$(\star)$ las dos
 limitaciones de esta implementación respecto del \emph{paper} original. La limitación de los sub-modelos terminados es una decisión
-deliberada: el \emph{offload} a CPU cobra sentido en el contexto \emph{cloud} del
+deliberada: entregar cada sub-modelo apenas termina cobra sentido en el contexto \emph{cloud} del
 diseño original, donde sub-modelos de distintos usuarios terminan en momentos
 muy dispares, y en las cargas homogéneas que abarca esta tesina todos terminan
 casi a la vez.
 
-La omisión del \emph{Model Separator} sesga las mediciones en dos direcciones
-opuestas. En el diseño original, cada vez que un sub-modelo termina, el
-separador transfiere el modelo híbrido completo a la CPU, extrae sus pesos y
-libera su memoria en la GPU. Omitirlo evita el tiempo de esa transferencia, que
-el original repite por cada sub-modelo que finaliza, pero retiene la memoria de
-los sub-modelos terminados hasta el final del grupo, de modo que el consumo después de que termina el primero es mayor. No afecta, en cambio, al pico estable de VRAM (Sección~\ref{sec:method:metrics}), que es la memoria que compara el Capítulo~\ref{sec:experiments} y se alcanza con todos los sub-modelos residentes, antes de que termine el primero; además, la reducción de memoria que reporta el trabajo original proviene
-del contexto CUDA único y no del separador. 
-La omisión sí afecta cuando los sub-modelos tienen presupuestos de épocas distintos: la memoria del que termina primero queda retenida sin uso hasta el final del grupo.
+La omisión del \emph{Model Separator} favorece a esta implementación en tiempo:
+evita la copia del modelo híbrido completo a la CPU, que el original repite por cada
+sub-modelo que finaliza. En memoria se comportan
+igual: en ambos, el consumo no baja hasta que termina el grupo~\cite{unifiednn}.
 
 % -----------------------------------------------------------------------
 \section{Componentes transversales}
