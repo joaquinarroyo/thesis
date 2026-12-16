@@ -2,7 +2,7 @@
 
 Moved out of fugue's core, which keeps the standard ones (MNIST, CIFAR-10/100).
 Each loader takes ``(root, download)`` and returns a
-:class:`fugue.helpers.registries.DatasetBundle`; :mod:`fugue_thesis.plugin`
+:class:`fugue.api.DatasetBundle`; :mod:`fugue_thesis.plugin`
 registers them under the names the results use.
 """
 
@@ -18,8 +18,7 @@ from pathlib import Path
 import torch
 import torchvision
 import torchvision.transforms as T
-from fugue.helpers.datasets import dataset_missing, torchvision_split
-from fugue.helpers.registries import DatasetBundle
+from fugue.api import DatasetBundle, dataset_missing, torchvision_split
 from torch.utils.data import Dataset
 
 # ── NLP dataset helpers ──────────────────────────────────────────────────────
