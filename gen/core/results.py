@@ -54,7 +54,7 @@ def fingerprint() -> str:
 #: The memory every figure and table reads: the steady peak, from the end of
 #: the first epoch to the end of training, summed over concurrent processes. It
 #: holds what each process holds outside PyTorch's allocator, its CUDA context
-#: included, and under MPS the server once (see fugue's runs/README.md).
+#: included, and under MPS the server once (see data/README.md).
 #: It leaves out cuDNN's first-step search, whose size depends on the memory
 #: left free and does not bound what a job needs; the device-wide peak
 #: (``vram_peak_mb``) holds it.

@@ -73,8 +73,8 @@ ruta dentro de esa carpeta: `\includegraphics{base_compile/speedup.png}`.
 ## Figuras y tablas
 
 Las figuras y las tablas que requieren cálculo son derivadas de los resultados
-de fugue. Se generan acá, con el paquete `gen/`, a partir de la copia de esos
-resultados que vive en `data/` (de qué commit de fugue salió, en su README). Las
+de fugue. Se generan acá, con el paquete `gen/`, a partir de esos resultados,
+que se versionan en `data/` (cómo se midieron, en su README). Las
 tablas informativas ---hardware, modelos, conjuntos de datos, la lista de
 experimentos--- se escriben a mano en el `.tex`.
 

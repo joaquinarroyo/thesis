@@ -16,6 +16,22 @@ dependencies = [
     "adjustText==1.3.0",
 ]
 
+[project.optional-dependencies]
+# What registering the campaign into fugue needs, and only that: `gen` reads
+# `fugue_thesis.catalogue`, which is data, and runs without any of it.
+fugue = [
+    "fugue-bench @ git+https://github.com/joaquinarroyo/fugue",
+    # The datasets and models the tool no longer ships.
+    "scikit-learn>=1.5.0",
+    "transformers>=4.46.0",
+    "tokenizers>=0.20.0",
+    "datasets>=3.1.0",
+    "sentencepiece>=0.2.0",
+]
+
+[project.entry-points."fugue.plugins"]
+thesis = "fugue_thesis.plugin"
+
 [dependency-groups]
 dev = [
     "mypy==1.19.1",
@@ -31,7 +47,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["gen*"]
+include = ["gen*", "fugue_thesis*"]
 
 [tool.ruff]
 line-length = 88
@@ -44,7 +60,7 @@ select = ["E", "W", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501", "E741", "B008", "B905", "SIM108"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["gen"]
+known-first-party = ["gen", "fugue_thesis"]
 
 [tool.mypy]
 python_version = "3.13"
