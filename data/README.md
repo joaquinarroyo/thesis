@@ -129,5 +129,40 @@ del grupo), `throughput_group`, `energy_group`, `vram_peak_mb` y `max_parallel`.
 fila (`vf:1,s:1,fl:0` = forward vectorizado y streams activos, loss fusionada
 apagada).
 
-El esquema completo de los dos archivos está en el
-[AGENTS.md de fugue](https://github.com/joaquinarroyo/fugue/blob/main/AGENTS.md).
+El esquema completo de los dos archivos, columna por columna, está en
+[`skills/fugue-results/references/columns.md`](https://github.com/joaquinarroyo/fugue/blob/main/skills/fugue-results/references/columns.md)
+de fugue. Describe la versión actual de la herramienta: las columnas que se
+agregaron después de la campaña quedan en blanco acá (ver arriba).
+
+## Cómo volver a correr la campaña
+
+Con fugue y el plugin instalados como dice el skill `gpu-vm-hunt` (paso 5),
+estas tres órdenes generan las mismas celdas que tienen estos archivos: 144
+grupos por pasada en la T4 y 36 en la L4.
+
+```bash
+# T4, la serie principal: E01–E15, las cuatro estrategias, con y sin compilar.
+# Los schedulers aplican solo a Ray y solo a las HPO (E12–E15).
+fugue run --exp E01:E15 --exec seq mp ray unified_model \
+    --compile both --compile-mode reduce-overhead \
+    --scheduler fifo asha hyperband median --passes 3
+
+# L4, la ablación: los peldaños de `ABLATION` en `fugue_thesis/catalogue.py`.
+fugue run --exp E01,E06,E12,E15,E16,E17 --exec unified_model --compile off \
+    --features vf:0,s:0,fl:0 vf:1,s:0,fl:0 vf:1,s:1,fl:0 vf:1,s:1,fl:1 --passes 3
+fugue run --exp E01,E06,E12,E15,E16,E17 --exec unified_model --compile on \
+    --compile-mode reduce-overhead --features vf:1,s:0,fl:0 vf:1,s:0,fl:1 --passes 3
+```
+
+- `--compile-mode reduce-overhead` hace falta: el modo por defecto de fugue es
+  `default`, y todas las filas compiladas de acá son `reduce-overhead`.
+- Sin `--features`, el Modelo Unificado corre con todo encendido, y al
+  compilar apaga los streams solo: eso da los `vf:1,s:1,fl:1` y
+  `vf:1,s:0,fl:1` de la serie T4.
+- La campaña corrió cada celda con sus K jobs a la vez. Es lo que hace fugue
+  cuando no hay un perfil de RAM/VRAM medido para la placa; con uno, el
+  estimador puede elegir menos, y `--max-parallel` no sirve para fijarlo
+  porque K cambia de un experimento a otro. Lo mismo con los workers de
+  DataLoader: `--num-workers` fija un solo valor para todas las celdas.
+- `fugue validate` con los mismos flags revisa la orden antes de reservar la
+  GPU, y `--resume` retoma una pasada cortada.
