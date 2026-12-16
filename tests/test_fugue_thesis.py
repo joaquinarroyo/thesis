@@ -1,8 +1,8 @@
 """Tests for fugue_thesis.catalogue: the campaign as data, read by gen and fugue.
 
-The plugin half (``fugue_thesis.plugin``) needs fugue and torch and is not
-exercised here; what is pinned is that the data stays importable without them
-and agrees with the rows in ``data/``.
+The plugin half (``fugue_thesis.plugin``) needs fugue and torch and is
+exercised in ``test_plugin_with_fugue.py``; what is pinned here is that the data
+stays importable without them and agrees with the rows in ``data/``.
 """
 
 from __future__ import annotations

@@ -41,7 +41,7 @@ analizar resultados acumulados y escribir, no lanzar experimentos nuevos.
 | `fugue_thesis/` | La campaña como plugin de fugue. `catalogue.py` son datos (E01–E17 y la ablación) que lee `gen`; `plugin.py` registra en fugue el catálogo, los modelos y los datasets de la tesis (entry point `fugue.plugins`, extra `fugue`). |
 | `gen/promoted.json` | Qué se promovió y de qué resultados. Lo escribe `promote`, lo lee `check`. |
 | `preview/` | Lo que dibuja `gen preview`. Gitignoreado. |
-| `tests/` | Tests de `gen/`, con datos sintéticos: no necesitan los CSV. |
+| `tests/` | Tests de `gen/`, con datos sintéticos: no necesitan los CSV. `test_plugin_with_fugue.py` prueba el plugin contra el fugue fijado; sin fugue se saltea, y en CI lo corre el job `plugin`. |
 | `docs/papers/` | Bibliografía en PDF. |
 | `docs/examples/` | Tesinas de referencia, para formato y alcance. |
 | `presentation/` | Presentación de la defensa. Vacía por ahora. |
