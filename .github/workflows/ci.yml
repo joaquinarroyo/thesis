@@ -91,22 +91,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # fugue is a private repository, and this repo's GITHUB_TOKEN cannot
-      # read another one: pip clones the pinned commit with a fine-grained
-      # token that has read access to joaquinarroyo/fugue's contents, stored
-      # as the FUGUE_READ_TOKEN secret. Without it the job fails here, rather
-      # than going green on a run where every plugin test was skipped.
-      - name: Give git read access to fugue
-        env:
-          FUGUE_READ_TOKEN: ${{ secrets.FUGUE_READ_TOKEN }}
-        run: |
-          if [ -z "$FUGUE_READ_TOKEN" ]; then
-            echo "::error::secret FUGUE_READ_TOKEN is not set: create a fine-grained token with Contents: read on joaquinarroyo/fugue and add it to this repo's Actions secrets."
-            exit 1
-          fi
-          git config --global \
-            url."https://x-access-token:${FUGUE_READ_TOKEN}@github.com/joaquinarroyo/fugue".insteadOf \
-            "https://github.com/joaquinarroyo/fugue"
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -118,7 +102,7 @@ jobs:
       # resolving `[fugue]` finds torch satisfied and does not pull the CUDA
       # build (gigabytes) from PyPI. Bump them with the fugue pin.
       - run: >-
-          pip install torch==2.11.0 torchvision==0.26.0 torchaudio==2.11.0
+          pip install torch==2.11.0 torchvision==0.26.0
           --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e ".[fugue]" --group dev
       # importorskip would turn a broken install into a green run of skips.
