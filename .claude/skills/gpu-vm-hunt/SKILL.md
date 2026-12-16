@@ -77,8 +77,20 @@ campaña es barato (solo se paga el disco) pero tiene ese riesgo.
 5. **fugue y el plugin de la tesis.** Clonar fugue (deploy key de la VM) y
    correr `./setup.sh`: elige el wheel de torch según el driver; verificar que
    torch quedó con el sufijo CUDA esperado (`+cu130`). Los experimentos
-   E01–E17 los registra el plugin `fugue_thesis` de este repo: clonarlo e
-   instalarlo en el mismo venv (`pip install -e ~/thesis`). Después:
+   E01–E17 los registra el plugin `fugue_thesis` de este repo, y sus modelos y
+   datasets necesitan el extra `fugue`. Clonarlo e instalarlo en el mismo venv,
+   en este orden:
+   ```bash
+   source ~/fugue/venv/bin/activate
+   pip install -e "$HOME/thesis[fugue]"    # el plugin y sus dependencias
+   pip install --no-deps -e ~/fugue        # devuelve el clon editable de fugue
+   pip check
+   ```
+   El extra fija `fugue-bench` a un commit de git, y pip reemplaza con esa
+   versión el fugue editable que dejó `setup.sh`: la tercera línea lo vuelve a
+   poner sin tocar nada más. torch queda con el sufijo CUDA (`2.11.0+cu130`
+   cumple `==2.11.0`). Al revés (la tesis antes que `setup.sh`), torch vendría
+   de PyPI y `setup.sh` ya no lo cambiaría. Después:
    ```bash
    fugue list        # E01–E17 junto a las demos
    fugue validate    # modelo, dataset y perfil de cada experimento
