@@ -26,7 +26,8 @@ from fugue_thesis.catalogue import ABLATION, EXPERIMENTS
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
-#: The results a render reads, copied from fugue. See ``data/README.md``.
+#: The results a render reads: the campaign's CSVs, versioned here. fugue no
+#: longer keeps results. See ``data/README.md``.
 DATA_DIR = REPO_ROOT / "data"
 
 
