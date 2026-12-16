@@ -13,9 +13,10 @@ FCEIA, UNR.
 Autor: Joaquín Arroyo · Director: Dr. Matías Gerard · Codirector: Dr. Leandro
 Vignolo.
 
-**Acá no hay código de la herramienta.** Esto es LaTeX, figuras, bibliografía y
-los generadores de las figuras y tablas del documento (`gen/`), que leen una
-copia de los resultados de fugue guardada en `data/` y no importan fugue.
+**Acá no hay código de la herramienta.** Esto es LaTeX, figuras, bibliografía,
+los generadores de las figuras y tablas del documento (`gen/`), que leen los
+resultados de la campaña guardados en `data/` y no importan fugue, y el plugin
+con el que fugue corre la campaña (`fugue_thesis/`).
 La herramienta experimental es [fugue](https://github.com/joaquinarroyo/fugue) y
 la librería que salió de la tesina es
 [chorus](https://github.com/joaquinarroyo/chorus), cada una en su repo.
@@ -36,7 +37,8 @@ analizar resultados acumulados y escribir, no lanzar experimentos nuevos.
 | `paper/main.pdf` | El compilado, al lado de sus fuentes. |
 | `figs/` | Figuras que compila el documento. Oficiales: las escribe `gen promote`. |
 | `gen/` | Generadores. `plots/` y `tables/`, un módulo por figura o familia; `core/` es el dibujo y el cálculo; `campaign.py`, lo que la campaña fijó y los CSV no dicen. |
-| `data/` | Los resultados que lee `gen`, copiados de fugue. El README dice de qué commit. |
+| `data/` | Los resultados de la campaña, que lee `gen`. Fuente de verdad: fugue no los versiona. El README dice cómo se midieron. |
+| `fugue_thesis/` | La campaña como plugin de fugue. `catalogue.py` son datos (E01–E17 y la ablación) que lee `gen`; `plugin.py` registra en fugue el catálogo, los modelos y los datasets de la tesis (entry point `fugue.plugins`, extra `fugue`). |
 | `gen/promoted.json` | Qué se promovió y de qué resultados. Lo escribe `promote`, lo lee `check`. |
 | `preview/` | Lo que dibuja `gen preview`. Gitignoreado. |
 | `tests/` | Tests de `gen/`, con datos sintéticos: no necesitan los CSV. |
@@ -85,12 +87,13 @@ uv run pytest
 (`workload/speedup_cv`) o un tipo (`plots`, `tables`).
 
 **De dónde leen.** De `data/`, en este repo: `master_groups.csv` y
-`master_individual.csv`, copiados de fugue (`runs/master_*.csv`) en el commit que dice
-`data/README.md`. Un render no lee nada de fuera del repo: no hay `FUGUE_DIR`
-ni se busca una copia de fugue al lado. No se importa fugue: lo que la
-campaña fijó y los CSV no registran ---qué estrategia es el baseline, qué
-planificadores podan, la escalera de la ablación, en qué GPU corrió cada
-estudio--- está escrito en `gen/campaign.py`. Hubo un script que importaba
+`master_individual.csv`, que vinieron de fugue en el commit que dice
+`data/README.md` y ahora se versionan solo acá. Un render no lee nada de fuera
+del repo: no hay `FUGUE_DIR` ni se busca una copia de fugue al lado. No se
+importa fugue: los experimentos y la escalera de la ablación salen de
+`fugue_thesis/catalogue.py`, que son datos, y el resto de lo que la campaña fijó
+y los CSV no registran ---qué estrategia es el baseline, qué planificadores
+podan, en qué GPU corrió cada estudio--- está escrito en `gen/campaign.py`. Hubo un script que importaba
 `helpers.paths` de fugue por `sys.path` y se eliminó por atar los dos repos;
 esto no repite eso.
 

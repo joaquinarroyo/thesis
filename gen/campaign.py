@@ -5,12 +5,12 @@ results files: which executor is the baseline, which ones prune, what the
 ablation ladder is, how each experiment was configured. fugue keeps all of
 this in registries that describe what *can* run; the document only ever
 describes what *did* run, and that campaign is closed. So it lives here as
-literals, and this repository does not import the tool — the script that
-used to copy renders over did, through ``sys.path``, and was removed for it.
+literals, and this repository does not import the tool.
 
-The results themselves are files copied from fugue into ``data/`` — the
-master CSVs — so a render reads nothing outside this
-repository. ``data/README.md`` says which fugue commit they came from.
+The experiments and the ablation come from ``fugue_thesis.catalogue``: pure
+data, the same the plugin registers into fugue, read here without importing
+fugue or torch. The results are the master CSVs in ``data/``, versioned here,
+so a render reads nothing outside this repository.
 """
 
 from __future__ import annotations
@@ -20,6 +20,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+from fugue_thesis.catalogue import ABLATION, EXPERIMENTS
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -129,34 +131,28 @@ class ExecutorSpec:
     options: dict[str, Any] = field(default_factory=dict)
 
 
+_UNIFIED_FEATURE_LIST = (
+    Feature("vectorized_fwd", "vf"),
+    Feature("streams", "s"),
+    Feature("fused_loss", "fl"),
+)
+
+
+def _rung(step: dict[str, Any]) -> Rung:
+    """One step of the ablation, from its ``--features`` value."""
+    by_key = {f.key: f.name for f in _UNIFIED_FEATURE_LIST}
+    on = dict(token.split(":") for token in step["features"].split(","))
+    enabled = tuple(by_key[k] for k in by_key if on.get(k) == "1")
+    return Rung(step["label"], step["compile"], enabled, step["short"])
+
+
 _UNIFIED_FEATURES = FeatureSet(
-    features=(
-        Feature("vectorized_fwd", "vf"),
-        Feature("streams", "s"),
-        Feature("fused_loss", "fl"),
-    ),
+    features=_UNIFIED_FEATURE_LIST,
     sweeps=(
         Sweep(
             name="ablation",
             help="the six unified-model extension configs, one run each",
-            rungs=(
-                Rung("A: baseline (paper-equivalent)", False, (), "Baseline"),
-                Rung("B: +vmap", False, ("vectorized_fwd",), "Vmap"),
-                Rung("C: +streams", False, ("vectorized_fwd", "streams"), "Streams"),
-                Rung(
-                    "C+FL: +streams +fused_loss",
-                    False,
-                    ("vectorized_fwd", "streams", "fused_loss"),
-                    "fl",
-                ),
-                Rung("D: +compile", True, ("vectorized_fwd",), "Compile"),
-                Rung(
-                    "D+FL: +compile +fused_loss",
-                    True,
-                    ("vectorized_fwd", "fused_loss"),
-                    "fl",
-                ),
-            ),
+            rungs=tuple(_rung(step) for step in ABLATION),
         ),
     ),
 )
@@ -296,149 +292,38 @@ def model_dataset_pairs(cfg: dict[str, Any]) -> list[tuple[Any, Any]]:
 
 # ── Experiments ──────────────────────────────────────────────────────────────
 
+#: The keys of an experiment a figure or a table reads: what it trains and for
+#: which task, what kind of workload it is, how many jobs it expands into, and
+#: its size class.
+#: Batch sizes, learning rates and the rest are in the full definition.
+_READ_KEYS = (
+    "type",
+    "size",
+    "model",
+    "dataset",
+    "task",
+    "committee_size",
+    "folds",
+    "search_space",
+)
+
+
+def _as_read(cfg: dict[str, Any]) -> dict[str, Any]:
+    """An experiment as the figures read it: its ``record`` fields (``size``)
+    beside the keys above, and each model of a mix reduced to what it trains."""
+    flat = {**cfg, **(cfg.get("record") or {})}
+    read = {k: flat[k] for k in _READ_KEYS if k in flat}
+    if "models" in cfg:
+        read["models"] = [
+            {k: m[k] for k in ("name", "dataset", "task") if k in m}
+            for m in cfg["models"]
+        ]
+    return read
+
+
 #: Each experiment as the campaign configured it, reduced to what a figure or a
-#: table reads: what it trains, what kind of workload it is, and how many jobs
-#: it expands into. Batch sizes, learning rates and the rest stay in fugue.
+#: table reads. The definitions themselves live in ``fugue_thesis.catalogue``,
+#: the same data the plugin registers into fugue, so there is one copy.
 CATALOGUE: dict[str, dict[str, Any]] = {
-    "E01": {
-        "type": "ensemble",
-        "size": "medium",
-        "model": "resnet18",
-        "dataset": "cifar10",
-        "committee_size": 3,
-    },
-    "E02": {
-        "type": "ensemble",
-        "size": "medium",
-        "model": "resnet18",
-        "dataset": "cifar10",
-        "committee_size": 7,
-    },
-    "E03": {
-        "type": "ensemble",
-        "size": "large",
-        "model": "resnet50",
-        "dataset": "cifar100",
-        "committee_size": 2,
-    },
-    "E04": {
-        "type": "ensemble",
-        "size": "large",
-        "model": "resnet50",
-        "dataset": "cifar100",
-        "committee_size": 5,
-    },
-    "E05": {
-        "type": "ensemble",
-        "size": "small",
-        "model": "mlp",
-        "dataset": "cal_housing",
-        "task": "regression",
-        "committee_size": 5,
-    },
-    "E06": {
-        "type": "ensemble",
-        "size": "small",
-        "model": "mlp",
-        "dataset": "cal_housing",
-        "task": "regression",
-        "committee_size": 15,
-    },
-    "E07": {
-        "type": "cv",
-        "size": "small",
-        "model": "mobilenet_v3_small",
-        "dataset": "cifar10",
-        "folds": 3,
-    },
-    "E08": {
-        "type": "cv",
-        "size": "medium",
-        "model": "resnet18",
-        "dataset": "cifar100",
-        "folds": 3,
-    },
-    "E09": {
-        "type": "cv",
-        "size": "small",
-        "model": "mobilenet_v3_small",
-        "dataset": "cifar100",
-        "folds": 5,
-    },
-    "E10": {
-        "type": "cv",
-        "size": "medium",
-        "model": "resnet18",
-        "dataset": "cifar10",
-        "folds": 5,
-    },
-    "E11": {
-        "type": "cv",
-        "size": "large",
-        "model": "resnet50",
-        "dataset": "cifar100",
-        "folds": 5,
-    },
-    "E12": {
-        "type": "hpo",
-        "size": "medium",
-        "model": "resnet18",
-        "dataset": "cifar10",
-        "search_space": {
-            "lr": [0.0001, 0.0003, 0.001],
-            "batch_size": [64, 128],
-            "epochs": [5],
-        },
-    },
-    "E13": {
-        "type": "hpo",
-        "size": "large",
-        "model": "resnet50",
-        "dataset": "cifar10",
-        "search_space": {
-            "lr": [0.0001, 0.0003, 0.001],
-            "batch_size": [32, 64],
-            "epochs": [5],
-        },
-    },
-    "E14": {
-        "type": "hpo",
-        "size": "small",
-        "model": "simplecnn",
-        "dataset": "cifar10",
-        "search_space": {
-            "lr": [0.0001, 0.0005, 0.001, 0.003],
-            "batch_size": [32, 64],
-            "epochs": [10],
-        },
-    },
-    "E15": {
-        "type": "hpo",
-        "size": "small",
-        "model": "mobilenet_v3_small",
-        "dataset": "cifar100",
-        "search_space": {
-            "lr": [0.0001, 0.0003, 0.001],
-            "batch_size": [32, 64, 128],
-            "epochs": [10],
-        },
-    },
-    "E16": {
-        "type": "multi_model",
-        "size": "mixed",
-        "models": [
-            {"name": "lenet", "dataset": "mnist"},
-            {"name": "resnet18", "dataset": "cifar10"},
-            {"name": "resnet50", "dataset": "cifar100"},
-        ],
-    },
-    "E17": {
-        "type": "multi_model",
-        "size": "mixed",
-        "models": [
-            {"name": "transformer", "dataset": "wikitext", "task": "language_modeling"},
-            {"name": "xlm_roberta", "dataset": "sst2", "task": "classification"},
-            {"name": "vgg16_cbam", "dataset": "imagenette", "task": "classification"},
-        ],
-    },
+    exp_id: _as_read(cfg) for exp_id, cfg in EXPERIMENTS.items()
 }
