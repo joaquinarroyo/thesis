@@ -20,7 +20,11 @@ dependencies = [
 # What registering the campaign into fugue needs, and only that: `gen` reads
 # `fugue_thesis.catalogue`, which is data, and runs without any of it.
 fugue = [
-    "fugue-bench @ git+https://github.com/joaquinarroyo/fugue",
+    # Fijado a un commit: sin ref, cada instalación trae el main del día y el
+    # plugin puede romperse sin que nada cambie acá. Hay que subirlo a mano
+    # cuando el plugin necesite algo nuevo de fugue (be875f34 es el primer
+    # commit con la API de plugins; v0.1.0 es anterior).
+    "fugue-bench @ git+https://github.com/joaquinarroyo/fugue@be875f349c77315e69e8f97754c90dcd42eb33b8",
     # The datasets and models the tool no longer ships.
     "scikit-learn>=1.5.0",
     "transformers>=4.46.0",
