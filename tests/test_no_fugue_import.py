@@ -15,12 +15,10 @@ under whatever name it was reached by. And a render reads its inputs from
 from __future__ import annotations
 
 import ast
-import importlib
-import pkgutil
+import json
+import subprocess
 import sys
 from pathlib import Path
-
-import gen
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -67,13 +65,32 @@ def test_no_source_file_changes_the_import_path() -> None:
     assert offenders == []
 
 
+#: Imports every module of ``gen`` and prints what ended up loaded, by name and
+#: file.
+_LOAD_PROBE = """
+import importlib, json, pkgutil, sys
+import gen
+for module in pkgutil.walk_packages(gen.__path__, prefix="gen."):
+    importlib.import_module(module.name)
+print(json.dumps({
+    name: str(getattr(mod, "__file__", "") or "")
+    for name, mod in list(sys.modules.items())
+}))
+"""
+
+
 def test_loading_every_module_loads_nothing_from_fugue() -> None:
-    for module in pkgutil.walk_packages(gen.__path__, prefix="gen."):
-        importlib.import_module(module.name)
-    loaded = {
-        name: str(getattr(mod, "__file__", "") or "")
-        for name, mod in list(sys.modules.items())
-    }
+    """In a fresh interpreter: ``sys.modules`` here is shared with the other
+    tests, and ``test_plugin_with_fugue`` loads fugue on purpose wherever it is
+    installed. In this process the verdict would depend on the test order."""
+    out = subprocess.run(
+        [sys.executable, "-c", _LOAD_PROBE],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=ROOT,
+    )
+    loaded: dict[str, str] = json.loads(out.stdout.splitlines()[-1])
     by_name = [n for n in loaded if n == "fugue" or n.startswith("fugue.")]
     from_checkout = [
         n for n, f in loaded.items() if "/fugue/src/" in f or "/fugue/helpers/" in f
