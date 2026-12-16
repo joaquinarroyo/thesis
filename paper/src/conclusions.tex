@@ -113,8 +113,8 @@ Las líneas siguientes parten de las conclusiones anteriores. La mayoría puede 
     Ray en la búsqueda de hiperparámetros proviene de interrumpir las
     configuraciones menos prometedoras. Sin poda, el Modelo Unificado ya compite
     con Ray en las búsquedas con modelos pequeños, de modo que incorporarla podría
-    darle también esa ventaja. El mecanismo necesario existe, ya que su máscara de
-    época permite detener un sub-modelo sin afectar a los demás. Sin embargo, en la implementación actual el sub-modelo
+    darle también esa ventaja. El mecanismo necesario existe, ya que el
+    congelamiento permite detener un sub-modelo sin afectar a los demás. Sin embargo, en la implementación actual el sub-modelo
     detenido sigue ejecutando su \emph{forward} y su \emph{backward}, por lo que
     la poda no reduciría el tiempo. Para lograrlo es necesario reorganizar el
     \emph{bucket} sin las configuraciones descartadas, lo que obliga a recompilar
@@ -139,7 +139,7 @@ Las líneas siguientes parten de las conclusiones anteriores. La mayoría puede 
     Unificado deja disponible permitiría, en un escenario con llegadas
     continuas, admitir trabajos nuevos. Evaluarlo requiere completar dos
     componentes del diseño original que esta implementación omite: el
-    \emph{Model Separator}, que retira del grupo los sub-modelos que terminan, y
+    \emph{Model Separator}, que entrega cada sub-modelo apenas termina, y
     las políticas de planificación entre sub-modelos distintas de
     \emph{round-robin}. También requiere reemplazar el modelo estático de
     recursos del estimador de concurrencia por un límite medido empíricamente,
