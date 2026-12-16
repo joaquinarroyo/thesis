@@ -16,7 +16,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torchvision
-from fugue.helpers import paths
+from fugue.api import offline
 
 
 class LeNet(nn.Module):
@@ -156,7 +156,7 @@ class XLMRobertaWrapper(nn.Module):
         # from disk and the checkpoint would still go to the network.
         from fugue_thesis.datasets import _hf_offline
 
-        with _hf_offline(paths.offline()):
+        with _hf_offline(offline()):
             self.model = XLMRobertaForSequenceClassification.from_pretrained(
                 model_name, num_labels=num_labels
             )
@@ -225,7 +225,7 @@ class VGG16CBAM(nn.Module):
 
     def __init__(self, n_classes: int):
         super().__init__()
-        if paths.offline():
+        if offline():
             print(
                 "[vgg16_cbam] offline: using random initialisation "
                 "(no pretrained ImageNet weights)."
