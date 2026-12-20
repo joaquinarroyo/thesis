@@ -79,14 +79,13 @@ $i$. Un único \emph{backward} sobre $\mathcal{L}$ equivale a $K$ \emph{backward
 
 La hipótesis del lema, que $\mathcal{L}_i$ dependa únicamente de
 $\theta_i$, es lo que exige que ningún estado se comparta entre sub-modelos.
-El único estado mutable del que depende $\mathcal{L}_i$ como función de
-$\theta_i$ son los \emph{buffers} de las capas de normalización, que están
-apilados con la misma dimensión líder y se leen y escriben por fila
-(Sección~\ref{sec:method:unified}). Si fuesen compartidos, el
-Lema~\ref{lem:apx:sep} sería falso. En términos prácticos, el gradiente de cada
-sub-modelo dependería también de los datos que procesan los demás, y entrenarlos
-juntos dejaría de ser equivalente a entrenarlos por separado; ninguno de los
-resultados siguientes sería válido. El \emph{forward} tiene otro estado mutable,
+En entrenamiento, la normalización por lotes calcula la media y la varianza
+sobre el \emph{minibatch}, y \texttt{vmap} las calcula por fila, sobre las
+activaciones de cada sub-modelo (Sección~\ref{sec:method:unified}). Si se calcularan sobre
+los $K$ sub-modelos juntos, el Lema~\ref{lem:apx:sep} sería falso: el gradiente
+de cada uno dependería de los datos de los demás, y ninguno de los resultados
+siguientes sería válido. Los estadísticos acumulados también están apilados por
+fila, pero sólo se leen en evaluación. El \emph{forward} tiene otro estado mutable,
 el generador de números aleatorios del que el \emph{dropout} obtiene sus
 valores, pero ese estado no interviene en la dependencia funcional: modifica qué
 máscara corresponde a cada sub-modelo y no cómo su pérdida depende de sus
@@ -107,7 +106,9 @@ actualización.
 Sea $U$ la regla de actualización de un optimizador, con estado $s$ de la misma
 forma que el parámetro, y supóngase que $U$ es \emph{puntual}: la coordenada
 $(i,j)$ del nuevo parámetro y del nuevo estado depende únicamente de
-$\theta_i[j]$, $g_i[j]$, $s_i[j]$ y de hiperparámetros escalares. Entonces
+$\theta_i[j]$, $g_i[j]$, $s_i[j]$ y de escalares que no leen otras filas: los
+hiperparámetros de la fila $i$ y escalares comunes a todas, como el contador de
+pasos de Adam. Entonces
 aplicar $U$ una vez sobre el tensor apilado $P$ con gradiente
 $\partial\mathcal{L}/\partial P$ produce, fila por fila, exactamente lo que
 producirían $K$ aplicaciones de $U$ sobre los $\theta_i$ con sus gradientes
@@ -161,8 +162,8 @@ gradiente de cada bloque queda escalado por $1/K$. Entonces:
         idéntico en las dos trayectorias, porque no interviene el gradiente, de
         modo que con $\varepsilon = 0$ el paso completo coincide y la
         invariancia se conserva. Se pierde, en cambio, si el $1/K$ se compensa
-        elevando la tasa a $K\eta$: en ese caso, el decaimiento pasa a $K$ veces el
-        original.
+        elevando la tasa a $K\eta$: en ese caso, tanto el paso adaptativo como el
+        decaimiento se multiplican por $K$.
 \end{enumerate}
 \end{proposition}
 
@@ -170,7 +171,7 @@ Los tres puntos se apoyan en resultados publicados: la invariancia de Adam al
 escalado del gradiente~\cite{kingma2015adam}, exacta sólo en el límite
 $\varepsilon \to 0$, y las Proposiciones 1 y 2 de AdamW~\cite{loshchilov2019adamw}
 sobre el decaimiento acoplado y el desacoplado. El Modelo
-Unificado suma las pérdidas y HFTA las promedia y multiplica por el número de
+Unificado suma las pérdidas, y HFTA, si las promedia, multiplica por el número de
 modelos~\cite{hfta}: en los dos casos cada sub-modelo recibe el gradiente de su
 entrenamiento aislado. La proposición muestra qué ocurre si sólo se promedian, y que
 compensarlo con la tasa de aprendizaje no siempre equivale.
@@ -184,10 +185,10 @@ gradiente de un sub-modelo desborda el rango representable, el paso se omite
 para todos y el factor se reduce para todos, mientras que $K$ procesos aislados
 habrían omitido sólo el suyo. La igualdad de la trayectoria vale entonces
 \emph{condicionada a que no haya desbordamiento}, que es la situación habitual una
-vez que el factor se estabiliza, y no es una identidad algebraica. Fusionar
-no aumenta por sí mismo la probabilidad de desbordar: por el
-Lema~\ref{lem:apx:sep} el gradiente de $\theta_i$ no depende de $K$, y sumar
-$K$ pérdidas no amplifica ningún gradiente por bloque.
+vez que el factor se estabiliza, y no es una identidad algebraica. Fusionar no hace más grande el gradiente de ningún sub-modelo: por el
+Lema~\ref{lem:apx:sep} el gradiente de $\theta_i$ no depende de $K$. Pero el
+factor común queda limitado por el sub-modelo de gradientes más grandes, y el
+paso se omite cuando desborda cualquiera de los $K$.
 \end{remark}
 
 La serie no registró cuántos pasos omitió el escalador, de modo que es el único
@@ -293,7 +294,7 @@ Proposición~\ref{prop:apx:freeze}.
 \section{Lo que la fusión no preserva}
 % -----------------------------------------------------------------------
 
-Las secciones anteriores establecen las igualdades exactas. Quedan tres
+Las secciones anteriores establecen las igualdades exactas. Quedan dos
 diferencias, enunciadas con la misma precisión para que no se confundan con
 degradación. La primera diferencia es la única que el
 Capítulo~\ref{sec:experiments} llega a medir, y es una perturbación sin signo: la diferencia en los últimos bits
@@ -324,41 +325,6 @@ desfavorable para el comité. Ninguna medición del Capítulo~\ref{sec:experimen
 sensible a esa pérdida, porque la evaluación de calidad reporta la exactitud de
 cada sub-modelo por separado y no la del comité agregado.
 \end{remark}
-
-\begin{proposition}[Muestras consumidas por época]\label{prop:apx:drop}
-Fuera de la ruta de un único \emph{bucket} con \emph{loader} compartido, el
-\emph{loader} descarta el último lote incompleto. Lo exige el paso que apila un
-\emph{minibatch} por sub-modelo, que usan los \emph{buckets} cuyos miembros no
-comparten partición: los $K$ lotes deben tener el mismo tamaño, porque el apilado
-sobre el eje de modelo exige forma común, y las particiones de $k$-fold difieren
-entre sí en una muestra. Con varios \emph{buckets} se aplica también, por las
-formas estáticas que piden la pérdida vectorizada y la captura. Descartando el
-último lote incompleto, cada época consume
-$\lfloor N/B \rfloor B$ muestras en lugar de $N$, y el déficit relativo está
-acotado por
-\begin{equation}
-  \frac{N - \lfloor N/B \rfloor B}{N} \;=\; \frac{N \bmod B}{N}
-  \;\le\; \frac{B-1}{N}.
-\end{equation}
-\end{proposition}
-
-\begin{proof}
-La igualdad es la definición del resto entero y la desigualdad se sigue de
-$N \bmod B \le B-1$.
-\end{proof}
-
-La tercera diferencia, el descarte del último lote, afecta al trabajo realizado y
-admite la cota de la Proposición~\ref{prop:apx:drop}, pero no afecta a todas las
-cargas: en los ensambles los $K$ miembros
-comparten partición y reciben el mismo \emph{minibatch}, de modo que el
-\emph{loader} no descarta nada; sí se descarta donde se apila un lote por
-sub-modelo, como en validación cruzada, y donde los trabajos se reparten en varios
-\emph{buckets}. El déficit real es $N \bmod B$ y no la cota, que es holgada: el
-máximo de la serie es un $0.16$\,\% en el par LeNet--MNIST de E16, y en cinco de
-los once experimentos afectados es exactamente cero porque $B$ divide a $N$. La
-contabilidad de muestras del Capítulo~\ref{sec:experiments} descuenta ese resto,
-de modo que el \emph{throughput} reportado no se ve favorecido por lo que no se
-consumió.
 
 % -----------------------------------------------------------------------
 \section{Resumen del alcance}
@@ -391,17 +357,17 @@ degradación.
 Gradiente por sub-modelo \newline Lema~\ref{lem:apx:sep},
   Cor.~\ref{cor:apx:onebackward}
   & Ningún estado mutable compartido entre filas
-  & Prueba: \texttt{test\_multimodel\_vmap.py} \\
+  & Prueba: \texttt{test\_unified\_training.py} \\
 \addlinespace[3pt]
 Trayectoria del optimizador \newline Lema~\ref{lem:apx:pointwise},
   Prop.~\ref{prop:apx:sumavg}
   & Regla puntual por coordenada; la pérdida suma y la tasa no se recompensa
   & Construcción: sólo SGD, Adam y AdamW \newline
-    Prueba: \texttt{test\_stacked\_optim.py}, \texttt{test\_unified\_kernels.py} \\
+    Prueba: \texttt{test\_unified\_training.py} \\
 \addlinespace[3pt]
 Emparejamiento predicción--etiqueta \newline Prop.~\ref{prop:apx:idx}
   & El aplanado empareja cada predicción con su etiqueta
-  & Prueba: \texttt{test\_unified\_kernels.py} \\
+  & Prueba: \texttt{test\_unified\_training.py}, \texttt{test\_unified\_kernels.py} \\
 \addlinespace[3pt]
 Congelamiento de sub-modelos terminados \newline Prop.~\ref{prop:apx:freeze}
   & Anular la tasa, con gradiente finito; la máscara sola no alcanza
@@ -419,7 +385,7 @@ Orden de las reducciones
 Orden de \emph{minibatches} y aleatoriedad en GPU \newline
   Obs.~\ref{rem:apx:order}
   & La misma distribución de muestras y de máscaras de \emph{dropout}
-  & Construcción: un \emph{loader} por \emph{bucket} y un generador por proceso
+  & Construcción: un \emph{loader} por partición de datos y un generador por proceso
     (Sección~\ref{sec:method:unified}) \\
 \addlinespace[6pt]
 \multicolumn{3}{@{}>{\raggedright\arraybackslash}p{\linewidth}@{}}{\textbf{Desigual, con cota:} la diferencia es real, y se da su tamaño o el supuesto bajo el cual desaparece.}\\
@@ -427,11 +393,6 @@ Orden de \emph{minibatches} y aleatoriedad en GPU \newline
 Factor de escalado de pérdida \newline Obs.~\ref{rem:apx:scaler}
   & Que ningún sub-modelo desborde
   & No se asegura: si uno desborda, se omite el paso de los $K$ \\
-\addlinespace[3pt]
-Muestras por época \newline Prop.~\ref{prop:apx:drop}
-  & El descarte del último \emph{minibatch} se descuenta del \emph{throughput}
-  & Verificación: las muestras consumidas se registran
-    (Sección~\ref{sec:method:metrics}); máximo de la serie, $0.16$\,\% (E16) \\
 \bottomrule
 \end{tabular*}
 \end{table}
