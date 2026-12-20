@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Gets the machine ready to compile the document.
+# Installs what working on the thesis needs, and nothing else:
 #
-# All that is needed is tectonic: a single binary that downloads the LaTeX
-# packages the document asks for, instead of demanding a full multi-GB TeX Live
-# of which this document uses a fraction.
+# - tectonic, to compile the document: a single binary that downloads the LaTeX
+#   packages the document asks for, instead of a full multi-GB TeX Live.
+# - uv, and with it the environment of the code in src/ (`uv sync`).
 #
+# It does not compile: `cd document && tectonic -X compile main.tex` does.
 # Supports Linux and macOS, the two systems this is worked on. Windows is not
 # supported: the script stops before doing anything.
 set -euo pipefail
@@ -60,18 +61,24 @@ else
     fi
 fi
 
-# ── Compile, which is the only proof it works ───────────────────────────────
-# No --outdir: the versioned PDF lives beside its sources, in document/, which
-# is where tectonic leaves it. Writing it anywhere else leaves a second copy that
-# goes stale silently, and one did.
-echo ""
-echo "compiling ..."
-cd "$REPO_DIR/document"
-if tectonic -X compile main.tex >/dev/null 2>&1; then
-    echo "done: $REPO_DIR/document/main.pdf"
+# ── uv and the code's environment ───────────────────────────────────────────
+if command -v uv &>/dev/null; then
+    echo "uv: already installed at $(command -v uv)"
 else
-    echo "error: tectonic is installed but the compile failed."
-    echo "       Run this to see why:"
-    echo "         cd document && tectonic -X compile main.tex"
-    exit 1
+    echo "uv: installing ..."
+    if [ "$OS" = macos ] && command -v brew &>/dev/null; then
+        brew install uv
+    else
+        curl -LsSf https://astral.sh/uv/install.sh | sh
+        export PATH="$HOME/.local/bin:$PATH"
+    fi
 fi
+
+echo ""
+echo "src/: uv sync ..."
+cd "$REPO_DIR/src"
+uv sync
+echo ""
+echo "done. Next:"
+echo "  cd document && tectonic -X compile main.tex   # the document"
+echo "  cd src && uv run gen check                    # the figures and tables"
