@@ -19,8 +19,12 @@ el plugin con el que fugue corre la campaña (`src/fugue_thesis/`), sus
 resultados (`src/data/`), los generadores de las figuras y tablas (`src/gen/`,
 que no importan fugue) y las figuras que escriben (`src/figs/`). El código es
 para uso propio, no se distribuye. La herramienta experimental es
-[fugue](https://github.com/joaquinarroyo/fugue), en su repo; el README explica
-cómo la usa el plugin.
+[fugue](https://github.com/joaquinarroyo/fugue), en su repo; cómo la usa el
+plugin está en [El plugin de fugue](#el-plugin-de-fugue).
+
+El README es para quien llega al repo: de qué trata la tesina, dónde está el
+documento y qué es fugue. Lo técnico —compilar, instalar, regenerar figuras—
+va en este archivo.
 
 ## Estado
 
@@ -52,10 +56,21 @@ analizar resultados acumulados y escribir, no lanzar experimentos nuevos.
 
 ```bash
 ./setup.sh    # instala tectonic y uv si faltan, y el entorno de src/
-
-# A mano:
-cd document && tectonic -X compile main.tex
+cd document && tectonic -X compile main.tex   # -> document/main.pdf
 ```
+
+tectonic es un binario único que se baja los paquetes que el documento
+pide, en vez de una TeX Live completa. A mano:
+
+```bash
+brew install tectonic                                # macOS
+curl -fsSL https://drop-sh.fullyjustified.net | sh   # Linux (deja el binario en el cwd)
+```
+
+tectonic resuelve la bibliografía y las pasadas solo. Con una TeX Live ya
+instalada, `latexmk -pdf main.tex` desde `document/` hace lo mismo. La
+compilación emite warnings de fuentes (`rm-lmri9`, `zplmia`) y de `\hbox`
+subllenos en la bibliografía: son cosméticos y esperados.
 
 Sin `--outdir`: el PDF versionado vive en `document/`, que es donde tectonic lo
 deja. Mandarlo a otro lado deja una segunda copia que se queda vieja sin que
@@ -118,6 +133,42 @@ promovió (editado a mano) o si vienen de dos renders.
 
 **Las figuras se dibujan en macOS.** La fuente es Helvetica si está y DejaVu
 Sans si no, así que un render en Linux cambia la tipografía. CI no dibuja.
+
+**Una figura o tabla nueva** es un módulo en `src/gen/plots/` o
+`src/gen/tables/` que declara sus `ARTIFACTS` y los dibuja en `render`, más una
+línea en `src/gen/registry.py`. `gen check` falla si el documento no la incluye.
+
+## El plugin de fugue
+
+La campaña no vive en fugue: `src/fugue_thesis/` la agrega desde afuera con la
+[API de plugins de fugue](https://github.com/joaquinarroyo/fugue#extending),
+importando solo `fugue.api`. La dependencia va de este repo a fugue, nunca al
+revés.
+
+- `catalogue.py` declara E01–E17 y la escalera de la ablación. Son datos: no
+  importa fugue ni torch, así que `gen` lo lee sin tener fugue instalado.
+- `plugin.py` registra en fugue esos experimentos, los modelos (`lenet`,
+  `mobilenet_v3_small`, `transformer`, `xlm_roberta`, `vgg16_cbam`) y los
+  datasets (`cal_housing`, `wikitext`, `sst2`, `imagenette`, `flowers102`) que
+  fugue ya no trae. Los nombra por ruta de import, así que registrarlos no
+  importa torch.
+- fugue lo carga por el entry point `fugue.plugins` de `src/pyproject.toml`
+  (`thesis = "fugue_thesis.plugin"`), o con `FUGUE_PLUGINS=fugue_thesis.plugin`.
+
+El extra `fugue` instala la versión fijada (`fugue-bench==0.2.0`, de PyPI) y las
+dependencias de esos modelos y datasets. Se sube a mano cuando el plugin
+necesita algo nuevo de fugue.
+
+```bash
+cd src
+uv sync --extra fugue
+uv run fugue list                            # E01–E17 junto a los de fugue
+uv run fugue run --exp E01 --exec seq mp     # medir: necesita una GPU NVIDIA
+```
+
+Las campañas están cerradas y sus resultados están en `src/data/`: dibujar y
+compilar no necesitan fugue. En CI, el job `plugin` instala el extra con torch
+para CPU y prueba el plugin contra el fugue fijado.
 
 ## Figuras en la página
 
