@@ -185,7 +185,7 @@ Propias:
     no se debe separar del cuerpo--- se numeran igual con `\captionof{table}`
     dentro de un `minipage`, sin volverlas flotantes.
 
-Las tablas de `src/table_*.tex` las genera `gen/tables/`, y los puntos 1--8
+Las tablas de `paper/src/table_*.tex` las genera `gen/tables/`, y los puntos 1--8
 están aplicados en el generador: un cambio de formato se hace ahí y se promueve,
 nunca a mano sobre el `.tex`, que `gen check` rechaza.
 
