@@ -17,9 +17,8 @@ Vignolo.
 los generadores de las figuras y tablas del documento (`gen/`), que leen los
 resultados de la campaña guardados en `data/` y no importan fugue, y el plugin
 con el que fugue corre la campaña (`fugue_thesis/`).
-La herramienta experimental es [fugue](https://github.com/joaquinarroyo/fugue) y
-la librería que salió de la tesina es
-[chorus](https://github.com/joaquinarroyo/chorus), cada una en su repo.
+La herramienta experimental es [fugue](https://github.com/joaquinarroyo/fugue),
+en su repo.
 
 ## Estado
 
@@ -44,7 +43,6 @@ analizar resultados acumulados y escribir, no lanzar experimentos nuevos.
 | `tests/` | Tests de `gen/`, con datos sintéticos: no necesitan los CSV. `test_plugin_with_fugue.py` prueba el plugin contra el fugue fijado; sin fugue se saltea, y en CI lo corre el job `plugin`. |
 | `docs/papers/` | Bibliografía en PDF. |
 | `docs/examples/` | Tesinas de referencia, para formato y alcance. |
-| `presentation/` | Presentación de la defensa. Vacía por ahora. |
 
 ## Comandos
 

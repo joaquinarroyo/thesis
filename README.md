@@ -12,13 +12,12 @@ Rosario.
 
 Este repositorio contiene **el documento** y los generadores de sus figuras y
 tablas. La herramienta experimental que produce los datos es
-[fugue](https://github.com/joaquinarroyo/fugue), en un repo aparte; [chorus](https://github.com/joaquinarroyo/chorus) es la
-librería que salió de acá, el ejecutor de modelo unificado hecho usable solo.
+[fugue](https://github.com/joaquinarroyo/fugue), en un repo aparte.
 
 ## Licencia
 
 El documento está bajo [CC BY 4.0](LICENSE): se puede compartir y adaptar
-citando la fuente. El código de fugue y de chorus va bajo MIT, en sus repos.
+citando la fuente. El código de fugue va bajo MIT, en su repo.
 
 ## Estructura
 
@@ -30,7 +29,6 @@ citando la fuente. El código de fugue y de chorus va bajo MIT, en sus repos.
 | `preview/` | Lo que dibuja `gen preview`. No se versiona. |
 | `docs/papers/` | Bibliografía en PDF. |
 | `docs/examples/` | Tesinas de referencia, para formato y alcance. |
-| `presentation/` | Presentación de la defensa. Vacía por ahora. |
 | `paper/main.pdf` | **El documento compilado**, última versión. Es lo que se lee si no querés compilar nada. |
 | `docs/proposal.pdf` | Propuesta de tesina presentada. |
 | `docs/topic.pdf` | Definición del tópico. |
