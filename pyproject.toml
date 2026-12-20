@@ -44,19 +44,19 @@ dev = [
 ]
 
 [project.scripts]
-gen = "gen.cli:main"
+gen = "fugue_thesis.gen.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["gen*", "fugue_thesis*"]
+include = ["fugue_thesis*"]
 
 [tool.ruff]
 line-length = 88
 target-version = "py313"
-extend-exclude = ["preview", "paper", "figs", "docs", ".claude"]
+extend-exclude = ["preview", "document", "references", "presentation", ".claude"]
 
 [tool.ruff.lint]
 # The same set fugue gates on, so code moved between the two reads the same.
@@ -64,11 +64,11 @@ select = ["E", "W", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501", "E741", "B008", "B905", "SIM108"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["gen", "fugue_thesis"]
+known-first-party = ["fugue_thesis"]
 
 [tool.mypy]
 python_version = "3.13"
-files = ["gen", "tests"]
+files = ["fugue_thesis/gen", "tests"]
 strict = true
 warn_unreachable = true
 

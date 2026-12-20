@@ -1,4 +1,4 @@
-"""Tests for gen.core.plotter.exp_sizes — where a run's size class comes from.
+"""Tests for fugue_thesis.gen.core.plotter.exp_sizes — where a run's size class comes from.
 
 ``size`` is recorded in master_groups.csv at run time. Deriving it from
 ``registry/experiments.json`` instead means editing an experiment silently
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from gen.core.plotter import exp_sizes
+from fugue_thesis.gen.core.plotter import exp_sizes
 
 
 def test_prefers_the_recorded_size_over_the_registry() -> None:

@@ -3,13 +3,13 @@
 A script that imported ``helpers.paths`` from fugue through ``sys.path`` was
 removed from this repository for tying the two together. What this repository
 takes from fugue is files — the master CSVs, copied
-into ``data/`` — and what the campaign fixed is written down in
-``gen/campaign.py``.
+into ``fugue_thesis/data/`` — and what the campaign fixed is written down in
+``fugue_thesis/gen/campaign.py``.
 
 So the guard is on both halves of that coupling: no module named ``fugue``, no
 change to the import path, and no module loaded from inside a fugue checkout
 under whatever name it was reached by. And a render reads its inputs from
-``data/``, never from a fugue checkout.
+``fugue_thesis/data/``, never from a fugue checkout.
 """
 
 from __future__ import annotations
@@ -24,7 +24,11 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def _sources() -> list[Path]:
-    return [p for folder in ("gen", "tests") for p in (ROOT / folder).rglob("*.py")]
+    return [
+        p
+        for folder in ("fugue_thesis/gen", "tests")
+        for p in (ROOT / folder).rglob("*.py")
+    ]
 
 
 def _imported_names(path: Path) -> set[str]:
@@ -69,8 +73,8 @@ def test_no_source_file_changes_the_import_path() -> None:
 #: file.
 _LOAD_PROBE = """
 import importlib, json, pkgutil, sys
-import gen
-for module in pkgutil.walk_packages(gen.__path__, prefix="gen."):
+import fugue_thesis.gen as gen
+for module in pkgutil.walk_packages(gen.__path__, prefix="fugue_thesis.gen."):
     importlib.import_module(module.name)
 print(json.dumps({
     name: str(getattr(mod, "__file__", "") or "")
@@ -100,7 +104,7 @@ def test_loading_every_module_loads_nothing_from_fugue() -> None:
 
 
 def test_every_input_is_in_this_repository() -> None:
-    from gen.core.results import inputs
+    from fugue_thesis.gen.core.results import inputs
 
-    outside = [str(p) for p in inputs() if p.parent != ROOT / "data"]
+    outside = [str(p) for p in inputs() if p.parent != ROOT / "fugue_thesis" / "data"]
     assert outside == []

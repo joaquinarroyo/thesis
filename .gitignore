@@ -1,8 +1,8 @@
 # The compiled PDF IS versioned: it is the deliverable, and having the latest
 # version in the repo avoids depending on the reader having the toolchain.
-# It lives beside its sources, in paper/, which is where tectonic leaves it —
-# a second copy elsewhere goes stale silently, and one did: for two days the
-# root held a build older than the figures it was supposed to show.
+# It lives beside its sources, in document/, which is where tectonic leaves
+# it — a second copy elsewhere goes stale silently, and one did: for two days
+# the root held a build older than the figures it was supposed to show.
 
 # LaTeX intermediates.
 *.aux
@@ -27,9 +27,9 @@
 
 # Revisión: el PDF con las anotaciones del autor y su checklist. No es una
 # segunda copia del build —es la entrada de la revisión, y hay que preservarla
-# porque cada `tectonic` pisa paper/main.pdf y se lleva las anotaciones puestas.
-paper/main-anotado.pdf
-paper/revision-anotaciones.md
+# porque cada `tectonic` pisa document/main.pdf y se lleva las anotaciones puestas.
+document/main-anotado.pdf
+document/revision-anotaciones.md
 
 # Editors
 .DS_Store

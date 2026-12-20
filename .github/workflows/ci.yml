@@ -1,8 +1,9 @@
 # The gates on the figure and table generators, on every push to main and every
 # pull request.
 #
-# None of them draws anything: the official copies are drawn from data/ on the
-# author's machine, where the fonts are, and promoted from there. What CI
+# None of them draws anything: the official copies are drawn from
+# fugue_thesis/data/ on the author's machine, where the fonts are, and
+# promoted from there. What CI
 # answers is whether the code is sound and whether the official copies are
 # still what was promoted — `gen check` fails on a figure edited by hand, on
 # copies promoted from two different renders, and on a generated artifact the

@@ -1,4 +1,4 @@
-"""Tests for the data half of gen.core.quality.
+"""Tests for the data half of fugue_thesis.gen.core.quality.
 
 This figure carries a specific claim: the accuracy gap between strategies is
 smaller than the gap sequential shows against itself. That rests on two
@@ -12,7 +12,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from gen.core.quality import _csv_metrics, best_configs, collect, deltas
+from fugue_thesis.gen.core.quality import _csv_metrics, best_configs, collect, deltas
 
 
 def _groups(mode: str = "ensemble") -> pd.DataFrame:

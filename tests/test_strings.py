@@ -1,10 +1,10 @@
-"""Tests for gen.core.strings, the one place the figures' words live."""
+"""Tests for fugue_thesis.gen.core.strings, the one place the figures' words live."""
 
 from __future__ import annotations
 
 import pytest
 
-from gen.core import strings
+from fugue_thesis.gen.core import strings
 
 
 def test_plot_strings_are_in_the_document_s_language() -> None:

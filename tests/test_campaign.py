@@ -1,4 +1,4 @@
-"""Tests for gen.campaign: the campaign written down instead of imported.
+"""Tests for fugue_thesis.gen.campaign: the campaign written down instead of imported.
 
 These literals stand in for fugue's registries. Nothing fails loudly when one
 drifts from what the runs recorded — a rung whose signature is off simply
@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from gen import campaign
-from gen.core.features import Declaration
+from fugue_thesis.gen import campaign
+from fugue_thesis.gen.core.features import Declaration
 
 #: ``(compile, features)`` per rung, as master_groups.csv recorded them.
 RECORDED_LADDER = (
