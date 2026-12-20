@@ -23,7 +23,7 @@ from gen.campaign import REPO_ROOT, SRC_DIR
 Kind = Literal["plot", "table"]
 
 PREVIEW_DIR = SRC_DIR / "preview"
-CATALOGUE_SOURCE = SRC_DIR / "fugue_thesis" / "catalogue.py"
+CATALOGUE_SOURCE = SRC_DIR / "fugue_thesis" / "experiments.py"
 _OFFICIAL_DIR: dict[Kind, Path] = {
     "plot": SRC_DIR / "figs",
     "table": REPO_ROOT / "document" / "src",
@@ -73,7 +73,7 @@ def code_hash() -> str:
 
     Half of what names a render, and the half ``gen check`` can recompute
     without the results: an official copy promoted before the code changed is
-    stale even when the data is not. ``fugue_thesis/catalogue.py`` counts as
+    stale even when the data is not. ``fugue_thesis/experiments.py`` counts as
     code: the generators read the campaign's definition from it.
     """
     package = Path(__file__).resolve().parent

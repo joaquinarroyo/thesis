@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from fugue.api import DATASETS, MODELS, Download, declare_downloads, register_experiment
 
-from fugue_thesis.catalogue import EXPERIMENTS
+from fugue_thesis.experiments import EXPERIMENTS
 
 for _name in (
     "lenet",

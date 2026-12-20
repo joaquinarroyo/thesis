@@ -20,7 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # What registering the campaign into fugue needs, and only that: `gen` reads
-# `fugue_thesis.catalogue`, which is data, and runs without any of it.
+# `fugue_thesis.experiments`, which is data, and runs without any of it.
 fugue = [
     # Fijado a una versión publicada en PyPI: cada instalación trae el mismo
     # fugue. Hay que subirlo a mano cuando el plugin necesite algo nuevo de

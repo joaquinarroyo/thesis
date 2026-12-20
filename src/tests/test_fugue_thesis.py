@@ -1,4 +1,4 @@
-"""Tests for fugue_thesis.catalogue: the campaign as data, read by gen and fugue.
+"""Tests for fugue_thesis.experiments: the campaign as data, read by gen and fugue.
 
 The plugin half (``fugue_thesis.plugin``) needs fugue and torch and is
 exercised in ``test_plugin_with_fugue.py``; what is pinned here is that the data
@@ -12,13 +12,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from fugue_thesis.catalogue import ABLATION, EXPERIMENTS
+from fugue_thesis.experiments import ABLATION, EXPERIMENTS
 from gen import campaign
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
 
-def test_gen_reads_the_catalogue_without_fugue_or_torch() -> None:
+def test_gen_reads_the_experiments_without_fugue_or_torch() -> None:
     """``gen`` runs where neither is installed; importing it must not pull them."""
     probe = (
         "import sys, gen.campaign; "
@@ -30,7 +30,7 @@ def test_gen_reads_the_catalogue_without_fugue_or_torch() -> None:
     assert out.stdout.strip() == "[]"
 
 
-def test_every_recorded_size_is_the_one_the_catalogue_declares() -> None:
+def test_every_recorded_size_is_the_one_its_experiment_declares() -> None:
     """``size`` reaches the CSV through ``record``: the two must agree."""
     with (DATA / "master_groups.csv").open(newline="") as fh:
         recorded = {(row["exp_id"], row["size"]) for row in csv.DictReader(fh)}

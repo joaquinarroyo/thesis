@@ -7,7 +7,7 @@ this in registries that describe what *can* run; the document only ever
 describes what *did* run, and that campaign is closed. So it lives here as
 literals, and this repository does not import the tool.
 
-The experiments and the ablation come from ``fugue_thesis.catalogue``: pure
+The experiments and the ablation come from ``fugue_thesis.experiments``: pure
 data, the same the plugin registers into fugue, read here without importing
 fugue or torch. The results are the master CSVs in ``data/``, versioned here,
 so a render reads nothing outside this repository.
@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from fugue_thesis.catalogue import ABLATION, EXPERIMENTS
+from fugue_thesis.experiments import ABLATION, EXPERIMENTS
 
 #: ``src/``: the code, the results it reads and the figures it writes. The
 #: document lives beside it, under the repository root.
@@ -326,7 +326,7 @@ def _as_read(cfg: dict[str, Any]) -> dict[str, Any]:
 
 
 #: Each experiment as the campaign configured it, reduced to what a figure or a
-#: table reads. The definitions themselves live in ``fugue_thesis.catalogue``,
+#: table reads. The definitions themselves live in ``fugue_thesis.experiments``,
 #: the same data the plugin registers into fugue, so there is one copy.
 CATALOGUE: dict[str, dict[str, Any]] = {
     exp_id: _as_read(cfg) for exp_id, cfg in EXPERIMENTS.items()

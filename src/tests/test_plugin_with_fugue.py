@@ -1,6 +1,6 @@
 """The plugin half of fugue_thesis, against the fugue that ``[fugue]`` pins.
 
-``test_fugue_thesis.py`` covers the catalogue as data. What it cannot cover is
+``test_fugue_thesis.py`` covers the experiments as data. What it cannot cover is
 whether fugue accepts that data: that loading the plugin registers the campaign,
 that the thesis models build, that the datasets say where their files come from,
 and that E01-E17 still pass the check ``fugue validate`` runs. Each needs fugue
@@ -26,7 +26,7 @@ from typing import Any
 
 import pytest
 
-from fugue_thesis.catalogue import EXPERIMENTS
+from fugue_thesis.experiments import EXPERIMENTS
 
 pytest.importorskip("fugue")
 torch = pytest.importorskip("torch")
@@ -216,7 +216,7 @@ def test_dataset_loader_refuses_to_download_when_told_not_to(
 
 
 def test_the_campaign_passes_fugue_validate(capsys: pytest.CaptureFixture[str]) -> None:
-    """The same check as ``fugue validate``, over the catalogue with the plugin.
+    """The same check as ``fugue validate``, over the experiments with the plugin.
 
     It warns about every pair without a RAM/VRAM profile, which is every pair
     here (an empty registry directory, no GPU); warnings do not fail it.
