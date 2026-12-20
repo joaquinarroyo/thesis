@@ -8,7 +8,8 @@ Facultad de Ciencias Exactas, Ingeniería y Agrimensura, Universidad Nacional de
 Rosario.
 
 - Autor: Joaquín Arroyo
-- Director: Dr. Matías Gerard · Codirector: Dr. Leandro Vignolo
+- Director: [Dr. Matías Gerard](https://sinc.unl.edu.ar/staff/matias-gerard/) ·
+  Codirector: [Dr. Leandro Vignolo](https://sinc.unl.edu.ar/staff/leandro-vignolo/)
 
 **El documento:** [`document/main.pdf`](document/main.pdf), la última versión
 compilada.
