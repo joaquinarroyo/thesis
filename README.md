@@ -64,9 +64,6 @@ dependencia va en un solo sentido. Los resultados de esa campaña están en
 | `references/` | Bibliografía en PDF, la propuesta de tesina y la definición del tópico. |
 | `presentation/` | La presentación de la defensa. Vacía por ahora. |
 
-Cómo compilar el documento, instalar el código y regenerar las figuras está en
-[`AGENTS.md`](AGENTS.md).
-
 ## Licencia
 
 El documento está bajo [CC BY 4.0](LICENSE): se puede compartir y adaptar
