@@ -1,4 +1,4 @@
-"""The thesis's campaign as data: E01–E17 and the unified model's ablation.
+"""The thesis's experiments as data: E01–E17 and the unified model's ablation.
 
 Pure data, no import of fugue: ``gen`` reads it to draw the figures without
 torch or a GPU, and :mod:`fugue_thesis.plugin` registers it into fugue.
@@ -7,7 +7,9 @@ The ids are data keys — the ``exp_id`` of every row in ``data/`` — and each
 definition is the one the campaign ran. ``record`` names what fugue copies to
 each group row beside the tool's own columns: here the size class, the
 ``size`` column of the results. ``config_id`` leaves ``notes`` and ``record``
-out, so each experiment hashes as it did when the rows were written.
+out, so each experiment hashes as it did when the rows were written. A note
+describes the definition beside it and nothing else: what it measured is in
+``data/`` and in the document.
 
 E01–E11 compare strategies on ensembles and cross-validation, E12–E15 sweep
 hyperparameters, and E16–E17 reproduce the two heterogeneous multi-model groups
@@ -31,7 +33,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "optimizer_kwargs": {"momentum": 0.9},
         "amp": True,
         "record": {"size": "medium"},
-        "notes": "Liviano, committee chico",
+        "notes": "Ensemble of a medium model (ResNet-18, CIFAR-10), small committee (3).",
     },
     "E02": {
         "dataset": "cifar10",
@@ -45,7 +47,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "optimizer_kwargs": {"momentum": 0.9},
         "amp": True,
         "record": {"size": "medium"},
-        "notes": "Liviano, committee grande",
+        "notes": "Ensemble of a medium model (ResNet-18, CIFAR-10), large committee (7).",
     },
     "E03": {
         "dataset": "cifar100",
@@ -59,7 +61,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "optimizer_kwargs": {"momentum": 0.9},
         "amp": True,
         "record": {"size": "large"},
-        "notes": "Medio, VRAM tight con N=2",
+        "notes": "Ensemble of a large model (ResNet-50, CIFAR-100), small committee (2).",
     },
     "E04": {
         "dataset": "cifar100",
@@ -73,7 +75,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "optimizer_kwargs": {"momentum": 0.9},
         "amp": True,
         "record": {"size": "large"},
-        "notes": "Medio, saturacion VRAM con N=5",
+        "notes": "Ensemble of a large model (ResNet-50, CIFAR-100), larger committee (5).",
     },
     "E05": {
         "dataset": "cal_housing",
@@ -87,7 +89,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "task": "regression",
         "amp": False,
         "record": {"size": "small"},
-        "notes": "Minimo, overhead scheduling",
+        "notes": "Ensemble of a tiny MLP (regression), 5 members, to expose scheduling overhead.",
     },
     "E06": {
         "dataset": "cal_housing",
@@ -101,7 +103,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "task": "regression",
         "amp": False,
         "record": {"size": "small"},
-        "notes": "Minimo, concurrencias extremas",
+        "notes": "Ensemble of a tiny MLP (regression), 15 members: the campaign's highest concurrency.",
     },
     "E07": {
         "dataset": "cifar10",
@@ -113,7 +115,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "lr": 0.001,
         "amp": True,
         "record": {"size": "small"},
-        "notes": "Lightweight, fast cross-validation, highly parallelizable",
+        "notes": "3-fold CV of a small model (MobileNetV3-Small, CIFAR-10), 5 epochs.",
     },
     "E08": {
         "dataset": "cifar100",
@@ -125,7 +127,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "lr": 0.001,
         "amp": True,
         "record": {"size": "medium"},
-        "notes": "More realistic CV (more classes)",
+        "notes": "3-fold CV of a medium model (ResNet-18) on CIFAR-100.",
     },
     "E09": {
         "dataset": "cifar100",
@@ -137,7 +139,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "lr": 0.001,
         "amp": True,
         "record": {"size": "small"},
-        "notes": "5-fold CV: lightweight model (2.5M) + bs=64 to saturate GPU, folds independent",
+        "notes": "5-fold CV of a small model (MobileNetV3-Small, CIFAR-100), batch 64.",
     },
     "E10": {
         "dataset": "cifar10",
@@ -149,7 +151,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "lr": 0.001,
         "amp": True,
         "record": {"size": "medium"},
-        "notes": "5-fold CV: ResNet18 + bs=32 → GPU util ~25%, folds independent",
+        "notes": "5-fold CV of a medium model (ResNet-18, CIFAR-10), small batch (32).",
     },
     "E11": {
         "dataset": "cifar100",
@@ -161,7 +163,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "lr": 0.001,
         "amp": True,
         "record": {"size": "large"},
-        "notes": "5-fold CV: large model but bs=16 → reduces per-job utilization, 5 folds fit in 15GB",
+        "notes": "5-fold CV of a large model (ResNet-50, CIFAR-100), batch 16 to keep each fold light.",
     },
     "E12": {
         "dataset": "cifar10",
@@ -174,7 +176,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         },
         "amp": True,
         "record": {"size": "medium"},
-        "notes": "Pipeline-bound HPO, medium ResNet18 (6 trials = 3x2x1)",
+        "notes": "HPO grid of a medium model (ResNet-18), 6 trials (3 lr x 2 batch sizes).",
     },
     "E13": {
         "dataset": "cifar10",
@@ -187,7 +189,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         },
         "amp": True,
         "record": {"size": "large"},
-        "notes": "Heavy HPO, ResNet50 + small batch to stress GPU (6 trials = 3x2x1)",
+        "notes": "HPO grid of a large model (ResNet-50), 6 trials (3 lr x 2 batch sizes).",
     },
     "E14": {
         "dataset": "cifar10",
@@ -200,7 +202,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         },
         "amp": True,
         "record": {"size": "small"},
-        "notes": "HPO minimal SimpleCNN model, many cheap trials (8 trials = 4x2x1)",
+        "notes": "HPO grid of a small CNN, 8 cheap trials (4 lr x 2 batch sizes).",
     },
     "E15": {
         "dataset": "cifar100",
@@ -213,7 +215,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         },
         "amp": True,
         "record": {"size": "small"},
-        "notes": "HPO lightweight MobileNet + long epochs, amortizes overhead (9 trials = 3x3x1)",
+        "notes": "HPO grid of a small model (MobileNetV3-Small, CIFAR-100), 9 trials (3 lr x 3 batch sizes).",
     },
     "E16": {
         "type": "multi_model",
@@ -249,7 +251,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         ],
         "amp": True,
         "record": {"size": "mixed"},
-        "notes": "Group A of the UnifiedNN paper (Taki et al. 2024). Heterogeneous multi-model workload: LeNet/MNIST (20 ep) + ResNet18/CIFAR-10 (100 ep) + ResNet50/CIFAR-100 (120 ep). The paper's exact hyperparameters (Table 2). Needs a GPU with >= 16GB; an A100 for wall-clock comparable to the paper.",
+        "notes": "Group A of UnifiedNN (Taki et al. 2024), with the paper's hyperparameters (Table 2): LeNet/MNIST (20 ep) + ResNet-18/CIFAR-10 (100 ep) + ResNet-50/CIFAR-100 (120 ep). Ran on the L4.",
     },
     "E17": {
         "type": "multi_model",
@@ -289,7 +291,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         ],
         "amp": True,
         "record": {"size": "mixed"},
-        "notes": "Group B of the UnifiedNN paper. Heavy heterogeneous NLP+CV workload: Transformer/WikiText + XLM-RoBERTa/SST-2 + VGG16+CBAM/Imagenette. The paper's hyperparameters (Table 2). REQUIRES a GPU with >= 24 GB VRAM (XLM-RoBERTa is ~278M params). NOT feasible on a T4. The VRAM/RAM profiles in ram_profiles.json are PLACEHOLDERS: re-profile on an A100 before running E17.",
+        "notes": "Group B of UnifiedNN (Taki et al. 2024), with the paper's hyperparameters (Table 2): Transformer/WikiText + XLM-RoBERTa/SST-2 + VGG16+CBAM/Imagenette. Ran on the L4.",
     },
 }
 

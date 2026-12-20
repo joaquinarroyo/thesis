@@ -44,7 +44,7 @@ analizar resultados acumulados y escribir, no lanzar experimentos nuevos.
 | `src/gen/` | Generadores. `plots/` y `tables/`, un módulo por figura o familia; `core/` es el dibujo y el cálculo; `campaign.py`, lo que la campaña fijó y los CSV no dicen. |
 | `src/pyproject.toml`, `uv.lock` | El entorno del código: `uv sync` desde `src/`. |
 | `src/data/` | Los resultados de la campaña, que lee `gen`. Fuente de verdad: fugue no los versiona. El README dice cómo se midieron. |
-| `src/fugue_thesis/` | La campaña como plugin de fugue. `catalogue.py` son datos (E01–E17 y la ablación) que lee `gen`; `plugin.py` registra en fugue el catálogo, los modelos y los datasets de la tesis (entry point `fugue.plugins`, extra `fugue`). |
+| `src/fugue_thesis/` | La campaña como plugin de fugue. `experiments.py` son datos (E01–E17 y la ablación) que lee `gen`; `plugin.py` registra en fugue los experimentos, los modelos y los datasets de la tesis (entry point `fugue.plugins`, extra `fugue`). |
 | `src/gen/promoted.json` | Qué se promovió y de qué resultados. Lo escribe `promote`, lo lee `check`. |
 | `src/preview/` | Lo que dibuja `gen preview`. Gitignoreado. |
 | `src/tests/` | Tests de `src/gen/` y del plugin, con datos sintéticos: no necesitan los CSV. `test_plugin_with_fugue.py` prueba el plugin contra el fugue fijado; sin fugue se saltea, y en CI lo corre el job `plugin`. |
@@ -110,7 +110,7 @@ es lo mismo que `uv run gen`; desde la raíz, `uv run --project src gen`.
 `src/data/README.md` y ahora se versionan solo acá. Un render no lee nada de fuera
 del repo: no hay `FUGUE_DIR` ni se busca una copia de fugue al lado. No se
 importa fugue: los experimentos y la escalera de la ablación salen de
-`src/fugue_thesis/catalogue.py`, que son datos, y el resto de lo que la campaña fijó
+`src/fugue_thesis/experiments.py`, que son datos, y el resto de lo que la campaña fijó
 y los CSV no registran ---qué estrategia es el baseline, qué planificadores
 podan, en qué GPU corrió cada estudio--- está escrito en `src/gen/campaign.py`. Hubo un script que importaba
 `helpers.paths` de fugue por `sys.path` y se eliminó por atar los dos repos;
@@ -145,7 +145,7 @@ La campaña no vive en fugue: `src/fugue_thesis/` la agrega desde afuera con la
 importando solo `fugue.api`. La dependencia va de este repo a fugue, nunca al
 revés.
 
-- `catalogue.py` declara E01–E17 y la escalera de la ablación. Son datos: no
+- `experiments.py` declara E01–E17 y la escalera de la ablación. Son datos: no
   importa fugue ni torch, así que `gen` lo lee sin tener fugue instalado.
 - `plugin.py` registra en fugue esos experimentos, los modelos (`lenet`,
   `mobilenet_v3_small`, `transformer`, `xlm_roberta`, `vgg16_cbam`) y los

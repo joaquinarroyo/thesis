@@ -14,7 +14,7 @@ referencia para otro hardware.
 | --- | --- |
 | Grupos | 540 (`master_groups.csv`): 432 en la T4, 108 en la L4 |
 | Jobs individuales | 3312 (`master_individual.csv`) |
-| Experimentos | 17 (E01–E17), definidos en `src/fugue_thesis/catalogue.py` |
+| Experimentos | 17 (E01–E17), definidos en `src/fugue_thesis/experiments.py` |
 | Estrategias | `seq`, `mp`, `ray`, `unified_model` |
 | GPUs | Tesla T4 (16 GB) y NVIDIA L4 (24 GB), en GCP |
 | Medido | 2026-12-03 a 2026-12-05 |
@@ -58,8 +58,9 @@ Las columnas que agregó una versión posterior de la herramienta
 `compile_mode`, `split_id` y `train_frac` en jobs) quedan en blanco en las filas
 medidas antes, salvo `compile_mode`, que se completó donde el modo se conoce.
 
-`size` es la clase de tamaño de cada experimento. fugue la graba porque el
-catálogo la declara en `record`; no es una columna propia de la herramienta.
+`size` es la clase de tamaño de cada experimento. fugue la graba porque
+`src/fugue_thesis/experiments.py` la declara en `record`; no es una columna
+propia de la herramienta.
 
 ## Cómo se midieron
 
@@ -147,7 +148,7 @@ fugue run --exp E01:E15 --exec seq mp ray unified_model \
     --compile both --compile-mode reduce-overhead \
     --scheduler fifo asha hyperband median --passes 3
 
-# L4, la ablación: los peldaños de `ABLATION` en `src/fugue_thesis/catalogue.py`.
+# L4, la ablación: los peldaños de `ABLATION` en `src/fugue_thesis/experiments.py`.
 fugue run --exp E01,E06,E12,E15,E16,E17 --exec unified_model --compile off \
     --features vf:0,s:0,fl:0 vf:1,s:0,fl:0 vf:1,s:1,fl:0 vf:1,s:1,fl:1 --passes 3
 fugue run --exp E01,E06,E12,E15,E16,E17 --exec unified_model --compile on \
