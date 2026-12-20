@@ -2,7 +2,7 @@
 
 The plugin half (``fugue_thesis.plugin``) needs fugue and torch and is
 exercised in ``test_plugin_with_fugue.py``; what is pinned here is that the data
-stays importable without them and agrees with the rows in ``data/``.
+stays importable without them and agrees with the rows in ``fugue_thesis/data/``.
 """
 
 from __future__ import annotations
@@ -13,15 +13,15 @@ import sys
 from pathlib import Path
 
 from fugue_thesis.catalogue import ABLATION, EXPERIMENTS
-from gen import campaign
+from fugue_thesis.gen import campaign
 
-DATA = Path(__file__).resolve().parent.parent / "data"
+DATA = Path(__file__).resolve().parent.parent / "fugue_thesis" / "data"
 
 
 def test_gen_reads_the_catalogue_without_fugue_or_torch() -> None:
     """``gen`` runs where neither is installed; importing it must not pull them."""
     probe = (
-        "import sys, gen.campaign; "
+        "import sys, fugue_thesis.gen.campaign; "
         "print(sorted(m for m in ('fugue', 'torch') if m in sys.modules))"
     )
     out = subprocess.run(

@@ -1,4 +1,4 @@
-"""Tests for gen.core.tables — the numbers that end up in the thesis tables.
+"""Tests for fugue_thesis.gen.core.tables — the numbers that end up in the thesis tables.
 
 This module was at 0% coverage while being pure computation: DataFrames in,
 LaTeX out, no GPU and no plotting. A silent regression here does not crash
@@ -15,9 +15,9 @@ from typing import Any
 import pandas as pd
 import pytest
 
-import gen.core.tables as gt
-from gen.artifacts import STANDALONE
-from gen.campaign import CATALOGUE, job_count
+import fugue_thesis.gen.core.tables as gt
+from fugue_thesis.gen.artifacts import STANDALONE
+from fugue_thesis.gen.campaign import CATALOGUE, job_count
 
 # ── Formatters ───────────────────────────────────────────────────────────────
 
@@ -105,7 +105,7 @@ def test_get_k_counts_the_jobs_a_workload_expands_into(
 
 
 def test_the_registry_is_the_campaign_the_document_reports() -> None:
-    """Seventeen experiments, written down in ``gen.campaign``."""
+    """Seventeen experiments, written down in ``fugue_thesis.gen.campaign``."""
     reg = CATALOGUE
     assert sorted(reg) == [f"E{i:02d}" for i in range(1, 18)]
 

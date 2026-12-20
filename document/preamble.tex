@@ -1,0 +1,252 @@
+% ---------------- Packages ----------------
+%\usepackage{hyphenat}
+\PassOptionsToPackage{table}{xcolor}
+
+\usepackage{setspace}
+\setstretch{1.3}
+
+\usepackage[utf8]{inputenc}
+\usepackage{newpxtext}
+\usepackage{newpxmath}
+\usepackage{graphicx}
+% Las figuras viven fuera del árbol LaTeX, en figs/ en la raíz del repo: se
+% sincronizan a mano desde fugue y no son fuente editable de este documento.
+\graphicspath{{../fugue_thesis/figs/}}
+% \usepackage[fleqn]{amsmath}
+\usepackage{amsmath}
+% newpxmath ya define \openbox; amsthm lo redefine y choca.
+\let\openbox\relax
+\usepackage{amsthm}
+\newtheorem{lemma}{Lema}[chapter]
+\newtheorem{proposition}[lemma]{Proposición}
+\newtheorem{corollary}[lemma]{Corolario}
+\newtheorem{remark}[lemma]{Observación}
+\usepackage{listings}
+\usepackage[
+    colorlinks=true,
+    linkcolor={[rgb]{0.10,0.30,0.70}},
+    citecolor={[rgb]{0.10,0.30,0.70}},
+    urlcolor={[rgb]{0.10,0.30,0.70}},
+    linktoc=page
+]{hyperref}
+% \usepackage{dtsyntax}
+% \usepackage[colorinlistoftodos,prependcaption,textsize=tiny]{todonotes}
+\usepackage[normalem]{ulem}
+\usepackage{pdflscape}
+% amssymb omitted: newtxmath already provides all amssymb symbols
+\usepackage{longtable}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, calc, fit, patterns, shapes.geometric,
+                decorations.pathmorphing, decorations.pathreplacing}
+%\usepackage{algorithm}
+
+\usepackage{float}
+% \captionof para las tablas que no flotan: numerarlas sin volverlas flotantes,
+% que es lo que las mantiene donde el texto las necesita.
+\usepackage{capt-of}
+% caja para medir el ancho de una tabla y alinear su nota al pie
+\newsavebox{\tablabox}
+% Colocación de flotantes, en un solo lugar. Los valores por omisión reservan
+% tanta página para texto que una tabla de media carilla se difiere, y con las
+% figuras apareadas la cola llegó a empujar dos tablas veinte páginas más allá
+% de su sección. Estos valores dejan que un flotante comparta página con poco
+% texto, que es lo que evita las carillas a medio llenar: medidos sobre el
+% documento entero, dan una página menos y menos blanco que unos más estrictos.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.9}
+\setcounter{topnumber}{50}
+\setcounter{bottomnumber}{50}
+\setcounter{totalnumber}{50}
+% Impide que un flotante se desborde hacia la sección siguiente: sin esto,
+% seis figuras del capítulo 5 se imprimían bajo un título que no era el suyo.
+\usepackage[section]{placeins}
+\usepackage{placeins}
+
+% La opción anterior sólo pone barrera en \section, y el capítulo 5 tiene
+% subsecciones: las figuras de speedup de ensamble y validación cruzada
+% terminaron impresas dentro del apartado de búsqueda de hiperparámetros, que
+% es el mismo defecto una jerarquía más abajo.
+\let\oldsubsection\subsection
+\renewcommand{\subsection}{\FloatBarrier\oldsubsection}
+
+% Una tabla que se lleva su propia página queda pegada arriba y no centrada
+% verticalmente: centrada deja un hueco arriba y otro abajo, y ninguno de los
+% dos alcanza para que la sección siguiente empiece ahí.
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{12pt plus 1fil}
+\makeatother
+
+% Aire entre flotantes apilados. Por omisión quedan a 12 pt: el pie de la
+% primera y el dibujo de la segunda casi se tocan, y con las figuras apareadas
+% del capítulo 4 ---que van de a dos por página--- las dos se leen como una
+% sola. 32 pt las separa de verdad, y cuesta una página: la 4.5 y la 4.6 ya no
+% entran juntas con texto debajo. \textfloatsep y \intextsep se quedan en su
+% valor de origen; subirlos también empuja una página más y manda tres figuras
+% fuera de la página donde se las nombra.
+\setlength{\floatsep}{32pt plus 4pt minus 4pt}
+\setlength{\textfloatsep}{20pt plus 4pt minus 4pt}
+\setlength{\intextsep}{12pt plus 4pt minus 4pt}
+% Desbordes de margen. Los nombres propios compuestos y los identificadores en
+% \texttt{} no tienen guiones donde partirse, de modo que una línea que empieza
+% tarde se pasa del margen y TeX no puede hacer nada. Las excepciones de
+% partición cubren los nombres; el \emergencystretch le da a TeX una pasada más
+% con las palabras algo más separadas, que es lo que resuelve los desbordes de
+% pocos puntos sin que se note.
+% «Figu-\nra 4.2» parte el rótulo de una referencia cruzada y se lee pésimo;
+% Figura, Tabla y Sección entran acá sin guiones para que no se corten.
+\hyphenation{Uni-fied-NN Multi-Pro-cess func-tion-al Py-Torch
+             Figura Figuras Tabla Tablas Seccion Secciones}
+\emergencystretch=3em
+
+\usepackage{fancyhdr}
+
+\usepackage[a4paper,top=2.5cm,bottom=3cm,inner=2.5cm,outer=2.5cm]{geometry}
+
+
+\usepackage{multirow}
+% For \includegraphics with valign
+\usepackage[export]{adjustbox}
+% tabularx: la holgura para llegar a la medida se va a una columna de texto
+% y no al relleno elástico, que no lleva color y cortaba los resaltados.
+\usepackage{tabularx}
+
+\usepackage{tablefootnote}
+
+% M: Tabla en vez de Cuadro
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+
+% Las mismas excepciones de partición, pero registradas contra los patrones del
+% español: un \hyphenation antes de babel queda en el idioma anterior y no las
+% aplica al cuerpo del documento, que es español.
+\babelhyphenation[spanish]{Uni-fied-NN Multi-Pro-cess func-tion-al Py-Torch
+                            Figura Figuras Tabla Tablas}
+
+\usepackage{xargs} % Use more than one optional parameter in a new commands
+
+% Algorithms boxes
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+% For \qtyrange and \hertz
+\usepackage{siunitx}
+\usepackage{textcomp}
+\DeclareSIUnit{\pixel}{px}
+\DeclareSIUnit{\fps}{fps}
+
+\usepackage{subfig}
+% \usepackage{subcaption}
+
+% Tables: cell highlighting + tree connectors for ablation table
+\usepackage{booktabs}
+\usepackage{makecell}
+\definecolor{best}{rgb}{0.82, 0.93, 0.82}
+\newcommand{\tboxh}{0.4em}
+\newcommand{\tboxv}{0.55em}
+\newcommand{\tcorner}{\tikz[baseline=0.1ex]{\draw[line width=0.4pt] (0,1ex+\tboxv) -- (0,0.4ex) -- (\tboxh,0.4ex);}\hspace{0.15em}}
+\newcommand{\ttee}{\tikz[baseline=0.1ex]{\draw[line width=0.4pt] (0,1ex+\tboxv) -- (0,-\tboxv);\draw[line width=0.4pt] (0,0.4ex) -- (\tboxh,0.4ex);}\hspace{0.15em}}
+\newcommand{\tvbar}{\tikz[baseline=0.1ex]{\draw[line width=0.4pt] (0,1ex+\tboxv) -- (0,-\tboxv);}\hspace{0.15em}}
+
+% La paleta (Okabe-Ito, apta para daltonismo), las estrategias, los lavados de
+% los diagramas y las ramas de la ablación: en un solo archivo, que también lee
+% `gen/campaign.py` para los gráficos.
+\input{colors}
+
+% El rango que acompaña a un resumen, en la misma celda que el resumen. La
+% Tabla 5.6 lo tenía en un segundo renglón por estrategia, y leer una sola
+% celda obligaba a saltar de línea: ocho estrategias daban dieciséis filas
+% para cuatro columnas de números.
+\newcommand{\rg}[2]{{\scriptsize[#1--#2]}}
+
+% Desvío de las repeticiones, al lado de la media que resumen. El capítulo
+% ordena estrategias con estas celdas, a veces por un par de puntos
+% porcentuales, y una media de tres corridas impresa sola no deja distinguir
+% un ordenamiento de un empate.
+\newcommand{\sd}[1]{{\scriptsize$\pm$#1}}
+
+% Code c++
+\usepackage{listings}
+\usepackage{xcolor}
+\renewcommand{\lstlistingname}{Código}
+
+% ---------------- Macros / Custom commands ----------------
+
+% Title page — estilo Valentina Bini con logo arriba
+\newcommand*{\titleGP}{\begingroup
+    \centering
+    \thispagestyle{empty}
+
+    % Logo centrado arriba
+    \includegraphics[width=0.28\textwidth]{logo-unr.png}
+
+    \vspace{1.2\baselineskip}
+
+    % Header facultad
+    {\itshape
+        Facultad de Ciencias Exactas, Ingenier\'{i}a y Agrimensura --- UNR\\[0.2\baselineskip]
+        Departamento de Ciencias de la Computaci\'{o}n\par
+    }
+
+    \vspace{1.5\baselineskip}
+
+    % Título entre dobles reglas (gruesa-fina / fina-gruesa)
+    \rule{\textwidth}{1.6pt}\vspace*{-\baselineskip}\vspace*{2pt}
+    \rule{\textwidth}{0.4pt}\\[\baselineskip]
+
+    {\scshape\Large
+        Desarrollo de estrategias para el entrenamiento\\[0.3\baselineskip]
+        paralelo de modelos neuronales en GPUs individuales%
+    }\\[\baselineskip]
+
+    \rule{\textwidth}{0.4pt}\vspace*{-\baselineskip}\vspace{3.2pt}
+    \rule{\textwidth}{1.6pt}
+
+    \vspace{2\baselineskip}
+
+    % Grado
+    {\scshape\large Tesina de Grado}\\[0.4\baselineskip]
+    {\scshape Licenciatura en Ciencias de la Computaci\'{o}n}
+
+    \vspace{2\baselineskip}
+
+    % Autor
+    {\scshape Autor:}\\[0.4\baselineskip]
+    {\large\itshape Arroyo, Joaquin}
+
+    \vspace{1.8\baselineskip}
+
+    % Director
+    {\scshape Director:}\\[0.4\baselineskip]
+    {\large\itshape Dr. Gerard, Matias}
+
+    \vspace{1.8\baselineskip}
+
+    % Codirector
+    {\scshape Codirector:}\\[0.4\baselineskip]
+    {\large\itshape Dr. Vignolo, Leandro}
+
+    \vfill
+
+    {\scshape Rosario, \the\year}
+
+    \vspace{\baselineskip}
+
+\endgroup}
+
+% Carga todas las fuentes al principio y siempre en el mismo orden; no imprime
+% nada. tectonic 0.15.0 repite las pasadas dentro de un mismo proceso y, si la
+% primera no encuentra un main.aux, desde la tercera mide mal algunas letras: la
+% «l» de 7 pt pasaba de 5.08 a 3.99 pt de alto, y el subíndice de T_ovlp bajaba
+% de lugar en la figura del solapamiento entre buckets. Con el orden fijo, una
+% sola compilación da lo mismo con y sin auxiliares previos. Si se agrega una
+% familia o un tamaño de fuente, va también acá.
+\AtBeginDocument{\setbox0\hbox{%
+  \def\cargafuentes{%
+    {\rmfamily l{\itshape l}{\bfseries l{\itshape l}}{\scshape l}}%
+    {\ttfamily l{\itshape l}{\bfseries l}}{\sffamily l}%
+    $l_{l_l}\text{l}_{\text{l}}\mathbf{l}\mathrm{l}$}%
+  \normalsize\cargafuentes\tiny\cargafuentes\scriptsize\cargafuentes
+  \footnotesize\cargafuentes\small\cargafuentes\large\cargafuentes
+  \Large\cargafuentes\LARGE\cargafuentes\huge\cargafuentes\Huge\cargafuentes}}

@@ -30,8 +30,8 @@ from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
 from PIL import Image  # noqa: E402
 
-from gen.campaign import executor_slugs  # noqa: E402
-from gen.core.plotter import (  # noqa: E402
+from fugue_thesis.gen.campaign import executor_slugs  # noqa: E402
+from fugue_thesis.gen.core.plotter import (  # noqa: E402
     FIG_HEIGHT_IN,
     FIG_WIDTH_IN,
     LABEL_PT_MAX,
@@ -383,9 +383,9 @@ def test_the_key_reads_the_reference_before_the_treatment() -> None:
     the control, and "compilando" happens to sort before "sin compilar". The
     order is the factor's, so it is built rather than sorted.
     """
-    from gen.core.comparison import _configurations, _series
-    from gen.core.plotter import add_series_key
-    from gen.core.strings import pt
+    from fugue_thesis.gen.core.comparison import _configurations, _series
+    from fugue_thesis.gen.core.plotter import add_series_key
+    from fugue_thesis.gen.core.strings import pt
 
     df = add_series_key(_configurations(_crossed()), ["executor", "configuration"])
     keys, colours, reference = _series(df, SERIES)
@@ -400,7 +400,7 @@ def test_the_key_reads_the_reference_before_the_treatment() -> None:
     assert reference == keys[0], "the baseline's uncompiled run is the reference"
     # Both configurations keep the strategy's colour; only the compiled one is
     # hatched, which is what tells the pair apart.
-    from gen.core.plotter import is_compiled_key
+    from fugue_thesis.gen.core.plotter import is_compiled_key
 
     for control, treated in zip(keys[::2], keys[1::2]):
         assert colours[control] == colours[treated]

@@ -1,4 +1,4 @@
-"""Tests for the pure data-shaping half of gen.core.plotter.
+"""Tests for the pure data-shaping half of fugue_thesis.gen.core.plotter.
 
 These functions turn the master CSVs into what every plot and table reads.
 They were untested, so a change in an aggregation would surface only as
@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gen.core.plotter import (
+from fugue_thesis.gen.core.plotter import (
     EXECUTOR_COLORS,
     add_series_key,
     build_gpu_util_df,
@@ -232,8 +232,8 @@ def test_extract_gpu_name_takes_the_majority_when_mixed() -> None:
 def test_experiments_come_from_the_data_not_from_a_list() -> None:
     """The base/HPO split used to be two hardcoded id lists, so an experiment
     somebody else added was missing from every figure without a word."""
-    from gen.campaign import scheduled_modes, unscheduled_modes
-    from gen.core.plotter import experiments_for_modes
+    from fugue_thesis.gen.campaign import scheduled_modes, unscheduled_modes
+    from fugue_thesis.gen.core.plotter import experiments_for_modes
 
     df = pd.DataFrame(
         {
@@ -251,8 +251,8 @@ def test_experiments_come_from_the_data_not_from_a_list() -> None:
 
 
 def test_experiments_for_modes_survives_an_empty_or_trimmed_frame() -> None:
-    from gen.campaign import unscheduled_modes
-    from gen.core.plotter import experiments_for_modes
+    from fugue_thesis.gen.campaign import unscheduled_modes
+    from fugue_thesis.gen.core.plotter import experiments_for_modes
 
     assert experiments_for_modes(pd.DataFrame(), unscheduled_modes()) == []
     assert (
@@ -294,7 +294,7 @@ def test_names_the_best_and_the_worst_on_the_outcome_axis() -> None:
     E02 is furthest right and E03 furthest left, and neither is named: only y
     decides.
     """
-    from gen.core.plotter import _worth_naming
+    from fugue_thesis.gen.core.plotter import _worth_naming
 
     panel = _panel(
         [("mp", 0.5, 0.1), ("ray", 0.9, 0.5), ("mp", 0.1, 0.6), ("ray", 0.5, 0.9)]
@@ -309,7 +309,7 @@ def test_the_baseline_is_never_named() -> None:
     Left in, it wins "worst" outright in the utilisation scatter — it is the
     slowest by construction, since every other time is divided by its own.
     """
-    from gen.core.plotter import BASELINE, _worth_naming
+    from fugue_thesis.gen.core.plotter import BASELINE, _worth_naming
 
     panel = _panel(
         [(BASELINE, 0.9, 0.9), ("mp", 0.1, 0.1), ("ray", 0.5, 0.5), ("mp", 0.7, 0.7)]
@@ -326,7 +326,7 @@ def test_nothing_but_the_baseline_disqualifies_a_point() -> None:
     summary: the two ends are what the panel is for, and a summary is derived
     from them.
     """
-    from gen.core.plotter import _worth_naming
+    from fugue_thesis.gen.core.plotter import _worth_naming
 
     panel = _panel([("mp", 0.1, 0.1), ("ray", 0.5, 0.5), ("mp", 0.9, 0.9)])
     assert set(_worth_naming(panel)["exp_id"]) == {"E01", "E03"}
@@ -341,7 +341,7 @@ def test_a_panel_with_one_point_names_nothing() -> None:
     labelled anyway, as if it had won something — which is what the HPO
     scatters looked like, four experiments split across three size classes.
     """
-    from gen.core.plotter import _worth_naming
+    from fugue_thesis.gen.core.plotter import _worth_naming
 
     assert _worth_naming(_panel([("mp", 0.3, 0.4)])).empty
     # Two is where the comparison starts existing, and both ends are named.
@@ -350,7 +350,7 @@ def test_a_panel_with_one_point_names_nothing() -> None:
 
 
 def test_a_panel_of_baselines_names_nothing() -> None:
-    from gen.core.plotter import BASELINE, _worth_naming
+    from fugue_thesis.gen.core.plotter import BASELINE, _worth_naming
 
     named = _worth_naming(_panel([(BASELINE, 0.2, 0.2)]))
     assert named.empty
@@ -358,7 +358,7 @@ def test_a_panel_of_baselines_names_nothing() -> None:
 
 def test_ratios_are_averaged_geometrically() -> None:
     """Halving and doubling have to cancel; the arithmetic mean says 1.25."""
-    from gen.core.plotter import geometric_mean
+    from fugue_thesis.gen.core.plotter import geometric_mean
 
     assert geometric_mean([0.5, 2.0]) == pytest.approx(1.0)
     assert geometric_mean([]) != geometric_mean([])  # nan, not a crash

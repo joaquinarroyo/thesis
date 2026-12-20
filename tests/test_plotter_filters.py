@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from gen.core.plotter import keep_fullest_features
+from fugue_thesis.gen.core.plotter import keep_fullest_features
 
 # ── keep_fullest_features ────────────────────────────────────────────────────
 

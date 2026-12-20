@@ -1,4 +1,4 @@
-"""Tests for gen.cli: choosing generators, promoting, and checking the result.
+"""Tests for fugue_thesis.gen.cli: choosing generators, promoting, and checking the result.
 
 Run against a repository laid out in a temporary directory, with two fake
 generators standing in for the registry, so nothing here reads the results or
@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-import gen.core.results
-from gen import artifacts, cli
-from gen.artifacts import Artifact, plots, tables
+import fugue_thesis.gen.core.results
+from fugue_thesis.gen import artifacts, cli
+from fugue_thesis.gen.artifacts import Artifact, plots, tables
 
 
 class FakeGenerator:
@@ -36,10 +36,10 @@ class FakeGenerator:
 
 
 SPEEDUP = FakeGenerator(
-    "gen.plots.speedup",
+    "fugue_thesis.gen.plots.speedup",
     plots("workload/speedup_ensemble", "workload/speedup_cv"),
 )
-HPO = FakeGenerator("gen.tables.hpo", tables("table_hpo"))
+HPO = FakeGenerator("fugue_thesis.gen.tables.hpo", tables("table_hpo"))
 
 DOCUMENT = r"""
 \includegraphics[width=\linewidth]{workload/speedup_ensemble.png}
@@ -54,15 +54,15 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(cli, "REPO_ROOT", tmp_path)
     monkeypatch.setattr(cli, "MANIFEST", tmp_path / "gen" / "promoted.json")
     monkeypatch.setattr(cli, "RENDERED", tmp_path / "preview" / "rendered.json")
-    monkeypatch.setattr(cli, "PAPER_DIR", tmp_path / "paper")
+    monkeypatch.setattr(cli, "DOCUMENT_DIR", tmp_path / "document")
     monkeypatch.setattr(artifacts, "PREVIEW_DIR", tmp_path / "preview")
     monkeypatch.setitem(artifacts._OFFICIAL_DIR, "plot", tmp_path / "figs")
-    monkeypatch.setitem(artifacts._OFFICIAL_DIR, "table", tmp_path / "paper" / "src")
+    monkeypatch.setitem(artifacts._OFFICIAL_DIR, "table", tmp_path / "document" / "src")
     monkeypatch.setattr(cli, "GENERATORS", (SPEEDUP, HPO))
-    monkeypatch.setattr(gen.core.results, "fingerprint", lambda: "data-1")
+    monkeypatch.setattr(fugue_thesis.gen.core.results, "fingerprint", lambda: "data-1")
     for fake in (SPEEDUP, HPO):
         monkeypatch.setattr(fake, "payload", b"v1")
-    chapter = tmp_path / "paper" / "src" / "chapter.tex"
+    chapter = tmp_path / "document" / "src" / "chapter.tex"
     chapter.parent.mkdir(parents=True)
     chapter.write_text(DOCUMENT, encoding="utf-8")
     return tmp_path
@@ -116,7 +116,7 @@ def test_an_unknown_target_names_itself(repo: Path) -> None:
 def test_a_published_render_passes_the_check(repo: Path) -> None:
     _published(repo)
     assert (repo / "figs" / "workload" / "speedup_cv.png").exists()
-    assert (repo / "paper" / "src" / "table_hpo.tex").exists()
+    assert (repo / "document" / "src" / "table_hpo.tex").exists()
     assert cli.problems() == []
     assert _run("check") == 0
 
@@ -165,7 +165,7 @@ def test_a_preview_from_other_results_is_not_promoted(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert _run("preview") == 0
-    monkeypatch.setattr(gen.core.results, "fingerprint", lambda: "data-2")
+    monkeypatch.setattr(fugue_thesis.gen.core.results, "fingerprint", lambda: "data-2")
     with pytest.raises(SystemExit, match="not drawn from the current results"):
         _run("promote")
 
@@ -194,7 +194,7 @@ def test_a_retired_artifact_does_not_hold_a_new_render_back(
     manifest = cli._read_json(cli.MANIFEST)
     manifest["workload/speedup_old"] = {"render": "data-1", "sha256": "x"}
     cli._write_json(cli.MANIFEST, manifest)
-    monkeypatch.setattr(gen.core.results, "fingerprint", lambda: "data-2")
+    monkeypatch.setattr(fugue_thesis.gen.core.results, "fingerprint", lambda: "data-2")
     _published(repo)
     assert "workload/speedup_old" not in cli._read_json(cli.MANIFEST)
     assert cli.problems() == []
@@ -205,7 +205,7 @@ def test_promoting_part_of_a_new_render_is_refused(
 ) -> None:
     """New results, one figure promoted: the document would quote two renders."""
     _published(repo)
-    monkeypatch.setattr(gen.core.results, "fingerprint", lambda: "data-2")
+    monkeypatch.setattr(fugue_thesis.gen.core.results, "fingerprint", lambda: "data-2")
     assert _run("preview", "tables") == 0
     with pytest.raises(SystemExit, match="would mix two renders"):
         _run("promote", "tables")
@@ -217,7 +217,7 @@ def test_promoting_all_of_a_new_render_is_allowed(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _published(repo)
-    monkeypatch.setattr(gen.core.results, "fingerprint", lambda: "data-2")
+    monkeypatch.setattr(fugue_thesis.gen.core.results, "fingerprint", lambda: "data-2")
     _published(repo)
     assert cli.problems() == []
 
@@ -227,7 +227,7 @@ def test_promoting_all_of_a_new_render_is_allowed(
 
 def test_an_official_copy_edited_by_hand_is_reported(repo: Path) -> None:
     _published(repo)
-    (repo / "paper" / "src" / "table_hpo.tex").write_text("tweaked")
+    (repo / "document" / "src" / "table_hpo.tex").write_text("tweaked")
     found = cli.problems()
     assert any("table_hpo" in p and "edited by hand" in p for p in found)
     assert _run("check") == 1
@@ -258,7 +258,7 @@ def test_a_generated_figure_the_document_does_not_include_is_reported(
     repo: Path,
 ) -> None:
     _published(repo)
-    chapter = repo / "paper" / "src" / "chapter.tex"
+    chapter = repo / "document" / "src" / "chapter.tex"
     chapter.write_text(DOCUMENT.replace("speedup_cv.png", "elsewhere.png"))
     found = cli.problems()
     assert "workload/speedup_cv: generated but the document never includes it" in (
@@ -268,7 +268,7 @@ def test_a_generated_figure_the_document_does_not_include_is_reported(
 
 def test_an_included_table_nobody_generates_is_reported(repo: Path) -> None:
     _published(repo)
-    chapter = repo / "paper" / "src" / "chapter.tex"
+    chapter = repo / "document" / "src" / "chapter.tex"
     chapter.write_text(DOCUMENT + "\\input{src/table_orphan.tex}\n")
     assert (
         "table_orphan: the document includes it but no generator writes it"
@@ -279,13 +279,13 @@ def test_an_included_table_nobody_generates_is_reported(repo: Path) -> None:
 def test_a_hand_made_image_is_not_claimed_by_the_generators(repo: Path) -> None:
     """The logo is a figure the document includes and nothing generates."""
     _published(repo)
-    chapter = repo / "paper" / "src" / "chapter.tex"
+    chapter = repo / "document" / "src" / "chapter.tex"
     chapter.write_text(DOCUMENT + "\\includegraphics{logo-unr.png}\n")
     assert cli.problems() == []
 
 
 def test_references_read_figures_and_generated_tables_only(repo: Path) -> None:
-    chapter = repo / "paper" / "src" / "chapter.tex"
+    chapter = repo / "document" / "src" / "chapter.tex"
     chapter.write_text(DOCUMENT + "\\input{src/methods.tex}\n")
     assert cli.references() == {
         "workload/speedup_ensemble",
@@ -300,7 +300,7 @@ def test_references_read_figures_and_generated_tables_only(repo: Path) -> None:
 def test_a_commented_out_figure_is_not_included(repo: Path) -> None:
     """Dropping a figure with ``%`` drops it from the document."""
     _published(repo)
-    chapter = repo / "paper" / "src" / "chapter.tex"
+    chapter = repo / "document" / "src" / "chapter.tex"
     chapter.write_text(
         DOCUMENT.replace(
             r"\includegraphics{workload/speedup_cv.png}",
@@ -313,7 +313,7 @@ def test_a_commented_out_figure_is_not_included(repo: Path) -> None:
 
 
 def test_an_escaped_percent_is_not_a_comment(repo: Path) -> None:
-    chapter = repo / "paper" / "src" / "chapter.tex"
+    chapter = repo / "document" / "src" / "chapter.tex"
     chapter.write_text(
         r"50\,\% \includegraphics{workload/speedup_cv.png}", encoding="utf-8"
     )
@@ -321,7 +321,7 @@ def test_an_escaped_percent_is_not_a_comment(repo: Path) -> None:
 
 
 def test_a_figure_named_without_its_extension_is_included(repo: Path) -> None:
-    chapter = repo / "paper" / "src" / "chapter.tex"
+    chapter = repo / "document" / "src" / "chapter.tex"
     chapter.write_text(r"\includegraphics{workload/speedup_cv}", encoding="utf-8")
     assert "workload/speedup_cv" in cli.references()
 

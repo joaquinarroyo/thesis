@@ -1,4 +1,4 @@
-"""Tests for gen.core.features: the declared sweep, and the rows it draws from.
+"""Tests for fugue_thesis.gen.core.features: the declared sweep, and the rows it draws from.
 
 The ladder (A → B → C/C+FL and B → D → D+FL) is selected by matching the exact
 ``features`` string each run recorded. A mismatch there does not raise: the row
@@ -21,8 +21,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gen.campaign import CATALOGUE, Rung, Sweep, declared_sweeps, document_colour
-from gen.core.features import (
+from fugue_thesis.gen.campaign import (
+    CATALOGUE,
+    Rung,
+    Sweep,
+    declared_sweeps,
+    document_colour,
+)
+from fugue_thesis.gen.core.features import (
     _RUNG_DISPLAY,
     Declaration,
     Ladder,
@@ -436,7 +442,7 @@ def test_a_branch_of_three_keeps_one_tone() -> None:
 
 
 def test_a_branch_of_two_is_the_declared_tone_exactly() -> None:
-    """Los colores de `paper/colors.tex`, los mismos del árbol de la tesina: el
+    """Los colores de `document/colors.tex`, los mismos del árbol de la tesina: el
     tronco en el gris del Baseline y un solo tono por rama."""
     trunk = document_colour("baselinegray")
     streams = document_colour("branchstreams")

@@ -50,7 +50,7 @@ THESIS_DATASETS = ("cal_housing", "wikitext", "sst2", "imagenette", "flowers102"
 #:
 #: ``fugue run --resume`` skips a cell only if a recorded group carries the
 #: experiment's current ``config_id``. A change here means the campaign's
-#: recorded cells in ``data/`` no longer count as done: a resume would train
+#: recorded cells in ``fugue_thesis/data/`` no longer count as done: a resume would train
 #: them again. So a failure is not fixed by updating the table, unless the
 #: change to the definition (or to how fugue hashes it) is deliberate and its
 #: cost to the recorded results is accepted.

@@ -61,17 +61,17 @@ else
 fi
 
 # ── Compile, which is the only proof it works ───────────────────────────────
-# No --outdir: the versioned PDF lives beside its sources, in paper/, which is
-# where tectonic leaves it. Writing it anywhere else leaves a second copy that
+# No --outdir: the versioned PDF lives beside its sources, in document/, which
+# is where tectonic leaves it. Writing it anywhere else leaves a second copy that
 # goes stale silently, and one did.
 echo ""
 echo "compiling ..."
-cd "$REPO_DIR/paper"
+cd "$REPO_DIR/document"
 if tectonic -X compile main.tex >/dev/null 2>&1; then
-    echo "done: $REPO_DIR/paper/main.pdf"
+    echo "done: $REPO_DIR/document/main.pdf"
 else
     echo "error: tectonic is installed but the compile failed."
     echo "       Run this to see why:"
-    echo "         cd paper && tectonic -X compile main.tex"
+    echo "         cd document && tectonic -X compile main.tex"
     exit 1
 fi
