@@ -36,10 +36,8 @@ paper/revision-anotaciones.md
 *.swp
 *~
 
-# Claude Code: the shared settings (.claude/settings.json) are versioned; the
-# personal permissions and the agent worktrees are not.
-.claude/settings.local.json
-.claude/worktrees/
+# Claude Code: settings and skills are the author's own, not the project's.
+.claude/
 
 # Generated figures and tables before `gen promote`: previews, never versioned.
 /preview/

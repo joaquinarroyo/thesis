@@ -211,14 +211,3 @@ nunca a mano sobre el `.tex`, que `gen check` rechaza.
 - Plataformas: Linux y macOS. Windows no.
 - Los intermedios de LaTeX están gitignoreados; `paper/main.pdf` se versiona
   a propósito, para que leerlo no dependa de tener la toolchain.
-
-## Skills disponibles
-
-En `.claude/skills/`, porque codifican algo de *este* repo:
-
-| Skill | Para qué |
-| --- | --- |
-| `research` | Buscar papers, trabajo relacionado, estado del arte. Chequea `docs/papers/` primero. |
-| `pdf-annotations` | Leer anotaciones hechas sobre `paper/main.pdf` en Preview/Skim/PDF Expert y volcarlas a los `.tex`. |
-| `latex-tables` | Formato de tablas LaTeX (booktabs, estilo académico). Vino de fugue con los generadores. |
-| `gpu-vm-hunt` | Levantar una VM con GPU de GCP cuando su zona no tiene stock: desde un snapshot, conservando el disco, o con disco limpio desde una imagen. |
