@@ -32,7 +32,6 @@ citando la fuente. El código de fugue va bajo MIT, en su repo.
 | `fugue_thesis/figs/` | Figuras que compila el documento. Las escribe `gen promote` (ver abajo). |
 | `preview/` | Lo que dibuja `gen preview`. No se versiona. |
 | `references/papers/` | Bibliografía en PDF. |
-| `references/examples/` | Tesinas de referencia, para formato y alcance. |
 | `references/proposal.pdf` | Propuesta de tesina presentada. |
 | `references/topic.pdf` | Definición del tópico. |
 | `presentation/` | Presentación de la defensa. Vacía por ahora. |

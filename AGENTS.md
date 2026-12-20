@@ -43,7 +43,6 @@ analizar resultados acumulados y escribir, no lanzar experimentos nuevos.
 | `preview/` | Lo que dibuja `gen preview`. Gitignoreado. |
 | `tests/` | Tests de `fugue_thesis/gen/`, con datos sintéticos: no necesitan los CSV. `test_plugin_with_fugue.py` prueba el plugin contra el fugue fijado; sin fugue se saltea, y en CI lo corre el job `plugin`. |
 | `references/papers/` | Bibliografía en PDF. |
-| `references/examples/` | Tesinas de referencia, para formato y alcance. |
 | `references/proposal.pdf`, `topic.pdf` | Propuesta de tesina y definición del tópico. |
 | `presentation/` | Presentación de la defensa. Vacía por ahora. |
 
