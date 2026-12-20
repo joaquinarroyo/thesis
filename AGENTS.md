@@ -263,6 +263,10 @@ nunca a mano sobre el `.tex`, que `gen check` rechaza.
 - **Nunca agregar trailers de agente** — `Co-Authored-By: Claude`, `Generated
   with …`, links de sesión, o el equivalente de cualquier otro agente. El
   mensaje explica el cambio; quién lo tipeó no es parte del registro.
+- `main` cambia solo por PR, con el CI en verde (lo exige el ruleset). Los PRs
+  se mergean **siempre con rebase** (`gh pr merge --rebase`), nunca con merge
+  commit ni squash: la historia de `main` queda lineal y cada commit conserva
+  su mensaje.
 - Plataformas: Linux y macOS. Windows no.
 - Los intermedios de LaTeX están gitignoreados; `document/main.pdf` se versiona
   a propósito, para que leerlo no dependa de tener la toolchain.
