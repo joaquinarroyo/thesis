@@ -13,7 +13,7 @@ Rosario.
 Este repositorio contiene **el documento** y `fugue_thesis`, el plugin de
 [fugue](https://github.com/joaquinarroyo/fugue) con la campaña de la tesis, sus
 resultados y los generadores de las figuras y tablas. fugue, la herramienta
-experimental, vive en su propio repo.
+experimental, vive en su propio repo; ver [fugue como plugin](#fugue-como-plugin).
 
 ## Licencia
 
@@ -99,3 +99,33 @@ Una figura o tabla nueva es un módulo en `fugue_thesis/gen/plots/` o
 más una línea en `fugue_thesis/gen/registry.py`. `gen check` falla si el
 documento no la incluye.
 
+## fugue como plugin
+
+La campaña no vive en fugue: fugue no conoce la tesis, y la dependencia va en
+un solo sentido, de este repo a fugue. `fugue_thesis` la agrega desde afuera con
+la [API de plugins de fugue](https://github.com/joaquinarroyo/fugue#extending),
+importando solo `fugue.api`:
+
+- `fugue_thesis/catalogue.py` declara E01–E17 y la escalera de la ablación.
+  Son datos: no importa fugue ni torch, así que `gen` lo lee para dibujar sin
+  tener fugue instalado.
+- `fugue_thesis/plugin.py` registra en fugue esos experimentos, los modelos
+  (`lenet`, `mobilenet_v3_small`, `transformer`, `xlm_roberta`, `vgg16_cbam`)
+  y los datasets (`cal_housing`, `wikitext`, `sst2`, `imagenette`,
+  `flowers102`) que fugue ya no trae. Los nombra por ruta de import, así que
+  registrarlos no importa torch.
+- fugue lo carga por el entry point `fugue.plugins` de `pyproject.toml`
+  (`thesis = "fugue_thesis.plugin"`), o con `FUGUE_PLUGINS=fugue_thesis.plugin`.
+
+El extra `fugue` instala la versión de fugue fijada (`fugue-bench==0.2.0`,
+desde PyPI) y las dependencias de esos modelos y datasets:
+
+```sh
+uv sync --extra fugue
+uv run fugue list                            # E01–E17 junto a los de fugue
+uv run fugue run --exp E01 --exec seq mp     # medir en una máquina con GPU NVIDIA
+```
+
+Los resultados de la campaña ya están en `fugue_thesis/data/`: no hace falta
+volver a correrla para dibujar ni para compilar. En CI, el job `plugin` instala
+el extra con torch para CPU y prueba el plugin contra el fugue fijado.
