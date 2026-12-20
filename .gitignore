@@ -40,9 +40,9 @@ document/revision-anotaciones.md
 .claude/
 
 # Generated figures and tables before `gen promote`: previews, never versioned.
-/preview/
+/src/preview/
 # The generators' environment and caches.
-/.venv/
+.venv/
 __pycache__/
 .mypy_cache/
 .ruff_cache/

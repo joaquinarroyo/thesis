@@ -14,11 +14,12 @@ Autor: Joaquín Arroyo · Director: Dr. Matías Gerard · Codirector: Dr. Leandr
 Vignolo.
 
 **Acá no hay código de la herramienta.** Esto es el documento LaTeX
-(`document/`), la bibliografía (`references/`) y `fugue_thesis/`: el plugin con
-el que fugue corre la campaña, sus resultados (`fugue_thesis/data/`), los
-generadores de las figuras y tablas (`fugue_thesis/gen/`, que no importan fugue)
-y las figuras que escriben (`fugue_thesis/figs/`). La herramienta experimental
-es [fugue](https://github.com/joaquinarroyo/fugue), en su repo; el README explica
+(`document/`), la bibliografía (`references/`) y, en `src/`, todo el código:
+el plugin con el que fugue corre la campaña (`src/fugue_thesis/`), sus
+resultados (`src/data/`), los generadores de las figuras y tablas (`src/gen/`,
+que no importan fugue) y las figuras que escriben (`src/figs/`). El código es
+para uso propio, no se distribuye. La herramienta experimental es
+[fugue](https://github.com/joaquinarroyo/fugue), en su repo; el README explica
 cómo la usa el plugin.
 
 ## Estado
@@ -35,13 +36,14 @@ analizar resultados acumulados y escribir, no lanzar experimentos nuevos.
 | `document/preamble.tex`, `math_preamble.tex`, `settings.tex` | Preámbulo y estilo. |
 | `document/tesina.bib` | Bibliografía. |
 | `document/main.pdf` | El compilado, al lado de sus fuentes. |
-| `fugue_thesis/figs/` | Figuras que compila el documento. Oficiales: las escribe `gen promote`. |
-| `fugue_thesis/gen/` | Generadores. `plots/` y `tables/`, un módulo por figura o familia; `core/` es el dibujo y el cálculo; `campaign.py`, lo que la campaña fijó y los CSV no dicen. |
-| `fugue_thesis/data/` | Los resultados de la campaña, que lee `gen`. Fuente de verdad: fugue no los versiona. El README dice cómo se midieron. |
-| `fugue_thesis/` | La campaña como plugin de fugue. `catalogue.py` son datos (E01–E17 y la ablación) que lee `gen`; `plugin.py` registra en fugue el catálogo, los modelos y los datasets de la tesis (entry point `fugue.plugins`, extra `fugue`). |
-| `fugue_thesis/gen/promoted.json` | Qué se promovió y de qué resultados. Lo escribe `promote`, lo lee `check`. |
-| `preview/` | Lo que dibuja `gen preview`. Gitignoreado. |
-| `tests/` | Tests de `fugue_thesis/gen/`, con datos sintéticos: no necesitan los CSV. `test_plugin_with_fugue.py` prueba el plugin contra el fugue fijado; sin fugue se saltea, y en CI lo corre el job `plugin`. |
+| `src/figs/` | Figuras que compila el documento. Oficiales: las escribe `gen promote`. |
+| `src/gen/` | Generadores. `plots/` y `tables/`, un módulo por figura o familia; `core/` es el dibujo y el cálculo; `campaign.py`, lo que la campaña fijó y los CSV no dicen. |
+| `src/pyproject.toml`, `uv.lock` | El entorno del código: `uv sync` desde `src/`. |
+| `src/data/` | Los resultados de la campaña, que lee `gen`. Fuente de verdad: fugue no los versiona. El README dice cómo se midieron. |
+| `src/fugue_thesis/` | La campaña como plugin de fugue. `catalogue.py` son datos (E01–E17 y la ablación) que lee `gen`; `plugin.py` registra en fugue el catálogo, los modelos y los datasets de la tesis (entry point `fugue.plugins`, extra `fugue`). |
+| `src/gen/promoted.json` | Qué se promovió y de qué resultados. Lo escribe `promote`, lo lee `check`. |
+| `src/preview/` | Lo que dibuja `gen preview`. Gitignoreado. |
+| `src/tests/` | Tests de `src/gen/` y del plugin, con datos sintéticos: no necesitan los CSV. `test_plugin_with_fugue.py` prueba el plugin contra el fugue fijado; sin fugue se saltea, y en CI lo corre el job `plugin`. |
 | `references/papers/` | Bibliografía en PDF. |
 | `references/proposal.pdf`, `topic.pdf` | Propuesta de tesina y definición del tópico. |
 | `presentation/` | Presentación de la defensa. Vacía por ahora. |
@@ -49,7 +51,7 @@ analizar resultados acumulados y escribir, no lanzar experimentos nuevos.
 ## Comandos
 
 ```bash
-./setup.sh    # instala tectonic si falta, y compila
+./setup.sh    # instala tectonic y uv si faltan, y el entorno de src/
 
 # A mano:
 cd document && tectonic -X compile main.tex
@@ -60,40 +62,42 @@ deja. Mandarlo a otro lado deja una segunda copia que se queda vieja sin que
 nada avise, y una lo hizo —durante dos días la raíz tuvo un build anterior a
 las figuras que decía mostrar.
 
-`\graphicspath` apunta a `../fugue_thesis/figs/`, así que las imágenes se referencian por su
+`\graphicspath` apunta a `../src/figs/`, así que las imágenes se referencian por su
 ruta dentro de esa carpeta: `\includegraphics{base_compile/speedup.png}`, sin
 prefijo.
 
 ## Figuras y tablas: se generan acá
 
 Son derivadas de los resultados de fugue, y se generan en este repo con
-`fugue_thesis/gen/`. Lo que entra en ese paquete es exactamente lo que el documento incluye:
+`src/gen/`. Lo que entra en ese paquete es exactamente lo que el documento incluye:
 no hay figuras de más, y `gen check` falla si una deja de citarse.
 
 ```bash
-uv sync                          # el entorno de los generadores
+cd src
+uv sync                          # el entorno del código
 uv run gen list                  # cada artefacto y su estado
-uv run gen preview [TARGET ...]  # dibuja en preview/ (no versionado)
-uv run gen promote [TARGET ...]  # copia a fugue_thesis/figs/ y document/src/, y lo registra
+uv run gen preview [TARGET ...]  # dibuja en src/preview/ (no versionado)
+uv run gen promote [TARGET ...]  # copia a src/figs/ y document/src/, y lo registra
 uv run gen check                 # lo oficial es lo promovido, de un solo render
 
 # Las compuertas, igual que en CI:
 uv run ruff check . && uv run ruff format --check .
-uv run mypy                      # estricto, sobre fugue_thesis/gen/ y tests/
+uv run mypy                      # estricto, sobre gen/ y tests/
 uv run pytest
 ```
 
 `TARGET` es un generador (`plots.speedup`), un artefacto
-(`workload/speedup_cv`) o un tipo (`plots`, `tables`).
+(`workload/speedup_cv`) o un tipo (`plots`, `tables`). `uv run python -m gen`
+es lo mismo que `uv run gen`; desde la raíz, `uv run --project src gen`.
 
-**De dónde leen.** De `fugue_thesis/data/`, en este repo: `master_groups.csv` y
+**De dónde leen.** De `src/data/`, en este repo: `master_groups.csv` y
 `master_individual.csv`, que vinieron de fugue en el commit que dice
-`fugue_thesis/data/README.md` y ahora se versionan solo acá. Un render no lee nada de fuera
+`src/data/README.md` y ahora se versionan solo acá. Un render no lee nada de fuera
 del repo: no hay `FUGUE_DIR` ni se busca una copia de fugue al lado. No se
 importa fugue: los experimentos y la escalera de la ablación salen de
-`fugue_thesis/catalogue.py`, que son datos, y el resto de lo que la campaña fijó
+`src/fugue_thesis/catalogue.py`, que son datos, y el resto de lo que la campaña fijó
 y los CSV no registran ---qué estrategia es el baseline, qué planificadores
-podan, en qué GPU corrió cada estudio--- está escrito en `fugue_thesis/gen/campaign.py`. Hubo un script que importaba
+podan, en qué GPU corrió cada estudio--- está escrito en `src/gen/campaign.py`. Hubo un script que importaba
 `helpers.paths` de fugue por `sys.path` y se eliminó por atar los dos repos;
 esto no repite eso.
 
@@ -102,10 +106,10 @@ sobre los resultados. Las tablas informativas ---hardware, modelos, conjuntos de
 datos, la lista de experimentos, la comparación con el trabajo original--- se
 escriben a mano en el `.tex`.
 
-**Preview y promote.** `preview` escribe en `preview/plots/` y
-`preview/tables/` (las tablas, además, con un PDF suelto para mirarlas si hay
+**Preview y promote.** `preview` escribe en `src/preview/plots/` y
+`src/preview/tables/` (las tablas, además, con un PDF suelto para mirarlas si hay
 tectonic), y dice qué cambió contra la copia oficial. `promote` copia a la ruta
-oficial ---la que referencia el `.tex`--- y anota en `fugue_thesis/gen/promoted.json` el hash
+oficial ---la que referencia el `.tex`--- y anota en `src/gen/promoted.json` el hash
 del archivo y el de los resultados. El riesgo real es **mezclar renders**:
 figuras de una corrida con números citados de otra. Por eso `promote` se niega
 a dejar copias oficiales de dos estados distintos de los resultados, y `check`
@@ -187,7 +191,7 @@ Propias:
     no se debe separar del cuerpo--- se numeran igual con `\captionof{table}`
     dentro de un `minipage`, sin volverlas flotantes.
 
-Las tablas de `document/src/table_*.tex` las genera `fugue_thesis/gen/tables/`, y los puntos 1--8
+Las tablas de `document/src/table_*.tex` las genera `src/gen/tables/`, y los puntos 1--8
 están aplicados en el generador: un cambio de formato se hace ahí y se promueve,
 nunca a mano sobre el `.tex`, que `gen check` rechaza.
 

@@ -2,7 +2,7 @@
 # pull request.
 #
 # None of them draws anything: the official copies are drawn from
-# fugue_thesis/data/ on the author's machine, where the fonts are, and
+# src/data/ on the author's machine, where the fonts are, and
 # promoted from there. What CI
 # answers is whether the code is sound and whether the official copies are
 # still what was promoted — `gen check` fails on a figure edited by hand, on
@@ -24,6 +24,11 @@ concurrency:
   cancel-in-progress: true
 
 permissions: {}
+
+# Every job runs inside src/, where the code and its pyproject live.
+defaults:
+  run:
+    working-directory: src
 
 jobs:
   lint:
@@ -59,7 +64,7 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: pyproject.toml
+          cache-dependency-path: src/pyproject.toml
       - run: pip install -e . --group dev
       - run: mypy
 
@@ -77,7 +82,7 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: pyproject.toml
+          cache-dependency-path: src/pyproject.toml
       - run: pip install -e . --group dev
       - run: pytest -q
       - run: gen check
@@ -97,7 +102,7 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: |
-            pyproject.toml
+            src/pyproject.toml
             .github/workflows/ci.yml
       # CPU wheels first, at the versions the pinned fugue requires, so that
       # resolving `[fugue]` finds torch satisfied and does not pull the CUDA
