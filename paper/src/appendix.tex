@@ -80,8 +80,8 @@ $i$. Un único \emph{backward} sobre $\mathcal{L}$ equivale a $K$ \emph{backward
 La hipótesis del lema, que $\mathcal{L}_i$ dependa únicamente de
 $\theta_i$, es lo que exige que ningún estado se comparta entre sub-modelos.
 En entrenamiento, la normalización por lotes calcula la media y la varianza
-sobre el \emph{minibatch}, y \texttt{vmap} las calcula por fila, sobre los datos
-de cada sub-modelo (Sección~\ref{sec:method:unified}). Si se calcularan sobre
+sobre el \emph{minibatch}, y \texttt{vmap} las calcula por fila, sobre las
+activaciones de cada sub-modelo (Sección~\ref{sec:method:unified}). Si se calcularan sobre
 los $K$ sub-modelos juntos, el Lema~\ref{lem:apx:sep} sería falso: el gradiente
 de cada uno dependería de los datos de los demás, y ninguno de los resultados
 siguientes sería válido. Los estadísticos acumulados también están apilados por
@@ -106,8 +106,9 @@ actualización.
 Sea $U$ la regla de actualización de un optimizador, con estado $s$ de la misma
 forma que el parámetro, y supóngase que $U$ es \emph{puntual}: la coordenada
 $(i,j)$ del nuevo parámetro y del nuevo estado depende únicamente de
-$\theta_i[j]$, $g_i[j]$, $s_i[j]$ y de escalares comunes a todas las filas,
-como los hiperparámetros o el contador de pasos de Adam. Entonces
+$\theta_i[j]$, $g_i[j]$, $s_i[j]$ y de escalares que no leen otras filas: los
+hiperparámetros de la fila $i$ y escalares comunes a todas, como el contador de
+pasos de Adam. Entonces
 aplicar $U$ una vez sobre el tensor apilado $P$ con gradiente
 $\partial\mathcal{L}/\partial P$ produce, fila por fila, exactamente lo que
 producirían $K$ aplicaciones de $U$ sobre los $\theta_i$ con sus gradientes
@@ -161,8 +162,8 @@ gradiente de cada bloque queda escalado por $1/K$. Entonces:
         idéntico en las dos trayectorias, porque no interviene el gradiente, de
         modo que con $\varepsilon = 0$ el paso completo coincide y la
         invariancia se conserva. Se pierde, en cambio, si el $1/K$ se compensa
-        elevando la tasa a $K\eta$: en ese caso, tanto el paso como el decaimiento
-        pasan a $K$ veces los originales.
+        elevando la tasa a $K\eta$: en ese caso, tanto el paso adaptativo como el
+        decaimiento se multiplican por $K$.
 \end{enumerate}
 \end{proposition}
 
