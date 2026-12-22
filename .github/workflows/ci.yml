@@ -108,7 +108,7 @@ jobs:
       # resolving `[fugue]` finds torch satisfied and does not pull the CUDA
       # build (gigabytes) from PyPI. Bump them with the fugue pin.
       - run: >-
-          pip install torch==2.11.0 torchvision==0.26.0
+          pip install torch==2.13.0 torchvision==0.28.0
           --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e ".[fugue]" --group dev
       # importorskip would turn a broken install into a green run of skips.
