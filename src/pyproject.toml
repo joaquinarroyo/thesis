@@ -24,13 +24,14 @@ dependencies = [
 fugue = [
     # Fijado a una versión publicada en PyPI: cada instalación trae el mismo
     # fugue. Hay que subirlo a mano cuando el plugin necesite algo nuevo de
-    # fugue; 0.2.0 es la primera con la API de plugins.
-    "fugue-bench==0.2.0",
+    # fugue. No es el entorno de las mediciones publicadas: ese está en
+    # data/README.md.
+    "fugue-bench==0.3.0",
     # The datasets and models the tool no longer ships.
     "scikit-learn>=1.5.0",
-    "transformers>=4.46.0",
+    "transformers>=5.25.0",
     "tokenizers>=0.20.0",
-    "datasets>=3.1.0",
+    "datasets>=5.1.0",
     "sentencepiece>=0.2.0",
 ]
 

@@ -155,7 +155,7 @@ revés.
 - fugue lo carga por el entry point `fugue.plugins` de `src/pyproject.toml`
   (`thesis = "fugue_thesis.plugin"`), o con `FUGUE_PLUGINS=fugue_thesis.plugin`.
 
-El extra `fugue` instala la versión fijada (`fugue-bench==0.2.0`, de PyPI) y las
+El extra `fugue` instala la versión fijada (`fugue-bench==0.3.0`, de PyPI) y las
 dependencias de esos modelos y datasets. Se sube a mano cuando el plugin
 necesita algo nuevo de fugue.
 
